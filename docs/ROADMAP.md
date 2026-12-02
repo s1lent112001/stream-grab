@@ -21,12 +21,12 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.2.2 | Junk filter hides a page's grid of previews (no length threshold); hidden videos in a folded section after the list. Released 2026-11-24 |
 | v1.2.3 | Fix: a video stayed "Inspecting…" while a download from the same server, for another page, held its Referer rule (v1.4.0 Phase 1 item, done early). 2026-11-26 |
 | v1.2.4 | Faster previews: popup lanes, pictures made before the popup opens, the frame of a video as it plays (below). Released 2026-11-27 |
-| v1.3.0 | Tab recording for live streams and players that hide their segments (below) |
+| v1.3.0 | Record from the player, for live streams and players that hide their segments; no new permission (below) |
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24) |
 | v1.5.0 | Translations (`_locales`) and a gentle rating prompt (below); the next store update |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); no version yet |
 
-Not planned: DRM, SAMPLE-AES, live download of segments (v1.3.0 records the tab instead), an "always ask where to save" setting (Chrome's own
+Not planned: DRM, SAMPLE-AES, live download of segments (v1.3.0 records from the player instead), an "always ask where to save" setting (Chrome's own
 setting does it), an Open file button (needs `downloads.open`), an FFmpeg upgrade, Edge and Firefox
 versions (decided 2026-11-16: Chrome only).
 
@@ -176,8 +176,9 @@ end of each phase). v1.1.0 to v1.4.0 are released on GitHub only (tag, CHANGELOG
 v1.0.0 the store gets its next update with v1.5.0 (decided 2026-11-23, moved from v1.4.0 when a UI
 redesign was planned there; the redesign was dropped on 2026-11-24), which carries every feature of
 v1.1.0 to v1.5.0 in one review. Fixes for serious bugs that store users report still go to the
-store as patch releases in between. Only v1.3.0 adds a permission (`tabCapture`), so the v1.5.0
-review is the first one to see it.
+store as patch releases in between. No version adds a permission (v1.3.0 records from the player
+with a content script declared in the manifest, decided 2026-12-02), so the v1.5.0 review is the
+first one to see that script.
 
 **Store listing.** The store search reads only the name, summary and description. Each version's
 release step updates the local listing draft for what it adds, in everyday words first and
@@ -191,7 +192,7 @@ so the listing never promises a feature the store version lacks.
 | v1.0.0 (store) | **StreamGrab - Video Downloader** | New, everyday words (below) | Rewritten: everyday words first, technical terms after |
 | v1.1.0 | Same | Same | Draft: "Show hidden" junk filter line |
 | v1.2.0 | Same | Same | Draft: a line on video previews (not a search term) |
-| v1.3.0 | Draft: **StreamGrab - Video Downloader & Recorder** | Draft: add "record" and "live streams" | Draft: a section on tab recording (what it saves, WebM, tab must stay open); remove "Live streams are not listed"; justification for `tabCapture` |
+| v1.3.0 | Draft: **StreamGrab - Video Downloader & Recorder** | Draft: add "record" and "live streams" | Draft: a section on recording from the player (what it saves, MP4, the tab must stay open and the video keep playing); remove "Live streams are not listed"; no new permission to justify |
 | v1.4.0 | Same | Same | Same (no feature change) |
 | v1.5.0 (store) | The part after "StreamGrab" translated | Translated | Whole listing translated, with every feature up to v1.5.0 |
 
@@ -411,21 +412,63 @@ Phases (one session each, measured before and after):
 5. **Release** (Sonnet low): regression on the newest Chrome and 116, CHANGELOG, README, version
    1.2.4, ZIP, GitHub Release. **Done 2026-11-27.**
 
-**v1.3.0: tab recording.** "Record this tab" saves what the tab plays, for live streams and for
-players that hide their segment addresses. `chrome.tabCapture` + `MediaRecorder` in the offscreen
-document, WebM, written to OPFS in chunks so an interruption keeps what was recorded; the tab's
-sound is played back through an `AudioContext` while it is captured. The user starts it from the
-popup. Re-encoded at the quality the tab shows; the tab must stay open; DRM records black.
-Chosen over hooking the page's player (needs `scripting`, a main-world script and tricks that keep a
-hidden page playing: a store-review risk). Phase 1 is a spike in Chrome 116 and the newest Chrome:
-does a captured tab keep playing when its window is covered by other windows for 10+ minutes; can
-`tabCapture` be an optional permission asked on the first recording, and does it show an install
-warning (a new warning disables the extension for current users until they accept it). The store
-description and permission justifications change with it.
+**v1.3.0: record from the player** (direction decided 2026-12-02; replaces the tab recording planned
+on 2026-11-20). "Record this video" saves what the page's own player receives, for live streams and
+for players that hide their segment addresses. A content script in the page's main world, declared
+in the manifest (`"world": "MAIN"`, `document_start`, all frames, the same `matches` and YouTube
+exclusions as today's content script), wraps `MediaSource.addSourceBuffer` and
+`SourceBuffer.appendBuffer` and records each SourceBuffer's init segment and media fragments in
+append order: the original data, not re-encoded, merged into one MP4 by the existing FFmpeg path.
+No new permission and no new install warning: a content script declared in the manifest needs only
+`matches`, which the host permissions already cover (`scripting` is only for registering or
+injecting scripts at run time). Ported from the private edition's player capture (tested there on
+recordings of 1.5–1.7 GB), without its background-playback tricks.
+
+Decided 2026-12-02:
+
+- **Not `tabCapture`**: a new permission, and it records the whole tab (page, overlays) at the size
+  the player is shown, re-encoded. Other downloaders checked (Stream Recorder, FetchV, an unrelated
+  "Streamgrab") record from the page or the player; none was found using `tabCapture`.
+- **No background tricks** (store-review risk): no faked `document.hidden` / `visibilityState` /
+  `hasFocus()`, no Worker timer shim. Kept: a Web Lock held while recording (stops Chrome 157
+  freezing a hidden page, private spikes) and playing again when Chrome, not the page, paused the
+  video. The popup asks to keep the sound on or the window visible, and shows a stalled player.
+- **Idle hook**: while nothing is recorded, the hook keeps only each SourceBuffer's type and its
+  latest init segment; nothing is sent. Pages can see the wrapped methods (accepted).
+- **Transport**: main-world hook → the isolated content script (`MessageChannel`) →
+  `runtime.connect` port, bytes as base64 (private spike: 280–500 Mbit/s; raw bytes are lost,
+  extension messaging is JSON) → storage. No `web_accessible_resources`.
+- **Never** on the excluded sites (YouTube) or for DRM (EME: refused with a message).
+- **Core fixes** from the private edition come with it: empty fMP4 samples dropped
+  (`fmp4-repair`), a track probed by its first run.
+- **Fallback** if the spike fails (the hook does not run before the player in Chrome 116 or the
+  newest Chrome, a measurable cost on pages that do not record, or captures that do not merge):
+  `video.captureStream()` + `MediaRecorder` in the existing isolated content script, WebM,
+  re-encoded, still no new permission.
+- Live download of segments (the private edition's live HLS recorder) stays not planned.
+
+Phases (one session each, checks and e2e at the end of each):
+
+1. **Spikes** (Opus high), Chrome for Testing 116 and newest: the manifest main-world hook at
+   `document_start` runs before the player (inline and external player scripts, an iframe, a clean
+   about:blank iframe, MSE in a worker); cost of the idle hook on heavy pages (load time,
+   `appendBuffer` time); an update from 1.2.4 to a build with the new content script shows no new
+   warning and stays enabled; a window covered for 10+ minutes, with sound and muted, with and
+   without the Web Lock, without visibility tricks; transport rate through the isolated relay;
+   merging captures (fMP4, TS, a quality switch). Output: go, or the captureStream fallback.
+2. **Capture core** (Opus high): hook, relay, per-SourceBuffer tracks with a journal, Stop /
+   `endOfStream()` / tab closed / navigation / limit, finalise and merge to MP4, the core fixes;
+   unit tests, e2e on an MSE fixture.
+3. **UI and states** (Sonnet medium): "Record this video" in the popup, Queue row (time, size,
+   Stop, Player paused, Quality changed, DRM refused), Completed, badge, a recording interrupted
+   by a crash finalised on restart; e2e.
+4. **Release** (Sonnet low): regression on the newest Chrome and 116, docs (CHANGELOG, README,
+   SPEC, ARCHITECTURE, PRIVACY: the page script and what it keeps), listing draft, version 1.3.0,
+   ZIP, GitHub Release.
 
 **v1.4.0: optimisation and bug fixes** (decided 2026-11-24). The UI redesign planned here was
 dropped: the popup keeps its tabs. No new feature and no new permission. It comes after v1.3.0, so
-tab recording is measured and fixed with the rest. The list comes from a read-only audit of the code
+recording is measured and fixed with the rest. The list comes from a read-only audit of the code
 on 2026-11-24; each item is checked again (and its impact measured where it can be) in its phase.
 
 - **Phase 1: bugs.** Video checks wait without a time limit for another context's Referer rule on
