@@ -416,9 +416,10 @@ Phases (one session each, measured before and after):
 on 2026-11-20). "Record this video" saves what the page's own player receives, for live streams and
 for players that hide their segment addresses. A content script in the page's main world, declared
 in the manifest (`"world": "MAIN"`, `document_start`, all frames, the same `matches` and YouTube
-exclusions as today's content script), wraps `MediaSource.addSourceBuffer` and
-`SourceBuffer.appendBuffer` and records each SourceBuffer's init segment and media fragments in
-append order: the original data, not re-encoded, merged into one MP4 by the existing FFmpeg path.
+exclusions as today's content script), sleeps on every page until a recording arms it; armed, it
+wraps `MediaSource.addSourceBuffer` and `SourceBuffer.appendBuffer` and records each
+SourceBuffer's init segment and media fragments in append order: the original data, not
+re-encoded, merged into one MP4 by the existing FFmpeg path.
 No new permission and no new install warning: a content script declared in the manifest needs only
 `matches`, which the host permissions already cover (`scripting` is only for registering or
 injecting scripts at run time). Ported from the private edition's player capture (tested there on
@@ -428,40 +429,58 @@ Decided 2026-12-02:
 
 - **Not `tabCapture`**: a new permission, and it records the whole tab (page, overlays) at the size
   the player is shown, re-encoded. Other downloaders checked (Stream Recorder, FetchV, an unrelated
-  "Streamgrab") record from the page or the player; none was found using `tabCapture`.
+  "Streamgrab") record from the page or the player; none was found using `tabCapture`. FetchV
+  (700,000 users, Featured, minimum Chrome 116) ships this same design: a main-world hook declared
+  in the manifest, no `scripting`, no `tabCapture` (its 4.0.4 package read on 2026-12-03; only the
+  approach is reused, its code is all rights reserved).
 - **No background tricks** (store-review risk): no faked `document.hidden` / `visibilityState` /
   `hasFocus()`, no Worker timer shim. Kept: a Web Lock held while recording (stops Chrome 157
   freezing a hidden page, private spikes) and playing again when Chrome, not the page, paused the
   video. The popup asks to keep the sound on or the window visible, and shows a stalled player.
-- **Idle hook**: while nothing is recorded, the hook keeps only each SourceBuffer's type and its
-  latest init segment; nothing is sent. Pages can see the wrapped methods (accepted).
-- **Transport**: main-world hook → the isolated content script (`MessageChannel`) →
-  `runtime.connect` port, bytes as base64 (private spike: 280–500 Mbit/s; raw bytes are lost,
-  extension messaging is JSON) → storage. No `web_accessible_resources`.
+- **Arm, then reload** (decided 2026-12-03, as FetchV does): while nothing is recorded, the hook
+  only reads a mark in the page's `sessionStorage` at `document_start` and wraps nothing, so pages
+  that do not record pay nothing and see nothing. "Record this video" writes the mark (which
+  `<video>`, optional start and end time) and reloads the page; the armed hook wraps `MediaSource`
+  before the player starts, so the init segments come too, holds back the player's own seek to
+  where the user left off so the video is recorded from its start, then seeks to the chosen start.
+  The mark is removed once used, so the next load sleeps again. A live stream simply joins the live
+  edge again after the reload. Pages can see the wrapped methods while armed (accepted).
+- **Faster than real time** for a video that is not live: an option to play it at 2× or more while
+  recording (`playbackRate`, set from the isolated content script), so a 1-hour video does not
+  take an hour. Not for live streams.
+- **Transport**: main-world hook → the isolated content script (`postMessage`, the buffer
+  transferred) → the extension, either over a `runtime.connect` port with bytes as base64
+  (private spike: 280–500 Mbit/s; raw bytes are lost, extension messaging is JSON) or as a `blob:`
+  URL the extension reads (what FetchV does; the spike measures both) → storage. No
+  `web_accessible_resources`.
 - **Never** on the excluded sites (YouTube) or for DRM (EME: refused with a message).
 - **Core fixes** from the private edition come with it: empty fMP4 samples dropped
   (`fmp4-repair`), a track probed by its first run.
-- **Fallback** if the spike fails (the hook does not run before the player in Chrome 116 or the
-  newest Chrome, a measurable cost on pages that do not record, or captures that do not merge):
+- **Fallback** if the spike fails (the armed hook does not take the player's `MediaSource` after
+  the reload in Chrome 116 or the newest Chrome, or captures that do not merge):
   `video.captureStream()` + `MediaRecorder` in the existing isolated content script, WebM,
   re-encoded, still no new permission.
 - Live download of segments (the private edition's live HLS recorder) stays not planned.
 
 Phases (one session each, checks and e2e at the end of each):
 
-1. **Spikes** (Opus high), Chrome for Testing 116 and newest: the manifest main-world hook at
-   `document_start` runs before the player (inline and external player scripts, an iframe, a clean
-   about:blank iframe, MSE in a worker); cost of the idle hook on heavy pages (load time,
-   `appendBuffer` time); an update from 1.2.4 to a build with the new content script shows no new
-   warning and stays enabled; a window covered for 10+ minutes, with sound and muted, with and
-   without the Web Lock, without visibility tricks; transport rate through the isolated relay;
-   merging captures (fMP4, TS, a quality switch). Output: go, or the captureStream fallback.
-2. **Capture core** (Opus high): hook, relay, per-SourceBuffer tracks with a journal, Stop /
-   `endOfStream()` / tab closed / navigation / limit, finalise and merge to MP4, the core fixes;
-   unit tests, e2e on an MSE fixture.
-3. **UI and states** (Sonnet medium): "Record this video" in the popup, Queue row (time, size,
-   Stop, Player paused, Quality changed, DRM refused), Completed, badge, a recording interrupted
-   by a crash finalised on restart; e2e.
+1. **Spikes** (Opus high), Chrome for Testing 116 and newest: arm + reload, then the manifest
+   main-world hook at `document_start` takes the player's `MediaSource` before the player (inline
+   and external player scripts, an iframe, a clean about:blank iframe, MSE in a worker); finding
+   the same `<video>` again after the reload; recording from the start (the player's own seek held
+   back) and from a chosen start time; a live stream after the reload; the sleeping hook costs
+   nothing measurable; playing at 2× / 4× while recording (does the player keep up, does it lower
+   the quality); an update from 1.2.4 to a build with the new content script shows no new warning
+   and stays enabled; a window covered for 10+ minutes, with sound and muted, with and without the
+   Web Lock, without visibility tricks; transport rate, base64 port against `blob:` URL; merging
+   captures (fMP4, TS, a quality switch). Output: go, or the captureStream fallback.
+2. **Capture core** (Opus high): mark + reload, hook, relay, per-SourceBuffer tracks with a
+   journal, start and end time, faster playback, Stop / `endOfStream()` / tab closed / navigation /
+   limit, finalise and merge to MP4, the core fixes; unit tests, e2e on an MSE fixture.
+3. **UI and states** (Sonnet medium): "Record this video" in the popup (says the page reloads;
+   speed for a video that is not live), Queue row (time, size, Stop, Player paused, Quality
+   changed, DRM refused), Completed, badge, a recording interrupted by a crash finalised on
+   restart; e2e.
 4. **Release** (Sonnet low): regression on the newest Chrome and 116, docs (CHANGELOG, README,
    SPEC, ARCHITECTURE, PRIVACY: the page script and what it keeps), listing draft, version 1.3.0,
    ZIP, GitHub Release.
