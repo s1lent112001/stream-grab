@@ -46,6 +46,8 @@ const MIN_JUMP_SEC = 2;
 const JUMP_APPENDS = 2.5;
 /** Typical append length (seconds) when a track's times do not tell. */
 const DEFAULT_APPEND_SEC = 2;
+/** A step longer than this between appends that follow each other is a jump (a seek), not one append's length, unless all steps are. */
+const MAX_APPEND_SEC = 15;
 /** Two units closer than this share of a typical append are the same media appended again. */
 const SAME_SHARE = 0.25;
 const SAME_MIN_SEC = 0.05;
@@ -124,15 +126,19 @@ function unitsOf(entries: readonly { index: number; entry: RecordingEntry }[], n
 const follows = (unit: Unit, previous: Unit): boolean =>
   unit.seq === previous.seq + 1 && unit.source === previous.source && unit.time !== undefined && previous.time !== undefined && unit.time > previous.time + 0.001;
 
-/** Median step between units appended one after the other (re-appended media does not count). */
+/** Median step between units appended one after the other (re-appended media and seeks do not count). */
 function typicalStep(units: readonly Unit[]): number {
   const steps: number[] = [];
   for (let at = 1; at < units.length; at++) {
     const previous = units[at - 1];
     const unit = units[at];
-    if (previous && unit && follows(unit, previous)) steps.push((unit.time ?? 0) - (previous.time ?? 0));
+    const step = previous && unit && follows(unit, previous) ? (unit.time ?? 0) - (previous.time ?? 0) : undefined;
+    if (step !== undefined) steps.push(step);
   }
-  return median(steps) ?? DEFAULT_APPEND_SEC;
+  const short = steps.filter((step) => step <= MAX_APPEND_SEC);
+  // Only long steps: long segments (some HLS has 20 to 30 s) when there are several, a seek when there is one.
+  if (short.length === 0 && steps.length >= 2) return median(steps) ?? DEFAULT_APPEND_SEC;
+  return median(short) ?? DEFAULT_APPEND_SEC;
 }
 
 /**

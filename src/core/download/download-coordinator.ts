@@ -21,6 +21,7 @@ import {
 } from '@/core/models/download-task';
 import type { Settings, SubtitleFormat } from '@/shared/settings/settings';
 import { errorMessage } from '@/shared/utils/errors';
+import { RECORDING_TAB_BUSY_MESSAGE } from '@/core/recording/recording-arm';
 import type { Logger } from '@/shared/utils/logger';
 import { dedupeKey } from '@/shared/utils/url';
 import type { SegmentStorage } from './download-storage';
@@ -119,6 +120,12 @@ export interface CoordinatorDeps {
   delay?: (ms: number) => Promise<void>;
   /** Fetches a progressive file's `<track>` subtitle files (0.7.0); `fetch` by default. */
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /**
+   * Arms the page of a recording from the player again (1.3.0, recording-arm.ts): Retry of a recording
+   * that stored nothing needs its page reloaded for it. Resolves with the reload, run once the engine
+   * runs the task. Throws with a message for the user.
+   */
+  armRecording?: (task: DownloadTask) => Promise<() => Promise<void>>;
   logger?: Logger;
 }
 
@@ -888,8 +895,26 @@ export class DownloadCoordinator {
   async retry(taskIds: readonly string[]): Promise<number> {
     const tasks = await this.#deps.store.list();
     const targets = tasks.filter((task) => taskIds.includes(task.id) && RETRYABLE_TASK_STATUSES.includes(task.status));
+    let retried = 0;
+    const reloads: (() => Promise<void>)[] = [];
+    // One recording per tab at a time (as TaskService.record): its page holds one mark, and a reload ends the other.
+    const recordingTabs = new Set(tasks.filter((task) => isRecording(task) && (task.status === 'queued' || task.status === 'downloading')).map((task) => task.source.tabId));
     for (const task of targets) {
       const stored = (await this.#storedProgress(task.id)) ?? fileOnDisk(task);
+      // A recording that stored nothing records again: its page is armed and reloaded for it.
+      if (isRecording(task) && stored === undefined && this.#deps.armRecording) {
+        try {
+          if (recordingTabs.has(task.source.tabId)) throw new Error(RECORDING_TAB_BUSY_MESSAGE);
+          reloads.push(await this.#deps.armRecording(task));
+          recordingTabs.add(task.source.tabId);
+        } catch (error) {
+          await this.#deps.store.update(task.id, (current) =>
+            RETRYABLE_TASK_STATUSES.includes(current.status) ? { ...current, statusMessage: errorMessage(error), updatedAt: this.#now() } : current,
+          );
+          continue;
+        }
+      }
+      retried += 1;
       await this.#deps.store.update(task.id, (current) => ({
         ...withoutRunData(current),
         status: 'queued',
@@ -897,8 +922,10 @@ export class DownloadCoordinator {
         ...(stored ? { progress: stored } : {}),
       }));
     }
-    if (targets.length > 0) await this.pump();
-    return targets.length;
+    if (retried > 0) await this.pump();
+    // The engine runs the recordings now: their pages reload for them.
+    for (const reload of reloads) await reload().catch(() => undefined);
+    return retried;
   }
 
   /**

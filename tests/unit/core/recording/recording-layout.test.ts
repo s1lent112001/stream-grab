@@ -62,6 +62,21 @@ describe('recordingLayout', () => {
     expect(audio?.runStartsSec).toEqual([8]);
   });
 
+  it('never takes a seek for the length of an append: one fragment kept after a jump ends a typical append later (2c)', () => {
+    // The player fetched 0 s, then the chosen start 40 s; Stop came after one fragment there.
+    const markers = [...appends('main', ['i', 0, 40]), ...appends('audio', ['i', 0, 40])];
+    const [main] = recordingLayout(info({ startSec: 40 }), markers);
+    expect(main?.runStartsSec).toEqual([40]);
+    expect(main?.endSec).toBe(42);
+    expect(main?.durationSec).toBe(2);
+  });
+
+  it('takes long segments (20 s) for the typical append when every step is long', () => {
+    const [main] = recordingLayout(info(), appends('main', ['i', 0, 20, 40, 60]));
+    expect(main?.runStartsSec).toEqual([0]);
+    expect(main?.endSec).toBe(80);
+  });
+
   it('starts a run at a jump forward, a new timestampOffset and a new MediaSource; places MediaSources one after the other', () => {
     const markers: RecordedMarker[] = [
       ...appends('main', ['i', 10, 12, 14, 30, 32]),

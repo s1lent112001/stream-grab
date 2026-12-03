@@ -2005,8 +2005,9 @@ side (hook, bridge, mark + reload) is Phase 2c; the popup is Phase 3.
   to the offscreen document (`RecordingPorts`: content scripts of this extension in the task's
   own tab only; a port that comes before its session waits 30 s, its messages buffered; a
   session waits 30 s for its page; a new run of the task takes ports again). The service worker
-  closes its own end of such a port at once, so the bridge sees the port close when the engine
-  closes it (Chrome reports it only once every receiver has closed). Messages: `track {sb, source, mime}`; each append numbered from 0 (`seq`) with
+  leaves its own end of such a port alone (corrected in 2c: an explicit `disconnect()` by any
+  receiver closes the whole channel, the bridge's end included; the engine's `disconnect()` is
+  how the bridge learns the recording ended). Messages: `track {sb, source, mime}`; each append numbered from 0 (`seq`) with
   its `sb`, `timestampOffset` and `sequence` mode, as `blob {url, bytes}` (a `blob:` URL of the
   bridge frame's own origin, fetched by the engine) or `part {part, last, b64}`; `end {cause}`
   (`endOfStream`, `endTime`, `drm`, `worker`, `error`), `stopped`, `player {paused}`. The engine
@@ -2059,6 +2060,86 @@ side (hook, bridge, mark + reload) is Phase 2c; the popup is Phase 3.
   middle of a recording ends it as recorded so far without telling the user why (Phase 3 shows
   the end reason); a recording interrupted by a restart shows no progress until the engine
   finalises it (it does so at once).
+
+### Recording from the page (Phase 2c)
+
+The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
+
+- **Manifest**: two more content scripts with the content script's `matches` and YouTube
+  exclusions, before it: `content/record-hook.js` (`"world": "MAIN"`, `document_start`, all frames,
+  `match_about_blank`) and `content/record-bridge.js` (isolated world, `document_start`, all
+  frames). Each content script is its own IIFE build (`vite.content.config.ts` `contentConfig`,
+  one per entry); `verify:dist` refuses extension APIs in the hook. No new permission.
+- **Start** (`downloads/record` from an extension page: `tabId`, `frameId`, `videoIndex`, optional
+  `fileName`, `startSec`, `endSec`, `live`, `rate` 2 / 4; `recording-arm.ts startRecording`): the
+  page URL and title come from the tab; `TaskService.record` queues the task; the content script
+  of that frame (`content/armRecording`) writes the mark `{at, taskId, frame, index, start?, end?,
+  live?, rate?}` into the frame's `sessionStorage` (refused when the `<video>` is gone or storage
+  is blocked; no content script: "Reload the page, then record again"); the coordinator starts
+  the task (the offscreen document now exists and waits for the page); **then** the tab reloads.
+  A page that cannot be armed leaves no task. The order matters: the bridge of the reloaded page
+  connects at `document_start`, and a port opened before the offscreen document exists reaches
+  only the service worker (seen in e2e). **Retry** of a recording that stored nothing arms its
+  page the same way (its tab must still show the page), the reload after the coordinator's pump;
+  only a player of the top frame (the frames of a page get new IDs when it reloads, and starting
+  the recording reloaded it: one in a frame is recorded again from the popup), and one recording
+  per tab, as when it starts (never while another recording of the tab is queued or running; of
+  several retried together, the first). One that cannot be armed stays failed with the reason. A
+  recording that stored something is merged again without its page.
+- **Mark** (`record-mark.ts`): the hook takes it only for its own `origin + pathname + search`
+  (another frame of the origin shares the storage and leaves a fresh mark alone; embeds of one
+  provider often differ by their query only), removes it when read,
+  ignores it after 30 s. Without one the hook wraps nothing (an about:blank child only asks an
+  armed parent, through a `Symbol.for` key on the parent window, to wrap its realm).
+- **Hook** (`player-hook.ts`, main world, before any page script): posts a hello with the task ID
+  and a `MessagePort` on its window; wraps `URL.createObjectURL` (MediaSource to URL),
+  `addSourceBuffer`, `appendBuffer`, `endOfStream`, `setMediaKeys`, `pause`, the `srcObject` and
+  `currentTime` setters, and the iframe `contentWindow` / `contentDocument` getters (same-origin
+  child realms). The chosen `<video>` is the element at the mark's index whose `src` is the
+  MediaSource's object URL (known from the `src` setter too, for a `<video>` not in the page
+  yet), found at an append; a SourceBuffer is decided once the chosen `<video>` is known (before,
+  another element may hold its index for a while), and the last initialization segment of an
+  undecided one is kept and sent first. Only its SourceBuffers are sent (`track` then each
+  append, copied after the native append succeeded, with `timestampOffset` read
+  before it and the `sequence` mode; transferred). Seeks of that video forward of start + 3 s
+  are held until it played past start + 3 s, 20 s after it first played (a click-to-play player
+  seeks to its resume position then), its duration is Infinity, or the same
+  far seek comes again after 1 s; never for live. At `loadedmetadata` the hook seeks to the
+  chosen start itself (native setter). Ends: `timeupdate` at the end time (`endTime`), the
+  target's `endOfStream()` (`endOfStream`; `error` with an argument), `setMediaKeys` /
+  `encrypted` (`drm`), a `MediaSourceHandle` in `srcObject` of the chosen index (`worker`).
+  Faster: the rate is set on `playing` (only over 1x or its own rate, so a viewer's choice
+  stays), one step down (4, 2, 1) on `waiting` (not seeking, 1.5 s after a seek or a rate change)
+  and on another initialization segment of a video track (a quality going up steps down too:
+  accepted, a faster recording is a bonus); `player {paused, rate}` on each change; back to 1x when it ends. A pause the page did not ask for (`pause()` not called) of a
+  muted video in a hidden page is played again every second (up to 10 minutes). Stop: `stop`,
+  nothing more recorded, `stopped`.
+- **Bridge** (`recording-bridge.ts`, isolated world): takes the first hello only (registered
+  before page scripts, it stops the event from reaching them), opens `sg-record:<taskId>`, holds
+  a Web Lock `streamgrab-record-<taskId>` until the port closes (not measured in a covered window,
+  see Phase 1), and sends everything through one promise chain, in order: appends as `blob:` URLs
+  numbered from 0, revoked on `ack`; after `resend` every sent unacknowledged append from that one
+  as base64 parts of up to 8 MiB, and every later append as parts. The engine closing the port
+  tells the hook (`close`): it stops recording and the playback rate goes back to 1x. An append
+  not acknowledged for 2 minutes counts as the engine gone (its document can close without
+  closing the port, the service worker keeps its own end): the same close. Known, accepted: the
+  bridge takes the first hello of any page, so a page can open a recording port of a task ID it
+  read (the mark in its storage, the lock name) and feed or spoil a recording of its own
+  content, nothing else.
+- **Progress**: `recordedSec` counts only the first MediaSource's media inside the chosen start
+  and end (a player's first fetch before the start no longer counts), `rate` while not 1. Layout:
+  a step over 15 s between appends that follow each other is a seek, not the typical append
+  length (one fragment kept after a seek to 40 s was given 40 s and failed the length check),
+  unless there are several steps and all are longer (long HLS segments).
+- **Chrome facts seen in e2e**: Chrome pauses a muted video of a hidden tab ("video-only
+  background media was paused to save power"): the page must be in front while it reloads and
+  plays; an explicit `port.disconnect()` by one receiver closes the opener's port.
+- **Checked**: unit tests (`tests/unit/content/record-mark`, `player-hook`, `recording-bridge`;
+  `recording-arm`, the coordinator's Retry, session and layout additions); e2e in the newest
+  Chrome for Testing on `/record/player` (a seek-aware MSE player of the demo's DASH fMP4, a decoy
+  `<video>` first, resuming at 24 s): from the start at 4x to 16 s (resume seek held, mark
+  removed, a 15 to 17.5 s file with video and audio, rate back to 1x, next load asleep); from 40 s
+  at 2x until Stop. Skipped without H.264 (116; the spikes recorded WebM players there).
 
 ## Known limitations
 

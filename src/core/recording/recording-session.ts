@@ -113,8 +113,13 @@ export class RecordingSession {
   #heldEnd: EndMessage | StoppedMessage | undefined;
   /** Timeline spans of the main track's timed appends, per MediaSource. */
   readonly #spans = new Map<number, Span>();
+  /** The MediaSource of the first stored append: the chosen start and end apply to it. */
+  #firstSource: number | undefined;
+  /** The main track's appends carry times. */
+  #timed = false;
   #recordedSec = 0;
   #paused = false;
+  #rate = 1;
   #qualityChanges = 0;
 
   constructor(options: RecordingSessionOptions) {
@@ -129,6 +134,7 @@ export class RecordingSession {
     if (this.#reason !== undefined && this.#state === 'finished') progress.reason = this.#reason;
     if (this.#paused && this.#state !== 'finished') progress.paused = true;
     if (this.#qualityChanges > 0) progress.qualityChanges = this.#qualityChanges;
+    if (this.#rate !== 1 && this.#state !== 'finished') progress.rate = this.#rate;
     return progress;
   }
 
@@ -260,12 +266,15 @@ export class RecordingSession {
         }
         this.#finish?.(this.#reason);
         return;
-      case 'player':
-        if (this.#paused !== message.paused) {
+      case 'player': {
+        const rate = message.rate ?? this.#rate;
+        if (this.#paused !== message.paused || this.#rate !== rate) {
           this.#paused = message.paused;
+          this.#rate = rate;
           this.#options.onChange?.();
         }
         return;
+      }
     }
   }
 
@@ -347,14 +356,20 @@ export class RecordingSession {
     }
     const main = commit.trackType === 'main' || !this.#writer.tracks.some((track) => track.trackType === 'main');
     const time = commit.entry.time;
-    if (main && time !== undefined) {
+    this.#firstSource ??= commit.entry.source;
+    // Media of the player's first MediaSource outside the chosen start and end is not kept (the layout's window).
+    const chosen = commit.entry.source === this.#firstSource ? this.#options.options : undefined;
+    const outside = time !== undefined && ((chosen?.startSec !== undefined && time < chosen.startSec) || (chosen?.endSec !== undefined && time >= chosen.endSec));
+    if (main && time !== undefined) this.#timed = true;
+    if (main && time !== undefined && !outside) {
       const span = this.#spans.get(commit.entry.source) ?? { first: time, last: time, count: 0 };
       span.first = Math.min(span.first, time);
       span.last = Math.max(span.last, time);
       span.count += 1;
       this.#spans.set(commit.entry.source, span);
     }
-    this.#recordedSec = this.#timelineSeconds() ?? (this.#now() - this.#firstCommitAt) / 1000;
+    // Untimed media (no times in its bytes): the wall clock instead.
+    this.#recordedSec = this.#timed ? (this.#timelineSeconds() ?? 0) : (this.#now() - this.#firstCommitAt) / 1000;
     await this.#options.onCommitted?.(commit.bytes);
     const limits = this.#options.options;
     if (limits?.maxBytes !== undefined && this.#bytes >= limits.maxBytes) this.stop('limit');

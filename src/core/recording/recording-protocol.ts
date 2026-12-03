@@ -80,10 +80,11 @@ export interface StoppedMessage {
   t: 'stopped';
 }
 
-/** The recorded player paused (by the page or the viewer) or plays again. */
+/** The recorded player paused (by the page or the viewer) or plays again; its playback rate (faster recording steps down). */
 export interface PlayerMessage {
   t: 'player';
   paused: boolean;
+  rate?: number;
 }
 
 export type BridgeMessage = TrackMessage | BlobMessage | PartMessage | EndMessage | StoppedMessage | PlayerMessage;
@@ -137,8 +138,11 @@ export function parseBridgeMessage(raw: unknown): BridgeMessage | undefined {
       return isOneOf(raw['cause'], RECORDING_END_CAUSES) ? { t: 'end', cause: raw['cause'] } : undefined;
     case 'stopped':
       return { t: 'stopped' };
-    case 'player':
-      return typeof raw['paused'] === 'boolean' ? { t: 'player', paused: raw['paused'] } : undefined;
+    case 'player': {
+      if (typeof raw['paused'] !== 'boolean') return undefined;
+      const rate = raw['rate'];
+      return { t: 'player', paused: raw['paused'], ...(typeof rate === 'number' && Number.isFinite(rate) && rate > 0 && rate <= 16 ? { rate } : {}) };
+    }
     default:
       return undefined;
   }

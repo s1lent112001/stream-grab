@@ -20,6 +20,7 @@ import { FakeStorageArea } from '@tests/fakes/fake-storage';
 import { MemoryOutputFiles } from '@tests/fakes/output-files';
 import { FakeFiles, FakeNotifier } from '@tests/fakes/fake-files';
 import { ANALYSED_MEDIA, makeTask } from '@tests/fakes/tasks';
+import { RECORDING_TAB_BUSY_MESSAGE } from '@/core/recording/recording-arm';
 
 class FakeEngine implements EngineChannel {
   open = false;
@@ -92,6 +93,8 @@ async function setup(
     partialFiles?: MemoryOutputFiles;
     /** Fetches `<track>` subtitle files of progressive files (0.7.0). */
     fetch?: CoordinatorDeps['fetch'];
+    /** Arms a recording's page again (1.3.0). */
+    armRecording?: CoordinatorDeps['armRecording'];
   } = {},
 ) {
   const store = new TaskStore(new FakeStorageArea('local'), new FakeStorageArea('session'));
@@ -130,6 +133,7 @@ async function setup(
     ...(options.mergeFiles ? { mergeFiles: options.mergeFiles } : {}),
     ...(options.partialFiles ? { partialFiles: options.partialFiles } : {}),
     ...(options.fetch ? { fetch: options.fetch } : {}),
+    ...(options.armRecording ? { armRecording: options.armRecording } : {}),
     notifier,
     acquireContext,
     getSettings: () => Promise.resolve({ ...DEFAULT_SETTINGS, ...options.settings }),
@@ -1254,5 +1258,51 @@ describe('recordings from the player (1.3.0)', () => {
     await coordinator.handleReport({ taskId: 'r', progress: progress(3), outcome: { status: 'downloaded' } });
     expect((await store.list()).find((task) => task.id === 'r')?.status).toBe('processing');
     expect(engine.mediaSynced.at(-1)).toEqual([{ taskId: 'r', job: 'process', format: 'auto', title: 'Watch', recording: true }]);
+  });
+
+  it('Retry arms the page of a recording that stored nothing, and reloads it once the engine runs the task (2c)', async () => {
+    const failed = (id: string) => {
+      const entry = recording(id, 1);
+      return { task: { ...entry.task, status: 'failed' as const, statusMessage: "The page's player did not start sending the video." } };
+    };
+    const events: string[] = [];
+    const armRecording = vi.fn((task: DownloadTask) => {
+      if (task.id === 'gone') return Promise.reject(new Error('The tab of this recording is closed.'));
+      events.push(`arm ${task.id}`);
+      return Promise.resolve(() => {
+        events.push(`reload ${task.id} after ${engine.synced.length} syncs`);
+        return Promise.resolve();
+      });
+    });
+    // Each on its own tab: one recording per tab is armed at a time.
+    const onTab = (entry: ReturnType<typeof failed>, tabId: number) => ({ task: { ...entry.task, source: { ...entry.task.source, tabId } } });
+    const context = await setup([failed('empty'), onTab(failed('kept'), 4), onTab(failed('gone'), 5)], {
+      armRecording,
+      stored: { kept: { segmentsTotal: 3, segmentsDone: 3, bytes: 300 } },
+    });
+    const engine = context.engine;
+    expect(await context.coordinator.retry(['empty', 'kept', 'gone'])).toBe(2);
+    // Only the one that stored nothing needs its page: a kept recording is merged again without it.
+    expect(armRecording.mock.calls.map(([task]) => task.id)).toEqual(['empty', 'gone']);
+    expect(events).toEqual(['arm empty', 'reload empty after 1 syncs']);
+    expect(await context.statusOf('empty')).toBe('downloading');
+    expect(await context.statusOf('kept')).toBe('downloading');
+    // A page that cannot be armed stays failed and says why.
+    expect(await context.taskOf('gone')).toMatchObject({ status: 'failed', statusMessage: 'The tab of this recording is closed.' });
+  });
+
+  it('Retry arms one recording per tab: never while another recording of the tab runs (2c)', async () => {
+    const failed = (id: string, createdAt: number) => ({ task: { ...recording(id, createdAt).task, status: 'failed' as const } });
+    const armRecording = vi.fn(() => Promise.resolve(() => Promise.resolve()));
+    const context = await setup([failed('a', 1), failed('b', 2), recording('running', 3)], { armRecording });
+    expect(await context.coordinator.retry(['a', 'b'])).toBe(0);
+    expect(armRecording).not.toHaveBeenCalled();
+    expect(await context.taskOf('a')).toMatchObject({ status: 'failed', statusMessage: RECORDING_TAB_BUSY_MESSAGE });
+
+    // Two failed recordings of one tab retried together: the first only.
+    const again = await setup([failed('a', 1), failed('b', 2)], { armRecording });
+    expect(await again.coordinator.retry(['a', 'b'])).toBe(1);
+    expect(await again.statusOf('a')).toBe('downloading');
+    expect(await again.taskOf('b')).toMatchObject({ status: 'failed', statusMessage: RECORDING_TAB_BUSY_MESSAGE });
   });
 });

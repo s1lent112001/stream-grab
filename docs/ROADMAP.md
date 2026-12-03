@@ -513,6 +513,16 @@ Phases (one session each, checks and e2e at the end of each):
    - **2c: page.** Hook + bridge in the manifest and the build, mark + reload from the
      background, holding seeks, start / end, faster playback stepping down, Web Lock and playing
      again after Chrome paused, DRM / worker refused; e2e on an MSE fixture.
+     **Done 2026-12-03** (ARCHITECTURE "Recording from the page"): `downloads/record` (task, mark
+     via `content/armRecording`, engine started, then the reload), Retry of a recording with no
+     data arms its page again, hook + bridge as two manifest content scripts (own IIFE builds),
+     progress `rate`, recorded seconds from the chosen start. Found in e2e: the service worker
+     must not `disconnect()` a recording port (it closed the bridge's), and the reload must come
+     after the engine exists. After review: Retry only for a top-frame player and one recording
+     per tab, the mark tied to the query too, the video decided once known (early init kept),
+     holding from the first play, a bridge watchdog (no ack for 2 minutes), long segments in the
+     layout. Left for Phase 3: the popup's "Record this video" (frame, index,
+     live, speed) and showing the end reason and rate.
 3. **UI and states** (Sonnet medium): "Record this video" in the popup (says the page reloads;
    speed for a video that is not live), Queue row (time, size, Stop, Player paused, Quality
    changed, DRM refused), Completed, badge, a recording interrupted by a crash finalised on

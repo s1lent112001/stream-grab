@@ -131,6 +131,8 @@ export interface RecordingProgress {
   paused?: true;
   /** The main track's initialization segment changed this many times (a quality change each). */
   qualityChanges?: number;
+  /** The player's playback rate when not 1 (a faster recording; it steps down when the player stalls). */
+  rate?: number;
 }
 
 /** Tiến độ của một track: chỉ tính media segment (init segment rất nhỏ, không tính). */

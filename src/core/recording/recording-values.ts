@@ -53,6 +53,8 @@ export function parseRecordingProgress(raw: unknown): RecordingProgress | undefi
   if (raw['paused'] === true) progress.paused = true;
   const changes = raw['qualityChanges'];
   if (typeof changes === 'number' && Number.isSafeInteger(changes) && changes > 0) progress.qualityChanges = changes;
+  const rate = raw['rate'];
+  if (typeof rate === 'number' && Number.isFinite(rate) && rate > 0 && rate <= 16 && rate !== 1) progress.rate = rate;
   return progress;
 }
 

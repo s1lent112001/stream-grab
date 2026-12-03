@@ -19,6 +19,7 @@ import { createFixtureRouter } from '../tests/fixtures/fixture-routes.ts';
 import { syntheticFiles } from '../tests/fixtures/media/synthetic-files.ts';
 import { syntheticMedia } from '../tests/fixtures/media/synthetic-media.ts';
 import { createPreviewRouter } from '../tests/fixtures/preview-routes.ts';
+import { createRecordRouter } from '../tests/fixtures/record-routes.ts';
 import { createProgressiveRouter } from '../tests/fixtures/progressive-routes.ts';
 import { sendResponse } from '../tests/fixtures/send-response.ts';
 
@@ -37,6 +38,7 @@ const route = createFixtureRouter(
   createDownloadRouter(media),
   createProgressiveRouter(files),
   createPreviewRouter(media, files),
+  createRecordRouter(),
 );
 
 /** Successful segment downloads of the demo would flood the log; manifests and errors are shown. */

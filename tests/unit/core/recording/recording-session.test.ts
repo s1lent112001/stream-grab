@@ -409,6 +409,26 @@ describe('RecordingSession', () => {
     expect(changes).toHaveBeenCalledTimes(2);
   });
 
+  it('counts recorded seconds from the chosen start only, and reports the playback rate (2c)', async () => {
+    const bridge = new FakeBridge();
+    const { recording } = session(bridge, { options: { startSec: 4 } });
+    const done = recording.record(new AbortController().signal);
+    const video = bridge.track(VIDEO_MIME);
+    bridge.port.emit({ t: 'player', paused: false, rate: 4 });
+    bridge.append(video, init(v360()));
+    // Fragments at 0 and 2 s came before the chosen start (the player's first fetch): not counted.
+    bridge.append(video, seg(v360(), 0));
+    bridge.append(video, seg(v360(), 1));
+    await vi.waitFor(() => expect(recording.progress).toMatchObject({ recordedSec: 0, rate: 4 }));
+    bridge.append(video, seg(v360(), 2));
+    bridge.append(video, seg(v360(), 3));
+    await vi.waitFor(() => expect(recording.progress.recordedSec).toBeCloseTo(4, 1));
+    bridge.port.emit({ t: 'player', paused: false, rate: 1 });
+    await vi.waitFor(() => expect(recording.progress).not.toHaveProperty('rate'));
+    bridge.port.emit({ t: 'end', cause: 'endOfStream' });
+    expect(await done).toMatchObject({ reason: 'ended' });
+  });
+
   it('ends with an error when no page connects', async () => {
     const bridge = new FakeBridge();
     const { recording } = session(bridge, { connect: () => Promise.resolve(undefined) });

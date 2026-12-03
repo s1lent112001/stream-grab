@@ -13,6 +13,10 @@ export const publicDir = resolve(projectRoot, 'public');
 export const entryOutputs = {
   serviceWorker: 'background/service-worker.js',
   contentScript: 'content/content-script.js',
+  /** Player hook, main world (1.3.0). */
+  recordHook: 'content/record-hook.js',
+  /** Recording bridge, isolated world (1.3.0). */
+  recordBridge: 'content/record-bridge.js',
   popupHtml: 'popup/index.html',
   offscreenHtml: 'offscreen/offscreen.html',
 } as const;

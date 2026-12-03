@@ -8,6 +8,7 @@ import { syntheticFiles } from '@tests/fixtures/media/synthetic-files';
 import { syntheticMedia } from '@tests/fixtures/media/synthetic-media';
 import { createPreviewRouter } from '@tests/fixtures/preview-routes';
 import { createProgressiveRouter } from '@tests/fixtures/progressive-routes';
+import { createRecordRouter } from '@tests/fixtures/record-routes';
 import { sendResponse } from '@tests/fixtures/send-response';
 
 const fixtures = resolve(import.meta.dirname, '..');
@@ -36,6 +37,7 @@ export async function startFixtureSite(options: { latencyMs: number; /** Added t
     createDownloadRouter(media, { latencyMs: options.latencyMs }),
     createProgressiveRouter(files),
     createPreviewRouter(media, files),
+    createRecordRouter(),
   );
   const requests: FixtureSite['requests'] = [];
   const server = createServer((req, res) => {

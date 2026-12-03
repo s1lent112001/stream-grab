@@ -12,11 +12,13 @@
  *  - draw what a <video> shows now as a small preview picture (1.2.0),
  *  - send the frame a <video> showed as it played, for its preview (1.2.4),
  *  - tell when the top frame moves to another page without loading a new
- *    document: a single-page site, Back/Forward, the back/forward cache (1.2.1).
+ *    document: a single-page site, Back/Forward, the back/forward cache (1.2.1),
+ *  - arm the player hook for "Record this video": a mark for the next load (1.3.0).
  */
 import { sendToBackground } from '@/shared/messaging/client';
 import { createMessageRouter } from '@/shared/messaging/router';
 import { collectFrameMetadata } from './page-metadata';
+import { armRecording } from './recording/arm-recording';
 import { capturePlayerFrame } from './player-frame';
 import { watchPlayback } from './play-capture';
 import { watchPageChanges } from './page-changes';
@@ -29,6 +31,7 @@ chrome.runtime.onMessage.addListener(
     'content/getMetadata': () => collectFrameMetadata(document, window),
     'content/getTextTracks': () => collectTextTracks(document),
     'content/getPlayerFrame': (request) => capturePlayerFrame(document, request),
+    'content/armRecording': (request) => armRecording(document, window, request),
   }),
 );
 

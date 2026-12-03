@@ -3,7 +3,8 @@
  * unpacked MV3 extension fails to load or breaks at runtime:
  *  - files referenced by the manifest or HTML pages are missing
  *  - file or directory names starting with "_" (rejected by Chrome)
- *  - ES module syntax in the content script (it is injected as a classic script)
+ *  - ES module syntax in the content scripts (they are injected as classic scripts)
+ *  - extension APIs in the main-world player hook (1.3.0)
  *  - dynamic import() in the service worker (unsupported in service workers)
  *  - remote scripts (forbidden by MV3)
  *  - FFmpeg.wasm core missing, altered, or not where the media worker loads it
@@ -105,6 +106,12 @@ export function verifyDist(dir: string = distDir): VerifyReport {
     if (/^\s*(?:import|export)\b[\s{*]/m.test(code) || /\bimport\s*\(/.test(code)) {
       errors.push(`${script}: content scripts are classic scripts and must not contain import/export`);
     }
+  }
+
+  // The player hook (1.3.0) runs in the page's main world, next to page code: no extension API there.
+  const hookFile = join(dir, entryOutputs.recordHook);
+  if (existsSync(hookFile) && /\bchrome\.(?:runtime|storage|tabs|downloads)\b/.test(readFileSync(hookFile, 'utf8'))) {
+    errors.push(`${entryOutputs.recordHook}: the main-world hook must not use extension APIs`);
   }
 
   // Module service workers support static imports only; walk the static import graph.

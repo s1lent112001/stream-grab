@@ -28,6 +28,22 @@
     {
       "matches": ["http://*/*", "https://*/*"],
       "exclude_matches": ["*://*.youtube.com/*", "*://*.youtu.be/*", "*://*.youtube-nocookie.com/*", "*://*.youtubekids.com/*", "*://*.googlevideo.com/*", "*://youtube.googleapis.com/*"],
+      "js": ["content/record-hook.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["*://*.youtube.com/*", "*://*.youtu.be/*", "*://*.youtube-nocookie.com/*", "*://*.youtubekids.com/*", "*://*.googlevideo.com/*", "*://youtube.googleapis.com/*"],
+      "js": ["content/record-bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "exclude_matches": ["*://*.youtube.com/*", "*://*.youtu.be/*", "*://*.youtube-nocookie.com/*", "*://*.youtubekids.com/*", "*://*.googlevideo.com/*", "*://youtube.googleapis.com/*"],
       "js": ["content/content-script.js"],
       "run_at": "document_idle",
       "all_frames": true

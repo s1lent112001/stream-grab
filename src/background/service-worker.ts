@@ -20,6 +20,7 @@ import { PARTIAL_DIRECTORY } from '@/core/download/partial-files';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { BackgroundPreviews, parseBackgroundTabRecord } from '@/core/preview/background-previews';
 import { RECORDING_PORT_PREFIX } from '@/core/recording/recording-protocol';
+import { rearmRecordingPage, startRecording, type RecordingArmDeps } from '@/core/recording/recording-arm';
 import { pictureFromResponse } from '@/core/preview/picture';
 import { PlayedFrames } from '@/core/preview/played-frames';
 import { IndexedDbPreviewCache } from '@/core/preview/preview-cache';
@@ -66,7 +67,16 @@ const tasks = new TaskService({
   protocols: detection.protocols,
   getSettings: () => getSettingsStore().load(),
 });
+/** Arming a recording's page (1.3.0): the mark in its frame, then the tab reloads. */
+const recordingArm: RecordingArmDeps = {
+  tabUrl: async (tabId) => (await chrome.tabs.get(tabId).catch(() => undefined))?.url,
+  sendMark: async (tabId, frameId, request) => {
+    await sendToContent(tabId, frameId, 'content/armRecording', request);
+  },
+  reload: (tabId) => chrome.tabs.reload(tabId),
+};
 const downloads = new DownloadCoordinator({
+  armRecording: (task) => rearmRecordingPage(task, recordingArm),
   store: taskStore,
   storage: new IndexedDbSegmentStorage(),
   engine: offscreenEngine,
@@ -191,12 +201,10 @@ const previews: PreviewHost = new PreviewHost({
   logger: log,
 });
 chrome.runtime.onConnect.addListener((port) => {
-  // A recording's port is the offscreen engine's (1.3.0). This end closes, so that when the engine closes
-  // its end the page's bridge sees the port disconnect (Chrome tells it only once every receiver closed).
-  if (port.name.startsWith(RECORDING_PORT_PREFIX)) {
-    port.disconnect();
-    return;
-  }
+  // A recording's port is the offscreen engine's (1.3.0): left alone. Never disconnect it here: an explicit
+  // disconnect by any receiver closes the whole channel, the bridge's end included (checked in Chrome, e2e).
+  // This end closing on its own (the worker suspended) leaves the engine's end open.
+  if (port.name.startsWith(RECORDING_PORT_PREFIX)) return;
   previews.connect(port);
 });
 // The last preview let the offscreen document go: close it if no download or merge needs it.
@@ -204,7 +212,23 @@ onOffscreenReleased(() => {
   void downloads.pump();
 });
 
-registerMessageRouter({ startedAt, detection, tasks, downloads, previews, played });
+registerMessageRouter({
+  startedAt,
+  detection,
+  tasks,
+  downloads,
+  previews,
+  played,
+  startRecording: (payload) =>
+    startRecording(payload, {
+      ...recordingArm,
+      tab: (tabId) => chrome.tabs.get(tabId).catch(() => undefined),
+      record: (request) => tasks.record(request),
+      task: async (taskId) => (await taskStore.list()).find((task) => task.id === taskId),
+      remove: (taskIds) => tasks.remove(taskIds),
+      start: () => downloads.pump(),
+    }),
+});
 
 // Chrome finished (or gave up) saving a merged file: complete the task. Also wakes a suspended worker.
 chrome.downloads.onChanged.addListener((delta) => {

@@ -52,6 +52,8 @@ import {
   slowFileBytes,
   slowProtectedBytes,
 } from '@tests/fixtures/progressive-routes';
+import { RECORD_PAGE_PATH, RECORD_RESUME_SEC, RECORD_VIDEO_INDEX } from '@tests/fixtures/record-routes';
+import { RECORD_MARK_KEY } from '@/content/recording/record-mark';
 import { startFixtureSite, type FixtureSite } from './fixture-site';
 
 /**
@@ -1407,6 +1409,90 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
 
     await (await pill('system'))?.click();
     expect(await theme('system')).toMatchObject({ rootScrollTop: 0, headerTop: 0 });
+    await ext.close();
+  });
+
+  it('records the chosen player from its start, its resume seek held, at 4x until the end time; from a chosen start until Stop (1.3.0)', async ({ skip }) => {
+    const pageUrl = `${site.origin}${RECORD_PAGE_PATH}`;
+    // The extension page first: the player's tab must be the one shown (Chrome pauses a muted video in a hidden tab).
+    const ext = await extensionPage();
+    const page = await browser.newPage();
+    await page.goto(pageUrl);
+    await page.bringToFront();
+    if (!(await page.evaluate(() => MediaSource.isTypeSupported('video/mp4; codecs="avc1.640014"')))) {
+      // Chrome for Testing 116 has no H.264 (the Phase 1 spikes recorded WebM players there).
+      await page.close();
+      await ext.close();
+      skip();
+      return;
+    }
+    // A new load (the old document is flagged first) whose player plays.
+    const playing = () =>
+      page.waitForFunction(() => !(window as unknown as { old?: boolean }).old && document.body.dataset['playing'] === 'true', { timeout: 30_000 });
+    const flagOld = () =>
+      page.evaluate(() => {
+        (window as unknown as { old?: boolean }).old = true;
+      });
+    const nativeAppend = () => page.evaluate(() => SourceBuffer.prototype.appendBuffer.toString().includes('[native code]'));
+    const playerTime = () => page.evaluate(() => (document.getElementById('player') as HTMLVideoElement).currentTime);
+    await playing();
+    // Asleep: nothing wrapped; the player resumed where the viewer left off.
+    expect(await nativeAppend()).toBe(true);
+    expect(await playerTime()).toBeGreaterThanOrEqual(RECORD_RESUME_SEC);
+    const tabId = await waitFor('the tab', () => ext.evaluate(async (url) => (await chrome.tabs.query({})).find((tab) => tab.url === url)?.id, pageUrl));
+
+    const record = async (options: Record<string, unknown>) => {
+      await flagOld();
+      const before = (await tasks(ext)).length;
+      const started = await send<{ taskId: string }>(ext, 'downloads/record', { tabId, frameId: 0, videoIndex: RECORD_VIDEO_INDEX, ...options });
+      expect((await tasks(ext)).length).toBe(before + 1);
+      return started.taskId;
+    };
+    const finished = (taskId: string) =>
+      waitFor('the saved recording', async () => {
+        const task = (await tasks(ext)).find((candidate) => candidate.id === taskId);
+        if (task?.status === 'failed') throw new Error(`the recording failed: ${task.statusMessage ?? ''}`);
+        return task?.status === 'completed' ? task : undefined;
+      });
+
+    // 1. From the start, faster, until 16 s: the page reloads armed, its resume seek is held back.
+    const first = await record({ endSec: 16, rate: 4 });
+    await playing();
+    expect(await nativeAppend()).toBe(false);
+    expect(await page.evaluate((key) => sessionStorage.getItem(key), RECORD_MARK_KEY)).toBeNull();
+    const firstTask = await finished(first);
+    expect(firstTask.source.protocol).toBe('player');
+    const firstFile = await probeFile(firstTask.output.saved?.path ?? '');
+    expect(firstFile?.streams.map((stream) => stream.kind).sort()).toEqual(['audio', 'video']);
+    // 0–16 s: the 4 s fragments before the end time, not from the resume position.
+    expect(firstFile?.durationSec).toBeGreaterThan(15);
+    expect(firstFile?.durationSec).toBeLessThan(17.5);
+    // Ended: the player plays on at its own speed.
+    expect(await page.evaluate(() => (document.getElementById('player') as HTMLVideoElement).playbackRate)).toBe(1);
+
+    // The next load sleeps again.
+    await flagOld();
+    await page.reload();
+    await playing();
+    expect(await nativeAppend()).toBe(true);
+
+    // 2. From a chosen start, until Stop: the hook seeks there itself.
+    const second = await record({ startSec: 40, rate: 2 });
+    await playing();
+    expect(await playerTime()).toBeGreaterThanOrEqual(40);
+    const recorded = await waitFor('8 s recorded', async () => {
+      const progress = (await tasks(ext)).find((task) => task.id === second)?.progress?.recording;
+      return progress && progress.recordedSec >= 8 ? progress.recordedSec : undefined;
+    }, 60_000);
+    expect((await send<{ stopped: number }>(ext, 'downloads/stop', { taskIds: [second] })).stopped).toBe(1);
+    const secondTask = await finished(second);
+    const secondFile = await probeFile(secondTask.output.saved?.path ?? '');
+    expect(secondFile?.streams.map((stream) => stream.kind).sort()).toEqual(['audio', 'video']);
+    // From 40 s on (nothing of 0–40 s), as long as what was recorded up to Stop.
+    expect(secondFile?.durationSec).toBeGreaterThanOrEqual(recorded - 4);
+    expect(secondFile?.durationSec).toBeLessThan(recorded + 12);
+
+    await page.close();
     await ext.close();
   });
 });

@@ -19,6 +19,8 @@ export interface BackgroundContext {
   downloads: DownloadCoordinator;
   previews: PreviewHost;
   played: PlayedFrames;
+  /** "Record this video" (1.3.0): creates the task, arms its page and reloads the tab. */
+  startRecording(payload: unknown): Promise<{ taskId: string; baseName: string }>;
 }
 
 /** True for messages from extension pages (popup, offscreen document), false for content scripts. */
@@ -138,6 +140,11 @@ export function registerMessageRouter(context: BackgroundContext): void {
       'downloads/stop': async (payload, sender) => {
         requireExtensionPage(sender);
         return { stopped: await downloads.stopRecording(parseTaskIds(payload)) };
+      },
+
+      'downloads/record': async (payload, sender) => {
+        requireExtensionPage(sender);
+        return context.startRecording(payload);
       },
 
       'downloads/retry': async (payload, sender) => {

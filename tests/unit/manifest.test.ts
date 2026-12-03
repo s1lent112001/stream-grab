@@ -47,15 +47,14 @@ describe('manifest.json', () => {
     expect(manifest).not.toHaveProperty('externally_connectable');
   });
 
-  it('declares the content script for http(s) frames, except on blocked sites (0.8.0)', () => {
+  it('declares the content script for http(s) frames, except on blocked sites (0.8.0), and the recording hook and bridge (1.3.0)', () => {
+    const matches = ['http://*/*', 'https://*/*'];
+    const exclude_matches = ['*://*.youtube.com/*', '*://*.youtu.be/*', '*://*.youtube-nocookie.com/*', '*://*.youtubekids.com/*', '*://*.googlevideo.com/*', '*://youtube.googleapis.com/*'];
     expect(manifest.content_scripts).toEqual([
-      {
-        matches: ['http://*/*', 'https://*/*'],
-        exclude_matches: ['*://*.youtube.com/*', '*://*.youtu.be/*', '*://*.youtube-nocookie.com/*', '*://*.youtubekids.com/*', '*://*.googlevideo.com/*', '*://youtube.googleapis.com/*'],
-        js: ['content/content-script.js'],
-        run_at: 'document_idle',
-        all_frames: true,
-      },
+      // Main world, before the page's scripts, also in about:blank children; asleep unless a recording armed it.
+      { matches, exclude_matches, js: ['content/record-hook.js'], run_at: 'document_start', all_frames: true, match_about_blank: true, world: 'MAIN' },
+      { matches, exclude_matches, js: ['content/record-bridge.js'], run_at: 'document_start', all_frames: true },
+      { matches, exclude_matches, js: ['content/content-script.js'], run_at: 'document_idle', all_frames: true },
     ]);
   });
 
