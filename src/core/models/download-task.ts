@@ -1,6 +1,7 @@
 import type { OutputFormat, SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
-import type { MediaProtocol, ProgressiveContainer, RequestContext } from './detected-stream';
+import type { ProgressiveContainer, RequestContext, TaskProtocol } from './detected-stream';
 import type { MediaAnalysis, OutputContainer } from './media-info';
+import type { RecordingEndReason } from '@/core/recording/recording-journal';
 
 /**
  * How a progressive file (MP4/WebM, since 0.3.0) is fetched:
@@ -112,6 +113,24 @@ export interface TaskProgress {
    * các track audio, nên trung bình bytes/segment của cả task bị lệch.
    */
   tracks?: TrackProgress[];
+  /** A recording from the player (1.3.0): segments and bytes are the appends it stored; `percent` is 0. */
+  recording?: RecordingProgress;
+}
+
+export const RECORDING_STATES = ['recording', 'stopping', 'finished'] as const;
+export type RecordingState = (typeof RECORDING_STATES)[number];
+
+/** State of a recording from the player (TaskProgress.recording). */
+export interface RecordingProgress {
+  /** Seconds of the player's timeline the main track's appends cover. */
+  recordedSec: number;
+  state: RecordingState;
+  /** Once finished: why it ended. */
+  reason?: RecordingEndReason;
+  /** The player is paused (by the page or the viewer): nothing is recorded meanwhile. */
+  paused?: true;
+  /** The main track's initialization segment changed this many times (a quality change each). */
+  qualityChanges?: number;
 }
 
 /** Tiến độ của một track: chỉ tính media segment (init segment rất nhỏ, không tính). */
@@ -143,7 +162,7 @@ export interface DownloadTask {
   /** Set with a failed task whose failure has a one-click fix (media processing only). */
   failureReason?: MediaFailureReason;
   source: {
-    protocol: MediaProtocol;
+    protocol: TaskProtocol;
     /** Manifest URL (a progressive file: the file's URL) when the task was created (may carry a signed token). */
     manifestUrl: string;
     title: string;
@@ -190,6 +209,28 @@ export interface DownloadTask {
   run?: number;
   /** Progressive files only (0.3.0): no segments, no FFmpeg; the original file is saved as it is. */
   progressive?: ProgressiveTaskInfo;
+  /** Recorded from the page's player (1.3.0, protocol `player`): what the page records. */
+  recording?: RecordingTaskInfo;
+}
+
+/**
+ * A recording from the player (1.3.0): the `<video>` it records and the choices made when it
+ * started. The page side (the hook armed by a reload) reads them from its mark; the engine keeps the
+ * start and end with the recording's plan.
+ */
+export interface RecordingTaskInfo {
+  /** Frame of the tab whose player is recorded. */
+  frameId: number;
+  /** Index of the `<video>` among its frame's `<video>` elements. */
+  videoIndex: number;
+  /** Player time (seconds) to start from; absent: from the start. */
+  startSec?: number;
+  /** Player time (seconds) to end at; absent: until Stop or the end. */
+  endSec?: number;
+  /** A live stream: joins the live edge, never played faster. */
+  live?: true;
+  /** Playback rate while recording a video that is not live (2 or 4); absent: normal speed. */
+  rate?: number;
 }
 
 export interface SavedFile {
@@ -233,7 +274,7 @@ export interface PageSubtitleFile {
 export interface EngineTaskSpec {
   taskId: string;
   /** `progressive`: a file fetched by the engine (ProgressiveFetch `extension`); `file` is set and `manifestUrl` is the file's URL. */
-  protocol: MediaProtocol;
+  protocol: TaskProtocol;
   manifestUrl: string;
   context: RequestContext;
   variant: { id: string; height?: number; bandwidth?: number };
@@ -245,8 +286,24 @@ export interface EngineTaskSpec {
   /** Simultaneous segment requests (Settings, 1–16). */
   concurrency: number;
   file?: { container: ProgressiveContainer; bytes?: number };
+  /** Protocol `player` (1.3.0): the recording's chosen start and end, and its limits. */
+  recording?: RecordingOptions;
   /** The task's run (DownloadTask.run): an engine re-sends a run's outcome rather than start that run again. */
   run?: number;
+}
+
+/** How the engine runs a recording from the player (EngineTaskSpec.recording). */
+export interface RecordingOptions {
+  /** The recorded tab: only its page's bridge may send the recording. */
+  tabId?: number;
+  /** Player time (seconds) the user chose to start from. */
+  startSec?: number;
+  /** Player time (seconds) the user chose to end at. */
+  endSec?: number;
+  /** Seconds of the main track after which the recording stops by itself. */
+  maxSeconds?: number;
+  /** Bytes stored (all tracks) after which the recording stops by itself. */
+  maxBytes?: number;
 }
 
 /** Why a run failed, when the service worker may act on it (wording, recovery). */
@@ -302,6 +359,8 @@ export interface MediaTaskSpec {
   title: string;
   /** Subtitle tracks were downloaded with the segments (0.7.0): how to time them, and the file format to write. */
   subtitles?: { protocol: 'hls' | 'dash'; format: SubtitleFormat; mode: SubtitleMode };
+  /** A recording from the player (1.3.0): it cannot be recorded again, so its data is never discarded. */
+  recording?: true;
 }
 
 /**

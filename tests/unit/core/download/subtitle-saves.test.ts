@@ -84,6 +84,7 @@ class Engine implements EngineChannel {
   };
   cancel = () => Promise.resolve();
   reacquireContexts = () => Promise.resolve();
+  stopRecording = () => Promise.resolve([] as string[]);
 }
 
 async function setup(tasks: { task: DownloadTask; context?: RequestContext }[], deps: Partial<CoordinatorDeps> = {}) {

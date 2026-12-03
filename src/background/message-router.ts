@@ -135,6 +135,11 @@ export function registerMessageRouter(context: BackgroundContext): void {
         return { cancelled: await downloads.cancel(parseTaskIds(payload)) };
       },
 
+      'downloads/stop': async (payload, sender) => {
+        requireExtensionPage(sender);
+        return { stopped: await downloads.stopRecording(parseTaskIds(payload)) };
+      },
+
       'downloads/retry': async (payload, sender) => {
         requireExtensionPage(sender);
         return { retried: await downloads.retry(parseTaskIds(payload)) };

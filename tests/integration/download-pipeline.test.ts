@@ -113,6 +113,7 @@ function createPipeline(segments: number) {
     sync: (work) => offscreen.sync(work),
     cancel: (ids) => offscreen.cancel(ids),
     reacquireContexts: () => Promise.resolve(),
+    stopRecording: () => Promise.resolve([]),
   };
   const coordinator = new DownloadCoordinator({
     store,
@@ -302,6 +303,7 @@ function browserSession({ local, factory, site, streams = () => [], requireRefer
     sync: (work) => offscreen.sync(work),
     cancel: (ids) => offscreen.cancel(ids),
     reacquireContexts: () => Promise.resolve(),
+    stopRecording: () => Promise.resolve([]),
   };
   const coordinator = new DownloadCoordinator({
     store,

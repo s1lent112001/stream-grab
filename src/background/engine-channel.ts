@@ -14,4 +14,5 @@ export const offscreenEngine: EngineChannel = {
   reacquireContexts: async () => {
     await sendToOffscreen('engine/reacquireContexts');
   },
+  stopRecording: async (taskIds) => (await sendToOffscreen('engine/stopRecording', { taskIds })).stopped,
 };

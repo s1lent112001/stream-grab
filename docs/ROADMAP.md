@@ -502,6 +502,14 @@ Phases (one session each, checks and e2e at the end of each):
      An append that holds an init segment and media together (`ftyp`+`moov`+`moof`, simple
      players reading a fragmented MP4 by ranges) is stored as two appends, init then media
      (the layout puts the init in front of every run).
+     **Done 2026-12-03** (ARCHITECTURE "Recording engine"): `TaskService.record`, protocol
+     `player` without a slot, port `sg-record:<taskId>` with numbered appends (`blob:` URL,
+     `resend` → base64 parts), writer + session + ports in `src/core/recording/`, Stop
+     (`downloads/stop`), limits incl. the disk reserve, `interrupted` after a restart, media
+     processing never discards a recording. Left for 2c: Retry of a recording that stored
+     nothing has no page to arm (it waits 30 s and fails); the bridge must number appends from
+     0, revoke a URL on its `ack`, and after `resend` send that append and every later
+     unacknowledged one as base64 parts, in order, each part 0 once.
    - **2c: page.** Hook + bridge in the manifest and the build, mark + reload from the
      background, holding seeks, start / end, faster playback stepping down, Web Lock and playing
      again after Chrome paused, DRM / worker refused; e2e on an MSE fixture.

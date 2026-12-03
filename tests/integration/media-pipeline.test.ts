@@ -87,6 +87,7 @@ function pipeline(site: FakeMediaSite) {
     sync: (work) => offscreen.sync(work),
     cancel: (ids) => offscreen.cancel(ids),
     reacquireContexts: () => Promise.resolve(),
+    stopRecording: () => Promise.resolve([]),
   };
   const coordinator = new DownloadCoordinator({
     store,

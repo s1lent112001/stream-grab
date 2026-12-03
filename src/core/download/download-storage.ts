@@ -1,4 +1,5 @@
 import type { TrackLayout } from '@/core/models/media-info';
+import { parseRecordingEntry, parseRecordingPlan, type RecordingEntry, type RecordingPlanInfo } from '@/core/recording/recording-journal';
 import { parseLayout } from './track-layout';
 
 /**
@@ -50,6 +51,8 @@ export interface StoredBlob {
 export interface CompletedSegment extends SegmentKey {
   bytes: number;
   parts: number;
+  /** A recording from the player (1.3.0): the append's journal entry, committed with the marker. */
+  recording?: RecordingEntry;
 }
 
 export interface StoredPlan {
@@ -58,8 +61,10 @@ export interface StoredPlan {
   signature: string;
   segmentsTotal: number;
   updatedAt: number;
-  /** Absent in plans stored before Phase 8; the next download run adds it. */
+  /** Absent in plans stored before Phase 8; the next download run adds it. A recording's is written when it ends. */
   layout?: TrackLayout[];
+  /** A recording from the player (1.3.0): its tracks, chosen times and why it ended (recording-journal.ts). */
+  recording?: RecordingPlanInfo;
 }
 
 /** What a task has in storage (completion markers, not verified against the parts). */
@@ -192,8 +197,8 @@ export class IndexedDbSegmentStorage implements SegmentStorage {
   async completeSegment(segment: CompletedSegment): Promise<void> {
     const db = await this.#open();
     const tx = db.transaction(SEGMENTS, 'readwrite');
-    const { taskId, trackId, index, bytes, parts } = segment;
-    tx.objectStore(SEGMENTS).put({ taskId, trackId, index, bytes, parts } satisfies CompletedSegment);
+    const { taskId, trackId, index, bytes, parts, recording } = segment;
+    tx.objectStore(SEGMENTS).put({ taskId, trackId, index, bytes, parts, ...(recording ? { recording } : {}) } satisfies CompletedSegment);
     await done(tx);
   }
 
@@ -385,7 +390,10 @@ function parseMarker(raw: unknown): CompletedSegment | undefined {
   const { taskId, trackId, index, bytes, parts } = raw as Record<string, unknown>;
   if (typeof taskId !== 'string' || typeof trackId !== 'string') return undefined;
   if (![index, bytes, parts].every((value) => typeof value === 'number' && Number.isInteger(value) && value >= 0)) return undefined;
-  return { taskId, trackId, index: index as number, bytes: bytes as number, parts: parts as number };
+  const marker: CompletedSegment = { taskId, trackId, index: index as number, bytes: bytes as number, parts: parts as number };
+  const recording = parseRecordingEntry((raw as Record<string, unknown>)['recording']);
+  if (recording) marker.recording = recording;
+  return marker;
 }
 
 function parsePlan(raw: unknown): StoredPlan | undefined {
@@ -397,5 +405,7 @@ function parsePlan(raw: unknown): StoredPlan | undefined {
   // A damaged layout counts as none: the next download run writes it again.
   const layout = parseLayout((raw as Record<string, unknown>)['layout']);
   if (layout) plan.layout = layout;
+  const recording = parseRecordingPlan((raw as Record<string, unknown>)['recording']);
+  if (recording) plan.recording = recording;
   return plan;
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { MediaProtocol, ProgressiveContainer } from '@/core/models/detected-stream';
+import type { ProgressiveContainer, TaskProtocol } from '@/core/models/detected-stream';
 import type { Tone } from '../format';
 
 /** Ánh xạ `Tone` sang token Claw (docs/DESIGN.md, "Color tokens"). */
@@ -24,15 +24,21 @@ export function Badge({ tone, children, title }: { tone: Tone; children: ReactNo
   );
 }
 
-const PROTOCOL_NAMES: Record<MediaProtocol, string> = { hls: 'HTTP Live Streaming', dash: 'MPEG-DASH', progressive: 'Video file' };
+const PROTOCOL_NAMES: Record<TaskProtocol, string> = {
+  hls: 'HTTP Live Streaming',
+  dash: 'MPEG-DASH',
+  progressive: 'Video file',
+  player: "Recorded from the page's player",
+};
 const CONTAINER_LABELS: Record<ProgressiveContainer, string> = { mp4: 'MP4', webm: 'WebM' };
 
 /**
  * Tên giao thức ("HLS", "DASH"; file progressive: "MP4", "WebM"). Không còn là nhãn màu: chỉ là chữ
  * trong dòng kỹ thuật hoặc bảng Options, kế thừa cỡ và màu của dòng đó, giữ tooltip tên đầy đủ.
  */
-export function ProtocolBadge({ protocol, container }: { protocol: MediaProtocol; container?: ProgressiveContainer | undefined }) {
-  const label = protocol === 'progressive' ? (container ? CONTAINER_LABELS[container] : 'File') : protocol.toUpperCase();
+export function ProtocolBadge({ protocol, container }: { protocol: TaskProtocol; container?: ProgressiveContainer | undefined }) {
+  const label =
+    protocol === 'progressive' ? (container ? CONTAINER_LABELS[container] : 'File') : protocol === 'player' ? 'Recorded' : protocol.toUpperCase();
   const title = protocol === 'progressive' && container ? `${PROTOCOL_NAMES[protocol]} (${CONTAINER_LABELS[container]})` : PROTOCOL_NAMES[protocol];
   return (
     <span title={title} className="shrink-0">

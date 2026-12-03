@@ -60,6 +60,8 @@ export type BackgroundContract = {
   'downloads/remove': Exchange<{ taskIds: string[] }, { removed: number }>;
   /** Popup: cancel queued or running tasks. */
   'downloads/cancel': Exchange<{ taskIds: string[] }, { cancelled: number }>;
+  /** Popup: end recordings from the player (1.3.0) and keep them (they are merged and saved). */
+  'downloads/stop': Exchange<{ taskIds: string[] }, { stopped: number }>;
   /** Popup: queue failed or cancelled tasks again. */
   'downloads/retry': Exchange<{ taskIds: string[] }, { retried: number }>;
   'downloads/save-as-mkv': Exchange<{ taskIds: string[] }, { retried: number }>;
@@ -90,6 +92,8 @@ export type OffscreenContract = {
   'engine/cancel': Exchange<{ taskIds: string[] }, undefined>;
   /** The service worker restarted and dropped its header rules: acquire them again. */
   'engine/reacquireContexts': Exchange<undefined, undefined>;
+  /** End these recordings from the player and keep them (1.3.0); answers the IDs that were recording. */
+  'engine/stopRecording': Exchange<{ taskIds: string[] }, { stopped: string[] }>;
   /** Make one preview picture (1.2.0): a page picture shrunk, or a frame of the video. */
   'preview/make': Exchange<PreviewMakeRequest, PreviewMakeResult>;
   /** Stop preview attempts (the popup closed); each answers `cancelled`. */

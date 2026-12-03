@@ -10,6 +10,13 @@ export type StreamingProtocol = (typeof STREAMING_PROTOCOLS)[number];
 export const MEDIA_PROTOCOLS = [...STREAMING_PROTOCOLS, 'progressive'] as const;
 export type MediaProtocol = (typeof MEDIA_PROTOCOLS)[number];
 
+/**
+ * What a download task is made from: a listed video (MEDIA_PROTOCOLS), or `player` (1.3.0): what the
+ * page's own player appends, recorded; never a detected stream.
+ */
+export const TASK_PROTOCOLS = [...MEDIA_PROTOCOLS, 'player'] as const;
+export type TaskProtocol = (typeof TASK_PROTOCOLS)[number];
+
 export const PROGRESSIVE_CONTAINERS = ['mp4', 'webm'] as const;
 export type ProgressiveContainer = (typeof PROGRESSIVE_CONTAINERS)[number];
 

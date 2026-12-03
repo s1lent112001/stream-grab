@@ -4,6 +4,7 @@ import {
   ACTIVE_TASK_STATUSES,
   type DownloadRequest,
   type DownloadTask,
+  type RecordingTaskInfo,
   type TaskSubtitle,
 } from '@/core/models/download-task';
 import type { StreamingManifest } from '@/core/models/streaming-manifest';
@@ -13,7 +14,7 @@ import type { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
 import type { Settings } from '@/shared/settings/settings';
 import { errorMessage } from '@/shared/utils/errors';
 import { isRecord } from '@/shared/utils/guards';
-import { dedupeKey, fileNameOf } from '@/shared/utils/url';
+import { dedupeKey, fileNameOf, parseHttpUrl } from '@/shared/utils/url';
 import { defaultBaseName, sanitizeBaseName, uniqueBaseName } from './file-name';
 import { variantLabel } from './labels';
 import type { TaskStore } from './task-store';
@@ -34,6 +35,25 @@ export interface TaskServiceDeps {
 }
 
 export const MAX_REQUESTS_PER_CALL = 50;
+
+/** The one "quality" of a recording from the player (the selection model expects a variant). */
+export const RECORDING_VARIANT_ID = 'recording';
+
+/** What a recording from the player starts with (1.3.0); built by the service worker. */
+export interface RecordingRequest {
+  tabId: number;
+  frameId: number;
+  /** Index of the `<video>` among its frame's `<video>` elements. */
+  videoIndex: number;
+  pageUrl: string;
+  title: string;
+  /** Base file name without extension; empty or absent → from the title. */
+  fileName?: string;
+  startSec?: number;
+  endSec?: number;
+  live?: boolean;
+  rate?: number;
+}
 
 /** Validates a `downloads/start` payload from the popup; anything malformed is dropped. */
 export function parseDownloadRequests(raw: unknown): DownloadRequest[] {
@@ -115,6 +135,49 @@ export class TaskService {
     }
     if (entries.length > 0) await this.#deps.store.add(entries);
     return result;
+  }
+
+  /**
+   * A recording from the player (1.3.0): a queued task of protocol `player` for the chosen `<video>`
+   * of a tab. The page side is armed and reloaded by the caller. One recording per tab at a time.
+   * @throws Error with a message for the user.
+   */
+  async record(request: RecordingRequest): Promise<{ taskId: string; baseName: string }> {
+    const page = parseHttpUrl(request.pageUrl);
+    if (!page) throw new Error('Only videos on web pages can be recorded.');
+    if (involvesBlockedSite(request.pageUrl, request.pageUrl)) throw new Error(BLOCKED_SITE_MESSAGE);
+    const settings = await this.#deps.getSettings();
+    const active = (await this.#deps.store.list()).filter((task) => ACTIVE_TASK_STATUSES.includes(task.status));
+    if (active.some((task) => task.recording && task.source.tabId === request.tabId && (task.status === 'queued' || task.status === 'downloading'))) {
+      throw new Error('A video of this tab is already being recorded.');
+    }
+    const title = request.title.trim() || page.hostname;
+    const wanted = request.fileName === undefined || request.fileName.trim() === '' ? defaultBaseName(title) : sanitizeBaseName(request.fileName);
+    const recording: RecordingTaskInfo = { frameId: request.frameId, videoIndex: request.videoIndex };
+    if (request.startSec !== undefined && request.startSec > 0) recording.startSec = request.startSec;
+    if (request.endSec !== undefined && request.endSec > (recording.startSec ?? 0)) recording.endSec = request.endSec;
+    if (request.live) recording.live = true;
+    else if (request.rate !== undefined && request.rate > 1) recording.rate = request.rate;
+    const now = this.#now();
+    const task: DownloadTask = {
+      id: this.#newId(),
+      createdAt: now,
+      updatedAt: now,
+      status: 'queued',
+      source: {
+        protocol: 'player',
+        manifestUrl: request.pageUrl,
+        title,
+        pageUrl: request.pageUrl,
+        tabId: request.tabId,
+        streamId: `player:${request.frameId}:${request.videoIndex}`,
+      },
+      selection: { variantId: RECORDING_VARIANT_ID, variantLabel: request.live ? 'Live recording' : 'Recording', audioTrackIds: [], audioTrackNames: [] },
+      output: { baseName: uniqueBaseName(wanted, new Set(active.map((other) => other.output.baseName))), format: settings.outputFormat },
+      recording,
+    };
+    await this.#deps.store.add([{ task, context: {} }]);
+    return { taskId: task.id, baseName: task.output.baseName };
   }
 
   /** Removes tasks that are not running; running ones must be cancelled first. Returns the removed IDs. */

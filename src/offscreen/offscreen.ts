@@ -29,6 +29,7 @@ import { createMessageRouter } from '@/shared/messaging/router';
 import { errorMessage } from '@/shared/utils/errors';
 import { isRecord } from '@/shared/utils/guards';
 import { createLogger } from '@/shared/utils/logger';
+import { RecordingPorts } from '@/core/recording/recording-ports';
 import { ContextLeases } from './context-leases';
 import { Engine } from './engine';
 import { PreviewMaker } from './preview-maker';
@@ -60,7 +61,14 @@ const fetchFor =
 
 const storage = new IndexedDbSegmentStorage();
 
+/** Recordings from the player (1.3.0): the page bridges' ports, one per task. */
+const recordingPorts = new RecordingPorts(chrome.runtime.id);
+chrome.runtime.onConnect.addListener((port) => {
+  recordingPorts.accept(port);
+});
+
 const downloads = new DownloadManager({
+  recordingPort: (taskId, signal, tabId) => recordingPorts.connect(taskId, signal, tabId),
   storage,
   protocols: (taskId) => {
     const fetcher = new ManifestFetcher({ fetch: fetchFor(taskId) });
@@ -140,6 +148,7 @@ chrome.runtime.onMessage.addListener(
       await leases.reacquireAll();
       return undefined;
     },
+    'engine/stopRecording': (payload) => ({ stopped: downloads.stopRecording(parseTaskIds(payload)) }),
     'preview/make': async (payload) => {
       const request = parsePreviewMakeRequest(payload);
       return request ? previews.make(request) : { failure: 'failed' as const };

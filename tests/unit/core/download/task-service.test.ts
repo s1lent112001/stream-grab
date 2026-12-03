@@ -300,3 +300,31 @@ describe('parseDownloadRequests', () => {
     expect(parseDownloadRequests(null)).toEqual([]);
   });
 });
+
+describe('TaskService.record (1.3.0)', () => {
+  const recording = { tabId: 3, frameId: 2, videoIndex: 1, pageUrl: 'https://site.example/watch', title: 'Big Buck Bunny' };
+
+  it('queues a recording of the chosen video with its choices', async () => {
+    const { service, store } = await setup({ existing: [makeTask('old', { output: { baseName: 'Big_Buck_Bunny', format: 'auto' } })] });
+    const created = await service.record({ ...recording, startSec: 30, endSec: 10, rate: 4 });
+    expect(created).toEqual({ taskId: 'task-1', baseName: 'Big_Buck_Bunny_2' });
+    const task = (await store.list()).find((item) => item.id === 'task-1');
+    expect(task).toMatchObject({
+      status: 'queued',
+      source: { protocol: 'player', manifestUrl: recording.pageUrl, pageUrl: recording.pageUrl, tabId: 3, title: 'Big Buck Bunny' },
+      selection: { variantId: 'recording', variantLabel: 'Recording' },
+      recording: { frameId: 2, videoIndex: 1, startSec: 30, rate: 4 },
+    });
+    const live = await service.record({ ...recording, tabId: 4, live: true, rate: 2 });
+    expect((await store.list()).find((item) => item.id === live.taskId)).toMatchObject({ selection: { variantLabel: 'Live recording' }, recording: { live: true } });
+    expect((await store.list()).find((item) => item.id === live.taskId)?.recording?.rate).toBeUndefined();
+  });
+
+  it('refuses a second recording of the same tab, pages that are not on the web, and blocked sites', async () => {
+    const { service } = await setup();
+    await service.record(recording);
+    await expect(service.record(recording)).rejects.toThrow(/already being recorded/);
+    await expect(service.record({ ...recording, tabId: 5, pageUrl: 'chrome://newtab' })).rejects.toThrow(/web pages/);
+    await expect(service.record({ ...recording, tabId: 6, pageUrl: 'https://www.youtube.com/watch?v=1' })).rejects.toThrow();
+  });
+});

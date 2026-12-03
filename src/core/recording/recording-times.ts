@@ -50,6 +50,8 @@ export function isInitSegment(bytes: Uint8Array): boolean {
 
 interface Box {
   type: string;
+  /** Where the box's header starts. */
+  offset: number;
   start: number;
   end: number;
 }
@@ -69,7 +71,7 @@ function* boxes(bytes: Uint8Array, view: DataView, from: number, to: number): Ge
     if (size < header) return;
     const type = String.fromCharCode(bytes[at + 4] ?? 0, bytes[at + 5] ?? 0, bytes[at + 6] ?? 0, bytes[at + 7] ?? 0);
     const end = Math.min(at + size, to);
-    yield { type, start: at + header, end };
+    yield { type, offset: at, start: at + header, end };
     at = end;
   }
 }
@@ -153,6 +155,8 @@ function vint(bytes: Uint8Array, at: number, keepMarker: boolean): { value: numb
 
 interface Element {
   id: number;
+  /** Where the element's ID starts. */
+  offset: number;
   start: number;
   /** Data end; the parent's end when the size is unknown (live WebM). */
   end: number;
@@ -167,7 +171,7 @@ function* elements(bytes: Uint8Array, from: number, to: number): Generator<Eleme
     if (!size) return;
     const start = at + id.length + size.length;
     const end = size.unknown ? to : Math.min(start + size.value, to);
-    yield { id: id.value, start, end };
+    yield { id: id.value, offset: at, start, end };
     if (size.unknown) return; // the rest belongs to this element
     at = end;
   }
@@ -228,6 +232,38 @@ export function readInit(bytes: Uint8Array, container: ContainerFormat): InitInf
   if (container === 'fmp4') return mp4Init(bytes);
   if (container === 'webm') return webmInit(bytes);
   return { encrypted: false };
+}
+
+/** Top-level fMP4 boxes that start media after the initialization segment. */
+const MP4_MEDIA_BOXES = new Set(['moof', 'styp', 'sidx', 'emsg', 'prft', 'mdat']);
+
+/**
+ * An append that holds an initialization segment and media after it (`ftyp`+`moov`+`moof`…: a
+ * simple player reading a fragmented MP4 by ranges; a WebM Segment header with its first Cluster):
+ * the length of the initialization part, where the media starts. Undefined when the bytes are not an
+ * initialization segment or hold nothing after it (in the bytes given: the head of the append).
+ */
+export function initLength(bytes: Uint8Array, container: ContainerFormat): number | undefined {
+  if (!isInitSegment(bytes)) return undefined;
+  if (container === 'fmp4') {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let moov = false;
+    for (const box of boxes(bytes, view, 0, bytes.length)) {
+      if (box.type === 'moov') moov = true;
+      else if (moov && MP4_MEDIA_BOXES.has(box.type)) return box.offset > 0 ? box.offset : undefined;
+    }
+    return undefined;
+  }
+  if (container === 'webm') {
+    for (const top of elements(bytes, 0, bytes.length)) {
+      if (top.id !== EBML_SEGMENT) continue;
+      for (const element of elements(bytes, top.start, top.end)) {
+        if (element.id === EBML_CLUSTER) return element.offset;
+      }
+      return undefined;
+    }
+  }
+  return undefined;
 }
 
 /**

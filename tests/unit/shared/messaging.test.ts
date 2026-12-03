@@ -45,6 +45,7 @@ const engineStubs = {
   'engine/sync': () => ({ running: [] }),
   'engine/cancel': () => undefined,
   'engine/reacquireContexts': () => undefined,
+  'engine/stopRecording': () => ({ stopped: [] }),
   'preview/make': () => ({ failure: 'failed' as const }),
   'preview/cancel': () => undefined,
 } satisfies Omit<HandlerMap<OffscreenContract>, 'offscreen/ping'>;

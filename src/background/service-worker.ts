@@ -19,6 +19,7 @@ import { OpfsOutputFiles } from '@/core/media/output-files';
 import { PARTIAL_DIRECTORY } from '@/core/download/partial-files';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { BackgroundPreviews, parseBackgroundTabRecord } from '@/core/preview/background-previews';
+import { RECORDING_PORT_PREFIX } from '@/core/recording/recording-protocol';
 import { pictureFromResponse } from '@/core/preview/picture';
 import { PlayedFrames } from '@/core/preview/played-frames';
 import { IndexedDbPreviewCache } from '@/core/preview/preview-cache';
@@ -190,6 +191,12 @@ const previews: PreviewHost = new PreviewHost({
   logger: log,
 });
 chrome.runtime.onConnect.addListener((port) => {
+  // A recording's port is the offscreen engine's (1.3.0). This end closes, so that when the engine closes
+  // its end the page's bridge sees the port disconnect (Chrome tells it only once every receiver closed).
+  if (port.name.startsWith(RECORDING_PORT_PREFIX)) {
+    port.disconnect();
+    return;
+  }
   previews.connect(port);
 });
 // The last preview let the offscreen document go: close it if no download or merge needs it.

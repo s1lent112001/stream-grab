@@ -1,9 +1,10 @@
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
 import {
-  MEDIA_PROTOCOLS,
   PROGRESSIVE_CONTAINERS,
+  TASK_PROTOCOLS,
   type RequestContext,
 } from '@/core/models/detected-stream';
+import { parseRecordingProgress, parseRecordingTask } from '@/core/recording/recording-values';
 import {
   MEDIA_FAILURE_REASONS,
   PROGRESSIVE_FETCHES,
@@ -232,7 +233,7 @@ export function parseTask(raw: unknown): DownloadTask | null {
     createdAt === undefined ||
     updatedAt === undefined ||
     !isOneOf(status, TASK_STATUSES) ||
-    !isOneOf(protocol, MEDIA_PROTOCOLS) ||
+    !isOneOf(protocol, TASK_PROTOCOLS) ||
     manifestUrl === undefined ||
     title === undefined ||
     tabId === undefined ||
@@ -296,6 +297,12 @@ export function parseTask(raw: unknown): DownloadTask | null {
     if (!progressive) return null;
     task.progressive = progressive;
   }
+  if (protocol === 'player') {
+    // A recording always knows which player it records.
+    const recording = parseRecordingTask(raw['recording']);
+    if (!recording) return null;
+    task.recording = recording;
+  }
   return task;
 }
 
@@ -325,6 +332,8 @@ function parseProgress(raw: unknown): TaskProgress | undefined {
   if (average !== undefined && average >= 0) progress.averageBytesPerSecond = average;
   const tracks = parseTrackProgress(raw['tracks']);
   if (tracks) progress.tracks = tracks;
+  const recording = parseRecordingProgress(raw['recording']);
+  if (recording) progress.recording = recording;
   return progress as TaskProgress;
 }
 

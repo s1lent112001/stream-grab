@@ -48,6 +48,8 @@ export interface EngineChannel {
   sync(work: EngineWork): Promise<string[]>;
   cancel(taskIds: string[]): Promise<void>;
   reacquireContexts(): Promise<void>;
+  /** Ends these recordings from the player and keeps them; resolves with the IDs that were recording. */
+  stopRecording(taskIds: string[]): Promise<string[]>;
 }
 
 export type ReleaseContext = () => Promise<void>;
@@ -248,6 +250,9 @@ function refusalLabel(state: SaveState): string {
 /** Progressive files Chrome downloads itself (0.3.0): a download slot, no engine. */
 const fetchedByBrowser = (task: DownloadTask): boolean => task.progressive?.fetch === 'browser';
 
+/** Recorded from the page's player (1.3.0). */
+const isRecording = (task: DownloadTask): boolean => task.source.protocol === 'player' && task.recording !== undefined;
+
 /** The response is a page or a JSON error, not the video. */
 const isDocument = (state: SaveState): boolean => /^(text\/|application\/(json|xml|xhtml))/i.test(state.mime ?? '');
 
@@ -388,7 +393,9 @@ export class DownloadCoordinator {
       const queued = tasks
         .filter((task) => task.status === 'queued' && !involvesBlockedSite(task.source.manifestUrl, task.source.pageUrl))
         .sort((a, b) => a.createdAt - b.createdAt);
-      const toStart = queued.slice(0, Math.max(0, settings.maxActiveTasks - running.length));
+      // A recording from the player (1.3.0) starts at once (the page is reloading for it) and takes no slot.
+      const slots = Math.max(0, settings.maxActiveTasks - running.filter((task) => !isRecording(task)).length);
+      const toStart = [...queued.filter(isRecording), ...queued.filter((task) => !isRecording(task)).slice(0, slots)];
       // As stored once started: its specs carry the new run number.
       const started: DownloadTask[] = [];
       for (const task of toStart) {
@@ -439,6 +446,7 @@ export class DownloadCoordinator {
         if ((task.selection.subtitles?.length ?? 0) > 0 && (protocol === 'hls' || protocol === 'dash')) {
           spec.subtitles = { protocol, format: task.output.subtitleFormat ?? 'srt', mode: task.output.subtitleMode ?? 'file' };
         }
+        if (isRecording(task)) spec.recording = true;
         return spec;
       });
       await this.#deps.engine.sync({ downloads, media });
@@ -863,6 +871,19 @@ export class DownloadCoordinator {
     return targets.length;
   }
 
+  /**
+   * Ends these recordings from the player (1.3.0) and keeps them: the engine finalises each one and
+   * reports it downloaded, so it is merged and saved like any download. Returns how many were recording.
+   */
+  async stopRecording(taskIds: readonly string[]): Promise<number> {
+    const wanted = new Set(taskIds);
+    const recording = (await this.#deps.store.list())
+      .filter((task) => wanted.has(task.id) && isRecording(task) && task.status === 'downloading')
+      .map((task) => task.id);
+    if (recording.length === 0 || !(await this.#deps.engine.exists())) return 0;
+    return (await this.#deps.engine.stopRecording(recording)).length;
+  }
+
   /** Re-queues failed and cancelled tasks; a failed one continues from the segments it stored. */
   async retry(taskIds: readonly string[]): Promise<number> {
     const tasks = await this.#deps.store.list();
@@ -1215,6 +1236,22 @@ export class DownloadCoordinator {
   }
 
   async #spec(task: DownloadTask, settings: Settings): Promise<EngineTaskSpec> {
+    if (task.recording) {
+      // A recording from the player (1.3.0) has no link to fetch: the page sends what its player appends.
+      const { startSec, endSec } = task.recording;
+      const spec: EngineTaskSpec = {
+        taskId: task.id,
+        protocol: 'player',
+        manifestUrl: task.source.manifestUrl,
+        context: {},
+        variant: { id: task.selection.variantId },
+        audioTrackIds: [],
+        concurrency: settings.segmentConcurrency,
+      };
+      spec.recording = { tabId: task.source.tabId, ...(startSec !== undefined ? { startSec } : {}), ...(endSec !== undefined ? { endSec } : {}) };
+      if (task.run !== undefined) spec.run = task.run;
+      return spec;
+    }
     let manifestUrl = task.source.manifestUrl;
     let context = await this.#deps.store.findContext(task.id);
     if (context === undefined) {

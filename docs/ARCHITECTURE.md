@@ -1990,6 +1990,76 @@ pure code in `src/core/recording/` and the merge, with no Chrome API.
   60.03 s, the quality switch 60.03 s (400 + 1100 frames), MPEG-TS 60.05 s, WebM (116) 60.02 s in
   MKV, hls.js from 30 s 30.08 s; no decode errors.
 
+### Recording engine (Phase 2b)
+
+The engine side of a recording, from the bridge's port to a task reported downloaded. The page
+side (hook, bridge, mark + reload) is Phase 2c; the popup is Phase 3.
+
+- **Task** (`TaskService.record`): protocol `player` (`TASK_PROTOCOLS`: a task protocol, never a
+  detected stream's), `recording: { frameId, videoIndex, startSec?, endSec?, live?, rate? }`,
+  the page URL as its link, variant `recording`, one recording per tab, blocked sites and
+  non-web pages refused. The coordinator starts a queued recording at once without taking a
+  download slot (the page is reloading for it), sends the engine `recording: { startSec,
+  endSec }` and no request context, and marks its media job `recording: true`.
+- **Transport** (`recording-protocol.ts`): the bridge opens a runtime port `sg-record:<taskId>`
+  to the offscreen document (`RecordingPorts`: content scripts of this extension in the task's
+  own tab only; a port that comes before its session waits 30 s, its messages buffered; a
+  session waits 30 s for its page; a new run of the task takes ports again). The service worker
+  closes its own end of such a port at once, so the bridge sees the port close when the engine
+  closes it (Chrome reports it only once every receiver has closed). Messages: `track {sb, source, mime}`; each append numbered from 0 (`seq`) with
+  its `sb`, `timestampOffset` and `sequence` mode, as `blob {url, bytes}` (a `blob:` URL of the
+  bridge frame's own origin, fetched by the engine) or `part {part, last, b64}`; `end {cause}`
+  (`endOfStream`, `endTime`, `drm`, `worker`, `error`), `stopped`, `player {paused}`. The engine
+  answers `ack {seq}` once the append is stored (the bridge revokes its URL), `resend {seq}`
+  when a URL cannot be read (another origin, a failed fetch), and `stop`. Only the next `seq` is
+  stored: an earlier one is a repeat, a later one comes again after a resend; after `resend` the
+  bridge sends that append and every later unacknowledged one as base64 parts of up to 8 MiB.
+  An `end` or `stopped` that arrives while appends are being sent again waits until they are
+  stored (the port closing still ends the recording). A damaged or out-of-order part ends the
+  recording with an error (kept) rather than skipping an append silently.
+- **Writer** (`recording-writer.ts`): each append of a recorded SourceBuffer is a segment at the
+  track's next index (all of them, in append order; the layout does the choosing), its parts
+  as they come (a `blob:` append is one part, no copy), its marker with the journal entry
+  `{source, init?, time?, offset?}` in the same transaction. The append's first 4 MiB are read
+  for the init check and the time. An append holding an init segment and media
+  (`ftyp`+`moov`+`moof`…, or a WebM Segment header and its first Cluster: `initLength`) is
+  stored as two segments, init then media. An encrypted init refuses the recording. An append
+  whose parts do not all arrive is deleted and its index used again, so a track's stored
+  indexes never have a gap. A main-track init that differs from the previous one counts as a
+  quality change.
+- **Session** (`recording-session.ts`): writes the plan (`recording:<taskId>`, tracks as they
+  appear, chosen start/end) before the first segment; messages are handled one at a time in
+  order; the end is Stop (`stop` to the page, then its `stopped`, or 5 s), the page's end or the
+  chosen end time (`ended`), the port closing (`gone`), a limit (`maxBytes` / `maxSeconds` of
+  the spec, or the disk's reserve: `limit`), or a failure (`error`). What arrived before the end
+  is still written. Every end finalises: incomplete writes deleted, `recordingLayout` saved with
+  the plan, `segmentsTotal` = its segments, `endReason` set. DRM or a worker player before
+  anything was stored: refused, nothing kept. A run that finds the task's recording plan
+  (engine or browser restart) does not wait for a page: it finalises as `interrupted` (or the
+  reason already stored), so Retry of a recording that failed later merges it again.
+- **Progress**: `TaskProgress.recording { recordedSec, state: recording | stopping | finished,
+  reason?, paused?, qualityChanges? }`; segments and bytes are the stored appends, `percent`
+  0. `recordedSec` is the main track's timeline span per MediaSource.
+- **Never discarded**: the manager fails a recording and deletes its data only when it is
+  cancelled, refused, or recorded nothing; any later failure keeps it. Media processing never
+  discards a recording's data, and its messages say the recording is kept and Retry merges it
+  again (`recordingFailureMessage`). Stop: popup `downloads/stop` → coordinator →
+  `engine/stopRecording`.
+- **Checked** (`tests/unit/core/recording/recording-session.test.ts`): appends through the
+  session with an init + media append split, merged by the real FFmpeg (8 s, audio + video);
+  a failed `blob:` fetch resent as 3 base64 parts with a stale blob ignored; an `end` sent
+  before the resent appends; a split init counted from a middle part; a damaged part; a URL of
+  another origin refused; ports of another tab refused, Retry's port taken; Stop answered and unanswered; the page going away; DRM, a worker and an
+  encrypted init refused; a size limit; quality changes and pauses; no page; a crash with a
+  half-written append finalised as `interrupted`; the manager's Stop, cancel and refusal; the
+  coordinator's slot rule; specs, reports and stored tasks parsed. Reviewed before commit: the
+  six findings (an end overtaking a resend, a split init's commit lost in a middle part, a
+  cancelled task's ports refused for good, the bridge never told of the engine's close, a
+  damaged part skipped silently, ports of any tab) are fixed. Known: a storage failure in the
+  middle of a recording ends it as recorded so far without telling the user why (Phase 3 shows
+  the end reason); a recording interrupted by a restart shows no progress until the engine
+  finalises it (it does so at once).
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and

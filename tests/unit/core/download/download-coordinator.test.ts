@@ -53,6 +53,11 @@ class FakeEngine implements EngineChannel {
     this.reacquired += 1;
     return Promise.resolve();
   };
+  stopped: string[] = [];
+  stopRecording = (taskIds: string[]) => {
+    this.stopped.push(...taskIds);
+    return Promise.resolve(taskIds);
+  };
   get lastSync(): string[] {
     return (this.synced.at(-1) ?? []).map((task) => task.taskId);
   }
@@ -1218,5 +1223,36 @@ describe('folderFailureMessage (0.4.0)', () => {
     expect(folderFailureMessage({ error: 'FILE_NO_SPACE', path: '' }, 'A', 'Retry.')).toBeUndefined();
     expect(folderFailureMessage({ error: 'USER_CANCELED', path: '/Downloads/A/x.mp4' }, 'A', 'Retry.')).toBeUndefined();
     expect(folderFailureMessage({ error: 'FILE_FAILED', path: '' }, 'A', 'Retry.')).toMatch(/folder "A" .* Retry\.$/);
+  });
+});
+
+describe('recordings from the player (1.3.0)', () => {
+  const recording = (id: string, createdAt: number) => ({
+    task: makeTask(id, {
+      createdAt,
+      source: { protocol: 'player', manifestUrl: 'https://site.example/watch', pageUrl: 'https://site.example/watch', title: 'Watch', tabId: 3, streamId: 'player:0:0' },
+      selection: { variantId: 'recording', variantLabel: 'Recording', audioTrackIds: [], audioTrackNames: [] },
+      recording: { frameId: 0, videoIndex: 0, startSec: 5, endSec: 20 },
+    }),
+  });
+
+  it('starts at once without a download slot, with its chosen times and no link to fetch', async () => {
+    const { coordinator, engine, statusOf } = await setup([queued('a', 1), queued('b', 2), recording('r', 3)], { settings: { maxActiveTasks: 1 } });
+    await coordinator.pump();
+    expect(await statusOf('a')).toBe('downloading');
+    expect(await statusOf('b')).toBe('queued');
+    expect(await statusOf('r')).toBe('downloading');
+    const spec = engine.synced.at(-1)?.find((item) => item.taskId === 'r');
+    expect(spec).toMatchObject({ protocol: 'player', manifestUrl: 'https://site.example/watch', context: {}, recording: { tabId: 3, startSec: 5, endSec: 20 }, run: 1 });
+  });
+
+  it('Stop goes to the engine for running recordings only; their merge keeps the data', async () => {
+    const { coordinator, engine, store } = await setup([queued('a', 1), recording('r', 2)]);
+    await coordinator.pump();
+    expect(await coordinator.stopRecording(['a', 'r', 'missing'])).toBe(1);
+    expect(engine.stopped).toEqual(['r']);
+    await coordinator.handleReport({ taskId: 'r', progress: progress(3), outcome: { status: 'downloaded' } });
+    expect((await store.list()).find((task) => task.id === 'r')?.status).toBe('processing');
+    expect(engine.mediaSynced.at(-1)).toEqual([{ taskId: 'r', job: 'process', format: 'auto', title: 'Watch', recording: true }]);
   });
 });

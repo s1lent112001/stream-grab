@@ -1,6 +1,7 @@
 import { isPageSubtitleId, type RequestContext } from '@/core/models/detected-stream';
 import type { ProgressiveContainer } from '@/core/models/detected-stream';
-import type { EngineReport, EngineTaskSpec, FailureReason, SaveRequest, TaskProgress } from '@/core/models/download-task';
+import type { EngineReport, EngineTaskSpec, FailureReason, RecordingProgress, SaveRequest, TaskProgress } from '@/core/models/download-task';
+import { RecordingSession, type RecordingPort } from '@/core/recording/recording-session';
 import type { TrackLayout } from '@/core/models/media-info';
 import type { MediaSegment } from '@/core/models/media-segment';
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
@@ -91,6 +92,12 @@ export interface DownloadManagerDeps {
   reserveBytes?: number;
   /** Free space is re-measured after this many bytes were written. */
   spaceRecheckBytes?: number;
+  /** Recordings from the player (1.3.0): the page bridge's port for the task, once it connects. */
+  recordingPort?: (taskId: string, signal: AbortSignal, tabId: number | undefined) => Promise<RecordingPort | undefined>;
+  /** Reads a bridge's `blob:` URL (`fetch` by default; injectable for tests). */
+  fetchBlob?: (url: string) => Promise<Blob>;
+  /** How long Stop waits for the page to send what is left. */
+  recordingStopTimeoutMs?: number;
 }
 
 /** A failure with a message meant for the user. */
@@ -142,6 +149,10 @@ interface Run {
   finished: Promise<void>;
   /** The run's outcome report: downloaded or failed (a cancelled run is not remembered). */
   ended?: EngineReport;
+  /** A recording from the player: ends it and keeps it. */
+  stopRecording?: () => void;
+  /** Stop came before the recording session existed. */
+  stopRequested?: boolean;
 }
 
 const DEFAULT_CHUNK_SIZE = 16 * 1024 * 1024;
@@ -262,6 +273,19 @@ export class DownloadManager {
     return [...this.#runs.keys()];
   }
 
+  /** Ends these recordings from the player and keeps them (merged and saved). Returns the IDs that were recording. */
+  stopRecording(taskIds: readonly string[]): string[] {
+    const stopped: string[] = [];
+    for (const taskId of taskIds) {
+      const run = this.#runs.get(taskId);
+      if (run?.spec.protocol !== 'player') continue;
+      if (run.stopRecording) run.stopRecording();
+      else run.stopRequested = true;
+      stopped.push(taskId);
+    }
+    return stopped;
+  }
+
   /** Resolves when every task has settled (tests, shutdown). */
   async idle(): Promise<void> {
     while (this.#runs.size > 0) await Promise.allSettled([...this.#runs.values()].map((run) => run.finished));
@@ -295,7 +319,8 @@ export class DownloadManager {
       finished: Promise.resolve(),
     };
     this.#runs.set(spec.taskId, run);
-    run.finished = (spec.protocol === 'progressive' ? this.#runFile(run) : this.#run(run)).finally(() => {
+    const runner = spec.protocol === 'progressive' ? this.#runFile(run) : spec.protocol === 'player' ? this.#runRecording(run) : this.#run(run);
+    run.finished = runner.finally(() => {
       if (this.#runs.get(spec.taskId) !== run) return;
       this.#runs.delete(spec.taskId);
       if (run.ended) this.#ended.set(spec.taskId, { run: spec.run, report: run.ended });
@@ -564,6 +589,78 @@ export class DownloadManager {
    * it, 200 (the file changed, or no range support) starts it over, 416 with
    * the size held means it was complete. Without a validator it starts over.
    */
+  /**
+   * A recording from the player (1.3.0, src/core/recording/): stores what the page's player appends
+   * until Stop, the page's end or the chosen end time, the page going away, a limit (the disk's reserve
+   * included) or a failure, then finishes as downloaded so media processing merges it. Refused (DRM, a
+   * player in a worker) or nothing recorded: failed, nothing to keep. What was recorded is never
+   * discarded: every end finalises it, and a failure after that keeps it for Retry.
+   */
+  async #runRecording(run: Run): Promise<void> {
+    const { spec, controller, tracker } = run;
+    const signal = controller.signal;
+    const storage = this.#deps.storage;
+    const connect = this.#deps.recordingPort;
+    try {
+      await this.#checkSpace(true);
+      const session: RecordingSession = new RecordingSession({
+        taskId: spec.taskId,
+        storage,
+        connect: (connectSignal) => (connect ? connect(spec.taskId, connectSignal, spec.recording?.tabId) : Promise.resolve(undefined)),
+        ...(spec.recording ? { options: spec.recording } : {}),
+        ...(this.#deps.fetchBlob ? { fetchBlob: this.#deps.fetchBlob } : {}),
+        ...(this.#deps.recordingStopTimeoutMs !== undefined ? { stopTimeoutMs: this.#deps.recordingStopTimeoutMs } : {}),
+        now: this.#now,
+        onCommitted: async (bytes) => {
+          tracker.received(bytes);
+          tracker.segmentDone(bytes);
+          this.#space.written(bytes);
+          this.#reportRecording(run, session);
+          // At the disk's reserve the recording ends, and is kept.
+          await this.#checkSpace().catch(() => {
+            session.stop('limit');
+          });
+        },
+        onChange: () => {
+          this.#reportRecording(run, session, true);
+        },
+      });
+      run.stopRecording = () => {
+        session.stop();
+        this.#reportRecording(run, session, true);
+      };
+      if (run.stopRequested) session.stop();
+      this.#reportRecording(run, session, true);
+      const result = await session.record(signal);
+      if (result.refused !== undefined) throw new TaskFailure(result.refused, { discardData: true });
+      if (result.segments === 0) {
+        const why = result.error !== undefined ? errorMessage(result.error) : 'Nothing was recorded.';
+        throw new TaskFailure(why, { cause: result.error, discardData: true });
+      }
+      this.#finish(run, { status: 'downloaded' }, recordingProgress(tracker.snapshot(), session.progress));
+    } catch (error) {
+      if (signal.aborted) {
+        // Cancelled or removed: nobody wants this recording any more.
+        await storage.deleteTask(spec.taskId).catch(() => undefined);
+        this.#finish(run, { status: 'cancelled' });
+        return;
+      }
+      const failure = error instanceof TaskFailure ? error : new TaskFailure(errorMessage(error), { cause: error });
+      if (failure.discardData) {
+        await storage.deleteTask(spec.taskId).catch(() => undefined);
+        tracker.reset();
+      }
+      this.#finish(run, { status: 'failed', message: failure.message, ...(failure.reason !== undefined ? { reason: failure.reason } : {}) });
+    }
+  }
+
+  #reportRecording(run: Run, session: RecordingSession, force = false): void {
+    const now = this.#now();
+    if (!force && now - run.lastReport < (this.#deps.reportIntervalMs ?? 500)) return;
+    run.lastReport = now;
+    this.#deps.report({ taskId: run.spec.taskId, progress: recordingProgress(run.tracker.snapshot(), session.progress) });
+  }
+
   async #runFile(run: Run): Promise<void> {
     const { spec, controller } = run;
     const signal = controller.signal;
@@ -773,7 +870,7 @@ export class DownloadManager {
 
   /** Manifest → chosen variant and audio tracks → ordered segment list and its layout. */
   async #plan(spec: EngineTaskSpec, manifestUrl: string, context: RequestContext, signal: AbortSignal): Promise<Planned> {
-    if (spec.protocol === 'progressive') throw new TaskFailure('Internal error: a video file has no manifest.');
+    if (spec.protocol === 'progressive' || spec.protocol === 'player') throw new TaskFailure('Internal error: this task has no manifest.');
     const adapter = this.#deps.protocols(spec.taskId).forProtocol(spec.protocol);
     if (!adapter) throw new TaskFailure(`${spec.protocol.toUpperCase()} is not supported.`);
     try {
@@ -922,6 +1019,12 @@ export class DownloadManager {
     if (outcome.status !== 'cancelled') run.ended = report;
     this.#deps.report(report);
   }
+}
+
+/** A recording's progress: the appends it stored, with its own state instead of a percentage. */
+function recordingProgress(snapshot: TaskProgress, recording: RecordingProgress): TaskProgress {
+  const { resumedSegments: _resumed, stale: _stale, tracks: _tracks, ...rest } = snapshot;
+  return { ...rest, segmentsTotal: snapshot.segmentsDone, percent: 0, recording };
 }
 
 /** A whole progressive file as one "segment" of one track, so the segment fetcher downloads it. */

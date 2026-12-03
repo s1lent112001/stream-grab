@@ -1,5 +1,6 @@
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
-import { MEDIA_PROTOCOLS, PROGRESSIVE_CONTAINERS, type RequestContext } from '@/core/models/detected-stream';
+import { PROGRESSIVE_CONTAINERS, TASK_PROTOCOLS, type RequestContext } from '@/core/models/detected-stream';
+import { parseRecordingOptions, parseRecordingProgress } from '@/core/recording/recording-values';
 import {
   FAILURE_REASONS,
   MEDIA_FAILURE_REASONS,
@@ -66,7 +67,7 @@ export function parseEngineTaskSpec(raw: unknown): EngineTaskSpec | null {
   const manifestUrl = str(raw['manifestUrl']);
   const protocol = raw['protocol'];
   const variantId = str(raw['variant']['id'], 64);
-  if (taskId === undefined || manifestUrl === undefined || variantId === undefined || !isOneOf(protocol, MEDIA_PROTOCOLS)) {
+  if (taskId === undefined || manifestUrl === undefined || variantId === undefined || !isOneOf(protocol, TASK_PROTOCOLS)) {
     return null;
   }
   // A progressive file fetched by the engine (0.3.0) comes with its container, and only then.
@@ -117,6 +118,8 @@ export function parseEngineTaskSpec(raw: unknown): EngineTaskSpec | null {
   }
   const run = nonNegative(raw['run']);
   if (run !== undefined && Number.isInteger(run) && run > 0) spec.run = run;
+  const recording = protocol === 'player' ? parseRecordingOptions(raw['recording']) : undefined;
+  if (recording && Object.keys(recording).length > 0) spec.recording = recording;
   return spec;
 }
 
@@ -138,6 +141,7 @@ export function parseMediaTaskSpec(raw: unknown): MediaTaskSpec | null {
     // A spec from before the mode existed saves files, as it did.
     spec.subtitles = { protocol: subtitles['protocol'], format: subtitles['format'], mode: isOneOf(subtitles['mode'], SUBTITLE_MODES) ? subtitles['mode'] : 'file' };
   }
+  if (raw['recording'] === true) spec.recording = true;
   return spec;
 }
 
@@ -168,6 +172,8 @@ function parseProgress(raw: unknown): TaskProgress | null {
   if (average !== undefined && average >= 0) progress.averageBytesPerSecond = average;
   const tracks = parseTrackProgress(raw['tracks']);
   if (tracks) progress.tracks = tracks;
+  const recording = parseRecordingProgress(raw['recording']);
+  if (recording) progress.recording = recording;
   // `stale` is the service worker's own marker; the engine's reports are current by definition.
   return progress as TaskProgress;
 }

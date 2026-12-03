@@ -84,6 +84,18 @@ export function describeFfmpegFailure(error: FfmpegError): string {
   }
 }
 
+/**
+ * A failure of a recording from the player (1.3.0) in words that fit it: it cannot be downloaded
+ * again, and its data is always kept, so Retry merges it again.
+ */
+export function recordingFailureMessage(message: string): string {
+  const kept = message
+    .replace(/;? ?the downloaded segments are kept\.?/i, '.')
+    .replace(/\s*(?:The server may have sent[^;.]*;\s*)?[Pp]ress Retry to download[^.]*\.?/, '');
+  const text = kept.trim().replace(/\.?$/, '.');
+  return /Retry/.test(text) ? `${text} The recording is kept.` : `${text} The recording is kept: press Retry to merge it again.`;
+}
+
 /** Overall percentage of a job: analysis 0–10, merge 10–95, check 95, saving 97. */
 function percentAt(stage: MediaStage, fraction = 0): number {
   switch (stage) {
@@ -434,14 +446,16 @@ export class MediaManager {
         this.#deps.report({ taskId: spec.taskId, progress: job.progress, outcome: { status: 'cancelled' } });
         return;
       }
-      const discard = error instanceof MediaFailure && error.discardData;
+      // A recording from the player (1.3.0) cannot be made again: whatever failed, its data stays.
+      const discard = error instanceof MediaFailure && error.discardData && spec.recording !== true;
       if (discard) await storage.deleteTask(spec.taskId).catch(() => undefined);
-      const message =
+      const failure =
         error instanceof MediaFailure
           ? error.message
           : error instanceof FfmpegError
             ? describeFfmpegFailure(error)
             : `Media processing failed: ${errorMessage(error)}`;
+      const message = spec.recording === true ? recordingFailureMessage(failure) : failure;
       const reason = error instanceof MediaFailure ? error.reason : undefined;
       job.failed = {
         taskId: spec.taskId,
