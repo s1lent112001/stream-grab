@@ -1822,7 +1822,120 @@ offscreen document is still never open when the popup opens.
 within the noise (C 292, D 313, E 924 / 623, F 305 ms); several videos unchanged (the quick HLS
 tile still waits for the heavy lane).
 
-## Known limitations
+## Version 1.3.0
+
+### Recording spikes (Phase 1)
+
+Measured 2026-12-03 in Chrome for Testing 157.0.8103.38 and 116.0.5845.96. Plan: ROADMAP "v1.3.0:
+record from the player". Spike code in `.cache/spike/record/` (not in git): a plain-JS extension
+whose manifest declares the hook (`"world": "MAIN"`, `document_start`, `all_frames`,
+`match_about_blank`) and an isolated bridge (`document_start`); a fixture server (site.test and
+media.test on 127.0.0.1) with a small seek-aware MSE player (H.264 + AAC fMP4 muxed in one
+SourceBuffer, MPEG-TS, or VP8 + Vorbis WebM in two SourceBuffers for 116, which has no H.264) and
+pages running hls.js 1.5.20 (two levels, VOD, or a live window whose older segments answer 404);
+60 s of media in 2 s segments. "Record" in the spike = the bridge writes the mark into its
+frame's `sessionStorage`, the service worker reloads the tab (`chrome.tabs.reload`, no
+permission).
+
+**Result: go.** The manifest hook armed by a mark and a reload works in both versions; the
+captureStream fallback is not needed.
+
+- **The hook runs before the player** (157 and 116): after the reload the hook runs first
+  (`readyState` `loading`, no script in the document) and a player that keeps
+  `SourceBuffer.prototype.appendBuffer` from a `<head>` script gets the wrapped one. Recorded from
+  the first init segment and from 0: inline and external player scripts; a player in a
+  cross-origin iframe (the mark in that frame's own `sessionStorage`, the top page reloaded); a
+  player that takes `MediaSource` from a clean about:blank iframe (the `contentWindow` /
+  `contentDocument` getter patch of the private edition; MediaSources of any realm are recognised
+  by `Object.prototype.toString`, not `instanceof`); MPEG-TS (157); hls.js; a page CSP
+  `default-src 'self'`. MSE in a worker: the hook sees `srcObject` set to a `MediaSourceHandle`
+  and nothing else, so it is refused.
+- **Asleep, it costs nothing measurable**: without a mark nothing is wrapped (`appendBuffer` stays
+  native); the hook's own run is 0.2 ms (median, max 1.1). A plain page loads in 16.1 / 13.0 ms
+  with / without the extension (157) and 12.3 / 11.6 ms (116), median of 15, both new scripts
+  included: within the noise. The mark is removed when read and is valid 30 s; the next load
+  sleeps again (checked after every case).
+- **The same `<video>` after the reload**: the mark keeps the element's index among its frame's
+  `<video>` elements. With a decoy file video and two MSE players, index 2 recorded the right
+  player only (the other's appends counted, not kept). The element of a MediaSource comes from the
+  wrapped `URL.createObjectURL` and the elements' `src`.
+- **From the start**: the hook holds back the page's seeks of the target forward of the start by
+  more than 3 s until playback has passed start + 3 s (or 20 s went by). A resume seek after
+  `loadedmetadata` (fixture, and hls.js with `currentTime = 24`): held, recorded from 0; without
+  holding the recording starts at 24 s. hls.js `startPosition: 24` and the fixture's "fetch
+  first, seek later" fetch and append the 24 s fragment **before** their seek is held, then load
+  from 0: captured media times 24, 0, 2, 4…, so the capture must be put in media-time order. A
+  chosen start (10 or 30 s): the hook's own seek at `loadedmetadata`; the 0 s fragment was already
+  appended, so media before the start must be dropped. An end time is seen by `timeupdate`. Small
+  gap jumps must pass: MPEG-TS media starts at 1.4 s and a held jump left the player at 0, hence
+  only seeks beyond start + 3 s are held. Same results in 116 (fixture).
+- **Live after the reload**: a player that sets `duration` Infinity (the fixture, like Shaka,
+  dash.js, video.js) seeks to its live edge and the hook lets it (never held when the element's
+  duration is Infinity): recorded from the edge. hls.js keeps a finite, growing duration for live
+  streams by default (16 → 22 s): its live-edge seek was held and it played from the start of its
+  window, 6 s behind; with `live: true` in the mark it was not held. So the popup marks live
+  (StreamGrab's own detection: HLS without `#EXT-X-ENDLIST`, dynamic DASH; or `duration` Infinity
+  or growing), and the hook also gives way when a player asks for the same far seek again (a live
+  player that falls out of its window).
+- **Faster playback** (`playbackRate`; the isolated world can set it as well): with bandwidth to
+  spare 2× and 4× keep up (1.98× / 3.96×, 116 3.98×); 8× was capped by the 60 s video. hls.js on a
+  1.2 Mbit/s server (360p ≈ 0.55 Mbit/s): 1× stayed on 360p; 2× swung between 360p and 180p every
+  2–4 s; 4× fell to 180p and stalled 3.6 s (`bufferStalledError`). Faster playback can cost
+  quality, so the rate steps down (4 → 2 → 1) when the player stalls or appends a different init
+  segment, and the popup says so. Never for live streams.
+- **Transport** (64 MiB in 1 MiB chunks, 8 in flight, each stored in IndexedDB before its ack; 0
+  ms of long tasks in the page in every run): a `blob:` URL made by the bridge and fetched by the
+  service worker 1307–1318 Mbit/s (157) / 800–809 (116); fetched by an extension page 1127–1303 /
+  627–639; a `runtime.connect` port with base64 360–552 / 361–519. The service worker can read a
+  `blob:` URL the content script made for the page's origin in both versions (157 has blob URL
+  partitioning) and under a strict page CSP. Real captures: bytes stored = bytes appended (4035
+  KiB fMP4 in 157, 2771 KiB WebM in 116) on both paths. **Decided**: a `blob:` URL per append (no
+  base64 work in the page's process), revoked after the ack; the port with base64 as the fallback
+  when a fetch fails.
+- **No new warning on update**: `chrome.management.getPermissionWarningsByManifest` gives the same
+  three warnings for the 1.2.4 manifest and for it with the hook and a bridge added (same
+  `matches` and YouTube exclusions, with `match_about_blank` or `match_origin_as_fallback`), in
+  both versions: "Read and change all your data on all websites", "Display notifications",
+  "Manage your downloads". Chrome disables an update only for new warnings, so 1.3.0 stays
+  enabled. (`scripting` and `tabCapture` add no warning either.) The store's own review is only
+  seen at upload.
+- **Merging captures** with today's path (`trackRuns` + `buildMergeJob`, the FFmpeg core in Node;
+  appends in order, one track per SourceBuffer; `.cache/spike/record/merge.spike.test.ts`): hls.js
+  60.03 s, 1500 frames 640×360; fMP4 with a quality switch at 16 s (two runs) 60.10 s, 399 frames
+  640×360 + 1100 frames 320×180, MP4 and MKV; MPEG-TS 60.05 s; VP8 + Vorbis (116) 60.02 s in MKV
+  (MP4 refuses Vorbis: WebM sources keep their container choice). No decode errors. Runs that
+  follow each other merge by concat; runs that do not (a chosen start, media appended out of
+  order) need the private edition's anchored runs (`runStartsSec` from each run's first media
+  time), which Phase 2 ports.
+- **A covered window** (headful, throttling on, no visibility override and no timer shim; muted
+  live player started by a click; nothing / recording / + resume / + Web Lock / + both / with
+  sound; 12 minutes): **not measured yet**. The spike's windows opened behind the desktop app in
+  front, so Windows reported them hidden from the start, and Chrome does not load the media of a
+  page that has never been visible: no player started, in any condition. It needs a free screen
+  (`CHROME=157 node .cache/spike/record/record-spike.mjs covered 12`, then 116). The private
+  edition measured the same window in 157 with the override and the shim: the Web Lock alone
+  stopped the freezing, timers not even throttled (742 s of 720 played). Web Locks need a secure
+  context (https, as real sites are; the spike marks its test hosts secure). The same deferral
+  matters for the feature: the page must be in front while it reloads and the player starts.
+
+**Decided for Phase 2**
+
+- Two new pieces in the manifest: the main-world hook (`document_start`, all frames,
+  `match_about_blank`, the content script's `matches` and exclusions) and the isolated bridge.
+  The spike's separate bridge at `document_start` costs nothing measurable; folding it into
+  today's content script (`document_idle`) would need the hook to repeat its hello until answered
+  and to queue the first appends (not measured).
+- The mark: `{ at, frame, index, start, end, live, rate }` under one `sessionStorage` key, written
+  by the bridge in the frame of the chosen video, removed by the hook when read, 30 s valid.
+- Holding back seeks only for a video that is not live, only forward beyond start + 3 s, released
+  after start + 3 s of playback, after 20 s, when the element's duration is Infinity, or when the
+  same seek is asked again.
+- Captured appends stored per SourceBuffer with their media time (fMP4 `tfdt`, WebM Cluster
+  timecode, MPEG-TS PTS, plus `timestampOffset`); finalising puts each run's fragments in
+  media-time order, drops duplicates and media before the chosen start, and places runs by their
+  first media time (anchored runs).
+- Faster playback steps down on a stall or a new init segment; off for live streams.
+
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and
   burned-in subtitles are not supported. A single MPEG-TS input whose PTS jumps without a

@@ -451,8 +451,8 @@ Decided 2026-12-02:
 - **Transport**: main-world hook → the isolated content script (`postMessage`, the buffer
   transferred) → the extension, either over a `runtime.connect` port with bytes as base64
   (private spike: 280–500 Mbit/s; raw bytes are lost, extension messaging is JSON) or as a `blob:`
-  URL the extension reads (what FetchV does; the spike measures both) → storage. No
-  `web_accessible_resources`.
+  URL the extension reads (what FetchV does) → storage. No `web_accessible_resources`.
+  Measured in Phase 1: `blob:` URL per append, base64 port as the fallback.
 - **Never** on the excluded sites (YouTube) or for DRM (EME: refused with a message).
 - **Core fixes** from the private edition come with it: empty fMP4 samples dropped
   (`fmp4-repair`), a track probed by its first run.
@@ -474,6 +474,16 @@ Phases (one session each, checks and e2e at the end of each):
    and stays enabled; a window covered for 10+ minutes, with sound and muted, with and without the
    Web Lock, without visibility tricks; transport rate, base64 port against `blob:` URL; merging
    captures (fMP4, TS, a quality switch). Output: go, or the captureStream fallback.
+   **Done 2026-12-03: go** (ARCHITECTURE "Recording spikes"), in 157 and 116: the hook runs before
+   every player tested (inline, external, cross-origin iframe, clean about:blank iframe, hls.js;
+   a worker is refused), sleeps at 0.2 ms, finds the chosen `<video>`, records from the start
+   with resume seeks held, joins a live edge; `blob:` transport 0.8–1.3 Gbit/s; same three install
+   warnings as 1.2.4; captures merge with no decode errors. New for Phase 2: put each run in
+   media-time order and drop media before the start (players append their resume fragment before
+   the seek is held), anchored runs, the popup marks live streams (hls.js keeps a finite duration),
+   faster playback steps down on a stall (on a slow link 2×/4× lowered hls.js to 180p).
+   Not measured: the covered window without visibility tricks (needs a free screen; see
+   ARCHITECTURE).
 2. **Capture core** (Opus high): mark + reload, hook, relay, per-SourceBuffer tracks with a
    journal, start and end time, faster playback, Stop / `endOfStream()` / tab closed / navigation /
    limit, finalise and merge to MP4, the core fixes; unit tests, e2e on an MSE fixture.
