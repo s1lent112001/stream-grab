@@ -1441,6 +1441,10 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     expect(await playerTime()).toBeGreaterThanOrEqual(RECORD_RESUME_SEC);
     const tabId = await waitFor('the tab', () => ext.evaluate(async (url) => (await chrome.tabs.query({})).find((tab) => tab.url === url)?.id, pageUrl));
 
+    // The popup's "Record from the page" lists the player (not a frame, not live: it has a length).
+    const offered = (await send<{ videos: { frameId: number; videoIndex: number; live: boolean; durationSec?: number }[] }>(ext, 'recording/videos', { tabId })).videos;
+    expect(offered.find((video) => video.videoIndex === RECORD_VIDEO_INDEX)).toMatchObject({ frameId: 0, live: false });
+
     const record = async (options: Record<string, unknown>) => {
       await flagOld();
       const before = (await tasks(ext)).length;
@@ -1484,6 +1488,10 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
       const progress = (await tasks(ext)).find((task) => task.id === second)?.progress?.recording;
       return progress && progress.recordedSec >= 8 ? progress.recordedSec : undefined;
     }, 60_000);
+    // The Queue tab shows it as a recording, with Stop.
+    // Polled by timer: the extension page is in the background, where animation frames never come.
+    await ext.evaluate(() => document.querySelector<HTMLElement>('[data-tab="queue"]')?.click());
+    await ext.waitForFunction(() => document.body.innerText.includes('Recording ·') && document.body.innerText.includes('Playing at 2×'), { timeout: 15_000, polling: 500 });
     expect((await send<{ stopped: number }>(ext, 'downloads/stop', { taskIds: [second] })).stopped).toBe(1);
     const secondTask = await finished(second);
     const secondFile = await probeFile(secondTask.output.saved?.path ?? '');

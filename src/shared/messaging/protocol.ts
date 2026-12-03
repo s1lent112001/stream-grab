@@ -5,6 +5,7 @@ import type { PreviewMakeRequest, PreviewMakeResult } from '@/core/preview/previ
 import type { PageChange } from '@/shared/types/page-change';
 import type { DomSource, FrameMetadata, PlayedFrameReport, PlayerFrameRequest, PlayerFrameResult } from '@/shared/types/page-metadata';
 import type { RecordingStartRequest } from '@/core/recording/recording-arm';
+import type { RecordableVideo } from '@/core/recording/recordable-videos';
 import type { ArmRecordingRequest } from '@/shared/types/recording';
 import type { PageTextTrack } from '@/shared/types/text-tracks';
 import { isRecord } from '@/shared/utils/guards';
@@ -66,6 +67,8 @@ export type BackgroundContract = {
   'downloads/stop': Exchange<{ taskIds: string[] }, { stopped: number }>;
   /** Popup: record one `<video>` of a tab from its player (1.3.0); the tab reloads for it. */
   'downloads/record': Exchange<RecordingStartRequest, { taskId: string; baseName: string }>;
+  /** Popup: the `<video>` elements of a tab that can be recorded from the player (1.3.0). */
+  'recording/videos': Exchange<{ tabId: number }, { videos: RecordableVideo[] }>;
   /** Popup: queue failed or cancelled tasks again. */
   'downloads/retry': Exchange<{ taskIds: string[] }, { retried: number }>;
   'downloads/save-as-mkv': Exchange<{ taskIds: string[] }, { retried: number }>;

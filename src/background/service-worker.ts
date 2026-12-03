@@ -20,6 +20,7 @@ import { PARTIAL_DIRECTORY } from '@/core/download/partial-files';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { BackgroundPreviews, parseBackgroundTabRecord } from '@/core/preview/background-previews';
 import { RECORDING_PORT_PREFIX } from '@/core/recording/recording-protocol';
+import { listRecordableVideos, VideoFrames } from '@/core/recording/recordable-videos';
 import { rearmRecordingPage, startRecording, type RecordingArmDeps } from '@/core/recording/recording-arm';
 import { pictureFromResponse } from '@/core/preview/picture';
 import { PlayedFrames } from '@/core/preview/played-frames';
@@ -170,6 +171,18 @@ const played: PlayedFrames = new PlayedFrames({
 chrome.tabs.onRemoved.addListener((tabId) => {
   background.dropTab(tabId);
   played.dropTab(tabId);
+  void videoFrames.drop(tabId);
+});
+
+// Frames that showed a video, per tab (1.3.0): the candidates of "Record this video" besides the top frame.
+const videoFramesKey = (tabId: number) => `videoFrames:${tabId}`;
+const videoFrames = new VideoFrames({
+  load: async (tabId) => {
+    const raw: unknown = (await chrome.storage.session.get(videoFramesKey(tabId)))[videoFramesKey(tabId)];
+    return Array.isArray(raw) ? raw.filter((id): id is number => Number.isSafeInteger(id) && id > 0) : [];
+  },
+  save: (tabId, frames) => chrome.storage.session.set({ [videoFramesKey(tabId)]: [...frames] }),
+  remove: (tabId) => chrome.storage.session.remove(videoFramesKey(tabId)),
 });
 
 // Previews (1.2.0): asked by the open popup over a port, made by the content script or the offscreen document.
@@ -219,6 +232,16 @@ registerMessageRouter({
   downloads,
   previews,
   played,
+  recordableVideos: (tabId) =>
+    listRecordableVideos(tabId, {
+      frames: async (id) => [
+        ...new Set([...(await videoFrames.list(id)), ...(await detection.manager.getStreams(id)).map((stream) => stream.frameId)]),
+      ],
+      metadata: frameMetadata,
+    }),
+  noteVideoFrame: (tabId, frameId) => {
+    void videoFrames.note(tabId, frameId).catch(() => undefined);
+  },
   startRecording: (payload) =>
     startRecording(payload, {
       ...recordingArm,

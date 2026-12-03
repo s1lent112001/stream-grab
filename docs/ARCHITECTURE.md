@@ -2141,6 +2141,33 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
   removed, a 15 to 17.5 s file with video and audio, rate back to 1x, next load asleep); from 40 s
   at 2x until Stop. Skipped without H.264 (116; the spikes recorded WebM players there).
 
+### Recording in the popup (Phase 3)
+
+- **Record from the page** (`RecordSection`, folded under the Detected list, shown on every http(s)
+  page that is not blocked, also when nothing was detected: the players that hide their segments
+  are the point). Opening it asks the service worker `recording/videos` (`recordable-videos.ts`):
+  the `<video>` elements of the top frame and of the frames known to have shown a video, each
+  as `{frameId, videoIndex, title, duration, size, live, active}`. Without `webNavigation` the
+  frames of a tab cannot be listed, so the known frames are those of the tab's detected streams
+  plus frames that sent `content/domSources` with a source or `content/playedFrame`
+  (`VideoFrames`, `chrome.storage.session`, dropped with the tab). Videos smaller than 120 px
+  (thumbnails) are left out, the watched one (played / has a picture) first, at most 12.
+- **Live** = the element has no finite length, or the tab has a detected live manifest (hls.js
+  keeps a finite length on a live stream). A live stream is sent as `live: true` and never
+  faster; otherwise the Speed select (1× / 2× / 4×) sends `rate`. `downloads/record` answers once
+  the task is queued, its page armed and the engine started (the reload follows); the popup then
+  shows the Queue. A refusal (a recording already running in the tab, a blocked page, no
+  content script) shows under the list.
+- **Queue row** (`popup/recording.ts`): "Recording · 12:34 · 220 MB" (no percentage, no progress
+  bar, not counted in "Downloading N videos"), status Recording / Stopping, notes Player paused,
+  Quality changed, Playing at 2×, buttons Stop (`downloads/stop`: keeps and merges what was
+  recorded) and Cancel (discards). While merging and in **Completed** the end reason is shown
+  (`END_REASON_TEXT`: stopped, ended, gone, limit, error, interrupted).
+- **Checked**: unit tests (`tests/unit/popup/recording-ui`, `recordable-videos`); e2e adds
+  `recording/videos` listing the fixture player and the Queue tab text of a running recording.
+  Not done: a start and end time in the popup (the message takes them), DRM / worker refusals
+  need a page that plays one.
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and

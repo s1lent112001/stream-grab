@@ -7,6 +7,7 @@ import { parsePageChange } from '@/shared/types/page-change';
 import { parseDomSources, parsePlayedFrame } from '@/shared/types/page-metadata';
 import { StreamGrabError } from '@/shared/utils/errors';
 import { isRecord } from '@/shared/utils/guards';
+import type { RecordableVideo } from '@/core/recording/recordable-videos';
 import type { PlayedFrames } from '@/core/preview/played-frames';
 import type { DetectionService } from './detection-service';
 import type { PreviewHost } from './preview-host';
@@ -21,6 +22,10 @@ export interface BackgroundContext {
   played: PlayedFrames;
   /** "Record this video" (1.3.0): creates the task, arms its page and reloads the tab. */
   startRecording(payload: unknown): Promise<{ taskId: string; baseName: string }>;
+  /** The videos of a tab the popup offers to record (1.3.0). */
+  recordableVideos(tabId: number): Promise<RecordableVideo[]>;
+  /** A frame of a tab showed a video or played: a candidate for "Record this video". */
+  noteVideoFrame(tabId: number, frameId: number): void;
 }
 
 /** True for messages from extension pages (popup, offscreen document), false for content scripts. */
@@ -90,7 +95,9 @@ export function registerMessageRouter(context: BackgroundContext): void {
         // Location comes from the browser (sender), never from the payload.
         const tabId = sender.tab?.id;
         if (tabId === undefined || isExtensionPage(sender)) return undefined;
-        context.detection.handleDomSources(tabId, sender.frameId ?? 0, sender.url, parseDomSources(payload));
+        const sources = parseDomSources(payload);
+        context.detection.handleDomSources(tabId, sender.frameId ?? 0, sender.url, sources);
+        if (sources.length > 0) context.noteVideoFrame(tabId, sender.frameId ?? 0);
         return undefined;
       },
 
@@ -112,6 +119,7 @@ export function registerMessageRouter(context: BackgroundContext): void {
         const report = parsePlayedFrame(payload);
         if (!report) throw new StreamGrabError('Invalid played frame', 'INVALID_MESSAGE');
         context.played.offer(tabId, sender.frameId ?? 0, report);
+        context.noteVideoFrame(tabId, sender.frameId ?? 0);
         return undefined;
       },
 
@@ -145,6 +153,11 @@ export function registerMessageRouter(context: BackgroundContext): void {
       'downloads/record': async (payload, sender) => {
         requireExtensionPage(sender);
         return context.startRecording(payload);
+      },
+
+      'recording/videos': async (payload, sender) => {
+        requireExtensionPage(sender);
+        return { videos: await context.recordableVideos(tabIdOf(payload)) };
       },
 
       'downloads/retry': async (payload, sender) => {

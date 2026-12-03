@@ -178,7 +178,8 @@ export function overallProgress(tasks: readonly DownloadTask[]): OverallProgress
   let total = 0;
   let bytesPerSecond = 0;
   for (const task of tasks) {
-    if (task.status !== 'downloading') continue;
+    // A recording from the player (1.3.0) has no percentage: it has its own row, not a place in this total.
+    if (task.status !== 'downloading' || task.source.protocol === 'player') continue;
     running += 1;
     done += task.progress?.segmentsDone ?? 0;
     total += task.progress?.segmentsTotal ?? 0;

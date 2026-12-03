@@ -9,6 +9,7 @@ import { parseSubtitleLanguages } from '@/shared/settings/settings';
 import { parseHttpUrl } from '@/shared/utils/url';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
+import { RecordSection } from '../components/RecordSection';
 import { SelectionBar } from '../components/SelectionBar';
 import { StreamCard } from '../components/StreamCard';
 import { useActiveTab } from '../hooks/useActiveTab';
@@ -329,6 +330,13 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
             )}
           </div>
         </>
+      )}
+      {!blockedPage && httpPage && tab.url !== undefined && (
+        <RecordSection
+          tabId={tab.tabId}
+          liveHint={detections.streams.some((stream) => stream.manifest?.live === true)}
+          onStarted={onShowQueue}
+        />
       )}
     </div>
   );

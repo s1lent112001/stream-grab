@@ -527,6 +527,11 @@ Phases (one session each, checks and e2e at the end of each):
    speed for a video that is not live), Queue row (time, size, Stop, Player paused, Quality
    changed, DRM refused), Completed, badge, a recording interrupted by a crash finalised on
    restart; e2e.
+   **Done 2026-12-03** (ARCHITECTURE "Recording in the popup"): "Record from the page" under
+   Detected (videos of the top frame and the frames known to hold one, speed 1x / 2x / 4x, live
+   from the element or a live manifest), Queue row (time, size, Stop / Cancel, Player paused,
+   Quality changed, speed), the end reason in the Queue and Completed; recordings left out of the
+   downloads total. No start / end time fields yet.
 4. **Release** (Sonnet low): regression on the newest Chrome and 116, docs (CHANGELOG, README,
    SPEC, ARCHITECTURE, PRIVACY: the page script and what it keeps), listing draft, version 1.3.0,
    ZIP, GitHub Release.

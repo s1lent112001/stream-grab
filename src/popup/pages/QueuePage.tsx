@@ -28,10 +28,11 @@ import {
   taskProgressLine,
 } from '../format';
 import { useNow } from '../hooks/useNow';
+import { isPlayerRecording, recordingEndNote, recordingLine, recordingNotes } from '../recording';
 import { useSettings } from '../hooks/useSettings';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
 
-export type Action = 'cancel' | 'retry' | 'mkv' | 'remove' | 'show' | 'dismiss';
+export type Action = 'cancel' | 'stop' | 'retry' | 'mkv' | 'remove' | 'show' | 'dismiss';
 
 /** Which buttons a task offers. Retry would fail again for MP4-incompatible tracks: Save as MKV takes its place. */
 function actionsFor(task: DownloadTask): Action[] {
@@ -41,6 +42,8 @@ function actionsFor(task: DownloadTask): Action[] {
     case 'downloaded':
       return ['remove'];
     case 'downloading':
+      // A recording keeps what it has when stopped; Cancel discards it.
+      return isPlayerRecording(task) && task.progress?.recording?.state !== 'stopping' ? ['stop', 'cancel'] : ['cancel'];
     case 'processing':
       return ['cancel'];
     case 'completed':
@@ -51,11 +54,11 @@ function actionsFor(task: DownloadTask): Action[] {
   }
 }
 
-const ACTION_LABELS: Record<Action, string> = { cancel: 'Cancel', retry: 'Retry', mkv: 'Save as MKV', remove: 'Remove', show: 'Show in folder', dismiss: 'Clear' };
+const ACTION_LABELS: Record<Action, string> = { cancel: 'Cancel', stop: 'Stop', retry: 'Retry', mkv: 'Save as MKV', remove: 'Remove', show: 'Show in folder', dismiss: 'Clear' };
 
 /** Retry và Save as MKV là hành động chính (nền cam); Show in folder là nút tải viền cam; còn lại là nút viền. */
 function actionClass(action: Action): string {
-  if (action === 'retry' || action === 'mkv') return BUTTON.primary;
+  if (action === 'retry' || action === 'mkv' || action === 'stop') return BUTTON.primary;
   if (action === 'show') return BUTTON.download;
   return BUTTON.secondary;
 }
@@ -166,6 +169,31 @@ function DownloadBody({ task, stats, actions }: { task: DownloadTask; stats: Dow
   );
 }
 
+/** A recording from the player (1.3.0): time and size recorded so far, Stop, and what the player is doing. */
+function RecordingBody({ task, actions }: { task: DownloadTask; actions: ReactNode }) {
+  const notes = recordingNotes(task);
+  return (
+    <>
+      <div className="mt-1.5 flex items-center gap-2">
+        <p className="min-w-0 flex-1 truncate text-control text-ink tabular-nums">{recordingLine(task)}</p>
+        {actions}
+      </div>
+      {notes.length > 0 && (
+        <p className="mt-1 flex flex-wrap gap-1.5">
+          {notes.map((note) => (
+            <Badge key={note.text} tone={note.warn ? 'warning' : 'neutral'}>
+              {note.text}
+            </Badge>
+          ))}
+        </p>
+      )}
+      <p className="mt-1 text-tech text-muted">
+        Keep the tab open and the video playing, with the sound on or the window visible.
+      </p>
+    </>
+  );
+}
+
 /** Xử lý FFmpeg, tách khỏi tiến độ tải: thanh riêng của FFmpeg, bước đang chạy, rồi "đã tải xong". */
 function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactNode }) {
   const progress = task.progress;
@@ -199,6 +227,7 @@ function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactN
 
 function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onAction: (task: DownloadTask, action: Action) => void }) {
   const phase = taskPhase(task.status);
+  const recording = isPlayerRecording(task);
   const actions = <Actions task={task} onAction={onAction} />;
   const tooltip = `${task.source.title}\nFile: ${outputFileName(task)}`;
   const host = hostnameOf(task.source.pageUrl) || hostnameOf(task.source.manifestUrl);
@@ -207,11 +236,16 @@ function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onA
   const stats =
     phase === 'downloading' && progress?.segmentsTotal && !progress.stale ? downloadStats(progress, { now, reportedAt: task.updatedAt }) : undefined;
   // Trạng thái luôn có chữ (màu không bao giờ là tín hiệu duy nhất); đứng yên thì "Stalled".
-  const view: StatusView = stats?.stalled ? { label: 'Stalled', tone: 'warning' } : PHASE_VIEW[phase];
+  const view: StatusView = stats?.stalled
+    ? { label: 'Stalled', tone: 'warning' }
+    : recording && phase === 'downloading'
+      ? { label: task.progress?.recording?.state === 'stopping' ? 'Stopping' : 'Recording', tone: 'progress' }
+      : PHASE_VIEW[phase];
   const attention = phase === 'failed' || phase === 'cancelled';
 
   let body: ReactNode;
-  if (phase === 'downloading') body = <DownloadBody task={task} stats={stats} actions={actions} />;
+  if (phase === 'downloading' && recording) body = <RecordingBody task={task} actions={actions} />;
+  else if (phase === 'downloading') body = <DownloadBody task={task} stats={stats} actions={actions} />;
   else if (phase === 'processing') body = <ProcessingBody task={task} actions={actions} />;
   else if (attention) body = <div className="mt-2 flex justify-end">{actions}</div>;
   else {
@@ -242,6 +276,7 @@ function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onA
           <Badge tone={view.tone}>{view.label}</Badge>
         </p>
         {/* Lý do lỗi đứng ngay dưới dòng tên, trước Retry/Remove. */}
+        {recording && phase === 'processing' && recordingEndNote(task) && <p className="mt-1 text-meta text-muted">{recordingEndNote(task)}</p>}
         {attention && task.statusMessage && (
           <p className={`mt-2 rounded-field px-2.5 py-[7px] text-meta ${phase === 'failed' ? 'bg-danger-surface text-danger' : 'bg-surface text-muted'}`}>
             {task.statusMessage}
@@ -328,7 +363,9 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
     const request =
       action === 'cancel'
         ? sendToBackground('downloads/cancel', { taskIds })
-        : action === 'retry'
+        : action === 'stop'
+          ? sendToBackground('downloads/stop', { taskIds })
+          : action === 'retry'
           ? sendToBackground('downloads/retry', { taskIds })
           : action === 'mkv'
             ? sendToBackground('downloads/save-as-mkv', { taskIds })
