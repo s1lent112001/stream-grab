@@ -12,7 +12,7 @@ import { Menu } from '../components/Menu';
 import { PosterTile } from '../components/PosterTile';
 import { completedFacts, completedSubtitles, completedSummary, completedTasks, formatBytes, formatCompletedDate, formatSavedAt, outputFileName } from '../format';
 import { useSavedFiles } from '../hooks/useSavedFiles';
-import { recordingEndNote } from '../recording';
+import { recordingEndNote, recordingQualityNote } from '../recording';
 import { showSavedFile } from './QueuePage';
 
 function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: boolean | undefined; onRemove: (task: DownloadTask) => void }) {
@@ -46,6 +46,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
           </p>
         )}
         {recordingEndNote(task) && <p className="text-tech text-muted">{recordingEndNote(task)}</p>}
+        {recordingQualityNote(task) && <p className="text-tech text-warning">{recordingQualityNote(task)}</p>}
         {subtitles.length > 0 && (
           <p
             className="truncate text-tech text-muted"

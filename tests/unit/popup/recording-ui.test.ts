@@ -6,7 +6,7 @@ import type { RecordableVideo } from '@/core/recording/recordable-videos';
 import { RecordSection } from '@/popup/components/RecordSection';
 import { CompletedPage } from '@/popup/pages/CompletedPage';
 import { QueuePage } from '@/popup/pages/QueuePage';
-import { END_REASON_TEXT, recordingLine, recordingNotes } from '@/popup/recording';
+import { END_REASON_TEXT, QUALITY_CHANGE_TEXT, recordingLine, recordingNotes } from '@/popup/recording';
 import { click, installPopupChrome, render } from '@tests/fakes/popup-dom';
 import { makeTask } from '@tests/fakes/tasks';
 
@@ -48,6 +48,9 @@ describe('a recording in the Queue tab', () => {
     expect(text).toContain('Recording · 12:34 · 220 MB');
     expect(text).toContain('Player paused');
     expect(text).toContain('Quality changed 2 times');
+    // A quality change is a warning: the merged file may play badly in some players.
+    expect(recordingNotes(task)).toContainEqual({ text: 'Quality changed 2 times', warn: true });
+    expect(text).not.toContain(QUALITY_CHANGE_TEXT);
     expect(text).toContain('Playing at 2×');
     // It has no percentage and is not part of the downloads total.
     expect(view.container.querySelector('[role="progressbar"]')).toBeNull();
@@ -82,6 +85,24 @@ describe('a recording in the Queue tab', () => {
     const view = await render(CompletedPage, { tasks: [done] });
     unmount = () => view.root.unmount();
     expect(view.container.textContent).toContain(END_REASON_TEXT.limit);
+    expect(view.container.textContent).not.toContain(QUALITY_CHANGE_TEXT);
+  });
+
+  it('warns while merging and in the Completed tab when the player changed quality', async () => {
+    await installPopupChrome();
+    const changed = { ...recordingTask('x').progress!, recording: { recordedSec: 90, state: 'finished' as const, reason: 'stopped' as const, qualityChanges: 1 } };
+    const merging = recordingTask('merging', { status: 'processing', progress: changed });
+    const queue = await render(QueuePage, { tasks: [merging] });
+    expect(queue.container.textContent).toContain(QUALITY_CHANGE_TEXT);
+    act(() => queue.root.unmount());
+    const done = recordingTask('done', {
+      status: 'completed',
+      output: { baseName: 'Live show', format: 'auto', downloadId: 5, saved: { path: 'C:\\Downloads\\Live show.mp4', bytes: 1000, savedAt: 2 } },
+      progress: changed,
+    });
+    const view = await render(CompletedPage, { tasks: [done] });
+    unmount = () => view.root.unmount();
+    expect(view.container.textContent).toContain(QUALITY_CHANGE_TEXT);
   });
 });
 

@@ -28,7 +28,7 @@ import {
   taskProgressLine,
 } from '../format';
 import { useNow } from '../hooks/useNow';
-import { isPlayerRecording, recordingEndNote, recordingLine, recordingNotes } from '../recording';
+import { isPlayerRecording, recordingEndNote, recordingLine, recordingNotes, recordingQualityNote } from '../recording';
 import { useSettings } from '../hooks/useSettings';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
 
@@ -188,7 +188,8 @@ function RecordingBody({ task, actions }: { task: DownloadTask; actions: ReactNo
         </p>
       )}
       <p className="mt-1 text-tech text-muted">
-        Keep the tab open and the video playing, with the sound on or the window visible.
+        Keep the tab open and the video playing, with the sound on or the window visible. Keep the window size: resizing it can
+        make the player change quality.
       </p>
     </>
   );
@@ -277,6 +278,9 @@ function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onA
         </p>
         {/* Lý do lỗi đứng ngay dưới dòng tên, trước Retry/Remove. */}
         {recording && phase === 'processing' && recordingEndNote(task) && <p className="mt-1 text-meta text-muted">{recordingEndNote(task)}</p>}
+        {recording && phase === 'processing' && recordingQualityNote(task) && (
+          <p className="mt-1 text-meta text-warning">{recordingQualityNote(task)}</p>
+        )}
         {attention && task.statusMessage && (
           <p className={`mt-2 rounded-field px-2.5 py-[7px] text-meta ${phase === 'failed' ? 'bg-danger-surface text-danger' : 'bg-surface text-muted'}`}>
             {task.statusMessage}

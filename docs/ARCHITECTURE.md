@@ -2160,9 +2160,11 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
   content script) shows under the list.
 - **Queue row** (`popup/recording.ts`): "Recording · 12:34 · 220 MB" (no percentage, no progress
   bar, not counted in "Downloading N videos"), status Recording / Stopping, notes Player paused,
-  Quality changed, Playing at 2×, buttons Stop (`downloads/stop`: keeps and merges what was
+  Quality changed (a warning), Playing at 2×, buttons Stop (`downloads/stop`: keeps and merges what was
   recorded) and Cancel (discards). While merging and in **Completed** the end reason is shown
-  (`END_REASON_TEXT`: stopped, ended, gone, limit, error, interrupted).
+  (`END_REASON_TEXT`: stopped, ended, gone, limit, error, interrupted), and after a quality change
+  `QUALITY_CHANGE_TEXT` warns that some players show the part after a picture-size change wrongly.
+  The hint under a running recording asks to keep the window size (players pick a quality to fit).
 - **Checked**: unit tests (`tests/unit/popup/recording-ui`, `recordable-videos`); e2e adds
   `recording/videos` listing the fixture player and the Queue tab text of a running recording.
   Not done: a start and end time in the popup (the message takes them), DRM / worker refusals
@@ -2199,6 +2201,11 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
   (Phase 10); damaged media data inside a segment is not detected.
 - Discontinuities are joined in time order by the concat demuxer; a codec or resolution change
   between runs is copied as is (MP4 and Matroska accept it, some players handle it badly).
+  Recordings from the player meet it whenever the player changes quality, most often because the
+  window was resized: the file keeps one sample description (the first size) while the later
+  frames carry their own (seen 2026-12-03 on Vimeo, AV1 1920×1080 then 1280×720: VLC draws the
+  smaller frames in a corner of the first size). Kept as one file, not re-encoded (AV1 and the
+  single-threaded FFmpeg rule that out) and not split; the popup warns instead (user, 2026-12-03).
   Packed-audio tracks (HLS `.aac` segments) carry their timestamps in ID3 tags that FFmpeg's
   demuxer ignores, so such a track starts at 0 and may be off by the video's start offset.
 - MP4 files have their index at the end (no faststart): players that stream from a network

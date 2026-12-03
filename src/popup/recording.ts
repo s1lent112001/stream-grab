@@ -15,6 +15,15 @@ export const END_REASON_TEXT: Record<RecordingEndReason, string> = {
   interrupted: 'The browser closed during the recording; what was recorded is saved.',
 };
 
+/**
+ * A recording whose player changed quality (a new initialization segment): the parts are joined as they
+ * are, never re-encoded, so when the picture size changed the file holds two sizes in one video track
+ * and some players (VLC) draw the smaller part in a corner of the first size. Resizing the window is the
+ * usual cause (players pick a quality to fit their size).
+ */
+export const QUALITY_CHANGE_TEXT =
+  'The player changed quality while recording. If the picture size changed, some players (such as VLC) show the part after it wrongly; resizing the window often causes it.';
+
 /** "Recording · 12:34 · 220 MB", "Stopping…" or "Recorded 12:34 · 220 MB": the line under a recording's name. */
 export function recordingLine(task: DownloadTask): string {
   const progress = task.progress;
@@ -34,10 +43,16 @@ export function recordingNotes(task: DownloadTask): { text: string; warn: boolea
   const notes: { text: string; warn: boolean }[] = [];
   if (recording.paused) notes.push({ text: 'Player paused', warn: true });
   if (recording.qualityChanges) {
-    notes.push({ text: recording.qualityChanges === 1 ? 'Quality changed' : `Quality changed ${recording.qualityChanges} times`, warn: false });
+    notes.push({ text: recording.qualityChanges === 1 ? 'Quality changed' : `Quality changed ${recording.qualityChanges} times`, warn: true });
   }
   if (recording.rate && recording.rate !== 1) notes.push({ text: `Playing at ${recording.rate}×`, warn: false });
   return notes;
+}
+
+/** Once the recording ended: the warning that a quality change may play badly (QUALITY_CHANGE_TEXT). */
+export function recordingQualityNote(task: DownloadTask): string | undefined {
+  const recording = task.progress?.recording;
+  return recording?.state === 'finished' && recording.qualityChanges ? QUALITY_CHANGE_TEXT : undefined;
 }
 
 /** The end reason of a finished recording, when the file is not simply "the video ended" / "you stopped". */
