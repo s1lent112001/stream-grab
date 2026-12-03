@@ -101,6 +101,16 @@ describe('collectFrameMetadata', () => {
     expect(collectFrameMetadata(document, window).videos[0]?.played).toBe(true);
   });
 
+  it('marks a <video> that was given nothing to play (1.3.0)', () => {
+    document.body.innerHTML = `
+      <video></video>
+      <video src="blob:https://site.example/1"></video>
+      <video><source src="https://media.example/a.mp4"></video>`;
+    const metadata = collectFrameMetadata(document, window);
+    expect(metadata.videos.map((video) => video.noSource)).toEqual([true, undefined, undefined]);
+    expect(parseFrameMetadata(JSON.parse(JSON.stringify(metadata)))).toEqual(metadata);
+  });
+
   it('omits empty fields', () => {
     const metadata = collectFrameMetadata(document, window);
     expect(metadata.documentTitle).toBeUndefined();

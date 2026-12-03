@@ -26,6 +26,15 @@ describe('listRecordableVideos', () => {
     expect(videos[1]?.durationSec).toBe(30);
   });
 
+  it('skips a spare <video> with nothing to play, keeping the positions of the others', async () => {
+    // vimeo.com: the player keeps a second, empty <video> (no src, no duration) beside the real one.
+    const videos = await listRecordableVideos(1, {
+      frames: () => Promise.resolve([]),
+      metadata: () => Promise.resolve(frame({ videos: [{ noSource: true }, { duration: 907, width: 1920, height: 1080, hasPicture: true }, { noSource: true }] })),
+    });
+    expect(videos.map((video) => [video.videoIndex, video.live])).toEqual([[1, false]]);
+  });
+
   it('names a video without a title after its page', async () => {
     const [video] = await listRecordableVideos(1, {
       frames: () => Promise.resolve([]),

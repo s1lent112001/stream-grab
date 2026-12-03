@@ -24,6 +24,11 @@ export interface VideoElementInfo {
   hasPicture?: boolean;
   /** It has played some of its video, so its poster no longer shows (1.2.4). */
   played?: boolean;
+  /**
+   * It has nothing to play: no `src`, no `<source>`, no `srcObject` (1.3.0). Players keep such a spare
+   * element (Vimeo keeps a second, empty one), which is not a video to record.
+   */
+  noSource?: boolean;
 }
 
 /** A schema.org VideoObject in the frame's JSON-LD (1.2.0). */
@@ -176,6 +181,7 @@ function parseVideoInfo(raw: unknown): VideoElementInfo | null {
   if (poster !== undefined) info.poster = poster;
   if (raw['hasPicture'] === true) info.hasPicture = true;
   if (raw['played'] === true) info.played = true;
+  if (raw['noSource'] === true) info.noSource = true;
   return info;
 }
 

@@ -42,6 +42,8 @@ export async function listRecordableVideos(tabId: number, deps: RecordableVideoD
     const { frameId, metadata: frame } = metadata;
     if (!frame) continue;
     frame.videos.forEach((video, videoIndex) => {
+      // A spare element with nothing to play (Vimeo keeps an empty second one): not a video, and recording it fails.
+      if (video.noSource) return;
       const wide = video.width ?? 0;
       const tall = video.height ?? 0;
       // Unknown size (not loaded yet) stays listed: an MSE player may not have a picture yet.

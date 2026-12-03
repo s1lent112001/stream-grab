@@ -106,7 +106,13 @@ export function describeVideoElement(doc: Document, video: HTMLVideoElement): Vi
   if (poster !== undefined) info.poster = poster;
   if (hasPicture(video)) info.hasPicture = true;
   if (video.played.length > 0) info.played = true;
+  if (!hasSource(video)) info.noSource = true;
   return info;
+}
+
+/** The element was given something to play: a `src` (also blob: for MSE), a `<source>` child or a `srcObject`. */
+function hasSource(video: HTMLVideoElement): boolean {
+  return video.hasAttribute('src') || video.currentSrc !== '' || video.srcObject != null || video.querySelector('source') !== null;
 }
 
 /**
