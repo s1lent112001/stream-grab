@@ -1936,6 +1936,61 @@ captureStream fallback is not needed.
   first media time (anchored runs).
 - Faster playback steps down on a stall or a new init segment; off for live streams.
 
+### Recording layout and anchored merge (Phase 2a)
+
+Phase 2 runs in three sessions (ROADMAP): 2a the media core, 2b the engine, 2c the page. 2a is
+pure code in `src/core/recording/` and the merge, with no Chrome API.
+
+- **Journal** (`recording-journal.ts`): every stored append of a SourceBuffer is a segment at the
+  next index (0, 1, 2…, initialization segments included), all of them, in append order; its
+  completion marker will carry `{ source, init?, time?, offset? }` (MediaSource serial; start on
+  the player's timeline = media time + `timestampOffset`; the offset). The plan's `recording`
+  field holds the tracks (first video-or-muxed SourceBuffer → `main`, first audio-only →
+  `audio`), the chosen start / end and why the recording ended (`stopped`, `ended`, `gone`,
+  `limit`, `error`, `interrupted`). Signature `recording:<taskId>`.
+- **Times** (`recording-times.ts`, ported from the private edition): fMP4 first `tfdt` ÷ the
+  `mdhd` timescale of its `tkhd` track, WebM Cluster Timecode × TimecodeScale, MPEG-TS first PES
+  time; an encrypted init (`encv`/`enca`/`pssh`, WebM ContentEncryption) is flagged. Checked on
+  the Phase 1 captures: within 0.06 s of the player's own times (the muxed track's earliest
+  stream), exact for MPEG-TS and WebM.
+- **Layout** (`recordingLayout`), per track and per MediaSource: appends become units (a timed
+  append plus the untimed pieces after it), each tied to the init segment its SourceBuffer had;
+  fMP4 / WebM media before any init is left out. Units go in time order; two within
+  `clamp(0.25 × typical append, 0.05 s, 1 s)` of the first of their group are the same media and
+  the one appended last wins (what the SourceBuffer kept: a quality switch that flushed and
+  fetched again keeps the new quality), unless the later one was appended right after the other
+  with a later time (small parts of one fragment: 300 one-frame parts stay 300). The typical
+  append is the median step between appends that follow each other. On the first MediaSource
+  only (the player's after the reload), units ending at or before the chosen start, or starting
+  at or after the chosen end, are dropped (the file starts at the fragment holding the start);
+  when any track has an append without a time, no track is cut. A run starts at a
+  new init, a new `timestampOffset`, a new MediaSource, or a jump over `max(2 s, 2.5 × typical)`.
+  The layout lists its runs itself (`TrackLayout.runs`, init first; storage order is not play
+  order) and each run's place (`runStartsSec`, `endSec`); the next MediaSource is placed where
+  the previous one ends. A track with an append that has no time keeps append order, nothing is
+  dropped, and no track is anchored; such runs are split again at the timestamp resets
+  `prepareTrack` finds (storage order is play order there). An audio-only recording's track
+  becomes `main`.
+- **Anchored merge** (`merge-plan.ts`): when every track has one place per run, `-itsoffset`
+  comes from the first places (not from probing), plus how much later than its place the probe saw
+  the track's first picture (B-frame video: the place is the first decode time; under 1 s), each
+  run in the ffconcat list gets `duration` = next place − its place (a seek forward stays a gap of
+  its length; checked: 0–6 s and 14–20 s merge to a 20 s file, 300 frames) and `outpoint` = its
+  own first decode time (`runMediaStartsSec`, before `timestampOffset`) + the same length, so a
+  fragment of the old quality that reaches past a switch is cut there instead of squeezed
+  (checked: 4 s 360p fragments 0–8 s then 2 s 180p from 6 s give 150 + 350 frames, 200 + 350
+  without the cut), and the expected length is the latest `endSec` − the first place. Without places the runs are joined one after the other as before.
+  `prepareTrack`'s timestamp resets only add discontinuities, which explicit runs ignore.
+- **Checked** (real FFmpeg, `tests/unit/core/recording/recording-merge.test.ts`): a resume
+  fragment appended first lands at its place (one 20 s file, 500 frames); a 360p → 180p switch
+  that fetched 4–8 s again keeps 180p there (99–100 + 400 frames, in sync); start 9 s / end 15 s
+  gives 8–16 s; a gap stays; the overlapping switch above. Reviewed before commit: the six issues
+  found (parts of one fragment taken for re-appends, overlapping runs, resets in untimed runs, a
+  negative length, the B-frame start, the window on a second MediaSource) are fixed with tests. The Phase 1 captures through the same path (local spike test): hls.js
+  60.03 s, the quality switch 60.03 s (400 + 1100 frames), MPEG-TS 60.05 s, WebM (116) 60.02 s in
+  MKV, hls.js from 30 s 30.08 s; no decode errors.
+
+## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and
   burned-in subtitles are not supported. A single MPEG-TS input whose PTS jumps without a

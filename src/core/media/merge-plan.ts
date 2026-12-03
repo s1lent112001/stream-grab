@@ -16,11 +16,24 @@ import { iso6392 } from './languages';
  * One run is one input as is; several runs are joined by FFmpeg's concat
  * demuxer, which places each run after the previous one in time, so
  * timestamp resets do not fold the video back on itself.
+ *
+ * A recording from the player (1.3.0) lists its runs itself (`layout.runs`),
+ * and with `runStartsSec` each run has its place on one timeline shared by
+ * all tracks (anchored): a run lasts until the next one's place and is cut
+ * there (a fragment of the old quality reaching past the switch), so gaps
+ * stay gaps and tracks stay in sync across quality switches. Without places
+ * its runs are in play order, and timestamps that go back split them as for
+ * any track.
  */
 
 /** Segment positions of each run of a track (init segments included where a run needs one). */
 export function trackRuns(layout: TrackLayout): number[][] {
   const inits = new Set(layout.initIndexes);
+  if (layout.runs) {
+    const resets = new Set(layout.runStartsSec ? [] : layout.discontinuityIndexes);
+    const split = resets.size === 0 ? layout.runs : layout.runs.flatMap((positions) => splitAt(positions, resets, inits));
+    return split.filter((positions) => positions.some((position) => !inits.has(position)));
+  }
   const splits = new Set([...layout.initIndexes, ...layout.discontinuityIndexes].filter((position) => position > 0));
   const runs: number[][] = [];
   let run: number[] = [];
@@ -37,6 +50,22 @@ export function trackRuns(layout: TrackLayout): number[][] {
   if (run.length > 0) runs.push(run);
   // A run of nothing but an init segment carries no media.
   return runs.filter((positions) => positions.some((position) => !inits.has(position)));
+}
+
+/** Cuts an explicit run before each reset position; every part keeps the run's init segment in front. */
+function splitAt(positions: readonly number[], resets: ReadonlySet<number>, inits: ReadonlySet<number>): number[][] {
+  const head = positions[0] !== undefined && inits.has(positions[0]) ? positions[0] : undefined;
+  const parts: number[][] = [];
+  let part: number[] = [];
+  for (const position of positions) {
+    if (resets.has(position) && !inits.has(position) && part.some((at) => !inits.has(at))) {
+      parts.push(part);
+      part = head !== undefined ? [head] : [];
+    }
+    part.push(position);
+  }
+  parts.push(part);
+  return parts;
 }
 
 export interface MergeTrack {
@@ -70,8 +99,30 @@ export interface MergePlan {
   expectedStreams: { video: number; audio: number; subtitle: number };
 }
 
+/** Every track's runs have their place on one timeline (a recording from the player, 1.3.0). */
+function anchored(tracks: readonly MergeTrack[]): boolean {
+  return tracks.length > 0 && tracks.every((track) => track.layout.runStartsSec?.length === track.runs.length && track.layout.endSec !== undefined);
+}
+
+/**
+ * Places come from decode times (`tfdt`); FFmpeg starts an input at its first presentation time, later by the
+ * composition offset of B-frames. The probe of the first run saw that time; anything over a second is not one.
+ */
+function presentationDelay(track: MergeTrack): number {
+  const media = track.layout.runMediaStartsSec?.[0];
+  const start = track.analysis.startSec;
+  if (media === undefined || start === undefined) return 0;
+  const delay = start - media;
+  return delay > 0 && delay < 1 ? delay : 0;
+}
+
 /** Where each track starts in the merged file (its -itsoffset): after the earliest track's start. */
 function trackOffsets(tracks: readonly MergeTrack[]): number[] {
+  if (anchored(tracks)) {
+    const firsts = tracks.map((track) => (track.layout.runStartsSec?.[0] ?? 0) + presentationDelay(track));
+    const earliest = Math.min(...firsts);
+    return firsts.map((first) => first - earliest);
+  }
   const starts = tracks.map((track) => track.analysis.startSec).filter((start) => start !== undefined);
   const earliest = starts.length > 0 ? Math.min(...starts) : 0;
   return tracks.map((track) => (track.analysis.startSec ?? earliest) - earliest);
@@ -80,6 +131,9 @@ function trackOffsets(tracks: readonly MergeTrack[]): number[] {
 /** Longest track, offsets included (the merged file's expected length); undefined when no track knows its duration. */
 export function mergedSeconds(tracks: readonly MergeTrack[]): number | undefined {
   const offsets = trackOffsets(tracks);
+  if (anchored(tracks)) {
+    return Math.max(...tracks.map((track, index) => (offsets[index] ?? 0) + (track.layout.endSec ?? 0) - (track.layout.runStartsSec?.[0] ?? 0)));
+  }
   let expected: number | undefined;
   tracks.forEach((track, index) => {
     // Joined runs: the manifest's sum is the better figure (the probe saw the first run's timing only).
@@ -130,6 +184,7 @@ export function buildMergeJob(tracks: readonly MergeTrack[], options: MergeOptio
   const args = ['-hide_banner', '-stats'];
   const offsets = trackOffsets(tracks);
   const subtitles = options.subtitles ?? [];
+  const timed = anchored(tracks);
 
   tracks.forEach((track, index) => {
     const prefix = `t${index + 1}`;
@@ -143,7 +198,24 @@ export function buildMergeJob(tracks: readonly MergeTrack[], options: MergeOptio
     } else {
       const names = track.runs.map((_, run) => `${prefix}r${run + 1}${ext}`);
       track.runs.forEach((data, run) => inputs.push({ name: names[run] ?? '', data }));
-      const list = ['ffconcat version 1.0', ...names.map((name) => `file '${inputPath(name)}'`)].join('\n');
+      // Anchored runs last until the next one's place: gaps stay gaps, and probed lengths cannot drift.
+      const places = timed ? (track.layout.runStartsSec ?? []) : [];
+      const media = timed ? (track.layout.runMediaStartsSec ?? []) : [];
+      const list = [
+        'ffconcat version 1.0',
+        ...names.flatMap((name, run) => {
+          const lines = [`file '${inputPath(name)}'`];
+          const at = places[run];
+          const next = places[run + 1];
+          if (at !== undefined && next !== undefined && next - at > 0.0005) {
+            // outpoint is in the run's own decode times: what reaches past the next place is dropped.
+            const from = media[run];
+            if (from !== undefined) lines.push(`outpoint ${(from + next - at).toFixed(6)}`);
+            lines.push(`duration ${(next - at).toFixed(6)}`);
+          }
+          return lines;
+        }),
+      ].join('\n');
       const listName = `${prefix}.ffconcat`;
       inputs.push({ name: listName, data: new Blob([`${list}\n`]) });
       args.push('-f', 'concat', '-safe', '0', '-i', inputPath(listName));

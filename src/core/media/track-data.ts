@@ -1,5 +1,6 @@
 import type { StoredBlob } from '@/core/download/download-storage';
 import type { TrackLayout } from '@/core/models/media-info';
+import { dropEmptySamples } from './fmp4-repair';
 import { firstTimes, TIMESTAMP_HEAD_BYTES, timestampResets, tsSyncOffset, type FirstTimes } from './timestamps';
 
 /** How far into a segment a disguising picture header is looked past. */
@@ -25,6 +26,8 @@ export interface PreparedTrack {
   resets: number[];
   /** Segments that carried bytes before their first MPEG-TS packet (diagnostics, tests). */
   stripped: number;
+  /** Fragmented MP4 segments whose empty samples were dropped (fmp4-repair.ts; diagnostics, tests). */
+  emptied: number;
 }
 
 /**
@@ -53,11 +56,12 @@ export async function prepareTrack(layout: TrackLayout, parts: readonly StoredBl
   // Segments the manifest calls MPEG-TS, and segments whose names say nothing about them (a ".png" disguise
   // leaves the container "unknown"): their bytes decide.
   const sniff = layout.container === 'mpeg-ts' || layout.container === 'unknown';
-  if (!sniff && layout.container !== 'fmp4') return { bySegment, resets: [], stripped: 0 };
+  if (!sniff && layout.container !== 'fmp4') return { bySegment, resets: [], stripped: 0, emptied: 0 };
 
   const inits = new Set(layout.initIndexes);
   const segments: { position: number; times: FirstTimes }[] = [];
   let stripped = 0;
+  let emptied = 0;
   let found = 0;
   for (let position = 0; position < layout.segments; position++) {
     const list = bySegment.get(position);
@@ -82,11 +86,20 @@ export async function prepareTrack(layout: TrackLayout, parts: readonly StoredBl
         }
       }
     }
+    if (startsWithMp4Box(head)) {
+      // Empty samples stop FFmpeg's MP4 demuxer for the whole track (fmp4-repair.ts): only this head is copied.
+      const repaired = dropEmptySamples(head);
+      if (repaired) {
+        list[0] = new Blob([repaired, first.slice(head.length)]);
+        head = repaired;
+        emptied += 1;
+      }
+    }
     segments.push({ position, times: firstTimes(head, container) });
     signal?.throwIfAborted();
   }
   const ts = layout.container === 'mpeg-ts' || found > 0;
   const joined = layout.discontinuityIndexes.some((position) => position > 0) || layout.initIndexes.some((position) => position > 0);
   const resets = layout.container === 'fmp4' || (ts && joined) ? timestampResets(segments) : [];
-  return { bySegment, resets, stripped };
+  return { bySegment, resets, stripped, emptied };
 }

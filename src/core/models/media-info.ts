@@ -14,6 +14,24 @@ export interface TrackLayout {
   initIndexes: number[];
   /** Positions where the discontinuity sequence changes (timestamps or encoding may change there). */
   discontinuityIndexes: number[];
+  /**
+   * A recording from the player (1.3.0): the runs, each the positions to join in that order (its
+   * initialization segment first). The player appends media out of order, again, or at another quality,
+   * so storage order is not play order. Set: trackRuns returns these and ignores the discontinuities.
+   */
+  runs?: number[][];
+  /**
+   * Anchored merge (1.3.0): where each run (trackRuns) starts on the recording's timeline, seconds, one
+   * entry per run; all tracks share the timeline. With `endSec`, where the track ends on it. Gaps between
+   * runs stay gaps. Absent: runs are placed one after the other.
+   */
+  runStartsSec?: number[];
+  endSec?: number;
+  /**
+   * With `runStartsSec`: where each run starts in its own bytes (the first decode time, before the
+   * player's timestampOffset), so the merge can end a run where the next one is placed (ffconcat outpoint).
+   */
+  runMediaStartsSec?: number[];
   /** Container of the media segments, as the manifest declares it (the first media segment's). */
   container: ContainerFormat;
   /** Sum of the media segments' durations, seconds. */

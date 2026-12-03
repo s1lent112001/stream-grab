@@ -138,6 +138,55 @@ describe('buildMergeJob', () => {
     expect(plan.job.args).not.toContain('handler_name=English');
   });
 
+  it('places anchored runs of a recording (1.3.0) on their timeline: offsets, run lengths and the expected end from it', async () => {
+    const [main, audio] = tracks();
+    const plan = buildMergeJob(
+      [
+        { ...main!, layout: layout({ container: 'fmp4', runs: [[0, 1], [0, 2, 3]], runStartsSec: [10, 24], endSec: 30 }), runs: [blob, blob] },
+        { ...audio!, layout: layout({ trackId: 'audio-0', trackType: 'audio', container: 'fmp4', runs: [[0, 1, 2]], runStartsSec: [10.5], endSec: 30 }) },
+      ],
+      { container: 'mp4' },
+    );
+    const list = plan.job.inputs.find((input) => input.name === 't1.ffconcat');
+    expect(await list?.data.text()).toBe("ffconcat version 1.0\nfile '/in/t1r1.mp4'\nduration 14.000000\nfile '/in/t1r2.mp4'\n");
+    // The probed starts (1.4 / 1.42) do not count: the audio starts 0.5 s after the video.
+    expect(plan.job.args.slice(0, 12)).toEqual(['-hide_banner', '-stats', '-f', 'concat', '-safe', '0', '-i', '/in/t1.ffconcat', '-itsoffset', '0.500', '-i', '/in/t2.mp4']);
+    expect(plan.expectedSeconds).toBe(20);
+    // Without a place for every run the runs are joined one after the other.
+    const unanchored = buildMergeJob(
+      [{ ...main!, layout: layout({ container: 'fmp4', runs: [[0, 1], [0, 2, 3]], runStartsSec: [10], endSec: 30 }), runs: [blob, blob] }, audio!],
+      { container: 'mp4' },
+    );
+    expect(await unanchored.job.inputs.find((input) => input.name === 't1.ffconcat')?.data.text()).not.toContain('duration');
+  });
+
+  it('cuts an anchored run where the next one is placed, in its own decode times, and starts B-frame video at its first picture', async () => {
+    const [main, audio] = tracks();
+    const runs = [[0, 1], [0, 2, 3]];
+    const plan = buildMergeJob(
+      [
+        // Run 1's bytes start at 4 s (timestampOffset 6); the probe saw the first picture 0.08 s after it.
+        { ...main!, analysis: { ...video, startSec: 4.08 }, layout: layout({ container: 'fmp4', runs, runStartsSec: [10, 24], runMediaStartsSec: [4, 18], endSec: 30 }), runs: [blob, blob] },
+        { ...audio!, analysis: { ...english, startSec: 10 }, layout: layout({ trackId: 'audio-0', trackType: 'audio', container: 'fmp4', runs: [[0, 1, 2]], runStartsSec: [10], runMediaStartsSec: [10], endSec: 30 }) },
+      ],
+      { container: 'mp4' },
+    );
+    expect(await plan.job.inputs.find((input) => input.name === 't1.ffconcat')?.data.text()).toBe(
+      "ffconcat version 1.0\nfile '/in/t1r1.mp4'\noutpoint 18.000000\nduration 14.000000\nfile '/in/t1r2.mp4'\n",
+    );
+    // The video's first picture is 0.08 s after its place: the audio is not moved, the video is.
+    expect(plan.job.args.slice(2, 5)).toEqual(['-itsoffset', '0.080', '-f']);
+  });
+
+  it('splits explicit runs at timestamp resets only when they have no places', () => {
+    const runs = [[0, 1, 2, 3, 4]];
+    expect(trackRuns(layout({ segments: 5, container: 'fmp4', initIndexes: [0], runs, discontinuityIndexes: [3] }))).toEqual([
+      [0, 1, 2],
+      [0, 3, 4],
+    ]);
+    expect(trackRuns(layout({ segments: 5, container: 'fmp4', initIndexes: [0], runs, discontinuityIndexes: [3], runStartsSec: [0], endSec: 8 }))).toEqual(runs);
+  });
+
   it('keeps muxed audio first, makes only the first audio default, and tags HEVC for Apple players', () => {
     const main: TrackAnalysis = {
       ...video,

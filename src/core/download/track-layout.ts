@@ -73,6 +73,31 @@ function positions(raw: unknown, segments: number): number[] | null {
   return raw as number[];
 }
 
+const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 1e9;
+
+/** Explicit runs of a recording: each a non-empty list of stored positions; positions may repeat (a shared init). */
+function runList(raw: unknown, segments: number): number[][] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > segments) return null;
+  let total = 0;
+  const runs: number[][] = [];
+  for (const run of raw) {
+    if (!Array.isArray(run) || run.length === 0) return null;
+    total += run.length;
+    if (total > 2 * Math.min(segments, MAX_POSITIONS)) return null;
+    for (const value of run) {
+      if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value >= segments) return null;
+    }
+    runs.push(run as number[]);
+  }
+  return runs;
+}
+
+/** Run places of an anchored layout: one time per run. */
+function timeline(raw: unknown, segments: number): number[] | null {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > segments || !raw.every(isTime)) return null;
+  return raw;
+}
+
 /** Validates a layout read back from IndexedDB; null when it is missing or damaged (the task re-plans). */
 export function parseLayout(raw: unknown): TrackLayout[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_TRACKS) return null;
@@ -88,6 +113,23 @@ export function parseLayout(raw: unknown): TrackLayout[] | null {
     const discontinuityIndexes = positions(item['discontinuityIndexes'], segments);
     if (!initIndexes || !discontinuityIndexes) return null;
     const track: TrackLayout = { trackId, trackType, segments, initIndexes, discontinuityIndexes, container, durationSec };
+    if (item['runs'] !== undefined) {
+      const runs = runList(item['runs'], segments);
+      if (!runs) return null;
+      track.runs = runs;
+    }
+    if (item['runStartsSec'] !== undefined || item['endSec'] !== undefined) {
+      const starts = timeline(item['runStartsSec'], segments);
+      const endSec = item['endSec'];
+      if (!starts || !isTime(endSec)) return null;
+      track.runStartsSec = starts;
+      track.endSec = endSec;
+      if (item['runMediaStartsSec'] !== undefined) {
+        const media = timeline(item['runMediaStartsSec'], segments);
+        if (!media || media.length !== starts.length) return null;
+        track.runMediaStartsSec = media;
+      }
+    }
     if (typeof item['name'] === 'string' && item['name'].length <= 200) track.name = item['name'];
     if (typeof item['language'] === 'string' && item['language'].length <= 35) track.language = item['language'];
     if (trackType === 'subtitle' && item['pageFile'] === true) {

@@ -487,6 +487,24 @@ Phases (one session each, checks and e2e at the end of each):
 2. **Capture core** (Opus high): mark + reload, hook, relay, per-SourceBuffer tracks with a
    journal, start and end time, faster playback, Stop / `endOfStream()` / tab closed / navigation /
    limit, finalise and merge to MP4, the core fixes; unit tests, e2e on an MSE fixture.
+   Split in three sessions (2026-12-03): the private capture leans on the private live
+   recording (Stop, live progress, journal markers, anchored merge), none of it public.
+   - **2a: media core.** **Done 2026-12-03.** The core fixes (`fmp4-repair`, a track probed by
+     its first run); layouts with explicit runs and anchored places (`runs`, `runStartsSec`,
+     `endSec`; ffconcat `duration` keeps gaps); `src/core/recording/`: times from the appends'
+     bytes, the journal types, and the layout (time order, the last append wins over the same
+     time, the chosen start and end, runs at a new init / offset / jump, MediaSources one after
+     the other). Unit tests, real-FFmpeg merges, and the Phase 1 captures merged through it.
+   - **2b: engine.** Recording task (`player` protocol, no download slot, recording progress,
+     Stop, end reasons), journal in storage (marker entries, plan `recording`), the session and
+     writer (`blob:` URL per append, base64 port fallback, acks), limits, a recording found
+     unfinished after a restart finalised as `interrupted`, the data never discarded.
+     An append that holds an init segment and media together (`ftyp`+`moov`+`moof`, simple
+     players reading a fragmented MP4 by ranges) is stored as two appends, init then media
+     (the layout puts the init in front of every run).
+   - **2c: page.** Hook + bridge in the manifest and the build, mark + reload from the
+     background, holding seeks, start / end, faster playback stepping down, Web Lock and playing
+     again after Chrome paused, DRM / worker refused; e2e on an MSE fixture.
 3. **UI and states** (Sonnet medium): "Record this video" in the popup (says the page reloads;
    speed for a video that is not live), Queue row (time, size, Stop, Player paused, Quality
    changed, DRM refused), Completed, badge, a recording interrupted by a crash finalised on

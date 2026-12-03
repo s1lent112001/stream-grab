@@ -484,6 +484,18 @@ describe('MediaManager · timestamps that go back (real FFmpeg)', () => {
     expect(merged?.durationSec).toBeCloseTo(40, 0);
   });
 
+  // Regression (a 1.5 GB player capture, 2026-11-20): the player appended its init segment five more times after
+  // its last media append. trackRuns leaves those init-only runs out, so one run was left, and the analysis then
+  // probed every stored segment, trailing inits included: "Invalid data found when processing input".
+  it('fragmented MP4: init segments after the last media segment are left out of the analysis', async () => {
+    const v = media.fmp4.video['v180'] as Rendition;
+    const trailing = (rendition: Rendition): StoredSegmentSpec[] =>
+      Array.from({ length: 5 }, () => ({ body: rendition.init as Uint8Array<ArrayBuffer>, duration: 0, init: true }));
+    const { failure, merged } = await merge('fmp4', [...repeated(v, 2), ...trailing(v)], [...repeated(media.fmp4.audio, 2), ...trailing(media.fmp4.audio)]);
+    expect(failure).toBeUndefined();
+    expect(merged?.durationSec).toBeCloseTo(16, 0);
+  });
+
   it('fragmented MP4: every segment starting over at 0 becomes a run of its own', async () => {
     const v = media.fmp4.video['v180'] as Rendition;
     const first = (rendition: Rendition): Rendition => ({

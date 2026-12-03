@@ -121,13 +121,14 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
       });
     }
     const name = `track-${position + 1}${EXTENSIONS[track.container]}`;
-    // What FFmpeg reads, as for the merge: disguising picture headers dropped (track-data.ts), and a track joined
-    // from several runs probed by its first run (a run is one valid stream; the whole track may hold further
-    // initialization segments FFmpeg cannot read past).
+    // What FFmpeg reads, as for the merge: disguising picture headers dropped (track-data.ts), and the track
+    // probed by its first run (a run is one valid stream; the whole track may hold further initialization
+    // segments FFmpeg cannot read past, even with one run: a player capture ends with init segments the player
+    // appended after its last media, which trackRuns leaves out).
     const { bySegment } = await prepareTrack(track, parts, signal);
     const runs = trackRuns(track);
     const firstRun = runs.length > 1 ? runs[0] : undefined;
-    const positions = firstRun ?? Array.from({ length: track.segments }, (_, index) => index);
+    const positions = runs[0] ?? Array.from({ length: track.segments }, (_, index) => index);
     const probed = new Blob(positions.flatMap((index) => bySegment.get(index) ?? []));
     // The first command loads FFmpeg (fetching and compiling its WebAssembly).
     options.progress(loaded ? { stage: 'analysing', ...step, percent: done } : { stage: 'loading', step: 1, steps: 1, percent: done });
