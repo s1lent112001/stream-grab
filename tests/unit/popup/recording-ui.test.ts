@@ -12,6 +12,20 @@ import { makeTask } from '@tests/fakes/tasks';
 
 /** Recordings from the player (1.3.0) in the popup: the Queue row, Completed note and "Record from the page". */
 
+/** Moves the mouse onto (`over`) or off (`out`) an element, the way React's pointer enter/leave hear it. */
+async function pointer(element: Element, type: 'pointerover' | 'pointerout', wait = 0): Promise<void> {
+  await act(async () => {
+    element.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }));
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  });
+}
+
+const tipButton = (container: HTMLElement, name: string): HTMLButtonElement => {
+  const button = container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  if (!button) throw new Error(`no button "${name}"`);
+  return button;
+};
+
 let unmount: (() => void) | undefined;
 afterEach(() => {
   act(() => unmount?.());
@@ -48,9 +62,19 @@ describe('a recording in the Queue tab', () => {
     expect(text).toContain('Recording · 12:34 · 220 MB');
     expect(text).toContain('Player paused');
     expect(text).toContain('Quality changed 2 times');
-    // A quality change is a warning: the merged file may play badly in some players.
-    expect(recordingNotes(task)).toContainEqual({ text: 'Quality changed 2 times', warn: true });
+    // A quality change is a warning whose explanation opens only from its icon.
+    expect(recordingNotes(task)).toContainEqual({ text: 'Quality changed 2 times', warn: true, info: QUALITY_CHANGE_TEXT });
     expect(text).not.toContain(QUALITY_CHANGE_TEXT);
+    // A click does not open it; hovering does, and moving onto the panel keeps it open to copy its text.
+    await click(view.container, 'Quality changed 2 times: what it means');
+    expect(view.container.querySelector('[role="tooltip"]')).toBeNull();
+    const icon = tipButton(view.container, 'Quality changed 2 times: what it means');
+    await pointer(icon, 'pointerover');
+    const tip = view.container.querySelector('[role="tooltip"]')!;
+    expect(tip.textContent).toBe(QUALITY_CHANGE_TEXT);
+    await pointer(tip, 'pointerover');
+    await pointer(tip, 'pointerout', 300);
+    expect(view.container.querySelector('[role="tooltip"]')).toBeNull();
     expect(text).toContain('Playing at 2×');
     // It has no percentage and is not part of the downloads total.
     expect(view.container.querySelector('[role="progressbar"]')).toBeNull();
@@ -88,11 +112,14 @@ describe('a recording in the Queue tab', () => {
     expect(view.container.textContent).not.toContain(QUALITY_CHANGE_TEXT);
   });
 
-  it('warns while merging and in the Completed tab when the player changed quality', async () => {
+  it('puts a warning icon next to the end reason while merging and in the Completed tab after a quality change', async () => {
     await installPopupChrome();
     const changed = { ...recordingTask('x').progress!, recording: { recordedSec: 90, state: 'finished' as const, reason: 'stopped' as const, qualityChanges: 1 } };
     const merging = recordingTask('merging', { status: 'processing', progress: changed });
     const queue = await render(QueuePage, { tasks: [merging] });
+    expect(queue.container.textContent).toContain(END_REASON_TEXT.stopped);
+    expect(queue.container.textContent).not.toContain(QUALITY_CHANGE_TEXT);
+    await pointer(tipButton(queue.container, 'Quality changed: what it means'), 'pointerover');
     expect(queue.container.textContent).toContain(QUALITY_CHANGE_TEXT);
     act(() => queue.root.unmount());
     const done = recordingTask('done', {
@@ -102,6 +129,8 @@ describe('a recording in the Queue tab', () => {
     });
     const view = await render(CompletedPage, { tasks: [done] });
     unmount = () => view.root.unmount();
+    expect(view.container.textContent).not.toContain(QUALITY_CHANGE_TEXT);
+    await pointer(tipButton(view.container, 'Quality changed: what it means'), 'pointerover');
     expect(view.container.textContent).toContain(QUALITY_CHANGE_TEXT);
   });
 });

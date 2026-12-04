@@ -130,7 +130,7 @@ feature.
   52 px high in both cases, so the list does not move when a row is selected.
 - Radii: 999 for buttons, selects, chips and progress; 14 for rows and the summary panel; 12 for
   tiles and the Options panel; 10 for fields and messages; 16 for the dialog.
-- Elevation: none, except the menu and the dialog (one shadow token).
+- Elevation: none, except the menu, the InfoTip panel and the dialog (one shadow token).
 
 ## Components
 
@@ -153,6 +153,7 @@ feature.
 | AboutPage | `pages/AboutPage.tsx` | 0.8.0. Replaces the tab bar and the support bar: Back (`icon` button) + "About", focus moves to the title; Back refocuses the tab that was open. The 44 px app icon (radius 12), the wordmark, "Version x · Chrome extension", one line on what it does. The support panel is the screen's one primary action: `selected` fill, radius 14, "Keep StreamGrab free" (15/700), a short line, `primary` "Support on Ko-fi" with the heart, "Optional. Opens ko-fi.com" in `tech`. Then Source code, Report a problem, What's new as divided link rows (label, `muted` detail, external icon), and the privacy and license line in `tech` |
 | EmptyState | `components/EmptyState.tsx` | Detected "search": the claw hanging from the tab bar rule (see Motion). Other icons: line icons in a `surface` circle |
 | ConfirmDialog, Menu, Toggle | `components/*` | Radius 16 / 12 / pill, `danger` confirm button, tangerine toggle |
+| InfoTip | `components/InfoTip.tsx` | 1.3.0. A 20 px round button with a 14 px `warning` icon (`warning-surface` on hover) for an explanation too long for the row (a recording's quality change). Opens while the mouse is over the icon or the icon has keyboard focus; a click does not keep it open. The mouse can move onto the panel (it closes 200 ms after leaving both) to select and copy its text; a selection dragged past the panel's edge keeps it open until a click elsewhere. Escape closes it. The panel is `role="tooltip"` (`aria-describedby` while open), 256 px, `meta` in `ink`, styled like the menu (radius 12, `line` border, `bg`, the one shadow token), centred on the icon but kept 8 px inside the popup, upward near the bottom edge |
 
 ## Motion
 

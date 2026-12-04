@@ -2162,9 +2162,10 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
   bar, not counted in "Downloading N videos"), status Recording / Stopping, notes Player paused,
   Quality changed (a warning), Playing at 2×, buttons Stop (`downloads/stop`: keeps and merges what was
   recorded) and Cancel (discards). While merging and in **Completed** the end reason is shown
-  (`END_REASON_TEXT`: stopped, ended, gone, limit, error, interrupted), and after a quality change
-  `QUALITY_CHANGE_TEXT` warns that some players show the part after a picture-size change wrongly.
-  The hint under a running recording asks to keep the window size (players pick a quality to fit).
+  (`END_REASON_TEXT`: stopped, ended, gone, limit, error, interrupted). A quality change puts a small
+  warning icon (`components/InfoTip.tsx`) next to the Quality changed chip and, once finished, next
+  to the end reason; hovering or focusing it shows `QUALITY_CHANGE_TEXT` (selectable) (some players show
+  the part after a picture-size change wrongly; keep the window size while recording).
 - **Checked**: unit tests (`tests/unit/popup/recording-ui`, `recordable-videos`); e2e adds
   `recording/videos` listing the fixture player and the Queue tab text of a running recording.
   Not done: a start and end time in the popup (the message takes them), DRM / worker refusals

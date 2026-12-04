@@ -19,10 +19,17 @@ export const END_REASON_TEXT: Record<RecordingEndReason, string> = {
  * A recording whose player changed quality (a new initialization segment): the parts are joined as they
  * are, never re-encoded, so when the picture size changed the file holds two sizes in one video track
  * and some players (VLC) draw the smaller part in a corner of the first size. Resizing the window is the
- * usual cause (players pick a quality to fit their size).
+ * usual cause (players pick a quality to fit their size). Shown behind a warning icon (InfoTip).
  */
 export const QUALITY_CHANGE_TEXT =
-  'The player changed quality while recording. If the picture size changed, some players (such as VLC) show the part after it wrongly; resizing the window often causes it.';
+  'The player changed quality while recording, often because the window was resized. If the picture size changed, some players (such as VLC) show the part after it wrongly. Keep the window size while recording.';
+
+/** A short note on a running recording; `info` opens behind a warning icon next to it. */
+export interface RecordingNote {
+  text: string;
+  warn: boolean;
+  info?: string;
+}
 
 /** "Recording · 12:34 · 220 MB", "Stopping…" or "Recorded 12:34 · 220 MB": the line under a recording's name. */
 export function recordingLine(task: DownloadTask): string {
@@ -37,13 +44,14 @@ export function recordingLine(task: DownloadTask): string {
 }
 
 /** Short notes on a running recording: a paused player, a quality change, a faster playback. */
-export function recordingNotes(task: DownloadTask): { text: string; warn: boolean }[] {
+export function recordingNotes(task: DownloadTask): RecordingNote[] {
   const recording = task.progress?.recording;
   if (!recording || recording.state === 'finished') return [];
-  const notes: { text: string; warn: boolean }[] = [];
+  const notes: RecordingNote[] = [];
   if (recording.paused) notes.push({ text: 'Player paused', warn: true });
   if (recording.qualityChanges) {
-    notes.push({ text: recording.qualityChanges === 1 ? 'Quality changed' : `Quality changed ${recording.qualityChanges} times`, warn: true });
+    const text = recording.qualityChanges === 1 ? 'Quality changed' : `Quality changed ${recording.qualityChanges} times`;
+    notes.push({ text, warn: true, info: QUALITY_CHANGE_TEXT });
   }
   if (recording.rate && recording.rate !== 1) notes.push({ text: `Playing at ${recording.rate}×`, warn: false });
   return notes;

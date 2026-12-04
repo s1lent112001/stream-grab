@@ -8,6 +8,7 @@ import { BUTTON } from '../components/buttons';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
+import { InfoTip } from '../components/InfoTip';
 import { Menu } from '../components/Menu';
 import { PosterTile } from '../components/PosterTile';
 import { completedFacts, completedSubtitles, completedSummary, completedTasks, formatBytes, formatCompletedDate, formatSavedAt, outputFileName } from '../format';
@@ -45,8 +46,17 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
             {facts.secondary.join(' · ')}
           </p>
         )}
-        {recordingEndNote(task) && <p className="text-tech text-muted">{recordingEndNote(task)}</p>}
-        {recordingQualityNote(task) && <p className="text-tech text-warning">{recordingQualityNote(task)}</p>}
+        {(recordingEndNote(task) || recordingQualityNote(task)) && (
+          <p className="text-tech text-muted">
+            {recordingEndNote(task)}
+            {recordingQualityNote(task) && (
+              <>
+                {' '}
+                <InfoTip label="Quality changed: what it means" text={recordingQualityNote(task)!} />
+              </>
+            )}
+          </p>
+        )}
         {subtitles.length > 0 && (
           <p
             className="truncate text-tech text-muted"

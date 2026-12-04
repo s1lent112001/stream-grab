@@ -5,6 +5,7 @@ import { sendToBackground } from '@/shared/messaging/client';
 import { errorMessage } from '@/shared/utils/errors';
 import { hostnameOf } from '@/shared/utils/url';
 import { Badge, ProtocolBadge } from '../components/Badge';
+import { InfoTip } from '../components/InfoTip';
 import { BUTTON } from '../components/buttons';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
@@ -179,17 +180,17 @@ function RecordingBody({ task, actions }: { task: DownloadTask; actions: ReactNo
         {actions}
       </div>
       {notes.length > 0 && (
-        <p className="mt-1 flex flex-wrap gap-1.5">
+        <p className="mt-1 flex flex-wrap items-center gap-1.5">
           {notes.map((note) => (
-            <Badge key={note.text} tone={note.warn ? 'warning' : 'neutral'}>
-              {note.text}
-            </Badge>
+            <span key={note.text} className="inline-flex items-center gap-0.5">
+              <Badge tone={note.warn ? 'warning' : 'neutral'}>{note.text}</Badge>
+              {note.info && <InfoTip label={`${note.text}: what it means`} text={note.info} />}
+            </span>
           ))}
         </p>
       )}
       <p className="mt-1 text-tech text-muted">
-        Keep the tab open and the video playing, with the sound on or the window visible. Keep the window size: resizing it can
-        make the player change quality.
+        Keep the tab open and the video playing, with the sound on or the window visible.
       </p>
     </>
   );
@@ -277,9 +278,16 @@ function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onA
           <Badge tone={view.tone}>{view.label}</Badge>
         </p>
         {/* Lý do lỗi đứng ngay dưới dòng tên, trước Retry/Remove. */}
-        {recording && phase === 'processing' && recordingEndNote(task) && <p className="mt-1 text-meta text-muted">{recordingEndNote(task)}</p>}
-        {recording && phase === 'processing' && recordingQualityNote(task) && (
-          <p className="mt-1 text-meta text-warning">{recordingQualityNote(task)}</p>
+        {recording && phase === 'processing' && (recordingEndNote(task) || recordingQualityNote(task)) && (
+          <p className="mt-1 text-meta text-muted">
+            {recordingEndNote(task)}
+            {recordingQualityNote(task) && (
+              <>
+                {' '}
+                <InfoTip label="Quality changed: what it means" text={recordingQualityNote(task)!} />
+              </>
+            )}
+          </p>
         )}
         {attention && task.statusMessage && (
           <p className={`mt-2 rounded-field px-2.5 py-[7px] text-meta ${phase === 'failed' ? 'bg-danger-surface text-danger' : 'bg-surface text-muted'}`}>
