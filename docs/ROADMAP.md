@@ -22,6 +22,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.2.3 | Fix: a video stayed "Inspecting…" while a download from the same server, for another page, held its Referer rule (v1.4.0 Phase 1 item, done early). 2026-11-26 |
 | v1.2.4 | Faster previews: popup lanes, pictures made before the popup opens, the frame of a video as it plays (below). Released 2026-11-27 |
 | v1.3.0 | Record from the player, for live streams and players that hide their segments; no new permission (below) |
+| v1.3.1 | Preview pictures for recordings in Queue and Completed, reusing the 1.2.x preview code (below) |
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24) |
 | v1.5.0 | Translations (`_locales`) and a gentle rating prompt (below); the next store update |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); no version yet |
@@ -535,6 +536,24 @@ Phases (one session each, checks and e2e at the end of each):
 4. **Release** (Sonnet low): regression on the newest Chrome and 116, docs (CHANGELOG, README,
    SPEC, ARCHITECTURE, PRIVACY: the page script and what it keeps), listing draft, version 1.3.0,
    ZIP, GitHub Release.
+
+**v1.3.1: preview pictures for recordings** (decided 2026-12-03). A recording's tile keeps the
+icon today: its `streamId` (`player:<frameId>:<videoIndex>`) matches no listed stream, and it is
+not unique (every recording of a frame's first video shares `player:0:0`). Reuse the preview
+functions, never copy them:
+
+- A unique key per recording task (for example `player:<taskId>`), so pictures never mix and
+  `keptStreamIds` keeps them through pruning; check the coordinator's stream lookup by
+  `source.streamId` still leaves player tasks alone.
+- A few seconds into a recording the service worker sends the existing `content/getPlayerFrame`
+  (`drawVideoFrame`) to the recorded frame and video, tries again on a blank frame (an optional
+  `rejectBlank` on `PlayerFrameRequest`), checks it with `parsePreviewDataUrl` and stores it in
+  the preview cache.
+- `PosterTile` / `usePreview` unchanged; the recording tile passes a `revision` that changes when
+  recording starts, so an open popup picks the picture up.
+- DRM or a locked canvas keeps the icon. Not in 1.3.1: a page-picture fallback, pictures in the
+  "Record from the page" list.
+- Unit tests for capture and store; the recording e2e checks the tile shows a picture.
 
 **v1.4.0: optimisation and bug fixes** (decided 2026-11-24). The UI redesign planned here was
 dropped: the popup keeps its tabs. No new feature and no new permission. It comes after v1.3.0, so
