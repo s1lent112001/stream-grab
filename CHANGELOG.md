@@ -7,6 +7,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-04
+
+### Added
+
+- **Record from the page.** A new "Record from the page" section under Detected lists the videos
+  a page is playing (the top frame and frames known to hold a video) and records the one you
+  pick: live streams, and players that hide their segment addresses. The page reloads once so
+  the recorder is in place before the player starts; the video is recorded from its start (or the
+  live edge) and saved as one MP4 file, from the original data, not re-encoded. A video that is
+  not live can be recorded at 2× or 4× so a long one does not take as long as it plays.
+- The Queue shows a recording as "Recording · time · size" with Stop (keeps and merges what was
+  recorded) and Cancel (discards), and notes "Player paused", "Quality changed" (with a hover
+  hint) and the speed. Queue and Completed say why a recording ended (stopped, the video ended,
+  the page was closed or left, the size or time limit, an error, interrupted). A recording cut
+  short by a crash or restart is finished and merged on the next start; recorded data is never
+  discarded by itself.
+- Merging fixes for recordings: empty fMP4 samples are dropped, each track is probed from its
+  first run, and runs are placed by media time with gaps kept.
+
+### Notes
+
+- **No new permissions and no new install warning.** The recorder is a content script declared in
+  the manifest (a page-world hook plus a bridge). It does nothing until you press Record: it only
+  reads a one-time mark in the page's `sessionStorage`, then wraps the page's media buffers for
+  that one load. Not on YouTube, and DRM-protected videos are refused. See PRIVACY.md.
+- The tab must stay open and the video keep playing while recording; keep the sound on or the
+  window visible, because Chrome pauses a muted video in a hidden tab. Some players draw the part
+  after a picture-size change wrongly (the file keeps the first size): keep the window size.
+- Live streams are still not listed for download (their segments are not saved); recording from
+  the player is the way to save them.
+
 ## [1.2.4] - 2026-11-27
 
 ### Changed

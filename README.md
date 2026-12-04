@@ -4,7 +4,7 @@ Browser extension (Chrome, Manifest V3) that detects, downloads and merges onlin
 entirely in the browser. No server, no native helper. It is built to support several streaming
 formats and protocols; see [Supported formats](#supported-formats) for what works today.
 
-Current version: **1.2.4** — see [CHANGELOG.md](CHANGELOG.md) and the
+Current version: **1.3.0** — see [CHANGELOG.md](CHANGELOG.md) and the
 [releases](https://github.com/s1lent112001/stream-grab/releases).
 
 Status: **all 10 phases done** (Phase 10: error handling, performance, testing). Streams are
@@ -30,7 +30,9 @@ download, FFmpeg, saving, resume after a browser restart). Since 1.1.0 the list 
 thumbnails and hover previews (a cautious filter; since 1.2.2 it also hides a page's grid of
 previews, and the hidden ones sit in a folded "N hidden as likely ads or previews" section at the
 end of the list; Settings > Detection turns it off), and Settings is split into sections. Since 1.2.0 each video shows a preview picture (the page's
-poster or current frame, or a frame made from the file or one segment) instead of the static icon. See
+poster or current frame, or a frame made from the file or one segment) instead of the static icon.
+Since 1.3.0 a video can also be recorded from the page's own player ("Record from the page"):
+live streams and players that hide their segments, saved as one MP4 from the original data. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, measurements and known limitations,
 and [docs/SPEC.md](docs/SPEC.md) for the requirements. The popup's look (the Claw design) is
 described in [docs/DESIGN.md](docs/DESIGN.md). Planned versions up to 1.0.0 are in
@@ -47,12 +49,14 @@ FFmpeg.wasm (`@ffmpeg/core`) is licensed GPL-2.0-or-later and adds 32 MB to the 
 | Progressive MP4 and WebM files played by `<video>` (saved as is) | 0.3.0 |
 | WebVTT subtitles (HLS, DASH, `<track>`): files or embedded       | 0.7.0 |
 | WebVTT files a player loads outside the manifest                  | 0.7.2 |
+| Recording from the page's player (MSE; live streams, hidden segments) | 1.3.0 |
 
 DRM-protected streams are detected and flagged but never downloaded. YouTube is not supported
 (0.8.0): the Chrome Web Store does not allow it, so its videos are neither listed nor downloaded.
 Live streams are not
-listed (0.4.0): they cannot be downloaded yet, and a live player's playlist reloads would flood
-the list. Progressive files are listed
+listed (0.4.0): their playlist reloads would flood the list and their segments are not
+downloaded; since 1.3.0 they can be recorded from the player instead (the tab must stay open and
+the video keep playing). Progressive files are listed
 when a media element plays or references them; files a player fetches by script (Media Source
 Extensions) are parts of a stream, not videos, and are not listed.
 

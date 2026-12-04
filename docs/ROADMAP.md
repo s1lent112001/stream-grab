@@ -535,7 +535,8 @@ Phases (one session each, checks and e2e at the end of each):
    downloads total. No start / end time fields yet.
 4. **Release** (Sonnet low): regression on the newest Chrome and 116, docs (CHANGELOG, README,
    SPEC, ARCHITECTURE, PRIVACY: the page script and what it keeps), listing draft, version 1.3.0,
-   ZIP, GitHub Release.
+   ZIP, GitHub Release. **Done 2026-12-04** (docs, version, ZIP; the manifest name stays "Video
+   Downloader" until the store upload, as the listing table says).
 
 **v1.3.1: preview pictures for recordings** (decided 2026-12-03). A recording's tile keeps the
 icon today: its `streamId` (`player:<frameId>:<videoIndex>`) matches no listed stream, and it is

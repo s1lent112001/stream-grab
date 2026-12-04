@@ -243,3 +243,21 @@ format, within the existing architecture (no rebuilt download infrastructure, no
 
 How this was realised, the browser behaviour it relies on (checked in Chrome 157) and its
 limitations are described in [ARCHITECTURE.md](ARCHITECTURE.md#progressive-files-v030).
+
+## Addendum: version 1.3.0 (record from the page)
+
+Recording is added within the existing architecture and with no new permission: a player that
+hides its segments, and a live stream, are saved by recording what the page's own player
+receives.
+
+- A content script in the page's world, declared in the manifest, stays dormant until a
+  recording arms it with a one-time mark and a reload; armed, it records each media buffer's
+  init segment and fragments in append order, and a bridge relays them to the extension.
+- The original data is merged into one MP4 by the existing FFmpeg path; nothing is re-encoded.
+- A recording has no download slot and no percentage; it ends on Stop, the end of the video, the
+  page closing or leaving, a size or time limit, or an error, and the data is never discarded
+  by itself (a recording interrupted by a restart is finished on the next start).
+- Not on YouTube, never for DRM; a video that is not live may be recorded at 2× or 4×.
+
+The design, the browser behaviour it relies on (checked in Chrome 157 and 116) and its limits
+are in [ARCHITECTURE.md](ARCHITECTURE.md#version-130).

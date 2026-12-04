@@ -1,6 +1,6 @@
 # StreamGrab privacy policy
 
-Last updated: 27 November 2026 (StreamGrab 1.2.4)
+Last updated: 4 December 2026 (StreamGrab 1.3.0)
 
 StreamGrab is a browser extension that saves the videos a web page plays. It runs entirely in
 your browser. It has no server, no account and no analytics, and **it does not collect, sell or
@@ -20,6 +20,14 @@ share any data about you**.
   loads and when it moves to another address without loading a new page (Back, Forward, a site
   that changes pages itself), and when you last clicked or pressed a key there, only to tell
   which videos belong to which page. It does not read what you type or click, and it never runs code from the page.
+- **A recorder script in the page, only when you press Record.** Two more content scripts are
+  declared in the manifest: one runs in the page's own context and one relays to the extension.
+  They do nothing and read nothing until you press "Record from the page" for a video: that
+  writes a one-time mark (which video, optional times) in the page's `sessionStorage` and
+  reloads the page. For that one load the script wraps the page's media buffers
+  (`MediaSource`, `SourceBuffer`) and passes the video data the player receives to the
+  extension, which saves it as a file on your computer. The mark is removed once used, so the
+  next load of the page is untouched. The page can see the wrapped functions while recording.
 
 YouTube sites are excluded: StreamGrab does not run on them and does not detect or download their
 videos.
@@ -30,7 +38,8 @@ Everything stays on your computer, in the extension's own storage in your Chrome
 
 - the videos detected in each open tab (cleared when the tab closes or the browser restarts),
 - your download tasks and the downloaded parts of each video, until the video is saved or you
-  remove the task,
+  remove the task (a recording keeps the data the player received the same way, until it is
+  saved or removed),
 - the list of saved videos shown in the Completed tab (title, the page and the video's address,
   quality, size, and where and when the file was saved), until you remove it,
 - small preview pictures of detected videos (about 100 pixels wide, kept for the videos of your
@@ -73,6 +82,7 @@ Each permission the extension asks for, and why:
 | `notifications` | Tells you when a video is saved or a download fails. |
 | Host access to `http://*/*` and `https://*/*` | Any site can play a video: the extension must see a page's media requests and fetch the video from the site that hosts it. |
 | Content script on http(s) pages | Reads the page title and the page's video, source and track elements so detected videos get a name, a duration and the right subtitles, and notices when the page moves to another address without loading, so each page lists its own videos. It never runs page code and is not injected on YouTube. |
+| Recorder content scripts (no extra permission) | Declared in the manifest like the content script above, so they need only the host access already listed. Dormant until you press Record; then they pass the video data of that one page load to the extension. Not injected on YouTube; DRM-protected videos are refused. |
 
 ## Children
 
