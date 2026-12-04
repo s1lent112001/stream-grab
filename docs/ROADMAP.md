@@ -543,18 +543,41 @@ icon today: its `streamId` (`player:<frameId>:<videoIndex>`) matches no listed s
 not unique (every recording of a frame's first video shares `player:0:0`). Reuse the preview
 functions, never copy them:
 
-- A unique key per recording task (for example `player:<taskId>`), so pictures never mix and
-  `keptStreamIds` keeps them through pruning; check the coordinator's stream lookup by
-  `source.streamId` still leaves player tasks alone.
-- A few seconds into a recording the service worker sends the existing `content/getPlayerFrame`
-  (`drawVideoFrame`) to the recorded frame and video, tries again on a blank frame (an optional
-  `rejectBlank` on `PlayerFrameRequest`), checks it with `parsePreviewDataUrl` and stores it in
-  the preview cache.
-- `PosterTile` / `usePreview` unchanged; the recording tile passes a `revision` that changes when
-  recording starts, so an open popup picks the picture up.
-- DRM or a locked canvas keeps the icon. Not in 1.3.1: a page-picture fallback, pictures in the
-  "Record from the page" list.
-- Unit tests for capture and store; the recording e2e checks the tile shows a picture.
+- A unique key per recording task (`player:<taskId>`), so pictures never mix and
+  `keptStreamIds` keeps them through pruning. Checked 2026-12-04: the coordinator's lookup by
+  `source.streamId` (`#currentStream`) never runs for player tasks (`#spec` returns early), so
+  only the `player:0:0` fixture in the coordinator test changes. Tasks left from 1.3.0 keep the icon.
+- The frame to ask is the recording port's `sender.frameId`, not `task.recording.frameId`:
+  starting a recording reloads the page, and its iframes get new frame IDs. `RecordingPorts`
+  keeps that frame ID with the port.
+- Once the session has the first media data, the service worker sends the existing
+  `content/getPlayerFrame` (`drawVideoFrame`) to that frame and video, and tries again a few times
+  (for example after about 2, 6 and 15 s) while the picture is blank (fade-in, an ad slot).
+  `PlayerFrameRequest` gets two optional fields, passed on by `capturePlayerFrame`: `rejectBlank`
+  (`drawVideoFrame` has it already) and a flag that finds the video by position only, since any
+  `<video>` can be recorded and `findVideo` without `src` accepts only an element with no http
+  src. The picture is checked with `parsePreviewDataUrl` and stored in the preview cache with the
+  existing ready-record helper.
+- `PosterTile` / `usePreview` unchanged. The tile's `revision` changes once the picture is
+  stored (a task field such as `recording.previewAt`, sent to the popup with the task), not when
+  recording starts: the popup keeps a "no picture" answer per revision, so a popup opened before
+  the picture existed would keep the icon.
+- DRM, a locked canvas, or a tab closed before the picture keeps the icon; the picture may be an
+  ad the player showed first. Not in 1.3.1: a page-picture fallback, pictures in the "Record from
+  the page" list.
+- Unit tests for capture and store (frame from the port, blank retries, position-only lookup);
+  the recording e2e checks the tile shows a picture, also for a player in an iframe.
+
+Phases (agreed 2026-12-04; about 13–18M raw tokens, 2–3% of the weekly limit). No spike phase:
+the open points (frame ID from the port, position-only lookup) are proven by the tests of Phase 1.
+
+1. **Code and tests** (Opus medium): the key, the port's frame ID, the two `PlayerFrameRequest`
+   fields, the capture with blank retries, the store, the `previewAt` revision, unit tests, the
+   e2e (an iframe player included), review before commit. If the session passes about 80 calls,
+   split it after the service-worker side and its unit tests; the popup revision and the e2e go
+   in a new session.
+2. **Release** (Sonnet low): regression on the newest Chrome and 116, CHANGELOG, README,
+   ARCHITECTURE, version 1.3.1, ZIP, GitHub Release.
 
 **v1.4.0: optimisation and bug fixes** (decided 2026-11-24). The UI redesign planned here was
 dropped: the popup keeps its tabs. No new feature and no new permission. It comes after v1.3.0, so
