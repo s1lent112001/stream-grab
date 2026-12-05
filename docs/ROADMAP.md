@@ -22,7 +22,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.2.3 | Fix: a video stayed "Inspecting…" while a download from the same server, for another page, held its Referer rule (v1.4.0 Phase 1 item, done early). 2026-11-26 |
 | v1.2.4 | Faster previews: popup lanes, pictures made before the popup opens, the frame of a video as it plays (below). Released 2026-11-27 |
 | v1.3.0 | Record from the player, for live streams and players that hide their segments; no new permission (below) |
-| v1.3.1 | Preview pictures for recordings in Queue and Completed, reusing the 1.2.x preview code (below) |
+| v1.3.1 | Preview pictures for recordings in Queue and Completed, reusing the 1.2.x preview code (below). 2026-12-05 |
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24) |
 | v1.5.0 | Translations (`_locales`) and a gentle rating prompt (below); the next store update |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); no version yet |
@@ -581,7 +581,7 @@ the open points (frame ID from the port, position-only lookup) are proven by the
    run of the task (Retry) seeks again. E2E: the top-frame recording and a player in a frame from
    another site, whose tile in the real popup's Queue shows the picture.
 2. **Release** (Sonnet low): regression on the newest Chrome and 116, CHANGELOG, README,
-   ARCHITECTURE, version 1.3.1, ZIP, GitHub Release.
+   ARCHITECTURE, version 1.3.1, ZIP, GitHub Release. **Docs, version and ZIP done 2026-12-05.**
 
 **v1.4.0: optimisation and bug fixes** (decided 2026-11-24). The UI redesign planned here was
 dropped: the popup keeps its tabs. No new feature and no new permission. It comes after v1.3.0, so

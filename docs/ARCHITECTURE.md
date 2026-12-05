@@ -2171,6 +2171,29 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
   Not done: a start and end time in the popup (the message takes them), DRM / worker refusals
   need a page that plays one.
 
+### Pictures for recordings (1.3.1)
+
+- **Key.** A recording's `streamId` is `player:<taskId>` (`recordingStreamId`), unique per task, so
+  pictures never mix and `keptStreamIds` keeps them through pruning. Tasks left from 1.3.0 keep
+  the icon.
+- **Frame.** `RecordingPorts` keeps each port's `sender.frameId` and `sender.documentId` and
+  reports them as `progress.recording.frameId/documentId`: starting a recording reloads the page,
+  so `task.recording.frameId` is stale for an iframe. The picture is asked of that document only
+  (a tab that went on to another page must not give its picture).
+- **Capture** (`core/preview/recording-pictures.ts`, called from `engine/report` in the message
+  router): once media is stored, `content/getPlayerFrame` `{byPosition, rejectBlank}` goes to the
+  frame (`sendToDocument`) at 1, 3, 7 and 15 s, once per run of the task (Retry seeks again). The
+  video is found by position only, as any `<video>` can be recorded. The answer is checked
+  (`parsePlayerFrame`) and stored with `readyPreview`; then `task.recording.previewAt` is set.
+- **Popup.** `PosterTile` and `usePreview` are unchanged; `taskPreview(task)` uses `previewAt` as
+  the tile's revision, so a popup opened before the picture existed asks again.
+- **Checked**: unit tests (`recording-pictures`, `recording-session`, `player-frame`, `previews`);
+  e2e: the top-frame recording and a player in a frame from another site, with the picture in
+  the real popup's Queue tile (an extension page in a background tab never fires
+  IntersectionObserver).
+- **Known**: an ad `<video>` inserted before the recorded player later can give the ad's picture;
+  a video dark for all 15 s gets no picture.
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and

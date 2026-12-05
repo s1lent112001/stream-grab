@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-05
+
+### Added
+
+- **Preview pictures for recordings.** A recording's row in Queue and Completed now shows a
+  picture of the video being recorded instead of the static icon. The picture is taken from the
+  page's player a few seconds after the first media is stored (asked again a few times while it
+  is still black, for example a fade-in or an ad slot), also for a player inside an iframe.
+
+### Notes
+
+- No new permission. DRM-protected videos, a locked canvas or a tab closed before the picture
+  keeps the icon; a recording that was left from 1.3.0 keeps the icon too. The picture can be an
+  ad the player showed first.
+
 ## [1.3.0] - 2026-12-04
 
 ### Added
