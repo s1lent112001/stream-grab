@@ -5,7 +5,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', '.cache/**'] },
+  // Hidden folders at the root hold tool caches and local files, never source code.
+  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', '.*/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
