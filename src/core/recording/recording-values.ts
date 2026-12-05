@@ -55,7 +55,23 @@ export function parseRecordingProgress(raw: unknown): RecordingProgress | undefi
   if (typeof changes === 'number' && Number.isSafeInteger(changes) && changes > 0) progress.qualityChanges = changes;
   const rate = raw['rate'];
   if (typeof rate === 'number' && Number.isFinite(rate) && rate > 0 && rate <= 16 && rate !== 1) progress.rate = rate;
+  const frameId = raw['frameId'];
+  if (typeof frameId === 'number' && Number.isSafeInteger(frameId) && frameId >= 0) progress.frameId = frameId;
+  if (isDocumentId(raw['documentId'])) progress.documentId = raw['documentId'];
   return progress;
+}
+
+/** Chrome's ID of a document (a port's `sender.documentId`): hexadecimal. */
+export function isDocumentId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9A-Fa-f]{8,64}$/.test(value);
+}
+
+/**
+ * A recording task's stream id (1.3.1): unique per task, so its picture in the preview cache is its
+ * own and is kept while the task is listed. Tasks of 1.3.0 have `player:<frameId>:<videoIndex>`.
+ */
+export function recordingStreamId(taskId: string): string {
+  return `player:${taskId}`;
 }
 
 export function parseRecordingTask(raw: unknown): RecordingTaskInfo | undefined {
@@ -66,5 +82,7 @@ export function parseRecordingTask(raw: unknown): RecordingTaskInfo | undefined 
   const info: RecordingTaskInfo = { frameId, videoIndex, ...times(raw) };
   if (raw['live'] === true) info.live = true;
   else if (isOneOf(raw['rate'], RECORDING_RATES)) info.rate = raw['rate'];
+  const previewAt = raw['previewAt'];
+  if (typeof previewAt === 'number' && Number.isSafeInteger(previewAt) && previewAt > 0) info.previewAt = previewAt;
   return info;
 }

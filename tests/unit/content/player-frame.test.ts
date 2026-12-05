@@ -53,6 +53,16 @@ describe('capturePlayerFrame', () => {
     expect(capturePlayerFrame(document, { index: 1 })).toEqual({ dataUrl: WEBP });
   });
 
+  it("finds a recording's video by position only, whatever it plays (1.3.1)", () => {
+    document.body.innerHTML = '<video src="https://a.example/other.mp4"></video><video src="https://a.example/clip.mp4"></video>';
+    const [, clip] = document.querySelectorAll('video');
+    showPicture(clip!);
+    // Without byPosition an element with an http src at that position is not an MSE player: not found.
+    expect(capturePlayerFrame(document, { index: 1 })).toEqual({ failure: 'not-found' });
+    expect(capturePlayerFrame(document, { index: 1, byPosition: true })).toEqual({ dataUrl: WEBP });
+    expect(capturePlayerFrame(document, { index: 2, byPosition: true })).toEqual({ failure: 'not-found' });
+  });
+
   it('has no picture before the video has a decoded frame', () => {
     document.body.innerHTML = '<video poster="https://a.example/p.jpg" preload="none"></video>';
     expect(capturePlayerFrame(document, { index: 0 })).toEqual({ failure: 'no-picture' });
@@ -97,6 +107,11 @@ describe('capturePlayerFrame', () => {
       // The popup's player frame takes what the player shows, black or not.
       expect(drawVideoFrame(document, video)).toEqual({ dataUrl: WEBP });
       expect(getImageData).toHaveBeenCalledTimes(2);
+      // A recording's picture (1.3.1) asks for it through the request.
+      getImageData.mockReturnValue(pixels(100));
+      expect(capturePlayerFrame(document, { index: 0, byPosition: true, rejectBlank: true })).toEqual({ failure: 'no-picture' });
+      getImageData.mockReturnValue(pixels(2000));
+      expect(capturePlayerFrame(document, { index: 0, byPosition: true, rejectBlank: true })).toEqual({ dataUrl: WEBP });
     });
 
     it('reports a locked canvas when its pixels may not be read', () => {

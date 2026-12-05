@@ -9,6 +9,7 @@ import { StreamGrabError } from '@/shared/utils/errors';
 import { isRecord } from '@/shared/utils/guards';
 import type { RecordableVideo } from '@/core/recording/recordable-videos';
 import type { PlayedFrames } from '@/core/preview/played-frames';
+import type { RecordingPictures } from '@/core/preview/recording-pictures';
 import type { DetectionService } from './detection-service';
 import type { PreviewHost } from './preview-host';
 
@@ -20,6 +21,8 @@ export interface BackgroundContext {
   downloads: DownloadCoordinator;
   previews: PreviewHost;
   played: PlayedFrames;
+  /** Pictures of recordings (1.3.1): told of each engine report. */
+  recordingPictures: RecordingPictures;
   /** "Record this video" (1.3.0): creates the task, arms its page and reloads the tab. */
   startRecording(payload: unknown): Promise<{ taskId: string; baseName: string }>;
   /** The videos of a tab the popup offers to record (1.3.0). */
@@ -180,6 +183,7 @@ export function registerMessageRouter(context: BackgroundContext): void {
         const report = parseEngineReport(payload);
         if (!report) throw new StreamGrabError('Invalid engine report', 'INVALID_MESSAGE');
         await downloads.handleReport(report);
+        context.recordingPictures.report(report);
         return undefined;
       },
 

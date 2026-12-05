@@ -1234,7 +1234,7 @@ describe('recordings from the player (1.3.0)', () => {
   const recording = (id: string, createdAt: number) => ({
     task: makeTask(id, {
       createdAt,
-      source: { protocol: 'player', manifestUrl: 'https://site.example/watch', pageUrl: 'https://site.example/watch', title: 'Watch', tabId: 3, streamId: 'player:0:0' },
+      source: { protocol: 'player', manifestUrl: 'https://site.example/watch', pageUrl: 'https://site.example/watch', title: 'Watch', tabId: 3, streamId: `player:${id}` },
       selection: { variantId: 'recording', variantLabel: 'Recording', audioTrackIds: [], audioTrackNames: [] },
       recording: { frameId: 0, videoIndex: 0, startSec: 5, endSec: 20 },
     }),

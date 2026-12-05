@@ -14,6 +14,7 @@ import { hasPicture, videoSrc } from './page-metadata';
 function findVideo(doc: Document, request: PlayerFrameRequest): HTMLVideoElement | undefined {
   const videos = [...doc.querySelectorAll('video')];
   const at = videos[request.index];
+  if (request.byPosition === true) return at;
   // An MSE player has no http src: the element at that position counts only while it still has none
   // (an ad <video> inserted before it would shift the positions).
   if (request.src === undefined) return at && videoSrc(doc, at) === undefined ? at : undefined;
@@ -70,5 +71,5 @@ export function drawVideoFrame(doc: Document, video: HTMLVideoElement, rejectBla
 
 export function capturePlayerFrame(doc: Document, request: PlayerFrameRequest): PlayerFrameResult {
   const video = findVideo(doc, request);
-  return video ? drawVideoFrame(doc, video) : { failure: 'not-found' };
+  return video ? drawVideoFrame(doc, video, request.rejectBlank === true) : { failure: 'not-found' };
 }

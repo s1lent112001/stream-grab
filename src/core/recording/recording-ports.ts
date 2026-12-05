@@ -1,5 +1,6 @@
 import { RECORDING_PORT_PREFIX, type EngineMessage } from './recording-protocol';
 import type { RecordingPort } from './recording-session';
+import { isDocumentId } from './recording-values';
 
 /**
  * Offscreen document: hands each bridge's runtime port ("sg-record:<taskId>")
@@ -12,7 +13,15 @@ import type { RecordingPort } from './recording-session';
 /** The parts of chrome.runtime.Port used here. */
 export interface RuntimePort {
   name: string;
-  sender?: { tab?: { id?: number | undefined } | undefined; id?: string | undefined; origin?: string | undefined } | undefined;
+  sender?:
+    | {
+        tab?: { id?: number | undefined } | undefined;
+        frameId?: number | undefined;
+        documentId?: string | undefined;
+        id?: string | undefined;
+        origin?: string | undefined;
+      }
+    | undefined;
   postMessage(message: unknown): void;
   disconnect(): void;
   onMessage: { addListener(listener: (message: unknown) => void): void };
@@ -38,6 +47,8 @@ function wrap(port: RuntimePort): RecordingPort {
     onClose?.();
   });
   const origin = port.sender?.origin;
+  const frameId = port.sender?.frameId;
+  const documentId = port.sender?.documentId;
   return {
     postMessage: (message: EngineMessage) => {
       if (!closed) port.postMessage(message);
@@ -54,6 +65,8 @@ function wrap(port: RuntimePort): RecordingPort {
       port.disconnect();
     },
     ...(origin !== undefined ? { origin } : {}),
+    ...(frameId !== undefined && Number.isSafeInteger(frameId) && frameId >= 0 ? { frameId } : {}),
+    ...(isDocumentId(documentId) ? { documentId } : {}),
   };
 }
 

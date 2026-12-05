@@ -575,7 +575,11 @@ the open points (frame ID from the port, position-only lookup) are proven by the
    fields, the capture with blank retries, the store, the `previewAt` revision, unit tests, the
    e2e (an iframe player included), review before commit. If the session passes about 80 calls,
    split it after the service-worker side and its unit tests; the popup revision and the e2e go
-   in a new session.
+   in a new session. **Done 2026-12-05** (one session): `RecordingPictures` in the service
+   worker, asked on engine reports; the picture is asked of the port's `sender.documentId` too
+   (found in review: a tab that went on to another page must not give its picture), and a new
+   run of the task (Retry) seeks again. E2E: the top-frame recording and a player in a frame from
+   another site, whose tile in the real popup's Queue shows the picture.
 2. **Release** (Sonnet low): regression on the newest Chrome and 116, CHANGELOG, README,
    ARCHITECTURE, version 1.3.1, ZIP, GitHub Release.
 

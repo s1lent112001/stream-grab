@@ -37,6 +37,13 @@ export interface RecordingPort {
   disconnect(): void;
   /** The bridge frame's origin (`blob:` URLs it sends must be of this origin); undefined when unknown. */
   origin?: string;
+  /**
+   * The bridge frame's ID now (1.3.1, the recording's picture is asked of it): starting a recording
+   * reloads the page, so an iframe's ID is no longer the one the task was created with.
+   */
+  frameId?: number;
+  /** That frame's document (1.3.1): a picture is asked of it only while it still shows that page. */
+  documentId?: string;
 }
 
 export interface RecordingSessionOptions {
@@ -135,6 +142,10 @@ export class RecordingSession {
     if (this.#paused && this.#state !== 'finished') progress.paused = true;
     if (this.#qualityChanges > 0) progress.qualityChanges = this.#qualityChanges;
     if (this.#rate !== 1 && this.#state !== 'finished') progress.rate = this.#rate;
+    const frameId = this.#port?.frameId;
+    if (frameId !== undefined) progress.frameId = frameId;
+    const documentId = this.#port?.documentId;
+    if (documentId !== undefined) progress.documentId = documentId;
     return progress;
   }
 

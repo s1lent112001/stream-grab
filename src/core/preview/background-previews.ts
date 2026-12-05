@@ -5,7 +5,7 @@ import type { Logger } from '@/shared/utils/logger';
 import type { PreviewCache } from './preview-cache';
 import { parsePreviewDataUrl } from './preview-image';
 import { PREVIEW_PICTURE_TIMEOUT_MS } from './preview-job';
-import { toBuffer } from './preview-runner';
+import { readyPreview } from './preview-runner';
 import { previewSources, type PreviewSource } from './preview-sources';
 
 /**
@@ -309,13 +309,6 @@ export class BackgroundPreviews {
     if (!image) return;
     const now = await deps.cache.get(streamId).catch(() => undefined);
     if (now?.status === 'ready') return;
-    await deps.cache.put({
-      key: streamId,
-      status: 'ready',
-      type: image.type,
-      bytes: toBuffer(image.bytes),
-      source: source.kind,
-      savedAt: deps.now(),
-    });
+    await deps.cache.put(readyPreview(streamId, image, source.kind, deps.now()));
   }
 }

@@ -25,8 +25,9 @@ import { rearmRecordingPage, startRecording, type RecordingArmDeps } from '@/cor
 import { pictureFromResponse } from '@/core/preview/picture';
 import { PlayedFrames } from '@/core/preview/played-frames';
 import { IndexedDbPreviewCache } from '@/core/preview/preview-cache';
-import { sendToContent, sendToOffscreen } from '@/shared/messaging/client';
-import { parseFrameMetadata } from '@/shared/types/page-metadata';
+import { RecordingPictures } from '@/core/preview/recording-pictures';
+import { sendToContent, sendToDocument, sendToOffscreen } from '@/shared/messaging/client';
+import { parseFrameMetadata, type PlayerFrameRequest } from '@/shared/types/page-metadata';
 import { createLimiter } from '@/shared/utils/concurrency';
 import { getSettingsStore } from '@/shared/settings/settings-store';
 import { errorMessage } from '@/shared/utils/errors';
@@ -116,6 +117,9 @@ const frameMetadata = async (tabId: number, frameId: number) => {
     return null;
   }
 };
+// A page stuck in a loop (or paused in DevTools) never answers: it must not hold a preview slot.
+const playerFrame = (tabId: number, frameId: number, request: PlayerFrameRequest) =>
+  withTimeout(sendToContent(tabId, frameId, 'content/getPlayerFrame', request), CONTENT_TIMEOUT_MS);
 const videosOnPage = async (tabId: number) =>
   listedStreams(await detection.manager.getStreams(tabId), (await getSettingsStore().load()).hideJunk).length;
 
@@ -174,6 +178,24 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   void videoFrames.drop(tabId);
 });
 
+// Pictures of recordings (1.3.1): what the recorded player shows once it sends media, kept under the task's stream id.
+const recordingPictures = new RecordingPictures({
+  cache: previewCache,
+  task: async (taskId) => (await taskStore.list()).find((task) => task.id === taskId),
+  playerFrame: (tabId, { frameId, documentId }, request) =>
+    documentId === undefined
+      ? playerFrame(tabId, frameId, request)
+      : withTimeout(sendToDocument(tabId, documentId, 'content/getPlayerFrame', request), CONTENT_TIMEOUT_MS),
+  stored: async (taskId, at) => {
+    await taskStore.update(taskId, (task) =>
+      task.recording === undefined || task.recording.previewAt !== undefined ? task : { ...task, recording: { ...task.recording, previewAt: at } },
+    );
+  },
+  delay: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  now: () => Date.now(),
+  logger: log,
+});
+
 // Frames that showed a video, per tab (1.3.0): the candidates of "Record this video" besides the top frame.
 const videoFramesKey = (tabId: number) => `videoFrames:${tabId}`;
 const videoFrames = new VideoFrames({
@@ -194,8 +216,7 @@ const previews: PreviewHost = new PreviewHost({
     (tabId === undefined ? undefined : await getStream(tabId, streamId).catch(() => undefined)) ?? (await findStreams(streamId))[0],
   frameMetadata,
   videosOnPage,
-  // A page stuck in a loop (or paused in DevTools) never answers: it must not hold a preview slot.
-  playerFrame: (tabId, frameId, request) => withTimeout(sendToContent(tabId, frameId, 'content/getPlayerFrame', request), CONTENT_TIMEOUT_MS),
+  playerFrame,
   acquireContext: (url, context) => detection.rules.acquire(url, context),
   holdOffscreen: holdOffscreenDocument,
   ensureOffscreen: async () => {
@@ -232,6 +253,7 @@ registerMessageRouter({
   downloads,
   previews,
   played,
+  recordingPictures,
   recordableVideos: (tabId) =>
     listRecordableVideos(tabId, {
       frames: async (id) => [

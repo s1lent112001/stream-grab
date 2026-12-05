@@ -52,7 +52,7 @@ import {
   slowFileBytes,
   slowProtectedBytes,
 } from '@tests/fixtures/progressive-routes';
-import { RECORD_PAGE_PATH, RECORD_RESUME_SEC, RECORD_VIDEO_INDEX } from '@tests/fixtures/record-routes';
+import { RECORD_FRAMED_PATH, RECORD_PAGE_PATH, RECORD_RESUME_SEC, RECORD_VIDEO_INDEX } from '@tests/fixtures/record-routes';
 import { RECORD_MARK_KEY } from '@/content/recording/record-mark';
 import { startFixtureSite, type FixtureSite } from './fixture-site';
 
@@ -1473,6 +1473,12 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     expect(firstFile?.durationSec).toBeLessThan(17.5);
     // Ended: the player plays on at its own speed.
     expect(await page.evaluate(() => (document.getElementById('player') as HTMLVideoElement).playbackRate)).toBe(1);
+    // Its picture (1.3.1): what the player showed, under the task's own stream id, never another recording's.
+    expect(firstTask.source.streamId).toBe(`player:${first}`);
+    await waitFor('the recording picture', async () => (await tasks(ext)).find((task) => task.id === first)?.recording?.previewAt, 30_000);
+    const firstPicture = await askPreview(ext, tabId, firstTask.source.streamId);
+    expect(firstPicture).toMatchObject({ outcome: 'ready', source: 'player' });
+    expect((firstPicture as { colours?: number }).colours).toBeGreaterThan(8);
 
     // The next load sleeps again.
     await flagOld();
@@ -1500,6 +1506,83 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     expect(secondFile?.durationSec).toBeGreaterThanOrEqual(recorded - 4);
     expect(secondFile?.durationSec).toBeLessThan(recorded + 12);
 
+    await page.close();
+    await ext.close();
+  });
+
+  it("shows a recording's picture in Queue once stored, also of a player in a frame from another site (1.3.1)", async ({ skip }) => {
+    const pageUrl = `${site.origin}${RECORD_FRAMED_PATH}`;
+    // The extension page first: the player's tab must be the one shown (Chrome pauses a muted video in a hidden tab).
+    const ext = await extensionPage();
+    const page = await browser.newPage();
+    await page.goto(pageUrl);
+    await page.bringToFront();
+    if (!(await page.evaluate(() => MediaSource.isTypeSupported('video/mp4; codecs="avc1.640014"')))) {
+      await page.close();
+      await ext.close();
+      skip();
+      return;
+    }
+    // The framed player of a new load (the old document is flagged first) plays.
+    const playing = () =>
+      waitFor('the framed player', async () => {
+        const frame = page.frames().find((candidate) => candidate.url().endsWith(RECORD_PAGE_PATH));
+        const shown = await frame
+          ?.evaluate(() => !(window as unknown as { old?: boolean }).old && document.body.dataset['playing'] === 'true')
+          .catch(() => false);
+        return shown === true ? frame : undefined;
+      }, 30_000);
+    const frame = await playing();
+    const tabId = await waitFor('the tab', () => ext.evaluate(async (url) => (await chrome.tabs.query({})).find((tab) => tab.url === url)?.id, pageUrl));
+    // Listed once the frame told the service worker it shows a video.
+    const framed = await waitFor('the framed player in "Record from the page"', async () =>
+      (await send<{ videos: { frameId: number; videoIndex: number }[] }>(ext, 'recording/videos', { tabId })).videos.find(
+        (video) => video.frameId !== 0 && video.videoIndex === RECORD_VIDEO_INDEX,
+      ),
+    );
+
+    await frame.evaluate(() => {
+      (window as unknown as { old?: boolean }).old = true;
+    });
+    const { taskId } = await send<{ taskId: string }>(ext, 'downloads/record', { tabId, frameId: framed.frameId, videoIndex: RECORD_VIDEO_INDEX });
+    // The real popup's Queue is open before the picture exists: its tile asks again once the task says it is stored.
+    let popup: Page | undefined;
+    if (chromeMajor >= POPUP_WINDOW_CHROME) {
+      const known = new Set(browser.targets());
+      const worker = await (await serviceWorker()).worker();
+      await worker?.evaluate(() => chrome.action.openPopup());
+      const popupTarget = await browser.waitForTarget((target) => !known.has(target) && target.url().includes('/popup/index.html'), { timeout: 10_000 });
+      popup = await popupTarget.asPage();
+      await popup.waitForSelector('[data-tab="queue"]', { timeout: 10_000 });
+      await popup.click('[data-tab="queue"]');
+    }
+    // The tab reloads armed: the frame comes back with a new ID, and the picture is asked of that one.
+    await playing();
+    await waitFor('the recording picture', async () => (await tasks(ext)).find((task) => task.id === taskId)?.recording?.previewAt, 40_000);
+    const recordingFrame = (await tasks(ext)).find((task) => task.id === taskId)?.progress?.recording?.frameId;
+    expect(recordingFrame).toBeDefined();
+    expect(recordingFrame).not.toBe(framed.frameId);
+    const picture = await askPreview(ext, tabId, `player:${taskId}`);
+    expect(picture).toMatchObject({ outcome: 'ready', source: 'player' });
+    expect((picture as { colours?: number }).colours).toBeGreaterThan(8);
+    if (popup) {
+      // Its own row (rows of earlier recordings may show pictures too): a recording runs, so it comes first.
+      const title = (await tasks(ext)).find((task) => task.id === taskId)?.source.title ?? '';
+      expect(title).not.toBe('');
+      await popup.waitForFunction(
+        (title) => [...document.querySelectorAll('li')].some((row) => row.textContent.includes(title) && row.querySelector('[data-preview="ready"] img[src^="blob:"]') !== null),
+        { timeout: 15_000 },
+        title,
+      );
+      await popup.close();
+    }
+
+    expect((await send<{ stopped: number }>(ext, 'downloads/stop', { taskIds: [taskId] })).stopped).toBe(1);
+    await waitFor('the saved recording', async () => {
+      const task = (await tasks(ext)).find((candidate) => candidate.id === taskId);
+      if (task?.status === 'failed') throw new Error(`the recording failed: ${task.statusMessage ?? ''}`);
+      return task?.status === 'completed' ? task : undefined;
+    });
     await page.close();
     await ext.close();
   });

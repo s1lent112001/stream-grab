@@ -9,6 +9,9 @@
  *   (index 1), which seeks to its "resume position" (RECORD_RESUME_SEC) once
  *   it has its metadata, as players that remember where the viewer left
  *   off do. Recorded from the start, that seek must be held back.
+ * - `/record/framed` (1.3.1): that page in a frame from the other local host
+ *   (127.0.0.1 ↔ localhost). Starting a recording reloads the tab, and the
+ *   frame comes back with a new frame ID.
  *
  * Without H.264 (Chrome for Testing 116) the page shows a note and plays nothing. The tab must be the one
  * shown: Chrome pauses a muted video in a hidden tab ("video-only background media").
@@ -20,6 +23,7 @@ import type { FixtureResponse } from './fixture-routes.ts';
 import { AAC_CODEC, H264_CODEC } from './media/synthetic-manifests.ts';
 
 export const RECORD_PAGE_PATH = '/record/player';
+export const RECORD_FRAMED_PATH = '/record/framed';
 /** Where the player resumes (seconds). */
 export const RECORD_RESUME_SEC = 24;
 /** The player's `<video>` among the page's `<video>` elements. */
@@ -90,6 +94,20 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Record: an
 </script>
 </body></html>`;
 
+const FRAMED = `<!doctype html><html><head><meta charset="utf-8"><title>Record: a player in a frame</title></head>
+<body style="font:14px system-ui;max-width:760px;margin:24px auto;line-height:1.4">
+<h1>Record: a player in a frame from another site</h1>
+<iframe id="frame" width="720" height="460" style="border:0" allow="autoplay"></iframe>
+<script>
+const other = location.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+document.getElementById('frame').src = 'http://' + other + ':' + location.port + '${RECORD_PAGE_PATH}';
+</script>
+</body></html>`;
+
 export function createRecordRouter(): (pathname: string, request?: DemoRequest) => FixtureResponse | undefined {
-  return (pathname) => (pathname === RECORD_PAGE_PATH ? { status: 200, contentType: 'text/html; charset=utf-8', body: PAGE } : undefined);
+  return (pathname) => {
+    if (pathname === RECORD_PAGE_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: PAGE };
+    if (pathname === RECORD_FRAMED_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: FRAMED };
+    return undefined;
+  };
 }

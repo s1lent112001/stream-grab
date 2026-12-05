@@ -1,7 +1,7 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { FrameMetadata, PlayerFrameRequest } from '@/shared/types/page-metadata';
 import type { Limiter } from '@/shared/utils/concurrency';
-import { needsPreview, type PreviewCache, type PreviewRecord } from './preview-cache';
+import { needsPreview, type PreviewCache, type PreviewRecord, type ReadyPreview } from './preview-cache';
 import { parsePlayerFrame, parsePreviewDataUrl, type PreviewImage } from './preview-image';
 import type { PreviewJob, PreviewMakeResult } from './preview-job';
 import { previewSources, type PreviewSource, type PreviewSourceKind } from './preview-sources';
@@ -63,6 +63,11 @@ export function toBuffer(bytes: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
+/** The cache record of a checked picture. */
+export function readyPreview(key: string, image: PreviewImage, source: PreviewSourceKind, savedAt: number): ReadyPreview {
+  return { key, status: 'ready', type: image.type, bytes: toBuffer(image.bytes), source, savedAt };
+}
+
 export class PreviewRunner {
   readonly #deps: PreviewRunnerDeps;
 
@@ -98,14 +103,7 @@ export class PreviewRunner {
         signal.aborted ? Promise.resolve<Attempt>({ failure: 'cancelled' }) : this.#attempt(stream, source, signal),
       );
       if ('image' in attempt) {
-        await deps.cache.put({
-          key: stream.id,
-          status: 'ready',
-          type: attempt.image.type,
-          bytes: toBuffer(attempt.image.bytes),
-          source: source.kind,
-          savedAt: deps.now(),
-        });
+        await deps.cache.put(readyPreview(stream.id, attempt.image, source.kind, deps.now()));
         return 'ready';
       }
       if (attempt.failure === 'cancelled') return 'none';

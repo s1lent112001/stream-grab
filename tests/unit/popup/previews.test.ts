@@ -2,9 +2,10 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PosterTile } from '@/popup/components/PosterTile';
-import { createPreviewClient, setPreviewClientForTests } from '@/popup/previews';
+import { createPreviewClient, setPreviewClientForTests, taskPreview } from '@/popup/previews';
 import type { PreviewCache, PreviewRecord } from '@/core/preview/preview-cache';
 import { render } from '@tests/fakes/popup-dom';
+import { makeTask } from '@tests/fakes/tasks';
 
 /** Popup side of previews (1.2.0): cache first, then one port to the service worker; the tile shows the picture. */
 
@@ -151,5 +152,17 @@ describe('PosterTile with a preview', () => {
     act(() => {
       root.unmount();
     });
+  });
+});
+
+describe('taskPreview (1.3.1)', () => {
+  it("a task's tile asks for its stream; a recording asks again once its picture is stored", () => {
+    expect(taskPreview(makeTask('a'))).toEqual({ streamId: 's1', tabId: 3 });
+    const recording = makeTask('r', {
+      source: { protocol: 'player', manifestUrl: 'https://site.example/watch', title: 'Watch', tabId: 7, streamId: 'player:r' },
+      recording: { frameId: 0, videoIndex: 0 },
+    });
+    expect(taskPreview(recording)).toEqual({ streamId: 'player:r', tabId: 7 });
+    expect(taskPreview({ ...recording, recording: { frameId: 0, videoIndex: 0, previewAt: 1234 } })).toEqual({ streamId: 'player:r', tabId: 7, revision: '1234' });
   });
 });

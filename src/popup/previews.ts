@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
+import type { DownloadTask } from '@/core/models/download-task';
 import { IndexedDbPreviewCache, type PreviewCache } from '@/core/preview/preview-cache';
 import { PREVIEW_PORT, parsePreviewPortResponse, type PreviewPortRequest } from '@/shared/messaging/protocol';
 
@@ -20,6 +21,14 @@ export interface PreviewTarget {
    * picture asks again under a new revision.
    */
   revision?: string;
+}
+
+/** A task's tile in Queue and Completed. A recording (1.3.1) asks again once its picture is stored. */
+export function taskPreview(task: DownloadTask): PreviewTarget {
+  const target: PreviewTarget = { streamId: task.source.streamId, tabId: task.source.tabId };
+  const storedAt = task.recording?.previewAt;
+  if (storedAt !== undefined) target.revision = String(storedAt);
+  return target;
 }
 
 interface PreviewClient {

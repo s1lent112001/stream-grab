@@ -69,3 +69,17 @@ export function sendToContent<K extends keyof ContentContract>(
     chrome.tabs.sendMessage(tabId, envelope, { frameId: frameId ?? 0 });
   return request<ContentContract, K>(transport, 'content', type, payload);
 }
+
+/**
+ * Sends a request to the content script of one document of a tab (1.3.1): refused by Chrome once
+ * that frame shows another document (it navigated or reloaded).
+ */
+export function sendToDocument<K extends keyof ContentContract>(
+  tabId: number,
+  documentId: string,
+  type: K,
+  ...[payload]: PayloadArgs<ContentContract, K>
+): Promise<ResponseOf<ContentContract, K>> {
+  const transport: Transport = (envelope) => chrome.tabs.sendMessage(tabId, envelope, { documentId });
+  return request<ContentContract, K>(transport, 'content', type, payload);
+}

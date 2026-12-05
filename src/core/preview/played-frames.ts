@@ -4,7 +4,7 @@ import { errorMessage } from '@/shared/utils/errors';
 import type { Logger } from '@/shared/utils/logger';
 import type { PreviewCache } from './preview-cache';
 import { parsePreviewDataUrl, type PreviewImage } from './preview-image';
-import { toBuffer } from './preview-runner';
+import { readyPreview } from './preview-runner';
 import { isProtected, playingVideo, pointsAt } from './preview-sources';
 
 /**
@@ -144,14 +144,7 @@ export class PlayedFrames {
     if (isProtected(stream)) return 'dropped';
     const cached = await this.#deps.cache.get(stream.id).catch(() => undefined);
     if (cached?.status === 'ready') return 'placed';
-    await this.#deps.cache.put({
-      key: stream.id,
-      status: 'ready',
-      type: frame.image.type,
-      bytes: toBuffer(frame.image.bytes),
-      source: 'player',
-      savedAt: this.#deps.now(),
-    });
+    await this.#deps.cache.put(readyPreview(stream.id, frame.image, 'player', this.#deps.now()));
     return 'placed';
   }
 }

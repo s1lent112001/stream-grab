@@ -11,6 +11,7 @@ import type { StreamingManifest } from '@/core/models/streaming-manifest';
 import type { VideoVariant } from '@/core/models/video-variant';
 import { describeDrm } from '@/core/protocols/drm';
 import type { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
+import { recordingStreamId } from '@/core/recording/recording-values';
 import type { Settings } from '@/shared/settings/settings';
 import { errorMessage } from '@/shared/utils/errors';
 import { isRecord } from '@/shared/utils/guards';
@@ -159,8 +160,9 @@ export class TaskService {
     if (request.live) recording.live = true;
     else if (request.rate !== undefined && request.rate > 1) recording.rate = request.rate;
     const now = this.#now();
+    const id = this.#newId();
     const task: DownloadTask = {
-      id: this.#newId(),
+      id,
       createdAt: now,
       updatedAt: now,
       status: 'queued',
@@ -170,7 +172,8 @@ export class TaskService {
         title,
         pageUrl: request.pageUrl,
         tabId: request.tabId,
-        streamId: `player:${request.frameId}:${request.videoIndex}`,
+        // Its own picture (1.3.1): the recording's frames are stored under this id.
+        streamId: recordingStreamId(id),
       },
       selection: { variantId: RECORDING_VARIANT_ID, variantLabel: request.live ? 'Live recording' : 'Recording', audioTrackIds: [], audioTrackNames: [] },
       output: { baseName: uniqueBaseName(wanted, new Set(active.map((other) => other.output.baseName))), format: settings.outputFormat },

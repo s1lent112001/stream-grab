@@ -133,6 +133,10 @@ export interface RecordingProgress {
   qualityChanges?: number;
   /** The player's playback rate when not 1 (a faster recording; it steps down when the player stalls). */
   rate?: number;
+  /** The frame whose page sends the recording, once it connected (1.3.1: its picture is asked of that frame). */
+  frameId?: number;
+  /** That frame's document (1.3.1): the picture is asked of it only while the frame still shows it. */
+  documentId?: string;
 }
 
 /** Tiến độ của một track: chỉ tính media segment (init segment rất nhỏ, không tính). */
@@ -233,6 +237,11 @@ export interface RecordingTaskInfo {
   live?: true;
   /** Playback rate while recording a video that is not live (2 or 4); absent: normal speed. */
   rate?: number;
+  /**
+   * When the recording's picture was stored in the preview cache (1.3.1, under the task's stream id):
+   * the popup's tile asks for it again once this is set.
+   */
+  previewAt?: number;
 }
 
 export interface SavedFile {

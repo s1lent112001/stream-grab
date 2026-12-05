@@ -13,6 +13,7 @@ import { Menu } from '../components/Menu';
 import { PosterTile } from '../components/PosterTile';
 import { completedFacts, completedSubtitles, completedSummary, completedTasks, formatBytes, formatCompletedDate, formatSavedAt, outputFileName } from '../format';
 import { useSavedFiles } from '../hooks/useSavedFiles';
+import { taskPreview } from '../previews';
 import { recordingEndNote, recordingQualityNote } from '../recording';
 import { showSavedFile } from './QueuePage';
 
@@ -27,7 +28,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
   return (
     <li className="flex gap-2.5 px-4 pt-2.5 pb-3">
       {/* File đã mất thì không có dấu tích "đã lưu"; chip "File missing" nói rõ. */}
-      <PosterTile host={host} state={missing ? 'play' : 'done'} preview={{ streamId: task.source.streamId, tabId: task.source.tabId }} />
+      <PosterTile host={host} state={missing ? 'play' : 'done'} preview={taskPreview(task)} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-title text-ink" title={`${task.source.title}\n${saved?.path ?? fileName}`}>
           {task.source.title}

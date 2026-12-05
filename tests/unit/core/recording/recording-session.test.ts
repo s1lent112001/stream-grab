@@ -62,6 +62,7 @@ const concat = (...parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
 class FakePort implements RecordingPort {
   readonly sent: EngineMessage[] = [];
   readonly origin = ORIGIN;
+  frameId?: number;
   disconnected = false;
   #listener: ((raw: unknown) => void) | undefined;
   #queued: unknown[] = [];
@@ -522,18 +523,23 @@ describe('RecordingPorts', () => {
 
   it('hands a port to its task, buffering what came before the session asked', async () => {
     const ports = new RecordingPorts('ext');
-    const early = runtimePort('sg-record:a', { tab: { id: 1 }, id: 'ext', origin: ORIGIN });
+    const early = runtimePort('sg-record:a', { tab: { id: 1 }, frameId: 5, documentId: '0123456789ABCDEF0123456789ABCDEF', id: 'ext', origin: ORIGIN });
     expect(ports.accept(early)).toBe(true);
     early.send({ t: 'stopped' });
     const port = await ports.connect('a', new AbortController().signal);
     expect(port?.origin).toBe(ORIGIN);
+    // 1.3.1: the frame the page sends from now (its ID changed with the reload); the recording's picture is asked of it.
+    expect(port?.frameId).toBe(5);
+    expect(port?.documentId).toBe('0123456789ABCDEF0123456789ABCDEF');
     const seen: unknown[] = [];
     port?.onMessage((raw) => seen.push(raw));
     expect(seen).toEqual([{ t: 'stopped' }]);
 
     const waiting = ports.connect('b', new AbortController().signal);
     ports.accept(runtimePort('sg-record:b', { tab: { id: 1 }, id: 'ext' }));
-    expect(await waiting).toBeDefined();
+    const top = await waiting;
+    expect(top).toBeDefined();
+    expect(top?.frameId).toBeUndefined();
   });
 
   it('closes ports of other senders and of tasks no longer waiting', async () => {
@@ -610,13 +616,15 @@ describe('DownloadManager: recordings from the player', () => {
   it('records until Stop, then reports it downloaded with its recording state', async () => {
     const bridge = new FakeBridge();
     const { storage, reports, downloads, outcome } = manager(bridge);
+    bridge.port.frameId = 6;
     downloads.sync([spec({ recording: { startSec: 2 } })]);
     const video = bridge.track(VIDEO_MIME);
     bridge.append(video, init(v360()));
     bridge.append(video, seg(v360(), 0));
     bridge.append(video, seg(v360(), 1));
     await vi.waitFor(() => expect(bridge.port.acks()).toEqual([0, 1, 2]));
-    expect(reports.at(-1)?.progress.recording).toMatchObject({ state: 'recording' });
+    // 1.3.1: the reports name the frame the page sends from (the recording's picture is asked of it).
+    expect(reports.at(-1)?.progress.recording).toMatchObject({ state: 'recording', frameId: 6 });
     expect(downloads.stopRecording(['t', 'other'])).toEqual(['t']);
     await downloads.idle();
     expect(outcome()?.outcome).toEqual({ status: 'downloaded' });
@@ -664,9 +672,13 @@ describe('recording values across boundaries', () => {
     expect(parseEngineTaskSpec({ ...specBase(), protocol: 'hls', recording: { startSec: 5 } })?.recording).toBeUndefined();
     const report = parseEngineReport({
       taskId: 't',
-      progress: { segmentsTotal: 1, segmentsDone: 1, bytes: 9, bytesPerSecond: 0, percent: 0, retries: 0, startedAt: 1, recording: { recordedSec: 12.5, state: 'finished', reason: 'gone', paused: true, qualityChanges: 2 } },
+      progress: { segmentsTotal: 1, segmentsDone: 1, bytes: 9, bytesPerSecond: 0, percent: 0, retries: 0, startedAt: 1, recording: { recordedSec: 12.5, state: 'finished', reason: 'gone', paused: true, qualityChanges: 2, frameId: 4 } },
     });
-    expect(report?.progress.recording).toEqual({ recordedSec: 12.5, state: 'finished', reason: 'gone', paused: true, qualityChanges: 2 });
+    expect(report?.progress.recording).toEqual({ recordedSec: 12.5, state: 'finished', reason: 'gone', paused: true, qualityChanges: 2, frameId: 4 });
+    const badFrame = parseEngineReport({ taskId: 't', progress: { ...report?.progress, recording: { recordedSec: 1, state: 'recording', frameId: -1, documentId: 'not hex!' } } });
+    expect(badFrame?.progress.recording).toEqual({ recordedSec: 1, state: 'recording' });
+    const document = parseEngineReport({ taskId: 't', progress: { ...report?.progress, recording: { recordedSec: 1, state: 'recording', frameId: 0, documentId: 'ABCDEF0123456789' } } });
+    expect(document?.progress.recording).toEqual({ recordedSec: 1, state: 'recording', frameId: 0, documentId: 'ABCDEF0123456789' });
     expect(parseMediaTaskSpec({ taskId: 't', job: 'process', format: 'auto', title: '', recording: true })?.recording).toBe(true);
   });
 
@@ -676,6 +688,9 @@ describe('recording values across boundaries', () => {
     const recording = { frameId: 0, videoIndex: 1, startSec: 10, endSec: 5, rate: 4 };
     expect(parseTask({ ...task, recording })?.recording).toEqual({ frameId: 0, videoIndex: 1, startSec: 10, rate: 4 });
     expect(parseTask({ ...task, recording: { frameId: 0, videoIndex: 0, live: true, rate: 2 } })?.recording).toEqual({ frameId: 0, videoIndex: 0, live: true });
+    // 1.3.1: when its picture was stored.
+    expect(parseTask({ ...task, recording: { frameId: 0, videoIndex: 0, previewAt: 1234 } })?.recording).toEqual({ frameId: 0, videoIndex: 0, previewAt: 1234 });
+    expect(parseTask({ ...task, recording: { frameId: 0, videoIndex: 0, previewAt: 'soon' } })?.recording).toEqual({ frameId: 0, videoIndex: 0 });
   });
 
   it("a merge failure of a recording says it is kept, never 'download again'", () => {

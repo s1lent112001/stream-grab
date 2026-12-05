@@ -29,6 +29,7 @@ import {
   taskProgressLine,
 } from '../format';
 import { useNow } from '../hooks/useNow';
+import { taskPreview } from '../previews';
 import { isPlayerRecording, recordingEndNote, recordingLine, recordingNotes, recordingQualityNote } from '../recording';
 import { useSettings } from '../hooks/useSettings';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
@@ -264,7 +265,7 @@ function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onA
       <PosterTile
         host={host}
         state={phase === 'failed' ? 'failed' : phase === 'completed' ? 'done' : 'play'}
-        preview={{ streamId: task.source.streamId, tabId: task.source.tabId }}
+        preview={taskPreview(task)}
       />
       <div className="min-w-0 flex-1">
         <p className="truncate text-title text-ink" title={tooltip}>

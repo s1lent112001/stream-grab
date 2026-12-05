@@ -81,6 +81,13 @@ export interface PlayerFrameRequest {
   index: number;
   /** The http(s) URL that element played then: the element is looked up by it if the page moved it. */
   src?: string;
+  /**
+   * The element at `index`, whatever it plays (1.3.1, a recording's picture): any `<video>` can be
+   * recorded, an MSE player or one with an http src. `src` is then ignored.
+   */
+  byPosition?: true;
+  /** A nearly black picture counts as none (`no-picture`), so the caller tries again later (1.3.1). */
+  rejectBlank?: true;
 }
 
 /**

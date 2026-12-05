@@ -311,13 +311,15 @@ describe('TaskService.record (1.3.0)', () => {
     const task = (await store.list()).find((item) => item.id === 'task-1');
     expect(task).toMatchObject({
       status: 'queued',
-      source: { protocol: 'player', manifestUrl: recording.pageUrl, pageUrl: recording.pageUrl, tabId: 3, title: 'Big Buck Bunny' },
+      // Its own stream id (1.3.1): its picture is never another recording's.
+      source: { protocol: 'player', manifestUrl: recording.pageUrl, pageUrl: recording.pageUrl, tabId: 3, title: 'Big Buck Bunny', streamId: 'player:task-1' },
       selection: { variantId: 'recording', variantLabel: 'Recording' },
       recording: { frameId: 2, videoIndex: 1, startSec: 30, rate: 4 },
     });
     const live = await service.record({ ...recording, tabId: 4, live: true, rate: 2 });
     expect((await store.list()).find((item) => item.id === live.taskId)).toMatchObject({ selection: { variantLabel: 'Live recording' }, recording: { live: true } });
     expect((await store.list()).find((item) => item.id === live.taskId)?.recording?.rate).toBeUndefined();
+    expect((await store.list()).find((item) => item.id === live.taskId)?.source.streamId).toBe(`player:${live.taskId}`);
   });
 
   it('refuses a second recording of the same tab, pages that are not on the web, and blocked sites', async () => {
