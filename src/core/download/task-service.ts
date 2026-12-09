@@ -149,9 +149,13 @@ export class TaskService {
     if (involvesBlockedSite(request.pageUrl, request.pageUrl)) throw new Error(BLOCKED_SITE_MESSAGE);
     const settings = await this.#deps.getSettings();
     const active = (await this.#deps.store.list()).filter((task) => ACTIVE_TASK_STATUSES.includes(task.status));
-    if (active.some((task) => task.recording && task.source.tabId === request.tabId && (task.status === 'queued' || task.status === 'downloading'))) {
-      throw new Error('A video of this tab is already being recorded.');
-    }
+    // Checked again where the task is added (1.4.0): a second request at the same time may be in between.
+    const checkTab = (tasks: readonly DownloadTask[]): void => {
+      if (tasks.some((task) => task.recording && task.source.tabId === request.tabId && (task.status === 'queued' || task.status === 'downloading'))) {
+        throw new Error('A video of this tab is already being recorded.');
+      }
+    };
+    checkTab(active);
     const title = request.title.trim() || page.hostname;
     const wanted = request.fileName === undefined || request.fileName.trim() === '' ? defaultBaseName(title) : sanitizeBaseName(request.fileName);
     const recording: RecordingTaskInfo = { frameId: request.frameId, videoIndex: request.videoIndex };
@@ -179,7 +183,7 @@ export class TaskService {
       output: { baseName: uniqueBaseName(wanted, new Set(active.map((other) => other.output.baseName))), format: settings.outputFormat },
       recording,
     };
-    await this.#deps.store.add([{ task, context: {} }]);
+    await this.#deps.store.add([{ task, context: {} }], checkTab);
     return { taskId: task.id, baseName: task.output.baseName };
   }
 

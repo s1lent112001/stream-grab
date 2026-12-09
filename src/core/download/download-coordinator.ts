@@ -339,6 +339,8 @@ export class DownloadCoordinator {
   readonly #fileSpeeds = new Map<string, { tracker: ProgressTracker; received: number }>();
   #pollScheduled = false;
   #chain: Promise<unknown> = Promise.resolve();
+  /** Starts of recordings and Retries, one after another (`startingRecordings`). */
+  #starts: Promise<unknown> = Promise.resolve();
   /** Subtitle saves of one task run one after another, so a file is never handed to Chrome twice. */
   readonly #subtitleChains = new Map<string, Promise<unknown>>();
 
@@ -891,8 +893,23 @@ export class DownloadCoordinator {
     return (await this.#deps.engine.stopRecording(recording)).length;
   }
 
+  /**
+   * Runs `start` once the recording starts and Retries before it have ended (1.4.0): each checks
+   * "one recording per tab" against what the one before queued, and arms the page (which holds one
+   * mark) only then. "Record this video" runs in it; Retry always does. Pumps are not held back.
+   */
+  startingRecordings<T>(start: () => Promise<T>): Promise<T> {
+    const result = this.#starts.then(start, start);
+    this.#starts = result.catch(() => undefined);
+    return result;
+  }
+
   /** Re-queues failed and cancelled tasks; a failed one continues from the segments it stored. */
-  async retry(taskIds: readonly string[]): Promise<number> {
+  retry(taskIds: readonly string[]): Promise<number> {
+    return this.startingRecordings(() => this.#retry(taskIds));
+  }
+
+  async #retry(taskIds: readonly string[]): Promise<number> {
     const tasks = await this.#deps.store.list();
     const targets = tasks.filter((task) => taskIds.includes(task.id) && RETRYABLE_TASK_STATUSES.includes(task.status));
     let retried = 0;

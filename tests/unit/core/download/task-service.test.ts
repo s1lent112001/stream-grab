@@ -329,4 +329,12 @@ describe('TaskService.record (1.3.0)', () => {
     await expect(service.record({ ...recording, tabId: 5, pageUrl: 'chrome://newtab' })).rejects.toThrow(/web pages/);
     await expect(service.record({ ...recording, tabId: 6, pageUrl: 'https://www.youtube.com/watch?v=1' })).rejects.toThrow();
   });
+
+  it('records one video of a tab when two requests come at once (1.4.0)', async () => {
+    const { service, store } = await setup();
+    const results = await Promise.allSettled([service.record(recording), service.record(recording)]);
+    expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(results.find((result) => result.status === 'rejected')?.reason).toEqual(new Error('A video of this tab is already being recorded.'));
+    expect((await store.list()).filter((task) => task.recording)).toHaveLength(1);
+  });
 });

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MAX_FOLDER_LENGTH, parseDownloadFolder } from '@/core/download/file-name';
 import { ACTIVE_TASKS, SEGMENT_CONCURRENCY } from '@/shared/constants';
 import {
@@ -69,6 +69,70 @@ const rangeClass = 'range w-full';
 
 function rangeFill(value: number, { min, max }: { min: number; max: number }): CSSProperties {
   return { '--fill': `${((value - min) / (max - min)) * 100}%` } as CSSProperties;
+}
+
+/**
+ * A slider setting (1.4.0). While the thumb is dragged it shows the value under it; the value is
+ * saved once, when the thumb is let go (or with each arrow key): the worker does not apply every
+ * step on the way, and a write still running cannot move the thumb back. A drag shows its value
+ * only while the saved value is the one it started from (Reset during a drag wins).
+ */
+function RangeSetting({
+  id,
+  label,
+  description,
+  value,
+  limits,
+  onCommit,
+}: {
+  id: string;
+  label: (value: number) => string;
+  description: string;
+  value: number;
+  limits: { min: number; max: number };
+  onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<{ from: number; value: number } | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    // React's onChange follows the thumb ("input"); the native "change" comes when it is let go.
+    const commit = () => {
+      setDraft(null);
+      onCommit(element.valueAsNumber);
+    };
+    element.addEventListener('change', commit);
+    return () => {
+      element.removeEventListener('change', commit);
+    };
+  }, [onCommit]);
+  const shown = draft?.from === value ? draft.value : value;
+  return (
+    <SettingRow
+      id={id}
+      label={label(shown)}
+      description={description}
+      stacked
+      control={
+        <input
+          ref={input}
+          id={id}
+          type="range"
+          min={limits.min}
+          max={limits.max}
+          step={1}
+          value={shown}
+          style={rangeFill(shown, limits)}
+          aria-describedby={`${id}-desc`}
+          onChange={(event) => {
+            setDraft({ from: value, value: event.currentTarget.valueAsNumber });
+          }}
+          className={rangeClass}
+        />
+      }
+    />
+  );
 }
 
 /** Ô nhập 10 px bo góc trên nền `surface`; sai thì viền `danger` (kèm lý do bằng chữ ngay dưới). */
@@ -289,50 +353,26 @@ export function SettingsPage() {
       )}
 
       <SettingsSection id="settings-downloads" title="Downloads">
-          <SettingRow
+          <RangeSetting
             id="segment-concurrency"
-            label={`Concurrent segment requests: ${settings.segmentConcurrency}`}
+            label={(value) => `Concurrent segment requests: ${value}`}
             description="Parallel requests per video. More is not always faster; some servers throttle or block aggressive clients."
-            stacked
-            control={
-              <input
-                id="segment-concurrency"
-                type="range"
-                min={SEGMENT_CONCURRENCY.min}
-                max={SEGMENT_CONCURRENCY.max}
-                step={1}
-                value={settings.segmentConcurrency}
-                style={rangeFill(settings.segmentConcurrency, SEGMENT_CONCURRENCY)}
-                aria-describedby="segment-concurrency-desc"
-                onChange={(event) => {
-                  update({ segmentConcurrency: event.currentTarget.valueAsNumber });
-                }}
-                className={rangeClass}
-              />
-            }
+            value={settings.segmentConcurrency}
+            limits={SEGMENT_CONCURRENCY}
+            onCommit={(segmentConcurrency) => {
+              update({ segmentConcurrency });
+            }}
           />
 
-          <SettingRow
+          <RangeSetting
             id="active-tasks"
-            label={`Simultaneous downloads: ${settings.maxActiveTasks}`}
+            label={(value) => `Simultaneous downloads: ${value}`}
             description="Videos that download segments at the same time. Merging always runs one video at a time."
-            stacked
-            control={
-              <input
-                id="active-tasks"
-                type="range"
-                min={ACTIVE_TASKS.min}
-                max={ACTIVE_TASKS.max}
-                step={1}
-                value={settings.maxActiveTasks}
-                style={rangeFill(settings.maxActiveTasks, ACTIVE_TASKS)}
-                aria-describedby="active-tasks-desc"
-                onChange={(event) => {
-                  update({ maxActiveTasks: event.currentTarget.valueAsNumber });
-                }}
-                className={rangeClass}
-              />
-            }
+            value={settings.maxActiveTasks}
+            limits={ACTIVE_TASKS}
+            onCommit={(maxActiveTasks) => {
+              update({ maxActiveTasks });
+            }}
           />
 
           <SettingRow

@@ -48,6 +48,10 @@ function deps(overrides: Partial<StartRecordingDeps> = {}) {
       events.push(`remove ${ids.join()}`);
       return Promise.resolve();
     },
+    cancel: (ids) => {
+      events.push(`cancel ${ids.join()}`);
+      return Promise.resolve();
+    },
     start: () => {
       events.push('start');
       return Promise.resolve();
@@ -93,7 +97,7 @@ describe('arming a recording page (1.3.0 Phase 2c)', () => {
   it('leaves no task behind when the page cannot be armed', async () => {
     const { all, events } = deps({ sendMark: () => Promise.reject(new Error('Receiving end does not exist.')) });
     await expect(startRecording({ tabId: 7, frameId: 3, videoIndex: 1 }, all)).rejects.toThrow(RECORDING_RELOAD_MESSAGE);
-    expect(events).toEqual([`record ${PAGE} Watch`, 'remove r']);
+    expect(events).toEqual([`record ${PAGE} Watch`, 'cancel r', 'remove r']);
     await expect(startRecording({ tabId: 7, frameId: 3, videoIndex: 1 }, deps({ tab: () => Promise.resolve(undefined) }).all)).rejects.toThrow(RECORDING_TAB_CLOSED_MESSAGE);
     await expect(startRecording({ tabId: -1 }, all)).rejects.toThrow('Invalid');
   });

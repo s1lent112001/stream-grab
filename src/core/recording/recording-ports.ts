@@ -76,6 +76,9 @@ export class RecordingPorts {
   readonly #early = new Map<string, { port: RecordingPort; tabId: number; timer: ReturnType<typeof setTimeout> }>();
   /** Tasks whose session stopped waiting (Stop came first): a port of theirs is closed at once, not buffered. */
   readonly #gone = new Set<string>();
+  /** The number of each task's newest run (`run`), unique across tasks and runs. */
+  readonly #runs = new Map<string, number>();
+  #lastRun = 0;
 
   /** `extensionId`: only content scripts of this extension may connect (a port's `sender.id`). */
   constructor(extensionId?: string) {
@@ -116,6 +119,28 @@ export class RecordingPorts {
     }, EARLY_PORT_MS);
     this.#early.set(taskId, { port: wrapped, tabId, timer });
     return true;
+  }
+
+  /**
+   * A run of the task starts (1.4.0): its page's ports are taken (buffered until it asks) again. The
+   * returned function ends the run, also one that never asked for its port (Stop first, or a
+   * failure): a port of its page is closed at once, so the page's player is let go (its speed, its
+   * seeks) instead of waiting for a session that never comes. Only the newest run of a task ends it.
+   */
+  run(taskId: string): () => void {
+    const run = ++this.#lastRun;
+    this.#runs.set(taskId, run);
+    this.#gone.delete(taskId);
+    return () => {
+      if (this.#runs.get(taskId) !== run) return;
+      this.#runs.delete(taskId);
+      this.#gone.add(taskId);
+      const early = this.#early.get(taskId);
+      if (!early) return;
+      this.#early.delete(taskId);
+      clearTimeout(early.timer);
+      early.port.disconnect();
+    };
   }
 
   /**

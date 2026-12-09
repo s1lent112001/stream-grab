@@ -28,6 +28,14 @@ export function App() {
   const [held, setHeld] = useState<number | null>(null);
   const claw = useRef<SVGSVGElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  /**
+   * Leaving Detected (another tab, About) ends a grab's hold (1.4.0): its tiles are gone, so no
+   * animation will release it, and a reply still on its way can no longer reach the page.
+   */
+  const changeTab = (next: TabId) => {
+    if (next !== 'detected') setHeld(null);
+    setTab(next);
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -44,14 +52,14 @@ export function App() {
         />
       ) : (
         <>
-          <TabBar ref={tabs} active={tab} onChange={setTab} counts={{ queue: held ?? activeTasks }} />
+          <TabBar ref={tabs} active={tab} onChange={changeTab} counts={{ queue: held ?? activeTasks }} />
           <main className="min-h-0 flex-1 overflow-y-auto">
             {tab === 'detected' && (
               <DetectedPage
                 showHidden={showHidden}
                 onShowHiddenChange={setShowHidden}
                 onShowQueue={() => {
-                  setTab('queue');
+                  changeTab('queue');
                 }}
                 onQueueing={() => {
                   setHeld((previous) => previous ?? activeTasks);
@@ -72,6 +80,7 @@ export function App() {
           </main>
           <SupportBar
             onOpenAbout={() => {
+              setHeld(null);
               setAbout(true);
             }}
           />

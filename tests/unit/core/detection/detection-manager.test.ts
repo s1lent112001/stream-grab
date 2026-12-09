@@ -52,6 +52,7 @@ function setup(
     concurrency?: number;
     subtitleFiles?: Record<string, SubtitleFileInspection>;
     tabUrl?: string;
+    getTabUrl?: (tabId: number) => Promise<string | undefined>;
   } = {},
 ) {
   const outcomes: Outcomes = options.outcomes ?? {};
@@ -73,6 +74,7 @@ function setup(
     inspectSubtitle,
     resolvePageInfo,
     ...(options.tabUrl !== undefined ? { getTabUrl: () => Promise.resolve(options.tabUrl) } : {}),
+    ...(options.getTabUrl ? { getTabUrl: options.getTabUrl } : {}),
     onTabChanged: (tabId, streams) => badge.set(tabId, streams.length),
     now: () => clock,
     flushDelayMs: 0,
@@ -296,6 +298,48 @@ describe('DetectionManager', () => {
     await manager.idle();
     expect(await manager.getStreams(1)).toEqual([]);
     expect(area.data.has(detectionStorageKey(1))).toBe(false);
+  });
+
+  it("drops a request of the page before that is handled after a navigation (1.4.0)", async () => {
+    const tabUrl = deferred<string | undefined>();
+    const getTabUrl = vi.fn(() => tabUrl.promise);
+    const { manager, inspect } = setup({ outcomes: { [MASTER]: manifest(hlsMaster, MASTER) }, getTabUrl });
+    // Chrome is still answering for the tab's URL when the tab moves on to the next page.
+    const handled = manager.handleCandidate(candidate(MASTER, { timestamp: 1_000 }));
+    await vi.waitFor(() => expect(getTabUrl).toHaveBeenCalled());
+    await manager.resetTab(1, 'https://site.example/next-page', 2_000);
+    tabUrl.resolve('https://site.example/next-page');
+    await handled;
+    await manager.idle();
+    expect(await manager.getStreams(1)).toEqual([]);
+    expect(inspect).not.toHaveBeenCalled();
+    // Also when the request is only handled after the navigation was.
+    await manager.handleCandidate(candidate(VARIANTS[0]!, { timestamp: 1_500 }));
+    await manager.idle();
+    expect(await manager.getStreams(1)).toEqual([]);
+  });
+
+  it("keeps a request of the next page that is handled before its navigation (1.4.0)", async () => {
+    const tabUrl = deferred<string | undefined>();
+    const { manager } = setup({ outcomes: { [MASTER]: manifest(hlsMaster, MASTER) }, getTabUrl: () => tabUrl.promise });
+    const handled = manager.handleCandidate(candidate(MASTER, { timestamp: 2_500 }));
+    await manager.resetTab(1, 'https://site.example/next-page', 2_000);
+    tabUrl.resolve('https://site.example/next-page');
+    await handled;
+    await manager.idle();
+    expect((await manager.getStreams(1)).map((stream) => stream.url)).toEqual([MASTER]);
+  });
+
+  it("refreshes a listed stream without asking Chrome for the tab's URL (1.4.0)", async () => {
+    const getTabUrl = vi.fn(() => Promise.resolve('https://site.example/page'));
+    const { manager } = setup({ outcomes: { [MASTER]: manifest(hlsMaster, MASTER) }, getTabUrl });
+    await manager.handleCandidate(candidate(MASTER));
+    await manager.idle();
+    expect(getTabUrl).toHaveBeenCalledTimes(1);
+    await manager.handleCandidate(candidate(MASTER, { timestamp: 1_200 }));
+    await manager.handleCandidate(candidate(VARIANTS[0]!, { timestamp: 1_300 }));
+    expect(getTabUrl).toHaveBeenCalledTimes(1);
+    expect((await manager.getStreams(1))[0]?.lastSeen).toBe(1_200);
   });
 
   it('keeps tabs independent', async () => {

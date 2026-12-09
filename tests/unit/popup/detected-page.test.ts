@@ -3,8 +3,11 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { detectionStorageKey } from '@/core/detection/detection-store';
 import type { DetectedStream } from '@/core/models/detected-stream';
+import { App } from '@/popup/App';
 import { DetectedPage } from '@/popup/pages/DetectedPage';
+import { STORAGE_KEYS } from '@/shared/constants';
 import { click, installPopupChrome, render } from '@tests/fakes/popup-dom';
+import { makeTask } from '@tests/fakes/tasks';
 
 /**
  * Tab Detected (v0.2.0): tiêu đề nổi bật, thông tin phụ gọn, chọn chất lượng
@@ -234,6 +237,34 @@ describe('Detected tab: grab animation (0.5.0)', () => {
     expect(queued[0]?.[0]?.getAttribute('data-poster')).toBe('play');
     expect(rows()[1]?.textContent).toContain('The playlist could not be read.');
     vi.restoreAllMocks();
+  });
+});
+
+describe('Detected tab: Queue count while a grab starts (1.4.0)', () => {
+  it('counts the new task when the user leaves Detected before the reply comes', async () => {
+    let reply: (value: unknown) => void = () => undefined;
+    const answer = new Promise((resolve) => {
+      reply = resolve;
+    });
+    const { session, local } = await installPopupChrome({ activeTab: TAB, answers: { 'downloads/start': answer } });
+    await session.set({ [detectionStorageKey(TAB.id)]: { version: 1, tabId: TAB.id, generation: 1, streams: [stream('first')], updatedAt: 1 } });
+    const view = await render(App, {});
+    unmount = () => view.root.unmount();
+    const queueCount = () => view.container.querySelector('[data-tab-count="queue"]')?.textContent ?? '0';
+
+    await check(view.container.querySelector('li input[type="checkbox"]'));
+    await click(view.container, 'Download selected (1)');
+    await act(async () => {
+      [...view.container.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.textContent?.startsWith('Queue'))?.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    // The worker adds the task, then the popup gets its reply.
+    await act(async () => {
+      await local.set({ [STORAGE_KEYS.tasks]: { version: 1, tasks: [makeTask('task-1', { status: 'queued' })] } });
+      reply({ created: [{ taskId: 'task-1', streamId: 'first', baseName: 'Movie_Title' }], failed: [] });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(queueCount()).toBe('1');
   });
 });
 

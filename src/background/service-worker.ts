@@ -265,14 +265,16 @@ registerMessageRouter({
     void videoFrames.note(tabId, frameId).catch(() => undefined);
   },
   startRecording: (payload) =>
-    startRecording(payload, {
+    // One start at a time with Retries (1.4.0): the tab's check and its page's mark see the one before.
+    downloads.startingRecordings(() => startRecording(payload, {
       ...recordingArm,
       tab: (tabId) => chrome.tabs.get(tabId).catch(() => undefined),
       record: (request) => tasks.record(request),
       task: async (taskId) => (await taskStore.list()).find((task) => task.id === taskId),
       remove: (taskIds) => tasks.remove(taskIds),
+      cancel: (taskIds) => downloads.cancel(taskIds),
       start: () => downloads.pump(),
-    }),
+    })),
 });
 
 // Chrome finished (or gave up) saving a merged file: complete the task. Also wakes a suspended worker.

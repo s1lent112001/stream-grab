@@ -111,6 +111,8 @@ export interface StartRecordingDeps extends RecordingArmDeps {
   record(request: RecordingStartRequest & { pageUrl: string; title: string }): Promise<{ taskId: string; baseName: string }>;
   task(taskId: string): Promise<DownloadTask | undefined>;
   remove(taskIds: string[]): Promise<unknown>;
+  /** The coordinator's cancel: stops a task another start may have begun meanwhile. */
+  cancel(taskIds: string[]): Promise<unknown>;
   /** Starts queued tasks (the coordinator's pump): resolves once the engine runs them. */
   start(): Promise<void>;
 }
@@ -131,6 +133,9 @@ export async function startRecording(raw: unknown, deps: StartRecordingDeps): Pr
     if (!task) throw new Error('The recording could not be started.');
     reload = await armRecordingPage(task, deps);
   } catch (error) {
+    // Anything else may have started the queued task meanwhile (1.4.0): a running task is not
+    // removed, so it is cancelled first (nothing was recorded, the page was not reloaded).
+    await deps.cancel([created.taskId]).catch(() => undefined);
     await deps.remove([created.taskId]).catch(() => undefined);
     throw error;
   }

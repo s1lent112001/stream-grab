@@ -74,10 +74,15 @@ export class TaskStore {
     return mergeStoredTasks(tasks[STORAGE_KEYS.tasks], progress[STORAGE_KEYS.taskProgress]);
   }
 
-  /** Adds tasks (newest last) with their request contexts. Oldest finished tasks are dropped past the cap. */
-  add(entries: readonly { task: DownloadTask; context: RequestContext }[]): Promise<void> {
+  /**
+   * Adds tasks (newest last) with their request contexts. Oldest finished tasks are dropped past the cap.
+   * `check` sees the stored tasks in the same step (1.4.0) and may throw to add nothing.
+   */
+  add(entries: readonly { task: DownloadTask; context: RequestContext }[], check?: (tasks: readonly DownloadTask[]) => void): Promise<void> {
     return this.#enqueue(async () => {
-      const tasks = [...(await this.list()), ...entries.map((entry) => entry.task)];
+      const stored = await this.list();
+      check?.(stored);
+      const tasks = [...stored, ...entries.map((entry) => entry.task)];
       await this.#writeTasks(trimTasks(tasks));
       const contexts = await this.#contexts();
       for (const { task, context } of entries) contexts[task.id] = context;

@@ -94,6 +94,11 @@ export interface DownloadManagerDeps {
   spaceRecheckBytes?: number;
   /** Recordings from the player (1.3.0): the page bridge's port for the task, once it connects. */
   recordingPort?: (taskId: string, signal: AbortSignal, tabId: number | undefined) => Promise<RecordingPort | undefined>;
+  /**
+   * A recording's run starts (1.4.0, RecordingPorts.run); the returned function is called when it
+   * ends: its page's port, also one coming later, is let go.
+   */
+  recordingRun?: (taskId: string) => () => void;
   /** Reads a bridge's `blob:` URL (`fetch` by default; injectable for tests). */
   fetchBlob?: (url: string) => Promise<Blob>;
   /** How long Stop waits for the page to send what is left. */
@@ -601,6 +606,7 @@ export class DownloadManager {
     const signal = controller.signal;
     const storage = this.#deps.storage;
     const connect = this.#deps.recordingPort;
+    const ended = this.#deps.recordingRun?.(spec.taskId);
     try {
       await this.#checkSpace(true);
       const session: RecordingSession = new RecordingSession({
@@ -651,6 +657,8 @@ export class DownloadManager {
         tracker.reset();
       }
       this.#finish(run, { status: 'failed', message: failure.message, ...(failure.reason !== undefined ? { reason: failure.reason } : {}) });
+    } finally {
+      ended?.();
     }
   }
 

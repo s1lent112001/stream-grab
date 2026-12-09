@@ -63,6 +63,70 @@ describe('Settings: subfolder of Downloads (0.4.0)', () => {
   });
 });
 
+describe('Settings: sliders (1.4.0)', () => {
+  /** One step of the thumb: the value moves ("input"); `release` also lets it go ("change"). */
+  async function slide(input: HTMLInputElement, value: number, release = false): Promise<void> {
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, String(value));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (release) input.dispatchEvent(new Event('change', { bubbles: true }));
+      await settle();
+    });
+  }
+
+  it('follows the thumb while it is dragged and saves once, when it is let go', async () => {
+    const { local } = await installPopupChrome({ settings: { maxActiveTasks: 1 } });
+    const view = await render(SettingsPage, {});
+    unmount = () => view.root.unmount();
+    const input = view.container.querySelector<HTMLInputElement>('#active-tasks');
+    if (!input) throw new Error('no slider');
+    const label = () => view.container.querySelector('#active-tasks-label')?.textContent;
+    const stored = () => (local.data.get(STORAGE_KEYS.settings) as { maxActiveTasks?: number }).maxActiveTasks;
+
+    for (const value of [2, 3, 4]) {
+      await slide(input, value);
+      expect(label()).toBe(`Simultaneous downloads: ${value}`);
+      expect(input.value).toBe(String(value));
+    }
+    expect(stored()).toBe(1);
+    await slide(input, 4, true);
+    expect(stored()).toBe(4);
+    expect(label()).toBe('Simultaneous downloads: 4');
+  });
+
+  it('never moves back to a value of its own earlier writes while they finish', async () => {
+    const { local } = await installPopupChrome({ settings: { segmentConcurrency: 2 } });
+    // Slow writes: each step (arrow key) is saved while the one before is still being written.
+    const set = local.set.bind(local);
+    local.set = async (items) => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await set(items);
+    };
+    try {
+      const view = await render(SettingsPage, {});
+      unmount = () => view.root.unmount();
+      const input = view.container.querySelector<HTMLInputElement>('#segment-concurrency');
+      if (!input) throw new Error('no slider');
+      const shown: string[] = [];
+      const observer = new MutationObserver(() => {
+        shown.push(input.value);
+      });
+      observer.observe(input, { attributes: true });
+      for (const value of [3, 4, 5]) await slide(input, value, true);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
+      observer.disconnect();
+      expect(input.value).toBe('5');
+      expect((local.data.get(STORAGE_KEYS.settings) as { segmentConcurrency?: number }).segmentConcurrency).toBe(5);
+      // Every value shown came in order: none went back.
+      const values = [...shown, input.value].map(Number);
+      expect(values).toEqual([...values].sort((a, b) => a - b));
+      expect(view.container.querySelector('#segment-concurrency-label')?.textContent).toBe('Concurrent segment requests: 5');
+    } finally {
+      local.set = set;
+    }
+  });
+});
+
 describe('Settings: subtitles (0.7.0)', () => {
   it('saves the languages as tags and names them, and where subtitles go and their format', async () => {
     const { local } = await installPopupChrome();

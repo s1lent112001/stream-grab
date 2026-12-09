@@ -19,7 +19,7 @@ export async function installPopupChrome(
     missingDownloads?: number[];
     /** Tab chrome.tabs.query trả về (tab Detected). */
     activeTab?: { id: number; url: string };
-    /** Dữ liệu trả lời theo loại message (mặc định {}). */
+    /** Dữ liệu trả lời theo loại message (mặc định {}); một Promise thì trả lời khi nó xong. */
     answers?: Record<string, unknown>;
   } = {},
 ) {
@@ -36,7 +36,8 @@ export async function installPopupChrome(
       getManifest: () => ({ version: '9.8.7' }),
       sendMessage: (envelope: { type: string; payload: unknown }) => {
         sent.push({ type: envelope.type, payload: envelope.payload });
-        return Promise.resolve({ ok: true, data: options.answers?.[envelope.type] ?? {} });
+        // An answer may be a promise: the reply comes when it settles.
+        return Promise.resolve(options.answers?.[envelope.type]).then((data: unknown) => ({ ok: true, data: data ?? {} }));
       },
     },
     storage: { local, session, onChanged: events },

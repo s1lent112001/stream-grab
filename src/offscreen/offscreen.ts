@@ -69,6 +69,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
 const downloads = new DownloadManager({
   recordingPort: (taskId, signal, tabId) => recordingPorts.connect(taskId, signal, tabId),
+  recordingRun: (taskId) => recordingPorts.run(taskId),
   storage,
   protocols: (taskId) => {
     const fetcher = new ManifestFetcher({ fetch: fetchFor(taskId) });

@@ -565,6 +565,30 @@ describe('RecordingPorts', () => {
     expect(await retried).toBeDefined();
   });
 
+  it('lets go of the page of a run that ended before it asked for its port (1.4.0)', async () => {
+    const ports = new RecordingPorts('ext');
+    // Stop came before the session asked: the page that connected meanwhile is let go at once.
+    const end = ports.run('a');
+    const early = runtimePort('sg-record:a', { tab: { id: 1 }, id: 'ext' });
+    ports.accept(early);
+    expect(early.disconnected).toBe(false);
+    end();
+    expect(early.disconnected).toBe(true);
+    // The page reloads after that: let go at once too, not kept for a session.
+    const late = runtimePort('sg-record:a', { tab: { id: 1 }, id: 'ext' });
+    ports.accept(late);
+    expect(late.disconnected).toBe(true);
+    // Retry: a new run takes the page's port again, also one that comes before the session asks;
+    // the end of an older run changes nothing then.
+    const endRetry = ports.run('a');
+    const reloaded = runtimePort('sg-record:a', { tab: { id: 1 }, id: 'ext' });
+    ports.accept(reloaded);
+    end();
+    expect(reloaded.disconnected).toBe(false);
+    expect(await ports.connect('a', new AbortController().signal)).toBeDefined();
+    endRetry();
+  });
+
   it("takes only the task's own tab", async () => {
     const ports = new RecordingPorts('ext');
     const waiting = ports.connect('a', new AbortController().signal, 7);
@@ -642,6 +666,26 @@ describe('DownloadManager: recordings from the player', () => {
     await downloads.idle();
     expect(outcome()?.outcome).toMatchObject({ status: 'failed', message: 'Nothing was recorded.' });
     expect(await storage.getPlan('t')).toBeUndefined();
+  });
+
+  it('ends the run of a recording for its page also when it never asked for its port (1.4.0)', async () => {
+    const ended: string[] = [];
+    const storage = new IndexedDbSegmentStorage(new IDBFactory());
+    const downloads = new DownloadManager({
+      storage,
+      protocols: () => new ProtocolRegistry(),
+      fetchFor: () => () => Promise.reject(new Error('no network')),
+      freshSource: () => Promise.resolve(null),
+      releaseContexts: () => Promise.resolve(),
+      report: () => undefined,
+      recordingPort: () => Promise.resolve(undefined),
+      recordingRun: (taskId) => () => ended.push(taskId),
+      reportIntervalMs: 0,
+    });
+    downloads.sync([spec()]);
+    downloads.stopRecording(['t']);
+    await downloads.idle();
+    expect(ended).toEqual(['t']);
   });
 
   it('a refused recording fails and keeps nothing; a cancelled one deletes what it stored', async () => {

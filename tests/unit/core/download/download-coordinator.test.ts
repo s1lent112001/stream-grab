@@ -20,7 +20,9 @@ import { FakeStorageArea } from '@tests/fakes/fake-storage';
 import { MemoryOutputFiles } from '@tests/fakes/output-files';
 import { FakeFiles, FakeNotifier } from '@tests/fakes/fake-files';
 import { ANALYSED_MEDIA, makeTask } from '@tests/fakes/tasks';
-import { RECORDING_TAB_BUSY_MESSAGE } from '@/core/recording/recording-arm';
+import { RECORDING_RELOAD_MESSAGE, RECORDING_TAB_BUSY_MESSAGE, startRecording } from '@/core/recording/recording-arm';
+import { TaskService } from '@/core/download/task-service';
+import { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
 
 class FakeEngine implements EngineChannel {
   open = false;
@@ -1250,6 +1252,40 @@ describe('recordings from the player (1.3.0)', () => {
     expect(spec).toMatchObject({ protocol: 'player', manifestUrl: 'https://site.example/watch', context: {}, recording: { tabId: 3, startSec: 5, endSec: 20 }, run: 1 });
   });
 
+  it('leaves no task when the page cannot be armed, also one another start began meanwhile (1.4.0)', async () => {
+    const { coordinator, engine, store } = await setup([]);
+    const service = new TaskService({
+      store,
+      getStream: () => Promise.resolve(undefined),
+      protocols: new ProtocolRegistry(),
+      getSettings: () => Promise.resolve(DEFAULT_SETTINGS),
+      newId: () => 'r',
+    });
+    const attempt = startRecording(
+      { tabId: 3, frameId: 0, videoIndex: 0 },
+      {
+        tab: () => Promise.resolve({ url: 'https://site.example/watch', title: 'Watch' }),
+        tabUrl: () => Promise.resolve('https://site.example/watch'),
+        record: (request) => service.record(request),
+        task: async (taskId) => (await store.list()).find((task) => task.id === taskId),
+        // Another download is queued while the mark is written: its start starts the recording too.
+        sendMark: async () => {
+          await coordinator.pump();
+          throw new Error('Could not establish connection. Receiving end does not exist.');
+        },
+        reload: () => Promise.resolve(),
+        remove: (ids) => service.remove(ids),
+        cancel: (ids) => coordinator.cancel(ids),
+        start: () => coordinator.pump(),
+      },
+    );
+    await expect(attempt).rejects.toThrow(RECORDING_RELOAD_MESSAGE);
+    // It was running in the engine: cancelled there, then removed.
+    expect(engine.synced.some((specs) => specs.some((spec) => spec.taskId === 'r'))).toBe(true);
+    expect(engine.cancelled).toContain('r');
+    expect(await store.list()).toEqual([]);
+  });
+
   it('Stop goes to the engine for running recordings only; their merge keeps the data', async () => {
     const { coordinator, engine, store } = await setup([queued('a', 1), recording('r', 2)]);
     await coordinator.pump();
@@ -1304,5 +1340,37 @@ describe('recordings from the player (1.3.0)', () => {
     expect(await again.coordinator.retry(['a', 'b'])).toBe(1);
     expect(await again.statusOf('a')).toBe('downloading');
     expect(await again.taskOf('b')).toMatchObject({ status: 'failed', statusMessage: RECORDING_TAB_BUSY_MESSAGE });
+
+    // Retried one at a time, quickly (1.4.0): the second sees the first queued.
+    const quick = await setup([failed('a', 1), failed('b', 2)], { armRecording });
+    armRecording.mockClear();
+    expect(await Promise.all([quick.coordinator.retry(['a']), quick.coordinator.retry(['b'])])).toEqual([1, 0]);
+    expect(armRecording).toHaveBeenCalledTimes(1);
+    expect(await quick.taskOf('b')).toMatchObject({ status: 'failed', statusMessage: RECORDING_TAB_BUSY_MESSAGE });
+  });
+
+  it('starts a recording only after the Retry before it queued its own (1.4.0)', async () => {
+    const failed = { task: { ...recording('a', 1).task, status: 'failed' as const } };
+    let armed: () => void = () => undefined;
+    const armRecording = vi.fn(
+      () =>
+        new Promise<() => Promise<void>>((resolve) => {
+          armed = () => resolve(() => Promise.resolve());
+        }),
+    );
+    const { coordinator, statusOf } = await setup([failed], { armRecording });
+    const retried = coordinator.retry(['a']);
+    let started = false;
+    const start = coordinator.startingRecordings(() => {
+      started = true;
+      return Promise.resolve();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(started).toBe(false);
+    armed();
+    expect(await retried).toBe(1);
+    await start;
+    expect(started).toBe(true);
+    expect(await statusOf('a')).toBe('downloading');
   });
 });

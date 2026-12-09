@@ -440,27 +440,33 @@ export class DetectionManager {
     if (!parseHttpUrl(candidate.url)) return;
     const tab = await this.#tab(candidate.tabId);
     if (tab.removed || this.#isBlocked(candidate.url, candidate.requestContext)) return;
-    // Everything below runs without yielding, as before: a duplicate candidate cannot slip in between.
-    if ((await this.#onBlockedPage(tab)) || !this.#belongs(tab, tab.generation, candidate.timestamp)) return;
     const key = dedupeKey(candidate.url);
-    if (tab.dismissedKeys.has(key) || this.#isChildKey(tab, key)) return;
-    if (candidate.match?.protocol === 'progressive') {
-      // Segments of one stream share a URL shape: once one was found to be a segment, skip the rest.
-      if (!candidate.progressive || tab.segmentShapes.has(urlShape(candidate.url))) return;
-    }
     const id = streamIdFor(key);
-    const existing = tab.streams.get(id);
-    if (existing) {
-      this.#refresh(tab, existing, candidate);
-      return;
-    }
-    // Reloads of a live manifest: not listed, not fetched again.
-    if (tab.liveKeys.has(liveKey(candidate.url))) return;
+    // 1.4.0: the cheap checks first, so most candidates (segments, reloads) never wait for Chrome.
+    if (!this.#belongs(tab, tab.generation, candidate.timestamp) || this.#settled(tab, candidate, key, id)) return;
+    if (await this.#onBlockedPage(tab)) return;
+    // Everything below runs without yielding: a duplicate candidate cannot slip in between. The tab
+    // may have changed while Chrome answered, so the checks run again.
+    if (!this.#belongs(tab, tab.generation, candidate.timestamp) || this.#settled(tab, candidate, key, id)) return;
     if (!candidate.match) {
       await this.#probe(tab, candidate, key, id);
       return;
     }
     this.#addStream(tab, candidate, key, id, candidate.match.protocol, candidate.match.evidence);
+  }
+
+  /** Whether the candidate needs nothing more: skipped, or a listed stream that was refreshed. */
+  #settled(tab: TabState, candidate: DetectionCandidate, key: string, id: string): boolean {
+    if (tab.dismissedKeys.has(key) || this.#isChildKey(tab, key)) return true;
+    // Segments of one stream share a URL shape: once one was found to be a segment, skip the rest.
+    if (candidate.match?.protocol === 'progressive' && (!candidate.progressive || tab.segmentShapes.has(urlShape(candidate.url)))) return true;
+    const existing = tab.streams.get(id);
+    if (existing) {
+      this.#refresh(tab, existing, candidate);
+      return true;
+    }
+    // Reloads of a live manifest: not listed, not fetched again.
+    return tab.liveKeys.has(liveKey(candidate.url));
   }
 
   async #handleSubtitleFile(file: SubtitleFileCandidate): Promise<void> {
@@ -982,9 +988,10 @@ export class DetectionManager {
    * Whether work for a request the page made at `timestamp`, begun in `generation`, belongs to the
    * tab's list now: the list it began for, unless a page change (1.2.1) started after the request;
    * or the list a page change started after it was begun, when the request came after the change.
+   * Never a request made before the list started (1.4.0): the page before's, handled late.
    */
   #belongs(tab: TabState, generation: number, timestamp: number): boolean {
-    if (tab.removed) return false;
+    if (tab.removed || this.#beforeList(tab, timestamp)) return false;
     const start = tab.pageStart?.generation === tab.generation ? tab.pageStart : undefined;
     if (start && timestamp < start.at) return false;
     return tab.generation === generation || start !== undefined;
@@ -992,10 +999,18 @@ export class DetectionManager {
 
   /** `#belongs` for page subtitle files, which only a new page drops (clearing the list keeps them). */
   #belongsSubtitle(tab: TabState, generation: number, timestamp: number): boolean {
-    if (tab.removed) return false;
+    if (tab.removed || this.#beforeList(tab, timestamp)) return false;
     const start = tab.pageStart?.subtitleGeneration === tab.subtitleGeneration ? tab.pageStart : undefined;
     if (start && timestamp < start.at) return false;
     return tab.subtitleGeneration === generation || start !== undefined;
+  }
+
+  /**
+   * A request made before the tab's list started: the page before's. A navigation is handled as
+   * soon as it is seen, so its page's late requests (and their work) can come after it.
+   */
+  #beforeList(tab: TabState, timestamp: number): boolean {
+    return tab.listStartedAt !== undefined && timestamp < tab.listStartedAt;
   }
 
   /** An empty list for the page at `pageUrl`: nothing found, checked or removed there yet. */

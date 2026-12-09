@@ -598,7 +598,14 @@ on 2026-11-24; each item is checked again (and its impact measured where it can 
   race to create the offscreen document. Smaller: empty subtitle segments are retried for about
   11 s each; on 429/503 only one worker backs off, so the task can fail; merges of very long
   streams whose timestamps reset at each segment pass FFmpeg's 8192-input cap and fail again on
-  Retry.
+  Retry. Checked again at 1.3.1 (2026-12-07): the offscreen race was already fixed; recording
+  added three bugs (R1 a page that cannot be armed leaves a task, R2 two recordings for one tab,
+  R3 Stop before the page connects keeps the page at 2x/4x for 30 s). Phase 1 is split in two:
+  **1a** (navigation race with the cheap checks before `chrome.tabs.get`, Queue count, sliders,
+  R1 to R3, and starts of recordings and Retries one at a time) **DONE 2026-12-09**; **1b**
+  (quick Retry, empty subtitle segments, shared 429/503 pause, the FFmpeg input cap: a clear
+  message only, two-level merge moved to Later). Left open: sources the page reports itself get
+  the worker's time, so a late report of the page before can still join the next page's list.
 - **Phase 2: progress, storage and merge.** Every progress report reads and parses the whole task
   list (up to 500 tasks) in the service worker, and the popup parses it again and re-renders the
   whole tree: keep the list in memory in the worker, write only active tasks to `taskProgress`,
