@@ -453,9 +453,15 @@ popup ── downloads/start|cancel|retry|remove ──▶ service worker: Downl
   memory does not grow with the number of segments. The first fatal error aborts the others.
 - **Retries** (`retry-policy.ts`). Network errors, stalled bodies (30 s without data), HTTP 408,
   425, 429 and 5xx are retried, up to 5 attempts, with exponential backoff (1 s base, 30 s cap,
-  "equal jitter"); `Retry-After` is honoured up to 60 s. Other 4xx responses, invalid data and
-  storage errors fail the task at once, naming the segment ("Segment 88 of 150 failed after 5
-  attempts: Server error (HTTP 500)").
+  "equal jitter"); `Retry-After` is honoured up to 60 s. A 429 or 503 pauses the whole task for
+  that wait (1.4.0): no worker starts a request until it is over, since the server limits the
+  client, not one request. Other 4xx responses, invalid data and storage errors fail the task at
+  once, naming the segment ("Segment 88 of 150 failed after 5 attempts: Server error (HTTP
+  500)"). An empty body fails a media segment but completes a subtitle segment at once (a WebVTT
+  segment with no cues), unless the server announced a length.
+- **A Retry during cleanup** (1.4.0). The engine reports a failure before the run has released
+  its rules; a sync that lists the task with a new run number meanwhile is held and started once
+  the old run is gone, instead of being taken as already running.
 - **Expired links.** HTTP 401/403/404/410 on a segment or key means the signed URL or session
   expired. The engine asks for a fresh source (`engine/freshSource`): the newest detection of
   the same video (same URL without token parameters) with its request context, which also
@@ -1117,7 +1123,9 @@ Found with a 2.5 GB, 7407 s HLS video that came out "30 of 7407 seconds" long:
   `tfdt` per track fragment) and such places start a run of their own (concat demuxer):
   fragmented MP4 always (FFmpeg corrects no jump in MP4 input; `-use_tfdt 0` does not help in
   5.1), MPEG-TS when the track already has several runs (FFmpeg corrects jumps in one MPEG-TS
-  input, not inside concat runs). A command may mount up to 8 192 inputs.
+  input, not inside concat runs). A command may mount up to 8 192 inputs; a merge that would need
+  more fails before FFmpeg runs, saying why and that Retry would fail the same way (1.4.0; a
+  two-level merge is in Later).
 - **Analysis by the first run.** A track joined from several runs is probed by its first run (a
   new initialization segment mid-track made ffprobe fail and the data be discarded); its duration
   is the manifest's.

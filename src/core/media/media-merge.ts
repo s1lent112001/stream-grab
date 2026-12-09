@@ -1,7 +1,7 @@
 import type { SegmentStorage } from '@/core/download/download-storage';
 import type { MediaAnalysis, OutputContainer, TrackLayout } from '@/core/models/media-info';
 import { containerMimeType } from './containers';
-import { lastErrorLine, type FfmpegRunner } from './ffmpeg-job';
+import { lastErrorLine, MAX_INPUTS, type FfmpegRunner } from './ffmpeg-job';
 import { MediaFailure } from './media-analysis';
 import { formatWebVtt, type VttCue } from '@/core/subtitles/webvtt';
 import { buildMergeJob, mergedSeconds, trackRuns, type MergeSubtitle, type MergeTrack } from './merge-plan';
@@ -104,6 +104,12 @@ export async function mergeTask(taskId: string, options: MergeTaskOptions): Prom
     ...(options.title !== undefined ? { title: options.title } : {}),
     ...(embedded.length > 0 ? { subtitles: embedded.map((entry) => entry.subtitle) } : {}),
   });
+  if (plan.job.inputs.length > MAX_INPUTS) {
+    // Every run is an input of its own: FFmpeg would refuse the job, and a Retry would merge the same runs again.
+    throw new MediaFailure(
+      `This video cannot be merged into one file: its timestamps start over in many segments, so it would be joined from ${plan.job.inputs.length} pieces, more than the ${MAX_INPUTS} FFmpeg can open at once. Retry would fail the same way; the downloaded segments are kept.`,
+    );
+  }
   const expected = plan.expectedSeconds;
   const job = options.outputFile !== undefined ? { ...plan.job, outputFiles: { [plan.outputName]: options.outputFile } } : plan.job;
   options.progress({ stage: 'merging', fraction: 0 });

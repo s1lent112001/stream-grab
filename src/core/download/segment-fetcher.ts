@@ -48,6 +48,11 @@ export interface SegmentRequest {
 export interface DownloadOptions {
   /** Called with every response before its status is checked or its body read; may throw to stop. */
   onResponse?: (response: Response) => void | Promise<void>;
+  /**
+   * An empty body is a complete segment, not a failure (1.4.0): a WebVTT
+   * segment with no cues. Only when the server did not announce a length.
+   */
+  allowEmpty?: boolean;
 }
 
 export type PartSink = (part: number, data: Uint8Array<ArrayBuffer>) => Promise<void>;
@@ -243,7 +248,10 @@ export class SegmentFetcher {
         throw this.#translate(error, stalled, signal);
       }
 
-      if (received === 0) throw new SegmentTransferError('The server sent an empty segment');
+      if (received === 0) {
+        if (options.allowEmpty && expected === undefined) return { bytes: 0, parts: 0 };
+        throw new SegmentTransferError('The server sent an empty segment');
+      }
       if (expected !== undefined && received < expected) {
         throw new SegmentTransferError(`Segment truncated: ${received} of ${expected} bytes`);
       }

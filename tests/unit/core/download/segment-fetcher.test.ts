@@ -132,6 +132,18 @@ describe('SegmentFetcher', () => {
     ).rejects.toBeInstanceOf(SegmentTransferError);
   });
 
+  it('takes an empty body as a complete segment when allowed, unless a length was announced (1.4.0)', async () => {
+    const empty: FetchFunction = () => Promise.resolve(new Response(new Uint8Array(0)));
+    const sink = collector();
+    await expect(
+      new SegmentFetcher({ fetch: empty, keys: noKeys }).download({ url: URL_A }, sink.sink, signal(), undefined, { allowEmpty: true }),
+    ).resolves.toEqual({ bytes: 0, parts: 0 });
+    const cut: FetchFunction = () => Promise.resolve(new Response(new Uint8Array(0), { headers: { 'content-length': '100' } }));
+    await expect(
+      new SegmentFetcher({ fetch: cut, keys: noKeys }).download({ url: URL_A }, collector().sink, signal(), undefined, { allowEmpty: true }),
+    ).rejects.toBeInstanceOf(SegmentTransferError);
+  });
+
   it('gives up on a stalled transfer', async () => {
     const stalled: FetchFunction = (_url, init) =>
       Promise.resolve(

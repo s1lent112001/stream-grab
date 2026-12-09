@@ -150,6 +150,11 @@ interface Run {
   generation: number;
   refreshes: number;
   refreshing: Promise<void> | undefined;
+  /**
+   * The server asked to slow down (429/503): no worker starts a request until
+   * `done` (1.4.0). Replaced by a later pause, never shortened.
+   */
+  pause: { until: number; done: Promise<void> } | undefined;
   lastReport: number;
   finished: Promise<void>;
   /** The run's outcome report: downloaded or failed (a cancelled run is not remembered). */
@@ -220,6 +225,12 @@ export class DownloadManager {
    * downloading). A spec with another run number (Retry) starts a new run.
    */
   readonly #ended = new Map<string, { run: number | undefined; report: EngineReport }>();
+  /**
+   * Runs to start once the task's previous run has finished cleaning up (1.4.0): a Retry right
+   * after a failure arrives while the failed run still releases its rules. Skipping it as
+   * "already running" would leave the task downloading with nothing running it.
+   */
+  readonly #next = new Map<string, EngineTaskSpec>();
   readonly #createUrl: (blob: Blob) => string;
   readonly #revokeUrl: (url: string) => void;
 
@@ -245,8 +256,17 @@ export class DownloadManager {
     for (const taskId of [...this.#ended.keys()]) {
       if (!wanted.has(taskId)) this.#ended.delete(taskId);
     }
+    for (const taskId of [...this.#next.keys()]) {
+      if (!wanted.has(taskId)) this.#next.delete(taskId);
+    }
     for (const spec of specs) {
-      if (this.#runs.has(spec.taskId)) continue;
+      const current = this.#runs.get(spec.taskId);
+      if (current) {
+        // An ended or stopped run of an earlier run number: the new one follows once it has cleaned up.
+        const over = current.ended !== undefined || current.controller.signal.aborted;
+        if (over && current.spec.run !== spec.run) this.#next.set(spec.taskId, spec);
+        continue;
+      }
       const ended = this.#ended.get(spec.taskId);
       if (ended && ended.run === spec.run) this.#deps.report(ended.report);
       else this.#start(spec);
@@ -270,7 +290,10 @@ export class DownloadManager {
 
   /** Aborts these tasks; resolves once they have stopped and deleted their data (within `settleTimeoutMs`). */
   async cancel(taskIds: readonly string[]): Promise<void> {
-    for (const taskId of taskIds) this.#runs.get(taskId)?.controller.abort();
+    for (const taskId of taskIds) {
+      this.#next.delete(taskId);
+      this.#runs.get(taskId)?.controller.abort();
+    }
     await this.#settle(taskIds);
   }
 
@@ -320,6 +343,7 @@ export class DownloadManager {
       generation: 0,
       refreshes: 0,
       refreshing: undefined,
+      pause: undefined,
       lastReport: 0,
       finished: Promise.resolve(),
     };
@@ -330,6 +354,11 @@ export class DownloadManager {
       this.#runs.delete(spec.taskId);
       if (run.ended) this.#ended.set(spec.taskId, { run: spec.run, report: run.ended });
       else this.#ended.delete(spec.taskId);
+      const next = this.#next.get(spec.taskId);
+      if (next) {
+        this.#next.delete(spec.taskId);
+        this.#start(next);
+      }
     });
   }
 
@@ -454,6 +483,7 @@ export class DownloadManager {
           });
           dirty = false;
         }
+        await this.#waitForPause(run, signal);
         let stored = 0;
         const result = await fetcher.download(
           segment,
@@ -467,6 +497,8 @@ export class DownloadManager {
             tracker.received(bytes);
             this.#report(run);
           },
+          // A subtitle segment may be empty (no cues in its time): complete at once instead of retried.
+          { allowEmpty: segment.trackType === 'subtitle' },
         );
         // Only now is the segment complete: a run interrupted before this line fetches it again.
         await storage.completeSegment({ ...key, bytes: stored, parts: result.parts }).catch((error: unknown) => {
@@ -507,10 +539,32 @@ export class DownloadManager {
         tracker.retried();
         this.#report(run);
         const retryAfter = error instanceof SegmentHttpError ? error.retryAfterMs : undefined;
-        await sleep(backoffDelay(attempt, this.#policy, retryAfter, this.#deps.random), signal);
+        const delay = backoffDelay(attempt, this.#policy, retryAfter, this.#deps.random);
+        // Not for subtitles: their files may come from another host, and they are skipped rather than failing the task.
+        if (segment.trackType !== 'subtitle' && error instanceof SegmentHttpError && (error.status === 429 || error.status === 503)) {
+          this.#pause(run, delay, signal);
+        }
+        await sleep(delay, signal);
       }
     }
     await this.#checkSpace();
+  }
+
+  /**
+   * Holds every worker of the run for `ms` (429/503): the server limits the
+   * client, not one request, so workers that kept fetching would keep it
+   * limited and use up their own attempts.
+   */
+  #pause(run: Run, ms: number, signal: AbortSignal): void {
+    const until = this.#now() + ms;
+    if (run.pause && run.pause.until >= until) return;
+    run.pause = { until, done: sleep(ms, signal).catch(() => undefined) };
+  }
+
+  /** Waits out the run's pause, and any later one set meanwhile. */
+  async #waitForPause(run: Run, signal: AbortSignal): Promise<void> {
+    for (let pause = run.pause; pause; pause = run.pause === pause ? undefined : run.pause) await pause.done;
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
   }
 
   /** Stores a segment as complete without data (a subtitle segment the server would not give). */

@@ -181,6 +181,48 @@ describe('DownloadManager', () => {
       expect((await storage.inspectTask('t1')).complete.map((segment) => segment.index)).toEqual([0, 1]);
     });
 
+    it('holds every worker while the server asks to slow down (429/503), not only the one it answered (1.4.0)', async () => {
+      const site = movieSite(12);
+      const limited = `${BASE}v720/seg-0.ts`;
+      // The 429 comes back while the other workers' requests are still on their way.
+      site.latencyFor = (url) => (url === limited ? 1 : url.includes('/seg-') ? 10 : 0);
+      site.failNext(limited, { status: 429, headers: { 'retry-after': '1' } });
+      const started: { url: string; at: number }[] = [];
+      let limitedAt = Number.POSITIVE_INFINITY;
+      const fetch: typeof site.fetch = async (url, init) => {
+        started.push({ url, at: Date.now() });
+        const response = await site.fetch(url, init);
+        if (response.status === 429) limitedAt = Date.now();
+        return response;
+      };
+      const { manager, outcome } = setup(site, {
+        fetchFor: () => fetch,
+        retryPolicy: { maxAttempts: 3, baseDelayMs: 1, maxDelayMs: 4, maxRetryAfterMs: 80 },
+      });
+      manager.sync([spec({ audioTrackIds: [], concurrency: 3 })]);
+      await manager.idle();
+      expect(outcome()).toEqual({ status: 'downloaded' });
+      // Requests already on their way finish; none starts until the server's wait (capped at 80 ms) is over.
+      const after = started.filter((request) => request.at > limitedAt && request.url.includes('/seg-'));
+      expect(after.length).toBeGreaterThan(0);
+      for (const request of after) expect(request.at - limitedAt).toBeGreaterThanOrEqual(70);
+    });
+
+    it('stops at once when cancelled during such a pause (503)', async () => {
+      const site = movieSite(12);
+      const limited = `${BASE}v720/seg-0.ts`;
+      site.latencyFor = (url) => (url === limited ? 1 : url.includes('/seg-') ? 10 : 0);
+      site.failNext(limited, { status: 503, headers: { 'retry-after': '60' } });
+      const { manager, outcome, reports } = setup(site, { retryPolicy: { maxAttempts: 3, baseDelayMs: 1, maxDelayMs: 4, maxRetryAfterMs: 60_000 } });
+      manager.sync([spec({ audioTrackIds: [], concurrency: 3 })]);
+      await until(() => reports.some((report) => report.progress.retries > 0));
+      const started = Date.now();
+      await manager.cancel(['t1']);
+      expect(Date.now() - started).toBeLessThan(1000);
+      expect(outcome()).toEqual({ status: 'cancelled' });
+      expect(manager.running).toEqual([]);
+    });
+
     it('does not retry client errors that cannot succeed', async () => {
       const site = movieSite(3);
       site.failNext(`${BASE}v720/seg-0.ts`, { status: 400 });
@@ -287,6 +329,49 @@ describe('DownloadManager', () => {
       expect(manager.sync([spec({ audioTrackIds: [], concurrency: 1, run: 2 })])).toEqual(['t1']);
       await manager.idle();
       expect(outcome()).toEqual({ status: 'downloaded' });
+    });
+
+    it('starts a Retry that comes while the failed run still releases its rules, once it has (1.4.0)', async () => {
+      const site = movieSite(4);
+      site.failNext(`${BASE}v720/seg-2.ts`, { status: 500 }, { status: 500 }, { status: 500 });
+      let release: () => void = () => undefined;
+      const releasing = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let calls = 0;
+      const { manager, outcome } = setup(site, {
+        // The failed run's last release hangs until the test lets it go; later runs release at once.
+        releaseContexts: () => (++calls === 1 ? releasing : Promise.resolve()),
+      });
+      manager.sync([spec({ audioTrackIds: [], concurrency: 1, run: 1 })]);
+      await until(() => outcome()?.status === 'failed');
+      // The service worker saw "failed" and the user pressed Retry: run 2, while run 1 is still cleaning up.
+      expect(manager.sync([spec({ audioTrackIds: [], concurrency: 1, run: 2 })])).toEqual(['t1']);
+      release();
+      await manager.idle();
+      expect(outcome()).toEqual({ status: 'downloaded' });
+      expect(manager.running).toEqual([]);
+    });
+
+    it('drops a waiting Retry when a later sync no longer lists the task', async () => {
+      const site = movieSite(4);
+      site.failNext(`${BASE}v720/seg-2.ts`, { status: 500 }, { status: 500 }, { status: 500 });
+      let release: () => void = () => undefined;
+      const releasing = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let calls = 0;
+      const { manager, outcome, reports } = setup(site, { releaseContexts: () => (++calls === 1 ? releasing : Promise.resolve()) });
+      manager.sync([spec({ audioTrackIds: [], concurrency: 1, run: 1 })]);
+      await until(() => outcome()?.status === 'failed');
+      manager.sync([spec({ audioTrackIds: [], concurrency: 1, run: 2 })]);
+      manager.sync([]); // removed before run 1 let go
+      const requests = site.requests.length;
+      const count = reports.length;
+      release();
+      await manager.idle();
+      expect(site.requests.length).toBe(requests);
+      expect(reports.length).toBe(count);
     });
 
     it('answers an emptying sync only after the stopped tasks deleted their data (the engine closes next)', async () => {
@@ -1187,6 +1272,29 @@ describe('DownloadManager: subtitle tracks (0.7.0)', () => {
     expect(layout.map((track) => track.trackId)).toEqual(['main', 'subtitle-0']);
     const { complete } = await storage.inspectTask('t1');
     expect(complete.filter((segment) => segment.trackId === 'subtitle-0').map((segment) => segment.bytes)).toEqual([vtt.length, vtt.length, 0, vtt.length]);
+  });
+
+  it('stores an empty subtitle segment at once instead of retrying it (1.4.0)', async () => {
+    const vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n';
+    const master = [
+      '#EXTM3U',
+      '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="s",NAME="English",LANGUAGE="en",URI="subs/en/index.m3u8"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,SUBTITLES="s"',
+      'v720/index.m3u8',
+    ].join('\n');
+    const site = movieSite(3).serve(`${BASE}subbed.m3u8`, master);
+    site.serve(`${BASE}subs/en/index.m3u8`, mediaPlaylist(3).replaceAll('.ts', '.vtt'));
+    site.serve(`${BASE}subs/en/seg-0.vtt`, vtt, 'text/vtt');
+    site.serve(`${BASE}subs/en/seg-1.vtt`, '', 'text/vtt'); // no cues in this part of the video
+    site.serve(`${BASE}subs/en/seg-2.vtt`, vtt, 'text/vtt');
+    const { manager, outcome, storage, last } = setup(site);
+    manager.sync([spec({ manifestUrl: `${BASE}subbed.m3u8`, audioTrackIds: [], subtitleTrackIds: ['subtitle-0'] })]);
+    await manager.idle();
+    expect(outcome()).toEqual({ status: 'downloaded' });
+    expect(site.count(`${BASE}subs/en/seg-1.vtt`)).toBe(1);
+    expect(last()?.progress.retries ?? 0).toBe(0);
+    const { complete } = await storage.inspectTask('t1');
+    expect(complete.filter((segment) => segment.trackId === 'subtitle-0').map((segment) => segment.bytes)).toEqual([vtt.length, 0, vtt.length]);
   });
 
   it('downloads page subtitle files whole after the stream, marked in the layout; a missing one is stored empty (0.7.2)', async () => {

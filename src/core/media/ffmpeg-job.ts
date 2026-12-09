@@ -13,6 +13,13 @@
 export const INPUT_DIR = '/in';
 export const OUTPUT_DIR = '/out';
 
+/**
+ * Mounted inputs per command. A merge mounts one per run, and a track whose
+ * timestamps go back at every segment is one run per segment (media-merge.ts):
+ * a 4-hour video of 4-second segments with separate audio needs about 7 200.
+ */
+export const MAX_INPUTS = 8192;
+
 export type FfmpegTool = 'ffmpeg' | 'ffprobe';
 
 export interface FfmpegInput {

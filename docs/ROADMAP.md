@@ -25,7 +25,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.3.1 | Preview pictures for recordings in Queue and Completed, reusing the 1.2.x preview code (below). 2026-12-05 |
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24) |
 | v1.5.0 | Translations (`_locales`) and a gentle rating prompt (below); the next store update |
-| Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); no version yet |
+| Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
 Not planned: DRM, SAMPLE-AES, live download of segments (v1.3.0 records from the player instead), an "always ask where to save" setting (Chrome's own
 setting does it), an Open file button (needs `downloads.open`), an FFmpeg upgrade, Edge and Firefox
@@ -604,7 +604,10 @@ on 2026-11-24; each item is checked again (and its impact measured where it can 
   **1a** (navigation race with the cheap checks before `chrome.tabs.get`, Queue count, sliders,
   R1 to R3, and starts of recordings and Retries one at a time) **DONE 2026-12-09**; **1b**
   (quick Retry, empty subtitle segments, shared 429/503 pause, the FFmpeg input cap: a clear
-  message only, two-level merge moved to Later). Left open: sources the page reports itself get
+  message only, two-level merge moved to Later) **DONE 2026-12-09**: a Retry that arrives while
+  the failed run still cleans up starts once it has; an empty subtitle segment is complete at
+  once; a 429/503 holds every worker of the task for the server's wait; more runs than FFmpeg
+  can open fail before FFmpeg with a message that says why and that Retry will not help. Left open: sources the page reports itself get
   the worker's time, so a late report of the page before can still join the next page's list.
 - **Phase 2: progress, storage and merge.** Every progress report reads and parses the whole task
   list (up to 500 tasks) in the service worker, and the popup parses it again and re-renders the
