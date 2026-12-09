@@ -77,6 +77,8 @@ let browser: Browser;
 let site: FixtureSite;
 let profile: string;
 let extensionId: string;
+/** The service worker's warnings and errors since Chrome started. */
+const serviceWorkerLog: string[] = [];
 const ffmpeg = new NodeFfmpegRunner();
 
 // STREAMGRAB_CHROME_BUILD: chạy bằng một bản Chrome for Testing khác trong .cache/chrome, chọn theo tiền tố buildId (vd. "116" = minimum_chrome_version).
@@ -147,20 +149,65 @@ async function waitFor<T>(what: string, probe: () => Promise<T | undefined>, tim
 }
 
 /** The detection page lists streams: waits until these manifests are inspected, in the tab showing `pageUrl`. */
-async function detected(page: Page, pageUrl: string, paths: string[]): Promise<{ tabId: number; streams: DetectedStream[] }> {
-  return waitFor('detected streams', async () => {
-    const found = await page.evaluate(async (pageUrl) => {
-      const [tab] = (await chrome.tabs.query({})).filter((candidate) => candidate.url === pageUrl);
-      if (tab?.id === undefined) return undefined;
-      const key = `detections:${tab.id}`;
-      const stored = (await chrome.storage.session.get(key))[key] as { streams: DetectedStream[] } | undefined;
-      return { tabId: tab.id, streams: stored?.streams ?? [] };
-    }, pageUrl);
-    if (!found) return undefined;
-    const ready = paths.map((path) => found.streams.find((stream) => new URL(stream.url).pathname === path && stream.status === 'ready'));
-    const streams = ready.filter((stream) => stream !== undefined);
-    return streams.length === paths.length ? { tabId: found.tabId, streams } : undefined;
-  });
+async function detected(page: Page, pageUrl: string, paths: string[], timeoutMs?: number): Promise<{ tabId: number; streams: DetectedStream[] }> {
+  try {
+    return await waitFor(
+      'detected streams',
+      async () => {
+        const found = await page.evaluate(async (pageUrl) => {
+          const [tab] = (await chrome.tabs.query({})).filter((candidate) => candidate.url === pageUrl);
+          if (tab?.id === undefined) return undefined;
+          const key = `detections:${tab.id}`;
+          const stored = (await chrome.storage.session.get(key))[key] as { streams: DetectedStream[] } | undefined;
+          return { tabId: tab.id, streams: stored?.streams ?? [] };
+        }, pageUrl);
+        if (!found) return undefined;
+        const ready = paths.map((path) => found.streams.find((stream) => new URL(stream.url).pathname === path && stream.status === 'ready'));
+        const streams = ready.filter((stream) => stream !== undefined);
+        return streams.length === paths.length ? { tabId: found.tabId, streams } : undefined;
+      },
+      timeoutMs,
+    );
+  } catch (error) {
+    throw new Error(`${error instanceof Error ? error.message : String(error)} (${paths.join(', ')} on ${pageUrl})\n${await detectionState(page, paths)}`, { cause: error });
+  }
+}
+
+/** What detection saw, for a timeout's message: the tabs, each tab's stored list, the fixture site's requests and the service worker's log. */
+async function detectionState(page: Page, paths: string[]): Promise<string> {
+  const tabs = await page
+    .evaluate(async () => {
+      const all = await chrome.tabs.query({});
+      const session = await chrome.storage.session.get(all.map((tab) => `detections:${tab.id}`));
+      return all.map((tab) => {
+        const stored = session[`detections:${tab.id}`] as (Record<string, unknown> & { streams?: DetectedStream[] }) | undefined;
+        return {
+          id: tab.id,
+          url: tab.url,
+          status: tab.status,
+          stored:
+            stored === undefined
+              ? 'none'
+              : {
+                  generation: stored['generation'],
+                  pageUrl: stored['pageUrl'],
+                  listKey: stored['listKey'],
+                  listStartedAt: stored['listStartedAt'],
+                  updatedAt: stored['updatedAt'],
+                  streams: stored.streams?.map((stream) => ({
+                    url: stream.url,
+                    status: stream.status,
+                    message: stream.statusMessage,
+                    firstSeen: stream.firstSeen,
+                    lastSeen: stream.lastSeen,
+                  })),
+                },
+        };
+      });
+    })
+    .catch((error: unknown) => `could not read: ${String(error)}`);
+  const requests = site.requests.filter((entry) => paths.includes(entry.path) || entry.path === '/download' || entry.path === '/download/streams.json');
+  return JSON.stringify({ now: Date.now(), tabs, requests, serviceWorker: serviceWorkerLog.slice(-60) }, null, 2);
 }
 
 /** The popup's defaults: best quality, its default audio track, a generated name. */
@@ -304,7 +351,12 @@ async function launch(): Promise<void> {
       ...(legacy ? [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`] : []),
     ],
   });
-  extensionId = new URL((await serviceWorker()).url()).host;
+  const worker = await serviceWorker();
+  extensionId = new URL(worker.url()).host;
+  // Its warnings and errors, for a timeout's message.
+  (await worker.worker())?.on('console', (message) => {
+    if (message.type() === 'warn' || message.type() === 'error') serviceWorkerLog.push(`${Date.now()} ${message.type()} ${message.text()}`);
+  });
 }
 
 beforeAll(async () => {

@@ -16,8 +16,8 @@ const fixtures = resolve(import.meta.dirname, '..');
 export interface FixtureSite {
   /** http://127.0.0.1:<port> */
   origin: string;
-  /** Paths requested, in order, with the Referer (and Range, If-Range, Cookie) each request carried. */
-  requests: { path: string; referer: string | undefined; range?: string | undefined; ifRange?: string | undefined; cookie?: string }[];
+  /** Paths requested, in order, with the Referer (and Range, If-Range, Cookie) each request carried, and when (epoch ms). */
+  requests: { path: string; at: number; referer: string | undefined; range?: string | undefined; ifRange?: string | undefined; cookie?: string }[];
   close(): Promise<void>;
 }
 
@@ -46,6 +46,7 @@ export async function startFixtureSite(options: { latencyMs: number; /** Added t
     const cookie = req.headers.cookie;
     requests.push({
       path: url.pathname,
+      at: Date.now(),
       referer: req.headers.referer,
       range: req.headers.range,
       ...(ifRange !== undefined ? { ifRange } : {}),
