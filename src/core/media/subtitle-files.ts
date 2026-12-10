@@ -8,7 +8,7 @@ import { errorMessage } from '@/shared/utils/errors';
 import type { FfmpegRunner } from './ffmpeg-job';
 import { trackRuns } from './merge-plan';
 import { parseProbeOutput, probeJob } from './probe';
-import { prepareTrack } from './track-data';
+import { prepareStored, prepareTrack, type PreparedTrack } from './track-data';
 
 /** A subtitle track's cues on the merged file's timeline (not cut at its end yet), or why it could not be read. */
 export type TimedSubtitle = { trackId: string; cues: VttCue[] } | { trackId: string; error: string };
@@ -24,6 +24,8 @@ export interface SubtitleCuesOptions {
   protocol: 'hls' | 'dash';
   /** Per ffprobe command. */
   timeoutMs?: number;
+  /** Media tracks already prepared by the analysis (Analysed.prepared); others are read from storage. */
+  prepared?: ReadonlyMap<string, PreparedTrack>;
 }
 
 /** Where a run of the video starts in the merged file, its own first timestamp, and its length when probed. */
@@ -186,7 +188,7 @@ const mainTrack = (layout: readonly TrackLayout[]) =>
  */
 export async function videoTimeline(
   taskId: string,
-  options: Pick<SubtitleCuesOptions, 'storage' | 'ffmpeg' | 'signal' | 'media' | 'layout' | 'timeoutMs'>,
+  options: Pick<SubtitleCuesOptions, 'storage' | 'ffmpeg' | 'signal' | 'media' | 'layout' | 'timeoutMs' | 'prepared'>,
   subtitleRuns: readonly number[],
 ): Promise<RunTiming[][]> {
   const { signal } = options;
@@ -196,9 +198,7 @@ export async function videoTimeline(
   const first: RunTiming[][] = [[start]];
   if (!main) return first;
 
-  const parts = await options.storage.trackData(taskId, main.trackId);
-  signal.throwIfAborted();
-  const { bySegment, resets } = await prepareTrack(main, parts, signal);
+  const { bySegment, resets } = options.prepared?.get(main.trackId) ?? (await prepareStored(options.storage, taskId, main, signal));
   const split = resets.length > 0 ? { ...main, discontinuityIndexes: [...main.discontinuityIndexes, ...resets] } : main;
   const merged = trackRuns(split);
   const groups = trackRuns(main);

@@ -79,7 +79,10 @@ describe('MediaManager · process (real FFmpeg)', () => {
   it('scenario 1/HLS MPEG-TS: analyses, merges separate video and audio, and hands the file over', async () => {
     const { storage, manager, saves, urls, revoked, process, probeSaved, reports } = setup();
     await storeDownloadedTask(storage, 't', [video(media.ts.video['v180'] as Rendition), english(media.ts.audio)]);
+    const reads = vi.spyOn(storage, 'trackData');
     await process('t');
+    // Each track is read and prepared once, by the analysis; the merge reuses it (1.4.0).
+    expect(reads.mock.calls.map(([, trackId]) => trackId)).toEqual(['main', 'audio-0']);
     expect(reports.some((report) => report.outcome)).toBe(false); // success is the save, not a report
     expect(saves).toHaveLength(1);
     const request = saves[0];
@@ -271,6 +274,25 @@ describe('MediaManager · outcomes', () => {
     expect(runner.jobs.some((job) => job.tool === 'ffmpeg')).toBe(false);
     expect(saves).toEqual([]);
     expect(await storage.taskIds()).toEqual(['big']);
+  });
+
+  it('counts the copy of a file Chrome is still saving when it checks the disk for the next merge (1.4.0)', async () => {
+    let quota = 10 * 1024 * 1024 * 1024;
+    const { storage, manager, saves, reports, process } = setup(ffmpeg, { estimateStorage: () => Promise.resolve({ usage: 0, quota }) });
+    await storeDownloadedTask(storage, 'a', [video(media.ts.muxed)]);
+    await storeDownloadedTask(storage, 'b', [video(media.ts.muxed)]);
+    await process('a');
+    expect(saves).toHaveLength(1);
+    quota = 0;
+    // 'a' is still listed: Chrome has not finished saving it, so the engine holds its file.
+    manager.sync([
+      { taskId: 'a', job: 'process', format: 'auto', title: '' },
+      { taskId: 'b', job: 'process', format: 'auto', title: '' },
+    ]);
+    await manager.idle();
+    expect(manager.running).toEqual(['a']);
+    const outcome = reports.filter((report) => report.taskId === 'b').at(-1)?.outcome;
+    expect(outcome?.status === 'failed' ? outcome.message : '').toContain('and for the copy of the video Chrome is still saving');
   });
 
   it('cancels a running merge: FFmpeg is stopped and the data deleted', async () => {

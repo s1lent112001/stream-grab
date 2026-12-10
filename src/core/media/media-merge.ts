@@ -7,7 +7,7 @@ import { formatWebVtt, type VttCue } from '@/core/subtitles/webvtt';
 import { buildMergeJob, mergedSeconds, trackRuns, type MergeSubtitle, type MergeTrack } from './merge-plan';
 import { parseProbeOutput, probeJob } from './probe';
 import { cuesWithin } from './subtitle-files';
-import { prepareTrack } from './track-data';
+import { prepareStored, type PreparedTrack } from './track-data';
 
 /** A subtitle track to embed (0.7.0): its cues on the merged file's timeline (buildSubtitleCues). */
 export interface EmbeddedSubtitle {
@@ -33,6 +33,8 @@ export interface MergeTaskOptions {
   outputFile?: string;
   /** Subtitle tracks to put into the file (0.7.0), cut at its expected end; one with no cue left is not embedded. */
   subtitles?: readonly EmbeddedSubtitle[];
+  /** Tracks already prepared by the analysis (Analysed.prepared); others are read from storage. */
+  prepared?: ReadonlyMap<string, PreparedTrack>;
 }
 
 export interface MergedFile {
@@ -74,10 +76,8 @@ export async function mergeTask(taskId: string, options: MergeTaskOptions): Prom
     if (layout.trackType === 'subtitle') continue;
     const analysis = media.tracks.find((track) => track.trackId === layout.trackId);
     if (!analysis) throw new MediaFailure(`Internal error: no analysis for track ${layout.trackId}. ${KEPT}`);
-    const parts = await storage.trackData(taskId, layout.trackId);
-    signal.throwIfAborted();
     // Disguising picture headers dropped; timestamps that go back start a run of their own (track-data.ts).
-    const { bySegment, resets } = await prepareTrack(layout, parts, signal);
+    const { bySegment, resets } = options.prepared?.get(layout.trackId) ?? (await prepareStored(storage, taskId, layout, signal));
     const split = resets.length > 0 ? { ...layout, discontinuityIndexes: [...layout.discontinuityIndexes, ...resets] } : layout;
     const runs = trackRuns(split).map((positions) => new Blob(positions.flatMap((position) => bySegment.get(position) ?? [])));
     tracks.push({ layout: split, analysis, runs });

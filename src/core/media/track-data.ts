@@ -1,10 +1,39 @@
-import type { StoredBlob } from '@/core/download/download-storage';
+import type { SegmentStorage, StoredBlob } from '@/core/download/download-storage';
 import type { TrackLayout } from '@/core/models/media-info';
 import { dropEmptySamples } from './fmp4-repair';
-import { firstTimes, TIMESTAMP_HEAD_BYTES, timestampResets, tsSyncOffset, type FirstTimes } from './timestamps';
+import { firstTimes, TIMESTAMP_HEAD_BYTES, timestampResets, tsSyncOffset } from './timestamps';
 
 /** How far into a segment a disguising picture header is looked past. */
 const DISGUISE_SEARCH_BYTES = 1024 * 1024;
+
+/** Segment heads read at once: stored Blobs are read from disk, where a few reads in flight beat one at a time. */
+const HEAD_READS = 8;
+
+/**
+ * `map` over `items` with at most `limit` calls running at once; results in
+ * the order of `items`. The first failure is thrown once the calls in flight
+ * have ended, and no further call starts after it.
+ */
+async function mapLimited<T, R>(items: readonly T[], limit: number, map: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  let failed = false;
+  const lane = async (): Promise<void> => {
+    while (!failed && next < items.length) {
+      const index = next++;
+      try {
+        results[index] = await map(items[index] as T);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  };
+  const lanes = await Promise.allSettled(Array.from({ length: Math.min(limit, items.length) }, lane));
+  const rejected = lanes.find((settled) => settled.status === 'rejected');
+  if (rejected) throw rejected.reason;
+  return results;
+}
 
 /** Boxes an MP4 segment starts with: such a segment in a track declared MPEG-TS is never cut. */
 const MP4_START_BOXES = new Set(['ftyp', 'styp', 'moof', 'moov', 'sidx', 'emsg', 'prft', 'free']);
@@ -59,14 +88,18 @@ export async function prepareTrack(layout: TrackLayout, parts: readonly StoredBl
   if (!sniff && layout.container !== 'fmp4') return { bySegment, resets: [], stripped: 0, emptied: 0 };
 
   const inits = new Set(layout.initIndexes);
-  const segments: { position: number; times: FirstTimes }[] = [];
+  const positions: number[] = [];
+  for (let position = 0; position < layout.segments; position++) {
+    if (!inits.has(position) && bySegment.get(position)?.[0]) positions.push(position);
+  }
   let stripped = 0;
   let emptied = 0;
   let found = 0;
-  for (let position = 0; position < layout.segments; position++) {
-    const list = bySegment.get(position);
-    const first = inits.has(position) ? undefined : list?.[0];
-    if (!list || !first) continue;
+  // Each segment's head is read on its own (its own entry in bySegment): several reads run at once (1.4.0).
+  const segments = await mapLimited(positions, HEAD_READS, async (position) => {
+    signal?.throwIfAborted();
+    const list = bySegment.get(position) ?? [];
+    const first = list[0] as Blob;
     let head = new Uint8Array(await first.slice(0, TIMESTAMP_HEAD_BYTES).arrayBuffer());
     let container = layout.container;
     if (sniff && !startsWithOtherMedia(head)) {
@@ -95,11 +128,18 @@ export async function prepareTrack(layout: TrackLayout, parts: readonly StoredBl
         emptied += 1;
       }
     }
-    segments.push({ position, times: firstTimes(head, container) });
-    signal?.throwIfAborted();
-  }
+    return { position, times: firstTimes(head, container) };
+  });
+  signal?.throwIfAborted();
   const ts = layout.container === 'mpeg-ts' || found > 0;
   const joined = layout.discontinuityIndexes.some((position) => position > 0) || layout.initIndexes.some((position) => position > 0);
   const resets = layout.container === 'fmp4' || (ts && joined) ? timestampResets(segments) : [];
   return { bySegment, resets, stripped, emptied };
+}
+
+/** A track read from storage and prepared (prepareTrack), for callers without the analysis' prepared tracks. */
+export async function prepareStored(storage: SegmentStorage, taskId: string, layout: TrackLayout, signal: AbortSignal): Promise<PreparedTrack> {
+  const parts = await storage.trackData(taskId, layout.trackId);
+  signal.throwIfAborted();
+  return prepareTrack(layout, parts, signal);
 }

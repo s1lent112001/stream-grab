@@ -655,7 +655,11 @@ offscreen document: Engine = DownloadManager + MediaManager
 - **Task lifecycle.** `downloaded → processing → completed` (Phase 8 stopped after the
   analysis). The coordinator hands downloaded tasks to the engine one at a time
   (`MEDIA_SLOTS = 1`: FFmpeg's heap can take 2 GB), oldest first,
-  in the same `engine/sync` as downloads, so processing runs alongside downloads and a restarted
+  in the same `engine/sync` as downloads; one task whose file Chrome is saving (stage `saving`)
+  frees the slot (1.4.0), so the next merge starts while FFmpeg is still loaded instead of loading
+  its core again after the save (only one: each held file takes memory or disk until Chrome has its
+  copy, and the next merge's disk check counts that copy). An engine that went away with such a file
+  sends its task back to `downloaded` when another one is processing, so two merges never run at once, so processing runs alongside downloads and a restarted
   worker converges the same way. Cancel stops FFmpeg (worker terminated) and deletes the data.
   After a browser restart, `processing` tasks go back to `downloaded` and are processed again.
   Retry of a failed task re-queues it: its download run reuses every stored segment.
@@ -895,8 +899,17 @@ assembled across a browser restart.
   used to rewrite the whole task list (up to 500 tasks with their media details), which
   Chrome writes to disk and delivers, old and new value, in an onChanged event to every
   extension context. Progress, processing stage and their time now live under `taskProgress`;
-  `tasks` is written only when something else changes. Readers merge both (`mergeStoredTasks`,
-  `useTasks`); tasks stored the old way are still read and migrate on their next write.
+  `tasks` is written only when something else changes. Only active tasks have an entry there
+  (1.4.0): a finished task's progress no longer changes and is kept inline in `tasks`, so the key
+  written on every report stays as small as the running work. Readers merge both (`mergeStoredTasks`,
+  `useTasks`); tasks stored the old way are still read and migrate on their next write (a finished
+  task's entry left by 1.3 forces that write to include the list).
+- **Segment parts** (`segment-fetcher.ts`). A part reaches its sink as the network chunks it
+  arrived in (`PartSink`, 1.4.0); the segment sink makes the Blob for IndexedDB from them in one
+  copy (it used to join them into one array, then copy that into the Blob).
+- **Merge preparation** (`track-data.ts`). `prepareTrack` reads segment heads eight at a time,
+  and the analysis keeps each media track it prepared (`Analysed.prepared`) for the subtitle
+  timeline and the merge, which used to read and prepare the main track up to three times.
 - **Reading inputs** (`input-fs.ts`). FFmpeg reads its inputs 32 KiB at a time; WORKERFS made each
   read a synchronous Blob read (some 47 000 for 1.5 GB). `InputFs` reads 4 MiB at once and serves
   the following reads from it, keeping four chunks across inputs (a merge alternates between
@@ -1112,8 +1125,8 @@ Found with a 2.5 GB, 7407 s HLS video that came out "30 of 7407 seconds" long:
 
 - **Segments disguised as pictures.** The site served its MPEG-TS segments as `.png` with a 1×1
   PNG (95 bytes) before the data; players skip it, FFmpeg read the track as one picture per
-  segment (750 at 25 per second: 30 s). `track-data.ts` (`prepareTrack`, used by analysis and
-  merge) reads each segment's first 64 KiB (1 MiB if needed) and skips the bytes before the first
+  segment (750 at 25 per second: 30 s). `track-data.ts` (`prepareTrack`, run by the analysis,
+  its result reused by the merge) reads each segment's first 64 KiB (1 MiB if needed) and skips the bytes before the first
   MPEG-TS packet (`tsSyncOffset`: sync bytes 188 apart), for tracks declared MPEG-TS and for
   segments whose names give no container; MP4, WebM and packed-audio starts are never cut. The
   stored data is not changed.

@@ -325,6 +325,45 @@ describe('DownloadCoordinator', () => {
       expect(engine.lastMediaSync).toEqual(['d2']);
     });
 
+    it('starts the next merge while Chrome saves the previous file (FFmpeg is still loaded), keeping the saved one with the engine', async () => {
+      const { coordinator, engine, files, statusOf, taskOf } = await setup([
+        { task: makeTask('d1', { status: 'downloaded', createdAt: 1 }) },
+        { task: makeTask('d2', { status: 'downloaded', createdAt: 2 }) },
+        { task: makeTask('d3', { status: 'downloaded', createdAt: 3 }) },
+      ]);
+      files.manual = true;
+      engine.open = true;
+      await coordinator.pump();
+      expect([await statusOf('d1'), await statusOf('d2')]).toEqual(['processing', 'downloaded']);
+
+      await expect(coordinator.startSave(saveRequest('d1'))).resolves.toBe(true);
+      // The pump the save starts runs after its answer.
+      await vi.waitFor(async () => expect(await statusOf('d2')).toBe('processing'));
+      expect((await taskOf('d1'))?.processing?.stage).toBe('saving');
+      expect(engine.lastMediaSync).toEqual(['d1', 'd2']);
+      // Still one merge at a time.
+      expect(await statusOf('d3')).toBe('downloaded');
+
+      // A second file being saved frees no further slot: each held file takes space until Chrome has its copy.
+      await expect(coordinator.startSave(saveRequest('d2'))).resolves.toBe(true);
+      await coordinator.pump();
+      expect(await statusOf('d3')).toBe('downloaded');
+      expect(engine.lastMediaSync).toEqual(['d1', 'd2']);
+    });
+
+    it('merges a task again after the merge beside it when the engine went away with the file being saved', async () => {
+      const { coordinator, engine, statusOf, taskOf } = await setup([
+        { task: makeTask('s', { status: 'processing', createdAt: 1, processing: mediaProgress('saving', 97), output: { baseName: 'S', format: 'mkv', downloadId: 4 } }) },
+        { task: makeTask('m', { status: 'processing', createdAt: 2, processing: mediaProgress('merging', 40) }) },
+      ]);
+      engine.open = false; // crashed: its held file and blob: URL are gone
+      await coordinator.pump();
+      expect(await statusOf('s')).toBe('downloaded');
+      // Its earlier Chrome download stays known, so the next save cancels it.
+      expect((await taskOf('s'))?.output.downloadId).toBe(4);
+      expect(engine.lastMediaSync).toEqual(['m']);
+    });
+
     it('Save as MKV: a task that failed on MP4-incompatible tracks switches to MKV and is processed again, keeping its segments', async () => {
       const { coordinator, engine, deleted, taskOf } = await setup([
         { task: makeTask('m', { status: 'downloaded', output: { baseName: 'Movie', format: 'mp4' } }) },
@@ -419,7 +458,7 @@ describe('DownloadCoordinator', () => {
     });
 
     it('explains a save the subfolder made fail: the folder name is taken, or the path is too long (0.4.0)', async () => {
-      const { coordinator, files, deleted, taskOf } = await setup(
+      const { coordinator, engine, files, deleted, taskOf } = await setup(
         [
           { task: makeTask('taken', { status: 'processing', processing: mediaProgress('saving') }) },
           { task: makeTask('long', { status: 'processing', processing: mediaProgress('saving') }) },
@@ -428,6 +467,7 @@ describe('DownloadCoordinator', () => {
         { settings: { downloadFolder: 'Videos' } },
       );
       files.manual = true;
+      engine.open = true; // the engine that asks to save holds the files
       await coordinator.startSave(saveRequest('taken'));
       await coordinator.startSave(saveRequest('long'));
       await coordinator.startSave(saveRequest('user'));

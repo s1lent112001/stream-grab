@@ -55,7 +55,12 @@ export interface DownloadOptions {
   allowEmpty?: boolean;
 }
 
-export type PartSink = (part: number, data: Uint8Array<ArrayBuffer>) => Promise<void>;
+/**
+ * Receives a part of a segment as the chunks it arrived in (1.4.0): a sink
+ * that stores a Blob makes it from them in one copy (joinChunks for one array).
+ * The chunks are the sink's: the fetcher no longer touches them.
+ */
+export type PartSink = (part: number, chunks: Uint8Array<ArrayBuffer>[], bytes: number) => Promise<void>;
 
 export interface SegmentFetchResult {
   bytes: number;
@@ -64,9 +69,9 @@ export interface SegmentFetchResult {
 
 export const DEFAULT_PART_SIZE = 8 * 1024 * 1024;
 
-async function write(sink: PartSink, part: number, data: Uint8Array<ArrayBuffer>): Promise<void> {
+async function write(sink: PartSink, part: number, chunks: Uint8Array<ArrayBuffer>[], bytes: number): Promise<void> {
   try {
-    await sink(part, data);
+    await sink(part, chunks, bytes);
   } catch (error) {
     throw storageFailure(error);
   }
@@ -97,7 +102,8 @@ export function documentKind(first: Uint8Array, contentType: string | null, encr
   return undefined;
 }
 
-function concat(chunks: readonly Uint8Array[], total: number): Uint8Array<ArrayBuffer> {
+/** The chunks as one array (one copy). */
+export function joinChunks(chunks: readonly Uint8Array[], total = chunks.reduce((sum, chunk) => sum + chunk.byteLength, 0)): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) {
@@ -193,7 +199,7 @@ export class SegmentFetcher {
       if (segment.encryption && !encrypted) {
         throw new SegmentFatalError(`${segment.encryption.method} encrypted segments are not supported`);
       }
-      const chunks: Uint8Array[] = [];
+      let chunks: Uint8Array<ArrayBuffer>[] = [];
       let buffered = 0;
       let received = 0;
       let skipped = 0;
@@ -202,10 +208,12 @@ export class SegmentFetcher {
 
       const flush = async (): Promise<void> => {
         if (buffered === 0) return;
-        await write(sink, parts++, concat(chunks, buffered));
-        total += buffered;
-        chunks.length = 0;
+        const part = chunks;
+        const bytes = buffered;
+        chunks = [];
         buffered = 0;
+        await write(sink, parts++, part, bytes);
+        total += bytes;
       };
 
       try {
@@ -213,7 +221,7 @@ export class SegmentFetcher {
           const { done, value } = await reader.read();
           if (done) break;
           arm();
-          let chunk: Uint8Array = value;
+          let chunk: Uint8Array<ArrayBuffer> = value;
           if (skipped < skip) {
             const drop = Math.min(skip - skipped, chunk.byteLength);
             skipped += drop;
@@ -258,8 +266,8 @@ export class SegmentFetcher {
 
       if (encrypted && segment.encryption) {
         const key = await this.#keys.get(segment.encryption.keyUrl, controller.signal);
-        const clear = await decryptAes128(concat(chunks, buffered).buffer, key, segment.encryption.iv);
-        await write(sink, 0, new Uint8Array(clear));
+        const clear = await decryptAes128(joinChunks(chunks, buffered).buffer, key, segment.encryption.iv);
+        await write(sink, 0, [new Uint8Array(clear)], clear.byteLength);
         return { bytes: clear.byteLength, parts: 1 };
       }
       await flush();

@@ -154,8 +154,8 @@ export class MediaManager {
   readonly #createUrl: (blob: Blob) => string;
   readonly #revokeUrl: (url: string) => void;
   readonly #jobs = new Map<string, Job>();
-  /** Merged files Chrome is saving: task → blob: URLs (the video's, then its subtitle files') and file on disk. */
-  readonly #held = new Map<string, { urls: string[]; file: string | undefined }>();
+  /** Merged files Chrome is saving: task → blob: URLs (the video's, then its subtitle files'), file on disk and its size. */
+  readonly #held = new Map<string, { urls: string[]; file: string | undefined; bytes: number }>();
   /**
    * Failure reports of jobs, until a sync no longer lists their task. A sync the service worker built
    * before the failure reached it still lists the task: running the job again would fail or merge for
@@ -274,10 +274,12 @@ export class MediaManager {
     const estimate = await this.#deps.estimateStorage?.().catch(() => undefined);
     const free = estimate ? freeBytesOf(estimate) : undefined;
     if (free === undefined) return;
-    const needed = mergeSpaceNeeded(media) + (this.#deps.reserveBytes ?? DEFAULT_RESERVE_BYTES);
+    // A file Chrome is still saving (1.4.0: the next merge may start meanwhile) has its copy to come.
+    const saving = [...this.#held.values()].reduce((sum, held) => sum + held.bytes, 0);
+    const needed = mergeSpaceNeeded(media) + saving + (this.#deps.reserveBytes ?? DEFAULT_RESERVE_BYTES);
     if (free >= needed) return;
     throw new MediaFailure(
-      `Not enough disk space to merge this video: about ${formatBytes(needed)} is needed for the merged file and its saved copy, ${formatBytes(free)} is free. Free up disk space, then press Retry; the downloaded segments are kept.`,
+      `Not enough disk space to merge this video: about ${formatBytes(needed)} is needed for the merged file and its saved copy${saving > 0 ? ', and for the copy of the video Chrome is still saving' : ''}, ${formatBytes(free)} is free. Free up disk space, then press Retry; the downloaded segments are kept.`,
     );
   }
 
@@ -323,7 +325,7 @@ export class MediaManager {
     const urls: string[] = [];
     let file: string | undefined;
     try {
-      const { media, layout } = await analyseTask(spec.taskId, {
+      const { media, layout, prepared } = await analyseTask(spec.taskId, {
         storage,
         ffmpeg,
         format: spec.format,
@@ -345,6 +347,7 @@ export class MediaManager {
             signal,
             media,
             layout,
+            prepared,
             protocol: spec.subtitles.protocol,
             ...(this.#deps.commandTimeoutMs !== undefined ? { timeoutMs: this.#deps.commandTimeoutMs } : {}),
           })
@@ -364,6 +367,7 @@ export class MediaManager {
           signal,
           media,
           layout,
+          prepared,
           ...(spec.title !== '' ? { title: spec.title } : {}),
           ...(this.#deps.stallTimeoutMs !== undefined ? { stallTimeoutMs: this.#deps.stallTimeoutMs } : {}),
           ...(file !== undefined ? { outputFile: file } : {}),
@@ -435,7 +439,7 @@ export class MediaManager {
         this.#deps.report({ taskId: spec.taskId, progress: job.progress, outcome: { status: 'cancelled' } });
         return;
       }
-      this.#held.set(spec.taskId, { urls, file });
+      this.#held.set(spec.taskId, { urls, file, bytes: merged.data.size });
     } catch (error) {
       for (const url of urls) this.#revokeUrl(url);
       // Whatever went wrong, the file (complete or not) is of no use: Retry merges into a new one.

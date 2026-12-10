@@ -462,11 +462,31 @@ export class DownloadCoordinator {
     });
   }
 
-  /** Tasks to process: those already processing, plus the oldest downloaded ones waiting while a slot is free. */
-  async #startProcessing(tasks: readonly DownloadTask[]): Promise<DownloadTask[]> {
+  /**
+   * Tasks to process: those already processing, plus the oldest downloaded ones waiting while a slot is free.
+   * A task whose file Chrome is saving no longer uses FFmpeg: it frees its slot (1.4.0), so the next merge
+   * starts while FFmpeg is still loaded instead of loading it again after the save. Only one does: each
+   * held file takes memory or disk space until Chrome has its copy (a save dialog can wait for long).
+   */
+  async #startProcessing(stored: readonly DownloadTask[]): Promise<DownloadTask[]> {
+    let tasks = stored;
+    const isSaving = (task: DownloadTask) => task.status === 'processing' && task.processing?.stage === 'saving';
+    if (tasks.filter((task) => task.status === 'processing').length > 1 && tasks.some(isSaving) && !(await this.#deps.engine.exists())) {
+      // The engine went away (crashed or closed) with the file being saved: that task merges again, after the
+      // merge that took its slot rather than beside it.
+      for (const task of tasks.filter(isSaving)) {
+        await this.#deps.store.update(task.id, (current) => {
+          if (!isSaving(current)) return current;
+          const { processing: _processing, ...rest } = current;
+          return { ...rest, status: 'downloaded', statusMessage: DOWNLOADED_MESSAGE, updatedAt: this.#now() };
+        });
+      }
+      tasks = await this.#deps.store.list();
+    }
     const processing = tasks.filter((task) => task.status === 'processing');
+    const busy = processing.length - Math.min(1, processing.filter(isSaving).length);
     const waiting = tasks.filter(awaitsProcessing).sort((a, b) => a.createdAt - b.createdAt);
-    for (const task of waiting.slice(0, Math.max(0, MEDIA_SLOTS - processing.length))) {
+    for (const task of waiting.slice(0, Math.max(0, MEDIA_SLOTS - busy))) {
       const started = await this.#deps.store.update(task.id, (current) => {
         if (!awaitsProcessing(current)) return current;
         const { statusMessage: _message, ...rest } = current;
@@ -551,8 +571,9 @@ export class DownloadCoordinator {
    * The engine merged a task's file (`engine/save`): Chrome saves it now.
    * Resolves to whether the file was taken; false tells the engine to let go
    * of it (the task was cancelled meanwhile, or Chrome refused the download,
-   * which fails the task). Never pumps itself: the engine is waiting for this
-   * answer and would not settle a sync in the meantime.
+   * which fails the task). Never waits for a pump: the engine is waiting for
+   * this answer and would not settle a sync in the meantime (a pump is only
+   * started, for the merge slot the save frees).
    */
   async startSave(request: SaveRequest): Promise<boolean> {
     const task = (await this.#deps.store.list()).find((candidate) => candidate.id === request.taskId);
@@ -607,6 +628,9 @@ export class DownloadCoordinator {
     }
     // A local file is saved in moments: Chrome may already be done.
     await this.#settleSave(downloadId);
+    // The merge slot is free while Chrome saves (#startProcessing): the next task may start merging. Not
+    // awaited, so the engine gets its answer first.
+    if (!file) void this.pump();
     return true;
   }
 

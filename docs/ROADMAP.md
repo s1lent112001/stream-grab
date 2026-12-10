@@ -616,7 +616,11 @@ on 2026-11-24; each item is checked again (and its impact measured where it can 
   rows. Merge preparation reads every segment's head two or three times, one at a time: prepare
   once and read in parallel. Saving a finished file holds the merge slot, so FFmpeg unloads and
   the next task loads the 32 MB core again. Parts are copied twice before IndexedDB; segments are
-  grouped by track in O(n²).
+  grouped by track in O(n²). Phase 2 is split in two: **2a** (`taskProgress` only for active
+  tasks, a task being saved frees the merge slot, one copy of each part, grouping by track,
+  prepare once and read segment heads in parallel) **DONE 2026-12-10**; **2b** (task list kept in
+  memory in the worker, popup keeps unchanged tasks and memoises rows, the clock only in running
+  rows).
 - **Phase 3: detection, storage writes and the back/forward cache.** Do the cheap checks before
   `chrome.tabs.get`; the content script scans again only when a mutation touches a video, source
   or track element; child playlists go through the manifest cache (2–4 fewer fetches per HLS

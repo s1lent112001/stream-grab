@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Aes128KeyCache, hexToBytes } from '@/core/download/aes';
 import { classifyFailure, SegmentContentError, SegmentFatalError, SegmentHttpError, SegmentTransferError } from '@/core/download/retry-policy';
-import { documentKind, SegmentFetcher, type PartSink } from '@/core/download/segment-fetcher';
+import { documentKind, joinChunks, SegmentFetcher, type PartSink } from '@/core/download/segment-fetcher';
 import { diskFullMessage } from '@/core/download/storage-space';
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
 import { bodyFor, FakeMediaSite } from '@tests/fakes/media-site';
@@ -11,7 +11,9 @@ const noKeys = new Aes128KeyCache(() => Promise.reject(new Error('no keys expect
 
 function collector() {
   const parts: Uint8Array[] = [];
-  const sink: PartSink = (part, data) => {
+  const sink: PartSink = (part, chunks, bytes) => {
+    const data = joinChunks(chunks);
+    expect(data.byteLength).toBe(bytes);
     parts[part] = data;
     return Promise.resolve();
   };
@@ -39,9 +41,9 @@ describe('SegmentFetcher', () => {
     let largest = 0;
     const result = await fetcher.download(
       { url: URL_A },
-      async (part, data) => {
-        largest = Math.max(largest, data.byteLength);
-        await out.sink(part, data);
+      async (part, chunks, bytes) => {
+        largest = Math.max(largest, bytes);
+        await out.sink(part, chunks, bytes);
       },
       signal(),
     );

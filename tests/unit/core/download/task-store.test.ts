@@ -177,11 +177,27 @@ describe('parseStoredTasks', () => {
     const run = (await store.list()).find((task) => task.id === 'run');
     expect(run).toMatchObject({ progress: { segmentsDone: 10 }, updatedAt: 110 });
 
-    // A status change rewrites the list, without the progress inside it.
+    // A status change rewrites the list. A finished task's progress no longer changes: it moves into the
+    // list, and the progress key keeps only active tasks (1.4.0).
     await store.update('run', (task) => ({ ...task, status: 'failed', statusMessage: 'x' }));
     expect(local.bytesWritten / local.writeCount).toBeGreaterThan(1024);
-    expect(JSON.stringify(local.data.get(STORAGE_KEYS.tasks))).not.toContain('segmentsDone');
+    expect(JSON.stringify(local.data.get(STORAGE_KEYS.tasks))).toContain('segmentsDone');
+    expect(local.data.get(STORAGE_KEYS.taskProgress)).toEqual({});
     expect((await store.list()).find((task) => task.id === 'run')).toMatchObject({ status: 'failed', progress: { segmentsDone: 10 } });
+
+    // Retried: active again, its progress goes back under the progress key.
+    await store.update('run', (task) => ({ ...task, status: 'downloading' }));
+    expect(JSON.stringify(local.data.get(STORAGE_KEYS.tasks))).not.toContain('segmentsDone');
+    expect(Object.keys(local.data.get(STORAGE_KEYS.taskProgress) as object)).toEqual(['run']);
+    expect((await store.list()).find((task) => task.id === 'run')).toMatchObject({ status: 'downloading', progress: { segmentsDone: 10 } });
+  });
+
+  it('writes the list when a finished task\'s progress changes, since only the list holds it', async () => {
+    const { store } = setup();
+    const progress = { segmentsTotal: 10, segmentsDone: 4, bytes: 4, bytesPerSecond: 0, percent: 40, retries: 0, startedAt: 1 };
+    await store.add([{ task: makeTask('done', { status: 'failed', progress }), context: {} }]);
+    await store.update('done', (task) => ({ ...task, progress: { ...progress, segmentsDone: 5 } }));
+    expect((await store.list())[0]?.progress?.segmentsDone).toBe(5);
   });
 
   it('reads tasks stored with their progress inline, before progress had its own key', async () => {
@@ -190,8 +206,35 @@ describe('parseStoredTasks', () => {
     await local.set({ [STORAGE_KEYS.tasks]: { version: 1, tasks: [makeTask('old', { status: 'failed', progress })] } });
     expect((await store.list())[0]?.progress).toEqual(progress);
     await store.update('old', (task) => ({ ...task, statusMessage: 'moved' }));
-    expect(JSON.stringify(local.data.get(STORAGE_KEYS.tasks))).not.toContain('segmentsDone');
     expect((await store.list())[0]).toMatchObject({ statusMessage: 'moved', progress });
+  });
+
+  it('moves a finished task\'s progress stored under the progress key (before 1.4.0) into the list', async () => {
+    const { local, store } = setup();
+    const progress = { segmentsTotal: 10, segmentsDone: 4, bytes: 4, bytesPerSecond: 0, percent: 40, retries: 0, startedAt: 1 };
+    await local.set({
+      [STORAGE_KEYS.tasks]: { version: 1, tasks: [makeTask('old', { status: 'failed' })] },
+      [STORAGE_KEYS.taskProgress]: { old: { progress, updatedAt: 5 } },
+    });
+    expect((await store.list())[0]?.progress).toEqual(progress);
+    await store.update('old', (task) => ({ ...task, statusMessage: 'moved' }));
+    expect(local.data.get(STORAGE_KEYS.taskProgress)).toEqual({});
+    expect((await store.list())[0]).toMatchObject({ statusMessage: 'moved', progress });
+  });
+
+  it('keeps such a finished task\'s progress when the first write after the update only reports another task\'s progress', async () => {
+    const { local, store } = setup();
+    const progress = { segmentsTotal: 10, segmentsDone: 4, bytes: 4, bytesPerSecond: 0, percent: 40, retries: 0, startedAt: 1 };
+    await local.set({
+      [STORAGE_KEYS.tasks]: { version: 1, tasks: [makeTask('old', { status: 'completed' }), makeTask('run', { status: 'downloading' })] },
+      [STORAGE_KEYS.taskProgress]: { old: { progress, updatedAt: 5 } },
+    });
+    await store.update('run', (task) => ({ ...task, progress: { ...progress, segmentsDone: 1 }, updatedAt: 9 }));
+    await store.update('run', (task) => ({ ...task, progress: { ...progress, segmentsDone: 2 }, updatedAt: 10 }));
+    const tasks = await store.list();
+    expect(tasks.find((task) => task.id === 'old')?.progress).toEqual(progress);
+    expect(tasks.find((task) => task.id === 'run')?.progress?.segmentsDone).toBe(2);
+    expect(Object.keys(local.data.get(STORAGE_KEYS.taskProgress) as object)).toEqual(['run']);
   });
 
   it('keeps a known failure reason and drops an unknown one', async () => {

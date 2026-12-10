@@ -7,7 +7,7 @@ import { chooseContainer } from './containers';
 import type { FfmpegRunner } from './ffmpeg-job';
 import { trackRuns } from './merge-plan';
 import { parseProbeOutput, probeError, probeJob } from './probe';
-import { prepareTrack } from './track-data';
+import { prepareTrack, type PreparedTrack } from './track-data';
 
 /** A media job failed for a reason the user can act on. */
 export class MediaFailure extends Error {
@@ -35,6 +35,8 @@ export const OLD_LAYOUT_MESSAGE =
 export interface Analysed {
   media: MediaAnalysis;
   layout: TrackLayout[];
+  /** Each media track's stored segments as prepared for FFmpeg (prepareTrack), by track id: read once, reused by the merge (1.4.0). */
+  prepared: Map<string, PreparedTrack>;
 }
 
 export interface AnalyseOptions {
@@ -104,6 +106,7 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
   }
 
   const tracks: TrackAnalysis[] = [];
+  const prepared = new Map<string, PreparedTrack>();
   let loaded = false;
   // Subtitle tracks are text for the subtitle files (subtitle-files.ts), not media FFmpeg merges.
   const mediaTracks = layout.filter((track) => track.trackType !== 'subtitle');
@@ -125,7 +128,9 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
     // probed by its first run (a run is one valid stream; the whole track may hold further initialization
     // segments FFmpeg cannot read past, even with one run: a player capture ends with init segments the player
     // appended after its last media, which trackRuns leaves out).
-    const { bySegment } = await prepareTrack(track, parts, signal);
+    const ready = await prepareTrack(track, parts, signal);
+    prepared.set(track.trackId, ready);
+    const { bySegment } = ready;
     const runs = trackRuns(track);
     const firstRun = runs.length > 1 ? runs[0] : undefined;
     const positions = runs[0] ?? Array.from({ length: track.segments }, (_, index) => index);
@@ -175,7 +180,7 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
   if ('error' in choice) throw new MediaFailure(choice.error, { reason: 'mp4-unsupported' });
   const media: MediaAnalysis = { analysedAt: (options.now ?? Date.now)(), tracks, container: choice.container };
   if (choice.reason !== undefined) media.containerReason = choice.reason;
-  return { media, layout };
+  return { media, layout, prepared };
 }
 
 function capitalise(text: string): string {

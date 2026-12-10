@@ -1,6 +1,6 @@
 import { Aes128KeyCache } from '@/core/download/aes';
 import { SegmentHttpError, SegmentTransferError } from '@/core/download/retry-policy';
-import { SegmentFetcher, type SegmentRequest } from '@/core/download/segment-fetcher';
+import { joinChunks, SegmentFetcher, type SegmentRequest } from '@/core/download/segment-fetcher';
 import type { MediaSegment } from '@/core/models/media-segment';
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
 import { frameSegments, frameTime, looksLikeMpegTs, lowestVariant, mseType } from '@/core/preview/frame-segments';
@@ -255,22 +255,16 @@ export class PreviewMaker {
       if (segment.encryption) request.encryption = segment.encryption;
       await fetcher.download(
         request,
-        (_part, data) => {
-          total += data.byteLength;
+        (_part, chunks, bytes) => {
+          total += bytes;
           // Stops the transfer as soon as it is too large, not once it is all in memory.
           if (total > MAX_SEGMENT_BYTES) return Promise.reject(new Error('The segment is too large'));
-          parts.push(data);
+          parts.push(...chunks);
           return Promise.resolve();
         },
         attempt.signal,
       );
-      const out = new Uint8Array(total);
-      let offset = 0;
-      for (const part of parts) {
-        out.set(part, offset);
-        offset += part.byteLength;
-      }
-      return out;
+      return joinChunks(parts, total);
     };
     const init = await read(chosen.init);
     const media = await read(chosen.media);

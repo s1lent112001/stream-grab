@@ -6,6 +6,7 @@ import {
 } from '@/core/models/detected-stream';
 import { parseRecordingProgress, parseRecordingTask } from '@/core/recording/recording-values';
 import {
+  ACTIVE_TASK_STATUSES,
   MEDIA_FAILURE_REASONS,
   PROGRESSIVE_FETCHES,
   TASK_STATUSES,
@@ -39,8 +40,11 @@ import { parseMediaAnalysis, parseMediaProgress, parseTrackProgress } from './en
  * tasks with their media details, hundreds of KB) only when something other
  * than progress changed. Each write of a key costs Chrome the whole value, on
  * disk and again in the onChanged event every extension context receives.
- * Readers merge the two (mergeStoredTasks); tasks stored with their progress
- * inline (before this split) are still read.
+ * Only active tasks (ACTIVE_TASK_STATUSES) have their progress under
+ * `taskProgress` (1.4.0): a finished task's progress no longer changes and is
+ * stored inline in `tasks`, so the key written several times a second stays
+ * as small as the work running. Readers merge the two (mergeStoredTasks); a
+ * task without an entry keeps the progress it carries inline.
  */
 
 export interface StoredTasks {
@@ -70,8 +74,16 @@ export class TaskStore {
   }
 
   async list(): Promise<DownloadTask[]> {
-    const [tasks, progress] = await Promise.all([this.#local.get(STORAGE_KEYS.tasks), this.#local.get(STORAGE_KEYS.taskProgress)]);
-    return mergeStoredTasks(tasks[STORAGE_KEYS.tasks], progress[STORAGE_KEYS.taskProgress]);
+    return (await this.#read()).tasks;
+  }
+
+  /** The stored tasks, and whether the progress key still holds a finished task's progress (stored before 1.4.0). */
+  async #read(): Promise<{ tasks: DownloadTask[]; finishedProgress: boolean }> {
+    const [stored, progress] = await Promise.all([this.#local.get(STORAGE_KEYS.tasks), this.#local.get(STORAGE_KEYS.taskProgress)]);
+    const raw = progress[STORAGE_KEYS.taskProgress];
+    const tasks = mergeStoredTasks(stored[STORAGE_KEYS.tasks], raw);
+    const finishedProgress = isRecord(raw) && tasks.some((task) => !ACTIVE_TASK_STATUSES.includes(task.status) && Object.hasOwn(raw, task.id));
+    return { tasks, finishedProgress };
   }
 
   /**
@@ -93,15 +105,16 @@ export class TaskStore {
   /** Applies `change` to one task; returns the updated task, or undefined when it does not exist. */
   update(id: string, change: (task: DownloadTask) => DownloadTask): Promise<DownloadTask | undefined> {
     return this.#enqueue(async () => {
-      const tasks = await this.list();
+      const { tasks, finishedProgress } = await this.#read();
       const index = tasks.findIndex((task) => task.id === id);
       const current = tasks[index];
       if (current === undefined) return undefined;
       const next = change(current);
       if (next === current) return next;
       tasks[index] = next;
-      // A progress report changes nothing else (but the time): only the small progress key is written.
-      await this.#writeTasks(tasks, JSON.stringify(listPart(current)) !== JSON.stringify(listPart(next)));
+      // A progress report changes nothing else (but the time): only the small progress key is written. Unless
+      // that key still holds a finished task's progress: the list takes it over first, or it would be lost.
+      await this.#writeTasks(tasks, finishedProgress || JSON.stringify(listPart(current)) !== JSON.stringify(listPart(next)));
       return next;
     });
   }
@@ -162,7 +175,7 @@ export class TaskStore {
   #writeTasks(tasks: DownloadTask[], listChanged = true): Promise<void> {
     const progress: StoredProgress = {};
     for (const task of tasks) {
-      if (task.progress === undefined && task.processing === undefined) continue;
+      if (!hasProgressEntry(task)) continue;
       progress[task.id] = {
         ...(task.progress !== undefined ? { progress: task.progress } : {}),
         ...(task.processing !== undefined ? { processing: task.processing } : {}),
@@ -171,7 +184,7 @@ export class TaskStore {
     }
     const items: Record<string, unknown> = { [STORAGE_KEYS.taskProgress]: progress };
     if (listChanged) {
-      const data: StoredTasks = { version: 1, tasks: tasks.map(withoutProgress) };
+      const data: StoredTasks = { version: 1, tasks: tasks.map((task) => (hasProgressEntry(task) ? withoutProgress(task) : task)) };
       items[STORAGE_KEYS.tasks] = data;
     }
     return this.#local.set(items);
@@ -184,14 +197,19 @@ export class TaskStore {
   }
 }
 
+/** Whether a task's progress is stored under `taskProgress` (an active task with any) rather than inline. */
+function hasProgressEntry(task: DownloadTask): boolean {
+  return ACTIVE_TASK_STATUSES.includes(task.status) && (task.progress !== undefined || task.processing !== undefined);
+}
+
 function withoutProgress(task: DownloadTask): DownloadTask {
   const { progress: _progress, processing: _processing, ...rest } = task;
   return rest;
 }
 
-/** What only the `tasks` key holds: everything but progress and the time of the last change. */
+/** What only the `tasks` key holds: everything but the time of the last change, and progress for an active task. */
 function listPart(task: DownloadTask): Omit<DownloadTask, 'updatedAt'> {
-  const { updatedAt: _updatedAt, ...rest } = withoutProgress(task);
+  const { updatedAt: _updatedAt, ...rest } = ACTIVE_TASK_STATUSES.includes(task.status) ? withoutProgress(task) : task;
   return rest;
 }
 

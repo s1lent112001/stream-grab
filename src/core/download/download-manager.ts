@@ -43,7 +43,7 @@ import {
   StorageWriteError,
   type RetryPolicy,
 } from './retry-policy';
-import { SegmentFetcher } from './segment-fetcher';
+import { joinChunks, SegmentFetcher } from './segment-fetcher';
 import { diskFullMessage, SpaceGuard, storageFailure, type EstimateStorage } from './storage-space';
 import { buildLayout, sameLayout } from './track-layout';
 import { matchVariant } from './variant-choice';
@@ -487,10 +487,11 @@ export class DownloadManager {
         let stored = 0;
         const result = await fetcher.download(
           segment,
-          async (part, data) => {
+          async (part, chunks, bytes) => {
             dirty = true;
-            await storage.put({ ...key, part }, new Blob([data]));
-            stored += data.byteLength;
+            // The Blob is made from the chunks as they arrived: one copy before IndexedDB (1.4.0).
+            await storage.put({ ...key, part }, new Blob(chunks));
+            stored += bytes;
           },
           signal,
           (bytes) => {
@@ -778,7 +779,8 @@ export class DownloadManager {
           const validator = ifRangeValue(file.record);
           await fetcher.download(
             from > 0 && validator !== undefined ? { url: segment.url, from, headers: { 'If-Range': validator } } : { url: segment.url },
-            async (_part, data) => {
+            async (_part, chunks, bytes) => {
+              const data = joinChunks(chunks, bytes);
               if (fresh) {
                 await file.restart(fresh);
                 fresh = undefined;
@@ -998,7 +1000,11 @@ export class DownloadManager {
   async #splitSingleFiles(taskId: string, segments: MediaSegment[], signal: AbortSignal): Promise<MediaSegment[]> {
     const chunkSize = this.#deps.chunkSize ?? DEFAULT_CHUNK_SIZE;
     const byTrack = new Map<string, MediaSegment[]>();
-    for (const segment of segments) byTrack.set(segment.trackId, [...(byTrack.get(segment.trackId) ?? []), segment]);
+    for (const segment of segments) {
+      const track = byTrack.get(segment.trackId);
+      if (track) track.push(segment);
+      else byTrack.set(segment.trackId, [segment]);
+    }
     const result: MediaSegment[] = [];
     for (const track of byTrack.values()) {
       const only = track.length === 1 ? track[0] : undefined;
