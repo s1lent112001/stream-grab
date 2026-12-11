@@ -309,22 +309,20 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
   );
 });
 
-/** Overall progress across running downloads. */
+/** Overall progress across running downloads: one line, the label, the bar, then the speed (1.4.1). */
 function Summary({ tasks }: { tasks: DownloadTask[] }) {
   const { running, percent, bytesPerSecond } = overallProgress(tasks);
   if (running === 0) return null;
   return (
-    <div className="mx-3 mt-2 mb-1.5 rounded-row bg-surface px-3.5 py-3">
-      <p className="mb-2 flex justify-between gap-3 tabular-nums">
-        <span className="min-w-0 truncate">
-          <span className="font-bold text-ink">
-            Downloading {running} {running === 1 ? 'video' : 'videos'}
-          </span>
-          <span className="text-muted"> · {percent === undefined ? 'preparing' : `${percent.toFixed(1)}%`}</span>
+    <div className="mx-3 mt-2 mb-1.5 flex items-center gap-3.5 rounded-row bg-surface px-3.5 py-[11px] tabular-nums">
+      <p className="min-w-0 truncate">
+        <span className="font-bold text-ink">
+          Downloading {running} {running === 1 ? 'video' : 'videos'}
         </span>
-        <span className="shrink-0 text-muted">{formatSpeed(bytesPerSecond)}</span>
+        <span className="text-muted"> · {percent === undefined ? 'preparing' : `${percent.toFixed(1)}%`}</span>
       </p>
-      <ProgressBar percent={percent ?? 0} label="Overall download progress" className="bg-bg" />
+      <ProgressBar percent={percent ?? 0} label="Overall download progress" className="min-w-18 flex-1 bg-bg" />
+      <span className="shrink-0 text-muted">{formatSpeed(bytesPerSecond)}</span>
     </div>
   );
 }

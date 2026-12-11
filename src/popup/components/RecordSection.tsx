@@ -99,7 +99,7 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
           <span className="font-semibold text-ink">Record from the page</span> · live streams and players that hide their video
         </span>
       </button>
-      <div id="record-panel" hidden={!open} className="max-h-52 overflow-y-auto px-4 pt-1">
+      <div id="record-panel" hidden={!open} className="max-h-40 overflow-y-auto px-4 pt-1">
         {open && (
           <>
             <p className="text-meta leading-normal text-muted">

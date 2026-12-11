@@ -115,16 +115,22 @@ feature.
 
 ## Layout and shape
 
-- The popup stays 400 × 560. Spacing on a 4 px grid; content inset 16 px.
+- The popup is 480 × 520 since 1.4.1 (400 × 560 before; the owner compared 400 × 560 … 600 × 440
+  on 2026-12-11). Spacing on a 4 px grid; content inset 16 px.
 - **Header** 50 px: the claw (30 × 50, hanging from the top edge), the wordmark, the status on
   the right (the version, read from the manifest since 1.4.0: no status, the popup no longer
   wakes the service worker to show it), then the theme button
   (28 px; 10 px right padding, so its icon lines up with the 16 px content inset).
 - **Tabs:** pills 30 px high. The active tab has a `surface` fill and `ink` text. The Queue count
   is a tangerine circle, 19 px, and is the animation's landing point.
-- **Detected rows:** grid `[checkbox 18][tile 52][content]`. The controls row and the Options panel
-  span from the tile column to the right edge. Rows sit 6 px from the popup edges with 10 px
-  padding and 14 px radius when tinted, 2 px apart, no dividers.
+- **Detected rows:** grid `[checkbox 18][tile 52][content]`. The tile spans two grid rows: the
+  title and meta, then the controls row (quality, Options, Download), which sits in the content
+  column beside the tile (1.4.1: the 480 px width gives it 358 px), so a row with a one-line title
+  is about 102 px and three rows fit. Status and tag chips also sit in the content column. Messages,
+  errors and the Options panel span from the tile column to the right edge. Rows sit 6 px from the
+  popup edges with 10 px padding and 14 px radius when tinted, 2 px apart, no dividers.
+- **Record from the page** (Detected, under the list): the open panel scrolls past 160 px, so
+  about two rows of the list stay in view.
 - **Selection bar:** the count ("2 of 3 selected") must never be cut off. If space runs out, the
   Download selected button drops its icon first (CSS only: the icon wraps onto a hidden second
   line), then the count wraps between its two parts ("6 streams" / "on this page"). The bar is
@@ -147,7 +153,7 @@ feature.
 | SelectionBar | `components/SelectionBar.tsx` | Tri-state checkbox in tangerine, count, Clear list (ghost), Download selected (primary) |
 | Hidden section | `pages/DetectedPage.tsx` | 1.2.2: the junk filter's hidden videos, after the list in the same scroll area, above a `line` divider. A full-width button (`aria-expanded`, `aria-controls`; `meta` in `muted`, the count semibold in `ink`, `rounded-field`, `surface` on hover) with a chevron at the left (down when open, turned left when folded, no motion under reduced motion): "N hidden as likely ads or previews". Open, the rows follow with their "Likely an ad" / "Likely a preview" tag. Folded by default; stays open until the popup closes. "Select all" ticks the list above only |
 | ProgressBar | `components/ProgressBar.tsx` | 8 px pill. `primary-strong` for downloading, `merge` for processing, `warning-bar` + "Stalled" text while stalled. Width transition only, no stripes or shimmer |
-| Queue rows | `pages/QueuePage.tsx` | Tile, title, meta with the status chip at its right end ("Downloading", "Stalled", "Processing", "Pending"…). Then the bar, then a line with the percent (15/750), ETA and speed (the speed's "Speed" label is for screen readers only). Then the technical line (segments, sizes) in `muted`, wrapping only between its parts. Failed rows: the reason in a `danger-surface` box, then Retry/Remove. Summary in a `surface` panel. Sections "Finished", "Failed or cancelled" in sentence case |
+| Queue rows | `pages/QueuePage.tsx` | Tile, title, meta with the status chip at its right end ("Downloading", "Stalled", "Processing", "Pending"…). Then the bar, then a line with the percent (15/750), ETA and speed (the speed's "Speed" label is for screen readers only). Then the technical line (segments, sizes) in `muted`, wrapping only between its parts. Failed rows: the reason in a `danger-surface` box, then Retry/Remove. Summary in a `surface` panel, on one line since 1.4.1: "Downloading N videos · x%", the bar (`bg` track, at least 72 px, takes the rest), then the speed. Sections "Finished", "Failed or cancelled" in sentence case |
 | Completed rows | `pages/CompletedPage.tsx` | Tile with a check, title, "Saved as …", facts, date; Show in folder (`download` style) + ⋯ menu |
 | Settings | `pages/SettingsPage.tsx` | 1.1.0: four sections on one scrolling page (no tabs): Downloads (segment requests, simultaneous downloads, resolution, output format, subfolder, remove finished tasks), Subtitles, Detection (detect automatically, hide ads and previews), Appearance (theme). Each is a `<section>` named by its `h2`, which holds a full-width button (`aria-expanded`, `aria-controls`): 14 / 700 in `ink` on a `surface` band (`rounded-field`, `px-3 py-2`) with a chevron at the right (down when open, turned left when folded, no motion under reduced motion), 16 px above it. The button folds the section's rows (`hidden`, so inputs keep their state and ids); the folded set is remembered in `localStorage` (`streamgrab.settings.collapsed`), all open by default. Rows are divided inside a section only. Reset to defaults stays at the bottom. Same rows, range inputs and toggles in tangerine, selects as pills, the folder field as a 10 px field. The last row, "Theme" ("System follows Chrome's appearance setting."), is a System / Light / Dark radio group (`components/Segmented.tsx`): native radios drawn as pills on a `surface` track (`w-48`, three equal pills; the selects are `w-44`), the checked one `bg` with a `line` outline and `ink` semibold text, the focus ring on the pill; Reset to defaults returns to System. Range inputs are drawn like the progress bar (`.range` in `styles.css`: 8 px `track` pill filled in `primary-strong` up to the value, same-colored thumb), because Chrome's own track turns dark gray with a light accent |
 | SupportBar | `components/SupportBar.tsx` | 0.8.0. A 36 px line under every tab, above nothing else: a `primary-strong` heart, "StreamGrab is free." in `meta`/`muted` with "Support on Ko-fi" as a `primary-text` semibold link (new tab), then an About `ghost` button. Static: no animation, count, dismiss or repeat prompt (ROADMAP "Funding") |

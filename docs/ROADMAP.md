@@ -670,9 +670,13 @@ permission.
   width is for in Detected, the Options panel, Queue, Completed and Settings, and the shorter
   height (fewer rows in view). Then `styles.css`, the layout changes, DESIGN.md, the e2e viewport;
   checked in the light and dark themes. The store screenshots are taken again before the v1.5.0
-  upload.
+  upload. **2a** (design) **approved 2026-12-11**: Detected rows put the controls beside the tile
+  (the tile spans two rows; about 102 px a row, three in view), the open Record panel stops at
+  160 px, the Queue summary is one line (label, bar, speed); Completed, Settings and About only
+  wrap less. Left out: tabs inside the header (needs about 520 px), a 16:9 tile, sliders beside
+  their text. **2b** (code) **DONE 2026-12-11**: those changes, `styles.css`, DESIGN.md, the e2e viewport.
 - **Phase 3: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
-  verify:dist), CHANGELOG, README, version 1.4.1, ZIP.
+  verify:dist), CHANGELOG, README, version 1.4.1, ZIP. **DONE 2026-12-11.**
 
 **v1.5.0: translations and rating prompt** (the next store update).
 

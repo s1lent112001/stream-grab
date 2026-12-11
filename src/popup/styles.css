@@ -218,11 +218,11 @@
   }
 }
 
-/* Chrome sizes the popup to its content, up to 800×600. */
+/* Chrome sizes the popup to its content, up to 800×600. 480 × 520 since 1.4.1 (was 400 × 560). */
 html,
 body {
-  width: 400px;
-  height: 560px;
+  width: 480px;
+  height: 520px;
   margin: 0;
   overflow: hidden;
 }

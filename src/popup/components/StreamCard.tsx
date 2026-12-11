@@ -50,7 +50,10 @@ function optionsSummary(stream: DetectedStream, choice: StreamChoice, hasAudioCh
   return subtitleNames.length > 0 ? `Subtitles: ${subtitleNames.join(', ')}` : 'Options';
 }
 
-/** Các phần nằm dưới tiêu đề trải từ cột ô poster tới mép phải (docs/DESIGN.md, "Detected rows"). */
+/**
+ * Popup 480 px (1.4.1): nhãn và dòng nút nằm ở cột tiêu đề, cạnh ô poster (ô poster cao hai hàng).
+ * Lỗi, thông báo và bảng Options trải từ cột ô poster tới mép phải (docs/DESIGN.md, "Detected rows").
+ */
 const WIDE = 'col-span-2 col-start-2';
 
 export function StreamCard(props: StreamCardProps) {
@@ -130,12 +133,12 @@ export function StreamCard(props: StreamCardProps) {
           {duration && <span className="sr-only">, {duration}</span>}
         </p>
       </div>
-      <span className="col-start-2 row-start-1 flex">
+      <span className="col-start-2 row-span-2 row-start-1 flex">
         <PosterTile host={site} state={tile} duration={duration} preview={{ streamId: stream.id, tabId: stream.tabId, revision: stream.status }} />
       </span>
 
       {(stream.status !== 'ready' || tags.length > 0) && (
-        <p className={`${WIDE} mt-2 flex flex-wrap items-center gap-1.5`}>
+        <p className="col-start-3 mt-1.5 flex flex-wrap items-center gap-1.5">
           {stream.status !== 'ready' && <Badge tone={status.tone}>{status.label}</Badge>}
           {tags.map((tag) => (
             <Badge key={tag} tone="neutral">
@@ -146,7 +149,7 @@ export function StreamCard(props: StreamCardProps) {
       )}
 
       {ready && (
-        <div className={`${WIDE} mt-2 flex min-w-0 items-center gap-1.5`}>
+        <div className="col-start-3 row-start-2 mt-1.5 flex min-w-0 items-center gap-1.5">
           <Select
             aria-label={`Quality of ${label}`}
             title={facts.qualities ? `Available: ${facts.qualities}` : undefined}

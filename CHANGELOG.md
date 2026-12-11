@@ -7,6 +7,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-11
+
+Fixes after 1.4.0 and a wider, shorter popup. No new feature and no new permission.
+
+### Fixed
+
+- The frame of a video as it plays (the preview picture) is no longer lost for a short looping
+  clip: a miss while the video seeks or has no current frame is not counted as a try, and the
+  next try comes soon after instead of on a fixed 2 s period that could match the loop.
+- The recording's quality-change warning no longer blames the window size. It says the player on
+  Auto changes quality with the connection speed or the player size, and advises picking a fixed
+  quality in the player before recording.
+
+### Changed
+
+- **The popup is 480 × 520** (was 400 × 560). Detected rows put the controls beside the preview
+  picture, so about three rows fit in view; the open Record panel stops at 160 px; the Queue
+  summary is one line (label, bar, speed); Completed, Settings and About wrap less.
+
 ## [1.4.0] - 2026-12-11
 
 Optimisation and bug fixes. No new feature and no new permission.

@@ -1428,7 +1428,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
 
   it('switches the theme from Settings and the header without scrolling the popup itself (0.5.0)', async () => {
     const ext = await extensionPage();
-    await ext.setViewport({ width: 400, height: 560 });
+    await ext.setViewport({ width: 480, height: 520 });
     await ext.bringToFront();
     const now = () =>
       ext.evaluate(async (key) => ({
