@@ -29,6 +29,8 @@ export async function installPopupChrome(
   await local.set({ [STORAGE_KEYS.settings]: options.settings ?? {} });
   const sent: { type: string; payload: unknown }[] = [];
   const shown: number[] = [];
+  /** Queries of chrome.downloads.search; Chrome's history here: downloads 0 to 999, all present but `missingDownloads`. */
+  const searches: chrome.downloads.DownloadQuery[] = [];
   const chromeStub = {
     runtime: {
       id: 'test',
@@ -43,7 +45,11 @@ export async function installPopupChrome(
     storage: { local, session, onChanged: events },
     tabs: { query: () => Promise.resolve(options.activeTab ? [options.activeTab] : []) },
     downloads: {
-      search: ({ id }: { id: number }) => Promise.resolve([{ id, exists: !(options.missingDownloads ?? []).includes(id) }]),
+      search: (query: chrome.downloads.DownloadQuery) => {
+        searches.push(query);
+        const known = Array.from({ length: 1000 }, (_, id) => ({ id, exists: !(options.missingDownloads ?? []).includes(id) }));
+        return Promise.resolve(query.id === undefined ? known : known.filter((item) => item.id === query.id));
+      },
       show: (id: number) => {
         shown.push(id);
       },
@@ -54,7 +60,7 @@ export async function installPopupChrome(
     configurable: true,
     value: { estimate: () => Promise.resolve({ usage: 50 * 1024 ** 2, quota: 100 * 1024 ** 3 }) },
   });
-  return { sent, shown, local, session };
+  return { sent, shown, searches, local, session };
 }
 
 (globalThis as Record<string, unknown>)['IS_REACT_ACT_ENVIRONMENT'] = true;

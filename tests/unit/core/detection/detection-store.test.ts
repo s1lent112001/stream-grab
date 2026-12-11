@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detectionPagesKey,
   detectionStorageKey,
   parseStoredTabDetections,
   SessionDetectionStore,
@@ -38,23 +39,54 @@ describe('SessionDetectionStore', () => {
     await store.remove(4);
     await expect(store.load(4)).resolves.toBeNull();
   });
+
+  it('keeps remembered pages under their own key, written only when asked, dropping unusable ones and the oldest beyond 8 (1.4.0)', async () => {
+    const area = new FakeStorageArea('session');
+    const store = new SessionDetectionStore(area);
+    const page = (n: number) => ({ key: `https://site.example/watch/${n}`, streams: [stream] });
+    await store.save({ ...record, pages: [page(1)] }, { pages: true });
+    expect(area.data.get(detectionStorageKey(4))).not.toHaveProperty('pages');
+    expect(area.data.get(detectionPagesKey(4))).toEqual({ version: 1, pages: [page(1)] });
+
+    // A write of the record alone leaves the pages as they are.
+    await store.save({ ...record, generation: 3, pages: [page(2)] });
+    await expect(store.load(4)).resolves.toEqual({ ...record, generation: 3, pages: [page(1)] });
+
+    area.data.set(detectionPagesKey(4), {
+      version: 1,
+      pages: [{ key: 7, streams: [] }, { key: 'https://site.example/x' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(page)],
+    });
+    const loaded = await store.load(4);
+    expect(loaded?.pages?.map((kept) => kept.key)).toEqual([2, 3, 4, 5, 6, 7, 8, 9].map((n) => `https://site.example/watch/${n}`));
+    expect(loaded?.pages?.[0]?.streams).toEqual([stream]);
+    // Read with the record in one call.
+    expect(area.gets).toBe(2);
+
+    await store.remove(4);
+    expect(area.data.size).toBe(0);
+  });
+
+  it('reads the records of several tabs in one call, without their pages (1.4.0)', async () => {
+    const area = new FakeStorageArea('session');
+    const store = new SessionDetectionStore(area);
+    await store.save({ ...record, pages: [{ key: 'https://site.example/', streams: [stream] }] }, { pages: true });
+    await store.save({ ...record, tabId: 6 });
+    area.data.set(detectionStorageKey(7), { version: 9 });
+    const gets = area.gets;
+    const loaded = await store.loadMany([4, 5, 6, 7]);
+    expect(area.gets).toBe(gets + 1);
+    expect(loaded.map((data) => data.tabId).sort()).toEqual([4, 6]);
+    expect(loaded.every((data) => data.pages === undefined)).toBe(true);
+    await expect(store.loadMany([])).resolves.toEqual([]);
+  });
 });
 
 describe('parseStoredTabDetections', () => {
-  it('keeps the list key and the remembered pages, dropping unusable pages and the oldest beyond 8 (1.2.1)', () => {
-    const page = (n: number) => ({ key: `https://site.example/watch/${n}`, streams: [stream] });
-    const parsed = parseStoredTabDetections({
-      ...record,
-      listKey: 'https://site.example/watch/0',
-      listStartedAt: 1_234.5,
-      pages: [{ key: 7, streams: [] }, { key: 'https://site.example/x' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(page)],
-    });
+  it('keeps the list key (1.2.1)', () => {
+    const parsed = parseStoredTabDetections({ ...record, listKey: 'https://site.example/watch/0', listStartedAt: 1_234.5 });
     expect(parsed?.listKey).toBe('https://site.example/watch/0');
     expect(parsed?.listStartedAt).toBe(1_234.5);
     expect(parseStoredTabDetections({ ...record, listStartedAt: 'soon' })?.listStartedAt).toBeUndefined();
-    expect(parsed?.pages?.map((kept) => kept.key)).toEqual([2, 3, 4, 5, 6, 7, 8, 9].map((n) => `https://site.example/watch/${n}`));
-    expect(parsed?.pages?.[0]?.streams).toEqual([stream]);
-    expect(parseStoredTabDetections(record)?.pages).toBeUndefined();
   });
 
   it('rejects unusable records', () => {

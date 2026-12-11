@@ -199,7 +199,10 @@ content script: <video>/<source> manifests ──▶ content/domSources ──�
    subtitle and asset extensions are never manifests; WebVTT files are *subtitle* (page subtitle
    files, see Subtitles). Only `GET` 2xx/304 responses of type
    `xmlhttprequest`/`media`/`other` from tab documents are considered; requests without a tab
-   (including the extension's own) are skipped.
+   (including the extension's own) are skipped. The content script (`content/video-detector.ts`)
+   scans the page's `<video>`/`<source>` elements once, then again (500 ms debounce) only after a
+   DOM change that adds, removes or changes a `video`, `source` or `track` element (1.4.0; any
+   change used to start a scan of the whole document, all the time on feeds and chats).
 2. **Probing.** A probe fetches the body and lists the URL only if it is an HLS playlist or an
    MPD. Negative results are cached per URL *shape* (digits collapsed), so the segments of one
    stream are probed once; at most 40 probes per page load.
@@ -210,7 +213,14 @@ content script: <video>/<source> manifests ──▶ content/domSources ──�
    see below). For HLS it classifies master vs media playlists, lists the child playlists and
    reads the first variant for live state, duration and keys; for DASH it parses the whole MPD.
    Both yield a media summary (qualities, codecs, audio tracks, duration) for the popup. AES-128
-   with an identity key is recorded as supported encryption, not DRM.
+   with an identity key is recorded as supported encryption, not DRM. An HLS playlist waits for
+   the checks still running of HLS playlists on its origin whose directory holds it (1.4.0): a
+   player requests its variant and rendition playlists while the master is checked, and once the
+   master is in they are folded under it and never fetched (2 to 4 fewer requests per video; the
+   master's first variant comes through the adapter's cache). It waits outside the 3 slots, so it
+   never holds one the master needs, and only for checks that do not wait themselves (no chain);
+   masters in other directories, or at the same path with another query (a grid of previews), do
+   not wait for each other.
 4. **Deduplication and grouping** (`detection-manager.ts`). Streams are keyed per tab by
    `dedupeKey` (URL without signed-URL tokens, expiry stamps and cache busters); a re-request
    updates the URL and context to the freshest ones. Variant and rendition playlists of an
@@ -229,7 +239,11 @@ content script: <video>/<source> manifests ──▶ content/domSources ──�
    tab's generation and clears its list; results of work started earlier are discarded. Closed
    tabs are forgotten. Removed streams stay hidden until the next navigation. Writes are
    debounced (100 ms) and chained per tab; `pending` streams found after a worker restart are
-   re-inspected. Pages that load no new document (a single-page site, the back/forward cache)
+   re-inspected. A change of the page's URL alone (a replaced playback position, every 2 s on
+   some sites) is written after 10 s, or with the next change of the list (1.4.0). Looking for a
+   task's video in other tabs (`DetectionManager.findStreams`, a Retry after a browser restart, a
+   preview) reads the tabs this worker has not loaded in one storage call and loads none of them
+   (1.4.0; it used to load every open tab and check again what each had left `pending`). Pages that load no new document (a single-page site, the back/forward cache)
    are reported by the content script since 1.2.1, and each page keeps its own list (see
    *Version 1.2.1* below).
 7. **Titles** (`stream-title.ts`). Exact element title for `<video src>` sources; otherwise the
@@ -1006,7 +1020,7 @@ Version 0.2.0 changes what the popup shows, not how videos are detected, downloa
 | FFmpeg stage and percentage | `task.processing` (`MediaProgress`, unchanged) |
 | Resolution, duration, codecs, channels, container (Completed) | `task.media` (FFmpeg's analysis of the downloaded data) |
 | Final file size (Completed) | `task.output.saved.bytes`: the size Chrome reports for the saved file (`DownloadItem.fileSize`) |
-| File missing (Completed) | `chrome.downloads.search({ id }).exists` |
+| File missing (Completed) | `chrome.downloads.search(…).exists`: one search for every file since 1.4.0, the downloads started from a minute before the oldest task was created |
 
 `tracks` and `averageBytesPerSecond` are optional fields of `TaskProgress`: progress stored by
 0.1.0 has neither and is still read (the parsers in `engine-messages.ts` and `task-store.ts`
@@ -1601,8 +1615,10 @@ to the install warning and disable the extension on update until accepted).
   everything begun before it is dropped.
   A full navigation (`resetTab`) also remembers the list it leaves, so a page later shown from the
   back/forward cache gets its list back. Up to 8 pages per tab (Chrome keeps about as many in its
-  back/forward cache), 30 streams each, stored with the tab's record (`listKey`, `pages`) so a
-  worker restart keeps them; a closed tab forgets them.
+  back/forward cache), 30 streams each, stored so a worker restart keeps them (`listKey` in the
+  tab's record; the pages under their own key `detectionPages:<tabId>` since 1.4.0, written only
+  when they change, so the popup and every list change no longer read or write them); a closed
+  tab forgets them.
 - **Measured** (Chrome for Testing 157): with StreamGrab loaded, Chrome flushes the
   back/forward cache (`CacheFlushed`) after the extension checks a video, so a page is shown from
   the cache only when no video was checked after it was left (for example: a video page, a page

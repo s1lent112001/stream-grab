@@ -128,7 +128,11 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
   const [confirming, setConfirming] = useState(false);
   const removeAllButton = useRef<HTMLButtonElement>(null);
   const completed = completedTasks(tasks ?? []);
-  const exists = useSavedFiles(completed.flatMap((task) => (task.output.downloadId !== undefined ? [task.output.downloadId] : [])));
+  const saved = completed.filter((task) => task.output.downloadId !== undefined);
+  const exists = useSavedFiles(
+    saved.map((task) => task.output.downloadId ?? 0),
+    saved.length === 0 ? undefined : Math.min(...saved.map((task) => task.createdAt)),
+  );
   if (tasks === null) return null;
   if (completed.length === 0) {
     return (

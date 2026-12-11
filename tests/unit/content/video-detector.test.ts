@@ -91,6 +91,38 @@ describe('watchDomSources', () => {
     watcher.stop();
   });
 
+  it('scans again only when a change touches a video, source or track element (1.4.0)', async () => {
+    document.body.innerHTML = '<div id="feed"></div><video src="https://cdn.example/one.mp4"></video>';
+    const reports: string[][] = [];
+    const watcher = watchDomSources(document, (sources) => reports.push(sources.map((source) => source.url)), 5);
+    const scans = vi.spyOn(document, 'querySelectorAll');
+    const feed = document.getElementById('feed');
+    for (let i = 0; i < 5; i++) {
+      const item = document.createElement('p');
+      item.innerHTML = '<img src="/a.png"><span>new post</span>';
+      feed?.append(item);
+    }
+    feed?.setAttribute('data-count', '5');
+    document.querySelector('img')?.setAttribute('src', '/b.png');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(scans).not.toHaveBeenCalled();
+
+    // A <track> added inside a nested element still counts: the file's subtitles change.
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = '<video src="https://cdn.example/two.mp4"><track src="en.vtt" srclang="en"></video>';
+    feed?.append(wrapper);
+    await vi.waitFor(() => {
+      expect(reports).toEqual([['https://cdn.example/one.mp4'], ['https://cdn.example/two.mp4']]);
+    });
+    expect(scans).toHaveBeenCalledTimes(1);
+    document.querySelector('track')?.remove();
+    await vi.waitFor(() => {
+      expect(scans).toHaveBeenCalledTimes(2);
+    });
+    expect(reports).toHaveLength(3);
+    watcher.stop();
+  });
+
   it('reports every source again when the tab moved to another page, without waiting for a DOM change (1.2.1)', async () => {
     document.body.innerHTML = '<video src="https://cdn.example/one.m3u8"></video>';
     const reports: string[][] = [];

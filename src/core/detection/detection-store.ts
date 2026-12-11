@@ -39,7 +39,10 @@ export interface StoredTabDetections {
   listKey?: string;
   /** Epoch ms when that page's list started (1.2.1): a document that started later was not seen loading. */
   listStartedAt?: number;
-  /** Lists of the pages the tab showed before (1.2.1), oldest first: shown again on Back/Forward. */
+  /**
+   * Lists of the pages the tab showed before (1.2.1), oldest first: shown again on Back/Forward.
+   * Stored under `detectionPagesKey` (1.4.0), not in the record.
+   */
   pages?: StoredPage[];
   updatedAt: number;
 }
@@ -61,9 +64,24 @@ export function detectionStorageKey(tabId: number): string {
   return `${DETECTION_KEY_PREFIX}${tabId}`;
 }
 
+/**
+ * The remembered pages of a tab (1.4.0) live under their own key: the tab's record is written on
+ * every change of its list, while its remembered pages change only when the tab moves to another
+ * page. The popup reads and parses only the record.
+ */
+export const DETECTION_PAGES_KEY_PREFIX = 'detectionPages:';
+
+export function detectionPagesKey(tabId: number): string {
+  return `${DETECTION_PAGES_KEY_PREFIX}${tabId}`;
+}
+
 export interface DetectionStore {
+  /** The tab's record with its remembered pages. */
   load(tabId: number): Promise<StoredTabDetections | null>;
-  save(data: StoredTabDetections): Promise<void>;
+  /** The records of several tabs in one read, without their remembered pages (1.4.0). */
+  loadMany(tabIds: readonly number[]): Promise<StoredTabDetections[]>;
+  /** Writes the record; its remembered pages (`data.pages`, none when absent) only when `pages` is true. */
+  save(data: StoredTabDetections, options?: { pages?: boolean }): Promise<void>;
   remove(tabId: number): Promise<void>;
 }
 
@@ -76,16 +94,32 @@ export class SessionDetectionStore implements DetectionStore {
 
   async load(tabId: number): Promise<StoredTabDetections | null> {
     const key = detectionStorageKey(tabId);
-    const items = await this.#area.get(key);
-    return parseStoredTabDetections(items[key]);
+    const pagesKey = detectionPagesKey(tabId);
+    const items = await this.#area.get([key, pagesKey]);
+    const data = parseStoredTabDetections(items[key]);
+    if (data === null) return null;
+    const pages = parseStoredPages(isRecord(items[pagesKey]) ? items[pagesKey]['pages'] : undefined);
+    if (pages.length > 0) data.pages = pages;
+    return data;
   }
 
-  save(data: StoredTabDetections): Promise<void> {
-    return this.#area.set({ [detectionStorageKey(data.tabId)]: data });
+  async loadMany(tabIds: readonly number[]): Promise<StoredTabDetections[]> {
+    if (tabIds.length === 0) return [];
+    const items = await this.#area.get(tabIds.map(detectionStorageKey));
+    return Object.values(items)
+      .map(parseStoredTabDetections)
+      .filter((data) => data !== null);
+  }
+
+  save(data: StoredTabDetections, options: { pages?: boolean } = {}): Promise<void> {
+    const { pages, ...record } = data;
+    const items: Record<string, unknown> = { [detectionStorageKey(data.tabId)]: record };
+    if (options.pages === true) items[detectionPagesKey(data.tabId)] = { version: 1, pages: pages ?? [] };
+    return this.#area.set(items);
   }
 
   remove(tabId: number): Promise<void> {
-    return this.#area.remove(detectionStorageKey(tabId));
+    return this.#area.remove([detectionStorageKey(tabId), detectionPagesKey(tabId)]);
   }
 }
 
@@ -315,14 +349,16 @@ export function parseStoredTabDetections(raw: unknown): StoredTabDetections | nu
   if (listKey !== undefined) data.listKey = listKey;
   const listStartedAt = finiteNumber(raw['listStartedAt']);
   if (listStartedAt !== undefined) data.listStartedAt = listStartedAt;
-  if (Array.isArray(raw['pages'])) {
-    const pages = raw['pages']
-      .slice(-MAX_REMEMBERED_PAGES)
-      .map(parseStoredPage)
-      .filter((page) => page !== null);
-    if (pages.length > 0) data.pages = pages;
-  }
   return data;
+}
+
+/** Remembered pages as stored under `detectionPagesKey`, oldest first. */
+function parseStoredPages(raw: unknown): StoredPage[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(-MAX_REMEMBERED_PAGES)
+    .map(parseStoredPage)
+    .filter((page) => page !== null);
 }
 
 function parseSubtitleFiles(raw: unknown): SubtitleTrackSummary[] {

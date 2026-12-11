@@ -360,7 +360,7 @@ const ATTENTION: readonly TaskStatus[] = ['failed', 'cancelled'];
 
 export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
   const [error, setError] = useState<string | null>(null);
-  const { settings } = useSettings();
+  const { settings, error: settingsError } = useSettings();
   const send = useCallback((action: Exclude<Action, 'show'>, taskIds: string[]) => {
     setError(null);
     const request =
@@ -387,7 +387,9 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
     },
     [send],
   );
-  if (tasks === null) return null;
+  // 1.4.0: nothing until settings are read (or failed to be): "Remove finished tasks" decides
+  // whether finished tasks are listed, so the list would flash "No downloads" first.
+  if (tasks === null || (settings === null && settingsError === null)) return null;
 
   // Running first, then waiting; oldest first within each group (it is a queue).
   const inQueue = tasks

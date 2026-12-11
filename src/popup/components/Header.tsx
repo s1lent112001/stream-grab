@@ -1,13 +1,12 @@
 import type { Ref } from 'react';
 import { EXTENSION_NAME } from '@/shared/constants';
-import type { BackgroundState } from '../hooks/useBackgroundStatus';
 import type { ResolvedTheme } from '../theme';
+import { extensionVersion } from '../version';
 import { BUTTON } from './buttons';
 import { ClawMark } from './ClawMark';
 import { Icon } from './Icon';
 
 interface HeaderProps {
-  status: BackgroundState;
   /** Móng gắp trong header: điểm đến của hiệu ứng gắp. */
   clawRef?: Ref<SVGSVGElement> | undefined;
   /** Theme đang áp dụng; nút ở góc phải chuyển sang theme còn lại. */
@@ -15,7 +14,8 @@ interface HeaderProps {
   onThemeChange: (theme: ResolvedTheme) => void;
 }
 
-export function Header({ status, clawRef, theme, onThemeChange }: HeaderProps) {
+export function Header({ clawRef, theme, onThemeChange }: HeaderProps) {
+  const version = extensionVersion();
   // Nút cho biết bấm vào sẽ làm gì: đang sáng thì hiện mặt trăng ("Switch to dark theme").
   const next: ResolvedTheme = theme === 'dark' ? 'light' : 'dark';
   const themeLabel = `Switch to ${next} theme`;
@@ -25,19 +25,7 @@ export function Header({ status, clawRef, theme, onThemeChange }: HeaderProps) {
       <ClawMark ref={clawRef} />
       <h1 className="text-wordmark text-ink [font-variation-settings:'opsz'_30]">{EXTENSION_NAME}</h1>
       <div className="ml-auto flex items-center gap-1.5 text-meta text-muted">
-        {status.state === 'ready' && (
-          <>
-            <span className="size-[7px] rounded-full bg-success" aria-hidden />
-            <span className="tabular-nums">v{status.status.version}</span>
-          </>
-        )}
-        {status.state === 'connecting' && <span>Connecting…</span>}
-        {status.state === 'unavailable' && (
-          <span className="flex items-center gap-1.5 text-danger" title={status.error}>
-            <span className="size-[7px] rounded-full bg-danger" aria-hidden />
-            Background unavailable
-          </span>
-        )}
+        {version !== '' && <span className="tabular-nums">v{version}</span>}
       </div>
       <button
         type="button"

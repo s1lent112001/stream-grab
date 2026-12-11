@@ -63,6 +63,24 @@ export function findDomSources(root: ParentNode, baseUrl: string): DomSource[] {
   return [...found.values()];
 }
 
+/** Elements whose changes can change what `findDomSources` reports (sources, and a file's `<track>` subtitles). */
+const MEDIA_ELEMENTS = new Set(['video', 'source', 'track']);
+const MEDIA_SELECTOR = 'video, source, track';
+
+function isOrHoldsMedia(node: Node): boolean {
+  if (!(node instanceof Element)) return false;
+  return MEDIA_ELEMENTS.has(node.localName) || node.querySelector(MEDIA_SELECTOR) !== null;
+}
+
+/** Whether a DOM change added, removed or changed a video, source or track element. */
+function touchesMedia(record: MutationRecord): boolean {
+  if (record.type === 'attributes') return record.target instanceof Element && MEDIA_ELEMENTS.has(record.target.localName);
+  for (const node of record.addedNodes) if (isOrHoldsMedia(node)) return true;
+  // A removed <track> changes its file's subtitles; a removed source or video needs no report, but is cheap to rescan for.
+  for (const node of record.removedNodes) if (isOrHoldsMedia(node)) return true;
+  return false;
+}
+
 export interface DomSourceWatcher {
   /** The tab moved to another page (1.2.1): its list starts over, so every source is reported again. */
   reportAgain(): void;
@@ -90,8 +108,10 @@ export function watchDomSources(
     report(fresh);
   };
 
-  const observer = new MutationObserver(() => {
-    timer ??= setTimeout(scan, debounceMs);
+  // 1.4.0: only a change that touches a media element is scanned for; a busy page (feeds, chats,
+  // counters) changes its DOM all the time, and each scan queries the whole document.
+  const observer = new MutationObserver((records) => {
+    if (timer === undefined && records.some(touchesMedia)) timer = setTimeout(scan, debounceMs);
   });
   observer.observe(doc.documentElement, {
     subtree: true,

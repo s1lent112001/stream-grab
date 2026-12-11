@@ -2,15 +2,7 @@ import { useEffect, useRef } from 'react';
 import { EXTENSION_NAME, PROJECT_LINKS } from '@/shared/constants';
 import { BUTTON } from '../components/buttons';
 import { Icon } from '../components/Icon';
-
-/** The installed version, or '' when the manifest cannot be read (a torn-down context). */
-function extensionVersion(): string {
-  try {
-    return chrome.runtime.getManifest().version;
-  } catch {
-    return '';
-  }
-}
+import { extensionVersion } from '../version';
 
 const LINKS = [
   { href: PROJECT_LINKS.source, label: 'Source code', detail: 'github.com/s1lent112001/stream-grab' },

@@ -5,7 +5,8 @@
 
 /** The subset of chrome.storage.StorageArea used by stores. */
 export interface KeyValueArea {
-  get(key: string): Promise<Record<string, unknown>>;
+  /** The stored values of `keys` (one key or several in one call); missing keys are absent. */
+  get(keys: string | string[]): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
 }
 

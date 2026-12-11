@@ -117,7 +117,8 @@ feature.
 
 - The popup stays 400 × 560. Spacing on a 4 px grid; content inset 16 px.
 - **Header** 50 px: the claw (30 × 50, hanging from the top edge), the wordmark, the status on
-  the right (green dot + version, "Connecting…", "Background unavailable"), then the theme button
+  the right (the version, read from the manifest since 1.4.0: no status, the popup no longer
+  wakes the service worker to show it), then the theme button
   (28 px; 10 px right padding, so its icon lines up with the 16 px content inset).
 - **Tabs:** pills 30 px high. The active tab has a `surface` fill and `ink` text. The Queue count
   is a tangerine circle, 19 px, and is the animation's landing point.

@@ -632,7 +632,16 @@ on 2026-11-24; each item is checked again (and its impact measured where it can 
   plain fetch first and the Referer rule only when needed, or a rule kept per site visit. Popup:
   version from the manifest instead of waking the worker, one `downloads.search` for Completed, no
   "No downloads" flash while settings load. Then the release (checks, e2e on the newest Chrome and
-  Chrome 116, CHANGELOG, ZIP, GitHub Release).
+  Chrome 116, CHANGELOG, ZIP, GitHub Release). Phase 3 is split in two: **3a** (detection,
+  storage writes, popup) **DONE 2026-12-11**: the cheap checks were done in 1a; the content script
+  scans again only after a change to a video, source or track element; an HLS playlist waits for
+  the check of a master in a directory that holds it, so a master's playlists are folded without
+  being fetched; a URL-only change is written after 10 s or with the next list change, and
+  remembered pages have their own key `detectionPages:<tabId>`; `findStreams` reads unloaded tabs
+  in one storage call and loads none; the popup header shows the manifest's version (no
+  "Connecting…" or "Background unavailable" any more), Completed searches downloads once, Queue
+  shows nothing until settings are read. **3b** (the back/forward cache: a plain fetch first,
+  the Referer rule only on 401/403) is next, then **4** (release).
 
 **v1.5.0: translations and rating prompt** (the next store update).
 

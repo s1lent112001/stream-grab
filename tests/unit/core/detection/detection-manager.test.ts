@@ -5,7 +5,7 @@ import {
   type DetectionLimits,
   type PageInfo,
 } from '@/core/detection/detection-manager';
-import { detectionStorageKey, SessionDetectionStore } from '@/core/detection/detection-store';
+import { detectionPagesKey, detectionStorageKey, SessionDetectionStore } from '@/core/detection/detection-store';
 import { inspectManifest } from '@/core/detection/manifest-inspector';
 import type { InspectionOutcome } from '@/core/detection/stream-inspector';
 import type { SubtitleFileInspection } from '@/core/detection/subtitle-inspector';
@@ -159,6 +159,103 @@ describe('DetectionManager', () => {
     masterInspection.resolve(manifest(hlsMaster, MASTER));
     await manager.idle();
     expect((await manager.getStreams(1)).map((s) => s.url)).toEqual([MASTER]);
+  });
+
+  it("never fetches the playlists in its master's directory that a player requests while the master is checked (1.4.0)", async () => {
+    const masterInspection = deferred<InspectionOutcome>();
+    const outcomes: Outcomes = { [MASTER]: () => masterInspection.promise };
+    for (const variant of VARIANTS) outcomes[variant] = manifest(hlsTs, variant);
+    const other = 'https://cdn.example.com/vod/trailer/master.m3u8';
+    outcomes[other] = manifest(hlsTs, other);
+    const { manager, inspect } = setup({ outcomes });
+
+    await manager.handleCandidate(candidate(MASTER));
+    for (const variant of VARIANTS) await manager.handleCandidate(candidate(variant));
+    await manager.handleCandidate(candidate(other));
+    // Another video in its own directory is not held back by the master.
+    await vi.waitFor(() => {
+      expect(inspect.mock.calls.map(([url]) => url)).toContain(other);
+    });
+    masterInspection.resolve(manifest(hlsMaster, MASTER));
+    await manager.idle();
+    // Only those on another server or outside its directory were fetched; all are folded under the master.
+    expect(inspect.mock.calls.map(([url]) => url).sort()).toEqual([MASTER, VARIANTS[1], VARIANTS[2], other].sort());
+    expect((await manager.getStreams(1)).map((s) => s.url)).toEqual([MASTER, other]);
+  });
+
+  it('never makes videos of one path, or of one directory, check one after another (1.4.0)', async () => {
+    const first = deferred<InspectionOutcome>();
+    const grid = [1, 2, 3, 4].map((n) => `https://cdn.example.com/hls/playlist.m3u8?id=${n}`);
+    const outcomes: Outcomes = { [grid[0] ?? '']: () => first.promise };
+    for (const url of grid.slice(1)) outcomes[url] = manifest(hlsTs, url);
+    const dir = deferred<InspectionOutcome>();
+    const siblings = ['a', 'b', 'c'].map((name) => `https://cdn.example.com/clips/${name}.m3u8`);
+    const second = deferred<InspectionOutcome>();
+    outcomes[siblings[0] ?? ''] = () => dir.promise;
+    outcomes[siblings[1] ?? ''] = () => second.promise;
+    outcomes[siblings[2] ?? ''] = manifest(hlsTs, siblings[2] ?? '');
+    const { manager, inspect } = setup({ outcomes, concurrency: 10 });
+
+    for (const url of [...grid, ...siblings]) await manager.handleCandidate(candidate(url));
+    // Same path, another query: separate videos, checked at once.
+    await vi.waitFor(() => {
+      expect(inspect.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(grid));
+    });
+    // b and c wait for a only (not c for b too): once a is in, c is checked while b still is.
+    expect(inspect.mock.calls.map(([url]) => url)).not.toContain(siblings[1]);
+    dir.resolve(manifest(hlsTs, siblings[0] ?? ''));
+    await vi.waitFor(() => {
+      expect(inspect.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining(siblings));
+    });
+    second.resolve(manifest(hlsTs, siblings[1] ?? ''));
+    first.resolve(manifest(hlsTs, grid[0] ?? ''));
+    await manager.idle();
+    expect(await manager.getStreams(1)).toHaveLength(grid.length + siblings.length);
+  });
+
+  it('checks a playlist that waited for a master once the master failed (1.4.0)', async () => {
+    const masterInspection = deferred<InspectionOutcome>();
+    const variant = VARIANTS[0] ?? '';
+    const { manager, inspect } = setup({ outcomes: { [MASTER]: () => masterInspection.promise, [variant]: manifest(hlsTs, variant) } });
+    await manager.handleCandidate(candidate(MASTER));
+    await manager.handleCandidate(candidate(variant));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(inspect).toHaveBeenCalledTimes(1);
+    masterInspection.resolve({ kind: 'failed', reason: 'HTTP 403' });
+    await manager.idle();
+    expect(inspect).toHaveBeenCalledTimes(2);
+    expect(await manager.getStreams(1)).toMatchObject([
+      { url: MASTER, status: 'error' },
+      { url: variant, status: 'ready' },
+    ]);
+  });
+
+  it('finds a stream in other tabs from memory and one storage read, loading no tab and checking nothing (1.4.0)', async () => {
+    const area = new FakeStorageArea('session');
+    const before = setup({ area, outcomes: { [MASTER]: manifest(hlsMaster, MASTER) } });
+    await before.manager.handleCandidate(candidate(MASTER, { tabId: 1 }));
+    await before.manager.handleCandidate(candidate(MASTER, { tabId: 2 }));
+    await before.manager.idle();
+    // Left pending in tab 2 (the worker stopped during its check).
+    const stored = area.data.get(detectionStorageKey(2)) as { streams: { status: string }[] };
+    for (const stream of stored.streams) stream.status = 'pending';
+
+    // After a restart: tab 3 is loaded, tabs 1 and 2 are not.
+    const after = setup({ area, outcomes: { [MASTER]: manifest(hlsMaster, MASTER) } });
+    await after.manager.handleCandidate(candidate(MASTER, { tabId: 3 }));
+    await after.manager.idle();
+    after.inspect.mockClear();
+    const gets = area.gets;
+    const id = (await after.manager.getStreams(3))[0]?.id ?? '';
+    const found = await after.manager.findStreams(id, [1, 2, 3, 4]);
+    expect(found.map((stream) => stream.tabId).sort()).toEqual([1, 2, 3]);
+    expect(area.gets).toBe(gets + 1);
+    await after.manager.idle();
+    expect(after.inspect).not.toHaveBeenCalled();
+    // A copy: changing it changes nothing in the tab's list.
+    const own = found.find((stream) => stream.tabId === 3);
+    if (own) own.url = 'https://changed.example/';
+    expect((await after.manager.getStream(3, id))?.url).toBe(MASTER);
   });
 
   it('ignores variant playlists requested after the master was inspected, even with fresh tokens', async () => {
@@ -651,7 +748,8 @@ describe('DetectionManager: live streams (0.4.0)', () => {
     await manager.handleCandidate(candidate(`${VARIANTS[2] ?? ''}?_HLS_msn=9`));
     await manager.idle();
     expect(await manager.getStreams(1)).toEqual([]);
-    expect(inspect).toHaveBeenCalledTimes(2);
+    // 1.4.0: the variant waited for its master and was dropped with it, unfetched.
+    expect(inspect).toHaveBeenCalledTimes(1);
   });
 
   it('still detects and keeps the VODs of a page that also plays a live, through 120 live reloads', async () => {
@@ -1186,10 +1284,13 @@ describe('DetectionManager: pages without a new document (1.2.1)', () => {
       await first.manager.handleCandidate(candidate(`${VIDEO_2}?page=${page}`, { timestamp: 100_000 * (page + 1) + 1 }));
       await first.manager.idle();
     }
-    const stored = area.data.get(detectionStorageKey(1)) as { listKey: string; pages: { key: string }[] };
+    const stored = area.data.get(detectionStorageKey(1)) as { listKey: string; pages?: unknown };
     expect(stored.listKey).toBe(`${SECOND}?page=8`);
+    // 1.4.0: remembered pages have their own key, the record does not carry them.
+    expect(stored.pages).toBeUndefined();
+    const remembered = area.data.get(detectionPagesKey(1)) as { pages: { key: string }[] };
     // The first page and the oldest second ones went first.
-    expect(stored.pages.map((page) => page.key)).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((page) => `${SECOND}?page=${page}`));
+    expect(remembered.pages.map((page) => page.key)).toEqual([0, 1, 2, 3, 4, 5, 6, 7].map((page) => `${SECOND}?page=${page}`));
 
     const second = setup({ area, outcomes });
     await second.manager.changePage(1, { kind: 'traverse', url: `${SECOND}?page=7`, at: 2_000_000 });
@@ -1200,6 +1301,7 @@ describe('DetectionManager: pages without a new document (1.2.1)', () => {
 
     await second.manager.dropTab(1);
     expect(area.data.has(detectionStorageKey(1))).toBe(false);
+    expect(area.data.has(detectionPagesKey(1))).toBe(false);
   });
 
   it('finds a page again under the URL it replaced (a playback position), also one left for another document', async () => {
@@ -1219,6 +1321,35 @@ describe('DetectionManager: pages without a new document (1.2.1)', () => {
     expect(await urls(manager)).toEqual([]);
     await manager.changePage(1, { kind: 'restored', url: `${FIRST}?t=90`, at: 90_000 });
     expect(await urls(manager)).toEqual([VIDEO_1]);
+  });
+
+  it('writes a URL the page replaced later, with the next change of its list, and never its remembered pages again (1.4.0)', async () => {
+    const area = new FakeStorageArea('session');
+    const { manager } = setup({ area, outcomes });
+    await manager.resetTab(1, FIRST, 1_000);
+    await manager.handleCandidate(candidate(VIDEO_1, { timestamp: 1_500 }));
+    await manager.changePage(1, { kind: 'push', url: SECOND, at: 2_000 });
+    await manager.idle();
+    const record = () => area.data.get(detectionStorageKey(1)) as { listKey: string; streams: unknown[] };
+    const pages = area.data.get(detectionPagesKey(1));
+    const sets = vi.spyOn(area, 'set');
+
+    // The playback position every two seconds: nothing written yet.
+    for (let t = 2; t <= 10; t += 2) await manager.changePage(1, { kind: 'replace', url: `${SECOND}?t=${t}`, from: t === 2 ? SECOND : `${SECOND}?t=${t - 2}`, at: 2_000 + t * 1_000 });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sets).not.toHaveBeenCalled();
+    expect(record().listKey).toBe(SECOND);
+
+    // A change of the list is written at once, with the URL of now.
+    await manager.handleCandidate(candidate(VIDEO_2, { timestamp: 13_000 }));
+    await vi.waitFor(() => {
+      expect(record()).toMatchObject({ listKey: `${SECOND}?t=10`, streams: [{ url: VIDEO_2 }] });
+    });
+    await manager.changePage(1, { kind: 'replace', url: `${SECOND}?t=12`, from: `${SECOND}?t=10`, at: 14_000 });
+    await manager.idle();
+    expect(record().listKey).toBe(`${SECOND}?t=12`);
+    expect(sets.mock.calls.every(([items]) => !(detectionPagesKey(1) in items))).toBe(true);
+    expect(area.data.get(detectionPagesKey(1))).toEqual(pages);
   });
 
   it('keeps in both lists a video requested again for the next page, as separate entries', async () => {
@@ -1290,7 +1421,8 @@ describe('DetectionManager: pages without a new document (1.2.1)', () => {
     await manager.changePage(1, { kind: 'load', url: SECOND, at: 50_000 });
     await manager.idle();
     expect(await manager.getStreams(1)).toMatchObject([{ url: VIDEO_2, pageUrl: SECOND }]);
-    expect(area.data.get(detectionStorageKey(1))).toMatchObject({ listKey: SECOND, listStartedAt: 50_000, pages: [{ key: FIRST }] });
+    expect(area.data.get(detectionStorageKey(1))).toMatchObject({ listKey: SECOND, listStartedAt: 50_000 });
+    expect(area.data.get(detectionPagesKey(1))).toMatchObject({ pages: [{ key: FIRST }] });
 
     // Reloaded the same way: a new document at the same URL starts over too.
     await manager.changePage(1, { kind: 'load', url: SECOND, at: 90_000 });

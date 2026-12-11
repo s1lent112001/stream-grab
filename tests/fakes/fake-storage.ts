@@ -23,8 +23,16 @@ export class FakeStorageArea implements RemovableKeyValueArea {
     this.events = events;
   }
 
-  get(key: string): Promise<Record<string, unknown>> {
-    return Promise.resolve(this.data.has(key) ? { [key]: structuredClone(this.data.get(key)) } : {});
+  /** Calls of `get`, for tests that count storage reads. */
+  gets = 0;
+
+  get(keys: string | string[]): Promise<Record<string, unknown>> {
+    this.gets += 1;
+    const found: Record<string, unknown> = {};
+    for (const key of typeof keys === 'string' ? [keys] : keys) {
+      if (this.data.has(key)) found[key] = structuredClone(this.data.get(key));
+    }
+    return Promise.resolve(found);
   }
 
   async set(items: Record<string, unknown>): Promise<void> {

@@ -132,7 +132,7 @@ describe('theme switch: header button and Settings row (0.5.0)', () => {
     return createElement(
       Fragment,
       null,
-      createElement(Header, { status: { state: 'connecting' }, theme, onThemeChange: setTheme }),
+      createElement(Header, { theme, onThemeChange: setTheme }),
       createElement(SettingsPage),
     );
   }

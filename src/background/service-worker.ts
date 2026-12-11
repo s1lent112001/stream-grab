@@ -60,8 +60,10 @@ const getStream = (tabId: number, streamId: string) => detection.manager.getStre
 /** The same video in any open tab (tab IDs change after a browser restart; stream IDs do not). */
 const findStreams = async (streamId: string) => {
   const tabs = await chrome.tabs.query({});
-  const found = await Promise.all(tabs.map((tab) => (tab.id === undefined ? Promise.resolve(undefined) : getStream(tab.id, streamId))));
-  return found.filter((stream) => stream !== undefined);
+  return detection.manager.findStreams(
+    streamId,
+    tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id])),
+  );
 };
 const tasks = new TaskService({
   store: taskStore,

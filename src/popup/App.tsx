@@ -4,7 +4,6 @@ import { Header } from './components/Header';
 import { SupportBar } from './components/SupportBar';
 import { TabBar, type TabId } from './components/TabBar';
 import { playGrab } from './grab';
-import { useBackgroundStatus } from './hooks/useBackgroundStatus';
 import { useTasks } from './hooks/useTasks';
 import { useTheme } from './hooks/useTheme';
 import { AboutPage } from './pages/AboutPage';
@@ -19,7 +18,6 @@ export function App() {
   const [about, setAbout] = useState(false);
   /** Detected tab's "Show" for ads and previews (1.1.0): kept while the popup is open, across its tabs. */
   const [showHidden, setShowHidden] = useState(false);
-  const status = useBackgroundStatus();
   const tasks = useTasks();
   const { theme, setTheme } = useTheme();
   const activeTasks = tasks?.filter((task) => ACTIVE_TASK_STATUSES.includes(task.status)).length ?? 0;
@@ -39,7 +37,7 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <Header status={status} clawRef={claw} theme={theme} onThemeChange={setTheme} />
+      <Header clawRef={claw} theme={theme} onThemeChange={setTheme} />
       {about ? (
         <AboutPage
           onBack={() => {

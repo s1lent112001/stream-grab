@@ -102,6 +102,11 @@ export interface DetectionManagerOptions {
   now?: () => number;
   inspectionConcurrency?: number;
   flushDelayMs?: number;
+  /**
+   * Delay of a write when only the page's URL changed (1.4.0): sites replace it with the playback
+   * position every second or two. Well under the 30 s Chrome keeps an idle service worker alive.
+   */
+  urlFlushDelayMs?: number;
   limits?: Partial<DetectionLimits>;
   logger?: Logger;
 }
@@ -134,7 +139,8 @@ interface TabState {
   /** `liveKey`s of live manifests (and of a live master's playlists): never listed nor fetched again until the next page. */
   liveKeys: Set<string>;
   probes: number;
-  inspecting: Set<string>;
+  /** Inspections queued or running, by stream id (1.4.0: a child playlist waits for its master's, see `#scheduleInspection`). */
+  inspecting: Map<string, { run: Promise<void>; waits: boolean }>;
   /** Dedupe keys the user removed; ignored until the next navigation. */
   dismissedKeys: Set<string>;
   /** Page subtitle files (0.7.2), ids `page-N` in the order found; offered with every video of the page. */
@@ -150,6 +156,10 @@ interface TabState {
   /** Number of the next page file's id (`page-N`): ids are not reused within a page. */
   nextSubtitleId: number;
   flushTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Whether the pending write was scheduled for a URL change only, with the longer delay. */
+  flushSlow: boolean;
+  /** Whether `pages` changed since they were last written (they have their own storage key, 1.4.0). */
+  pagesChanged: boolean;
   /** Whether a record for this tab exists in the store. */
   persisted: boolean;
   removed: boolean;
@@ -227,6 +237,7 @@ export class DetectionManager {
   readonly #now: () => number;
   readonly #limit: Limiter;
   readonly #flushDelayMs: number;
+  readonly #urlFlushDelayMs: number;
   readonly #limits: DetectionLimits;
   readonly #logger: Logger | undefined;
 
@@ -246,6 +257,7 @@ export class DetectionManager {
     this.#now = options.now ?? Date.now;
     this.#limit = createLimiter(options.inspectionConcurrency ?? 3);
     this.#flushDelayMs = options.flushDelayMs ?? 100;
+    this.#urlFlushDelayMs = options.urlFlushDelayMs ?? 10_000;
     this.#limits = { ...DEFAULT_DETECTION_LIMITS, ...options.limits };
     this.#logger = options.logger;
   }
@@ -299,13 +311,15 @@ export class DetectionManager {
             if (key === from) return;
             tab.listKey = key;
             tab.pageUrl = change.url;
-          } else {
-            // Told as the page was being left for another document (pagehide): rename its remembered list.
-            const left = tab.pages.findLast((page) => page.key === from);
-            if (!left) return;
-            tab.pages = tab.pages.filter((page) => page === left || page.key !== key);
-            left.key = key;
+            this.#markDirty(tab, true);
+            return;
           }
+          // Told as the page was being left for another document (pagehide): rename its remembered list.
+          const left = tab.pages.findLast((page) => page.key === from);
+          if (!left) return;
+          tab.pages = tab.pages.filter((page) => page === left || page.key !== key);
+          left.key = key;
+          tab.pagesChanged = true;
           this.#markDirty(tab);
           return;
         }
@@ -314,7 +328,7 @@ export class DetectionManager {
           if (key !== this.#listKey(tab)) {
             tab.listKey = key;
             tab.pageUrl = change.url;
-            this.#markDirty(tab);
+            this.#markDirty(tab, true);
           }
           return;
         }
@@ -328,7 +342,10 @@ export class DetectionManager {
         this.#remember(tab, change.at);
         // A new document loads its videos again, as after a navigation: nothing remembered comes back.
         const restored = change.kind === 'load' ? undefined : tab.pages.find((page) => page.key === key);
-        tab.pages = tab.pages.filter((page) => page !== restored);
+        if (restored) {
+          tab.pages = tab.pages.filter((page) => page !== restored);
+          tab.pagesChanged = true;
+        }
         const seen = new Map(carriedFiles.map((track) => [track.id, tab.subtitleSeen.get(track.id) ?? change.at]));
         this.#startPage(tab, change.url);
         tab.pageStart = { generation: tab.generation, subtitleGeneration: tab.subtitleGeneration, at: change.at };
@@ -420,6 +437,42 @@ export class DetectionManager {
     const tab = await this.#tab(tabId);
     const stream = tab.streams.get(streamId);
     return stream ? structuredClone(stream) : undefined;
+  }
+
+  /**
+   * Copies of one stream in any of `tabIds` (1.4.0). Tabs this worker has loaded answer from memory;
+   * the others from one read of their stored lists, which loads no tab state and starts no
+   * inspection (it used to load every open tab, checking again what each left pending).
+   */
+  async findStreams(streamId: string, tabIds: readonly number[]): Promise<DetectedStream[]> {
+    const inMemory = async (tabId: number): Promise<DetectedStream | undefined> => {
+      const tab = await this.#tabs.get(tabId);
+      const stream = tab && !tab.removed ? tab.streams.get(streamId) : undefined;
+      return stream ? structuredClone(stream) : undefined;
+    };
+    const found: DetectedStream[] = [];
+    const unloaded: number[] = [];
+    for (const tabId of tabIds) {
+      if (!this.#tabs.has(tabId)) unloaded.push(tabId);
+      else {
+        const stream = await inMemory(tabId);
+        if (stream) found.push(stream);
+      }
+    }
+    let stored: StoredTabDetections[] = [];
+    try {
+      stored = await this.#store.loadMany(unloaded);
+    } catch (error) {
+      this.#logger?.warn('Could not read stored detections', { error: errorMessage(error) });
+    }
+    for (const tabId of unloaded) {
+      // Loaded while the store answered: its list in memory may be newer than the one written.
+      const stream = this.#tabs.has(tabId)
+        ? await inMemory(tabId)
+        : stored.find((data) => data.tabId === tabId)?.streams.find((candidate) => candidate.id === streamId);
+      if (stream) found.push(stream);
+    }
+    return found;
   }
 
   /** Resolves when no inspection, page-info lookup or write is outstanding (tests, shutdown). */
@@ -684,11 +737,16 @@ export class DetectionManager {
   #scheduleInspection(tab: TabState, id: string): void {
     const inspecting = tab.inspecting;
     if (inspecting.has(id)) return;
-    inspecting.add(id);
     const generation = tab.generation;
-    void this.#track(
+    const masters = this.#possibleMasters(tab, id);
+    const run = this.#track(
       (async () => {
         try {
+          // 1.4.0: a player requests its variant and rendition playlists while the master is still being
+          // checked. Once the master is in, they are folded under it and never fetched (the master's own
+          // check reads its first variant through the adapter's cache). Waited for outside the limiter:
+          // a slot held while waiting could be the one the master needs.
+          if (masters.length > 0) await Promise.allSettled(masters);
           // Looked up when its turn comes, and applied before the slot is freed: an entry dropped while
           // it waited (a live reload, a playlist folded under its master, a navigation) is not fetched.
           await this.#limit(async () => {
@@ -705,6 +763,28 @@ export class DetectionManager {
         }
       })(),
     );
+    inspecting.set(id, { run, waits: masters.length > 0 });
+  }
+
+  /**
+   * Inspections already running or queued that may be the HLS master of the stream's playlist: HLS
+   * playlists on the same origin whose directory holds it (variants sit beside or below their
+   * master), at another path (`playlist.m3u8?id=1`, `?id=2` are separate videos), and not waiting
+   * themselves (no chain: playlists of one directory wait for the first one only). Independent
+   * masters in other directories (a grid of previews) are not held back.
+   */
+  #possibleMasters(tab: TabState, id: string): Promise<void>[] {
+    const stream = tab.streams.get(id);
+    const child = stream?.protocol === 'hls' ? parseHttpUrl(stream.url) : null;
+    if (!child) return [];
+    const masters: Promise<void>[] = [];
+    for (const [otherId, { run, waits }] of tab.inspecting) {
+      const other = tab.streams.get(otherId);
+      const master = !waits && other?.protocol === 'hls' ? parseHttpUrl(other.url) : null;
+      if (!master || master.origin !== child.origin || master.pathname === child.pathname) continue;
+      if (child.pathname.startsWith(master.pathname.slice(0, master.pathname.lastIndexOf('/') + 1))) masters.push(run);
+    }
+    return masters;
   }
 
   async #safeInspect(url: string, context: RequestContext, kind: InspectionKind): Promise<InspectionOutcome> {
@@ -936,7 +1016,7 @@ export class DetectionManager {
       segmentShapes: new Set(),
       liveKeys: new Set(),
       probes: 0,
-      inspecting: new Set(),
+      inspecting: new Map(),
       dismissedKeys: new Set(),
       subtitleFiles: stored?.subtitleFiles ?? [],
       subtitleKeys: new Set((stored?.subtitleFiles ?? []).flatMap((track) => (track.url === undefined ? [] : [dedupeKey(track.url)]))),
@@ -949,6 +1029,8 @@ export class DetectionManager {
         ...[...(stored?.subtitleFiles ?? []), ...(stored?.pages ?? []).flatMap((page) => page.subtitleFiles ?? [])].map((track) => subtitleNumber(track.id) + 1),
       ),
       flushTimer: undefined,
+      flushSlow: false,
+      pagesChanged: false,
       persisted: stored !== null,
       removed: false,
     };
@@ -971,6 +1053,7 @@ export class DetectionManager {
   #remember(tab: TabState, until: number): void {
     const key = this.#listKey(tab);
     if (key === undefined) return;
+    tab.pagesChanged = true;
     const streams = this.#visible(tab)
       .filter((stream) => stream.firstSeen < until)
       .map((stream) => (stream.lastSeen >= until ? structuredClone(stream) : stream))
@@ -1035,7 +1118,7 @@ export class DetectionManager {
     tab.segmentShapes.clear();
     tab.liveKeys.clear();
     tab.probes = 0;
-    tab.inspecting = new Set();
+    tab.inspecting = new Map();
   }
 
   /** A request of or from a blocked site (0.8.0): ignored before anything is fetched. The tab's page: `#onBlockedPage`. */
@@ -1094,12 +1177,22 @@ export class DetectionManager {
 
   // ----------------------------------------------------------- persistence
 
-  #markDirty(tab: TabState): void {
-    if (tab.removed || tab.flushTimer !== undefined) return;
-    tab.flushTimer = setTimeout(() => {
-      tab.flushTimer = undefined;
-      void this.#track(this.#persist(tab));
-    }, this.#flushDelayMs);
+  /** Schedules a write; `urlOnly`: only the page's URL changed, written later (1.4.0, see `urlFlushDelayMs`). */
+  #markDirty(tab: TabState, urlOnly = false): void {
+    if (tab.removed) return;
+    if (tab.flushTimer !== undefined) {
+      // A write already due soon carries the URL too; a URL-only one waiting is brought forward.
+      if (urlOnly || !tab.flushSlow) return;
+      clearTimeout(tab.flushTimer);
+    }
+    tab.flushSlow = urlOnly;
+    tab.flushTimer = setTimeout(
+      () => {
+        tab.flushTimer = undefined;
+        void this.#track(this.#persist(tab));
+      },
+      urlOnly ? this.#urlFlushDelayMs : this.#flushDelayMs,
+    );
   }
 
   #flushNow(tab: TabState): Promise<void> {
@@ -1115,6 +1208,9 @@ export class DetectionManager {
       if (tab.removed) return;
       this.#markJunk(tab);
       const streams = this.#visible(tab);
+      // Taken before the write: a change made while it runs is written by the next one.
+      const pagesChanged = tab.pagesChanged;
+      tab.pagesChanged = false;
       try {
         if (streams.length === 0 && tab.subtitleFiles.length === 0 && tab.pages.length === 0) {
           if (tab.persisted) await this.#store.remove(tab.tabId);
@@ -1133,10 +1229,13 @@ export class DetectionManager {
           if (tab.listKey !== undefined) record.listKey = tab.listKey;
           if (tab.listStartedAt !== undefined) record.listStartedAt = tab.listStartedAt;
           if (tab.pages.length > 0) record.pages = tab.pages;
-          await this.#store.save(record);
+          // A tab first written (or written again after it was emptied) writes its remembered pages too.
+          // Also replaces pages a failed load left in storage (the tab then started without them).
+          await this.#store.save(record, { pages: pagesChanged || !tab.persisted });
           tab.persisted = true;
         }
       } catch (error) {
+        if (pagesChanged) tab.pagesChanged = true;
         this.#logger?.error('Could not save tab detections', { tabId: tab.tabId, error: errorMessage(error) });
       }
       // Also when the write failed (session storage full): the badge follows the list in memory.

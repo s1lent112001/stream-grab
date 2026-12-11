@@ -128,6 +128,29 @@ describe('Queue tab', () => {
     expect(shown).toEqual([7]);
   });
 
+  it('shows nothing, not "No downloads", until Settings say whether finished videos are listed (1.4.0)', async () => {
+    const { local } = await installPopupChrome({ settings: { autoRemoveCompleted: false } });
+    let answer: () => void = () => undefined;
+    const read = local.get.bind(local);
+    vi.spyOn(local, 'get').mockImplementationOnce(
+      (keys) =>
+        new Promise((resolve) => {
+          answer = () => {
+            resolve(read(keys));
+          };
+        }),
+    );
+    const view = await render(QueuePage, { tasks: [saved('done', 7, '/Downloads/Movie.mp4', 1_000, 2)] });
+    unmount = () => view.root.unmount();
+    expect(view.container.textContent).toBe('');
+    await act(async () => {
+      answer();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(view.container.textContent).toContain('Finished');
+    expect(view.container.textContent).not.toContain('No downloads');
+  });
+
   it('leaves finished videos to the Completed tab when Settings say so', async () => {
     await installPopupChrome({ settings: { autoRemoveCompleted: true } });
     const view = await render(QueuePage, { tasks });
@@ -190,7 +213,7 @@ describe('progressive files in the Queue and Completed tabs (0.3.0)', () => {
 
 describe('Completed tab', () => {
   it('lists saved videos compactly, newest first, with the real file size, and marks files that are gone', async () => {
-    const { sent, shown } = await installPopupChrome({ missingDownloads: [3] });
+    const { sent, shown, searches } = await installPopupChrome({ missingDownloads: [3] });
     const tasks = [
       saved('older', 3, '/home/me/Downloads/Lecture.mkv', 812_000_000, 1),
       saved('newer', 9, '/home/me/Downloads/Movie.mp4', 5 * 1024 ** 2, 9),
@@ -210,6 +233,9 @@ describe('Completed tab', () => {
     expect(rows[1]).toContain('774 MB');
     expect(rows[1]).toContain('File missing');
     expect(view.container.textContent).toContain('2 videos·779 MBRemove missing (1)Remove all');
+    // 1.4.0: one search for every file, from a minute before the oldest task was created.
+    const oldest = Math.min(...tasks.map((task) => task.createdAt));
+    expect(searches).toEqual([{ limit: 0, startedAfter: new Date(oldest - 60_000).toISOString() }]);
 
     await click(view.container, 'Show Movie.mp4 in its folder');
     expect(shown).toEqual([9]);
