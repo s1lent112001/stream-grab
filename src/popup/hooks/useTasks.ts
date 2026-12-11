@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { mergeStoredTasks } from '@/core/download/task-store';
+import { StoredTasksMerger } from '@/core/download/task-store';
 import type { DownloadTask } from '@/core/models/download-task';
 import { STORAGE_KEYS } from '@/shared/constants';
 import type { StorageChangeListener } from '@/shared/storage/storage-area';
@@ -9,7 +9,8 @@ import type { StorageChangeListener } from '@/shared/storage/storage-area';
  * the only writer; the popup follows its change events, so the list stays
  * current while the popup is open and is complete when it reopens. Tasks and
  * their progress are stored under two keys (see TaskStore); a change of
- * either is merged with the last value of the other.
+ * either is merged with the last value of the other. A task that did not
+ * change keeps its object (StoredTasksMerger), so memoised rows skip it.
  */
 export function useTasks(): DownloadTask[] | null {
   const [tasks, setTasks] = useState<DownloadTask[] | null>(null);
@@ -17,8 +18,9 @@ export function useTasks(): DownloadTask[] | null {
   useEffect(() => {
     let active = true;
     let stored: { tasks: unknown; progress: unknown } | undefined;
+    const merger = new StoredTasksMerger();
     const show = (): void => {
-      if (active && stored) setTasks(mergeStoredTasks(stored.tasks, stored.progress));
+      if (active && stored) setTasks(merger.merge(stored.tasks, stored.progress));
     };
     chrome.storage.local.get([STORAGE_KEYS.tasks, STORAGE_KEYS.taskProgress]).then(
       (items) => {

@@ -903,7 +903,16 @@ assembled across a browser restart.
   (1.4.0): a finished task's progress no longer changes and is kept inline in `tasks`, so the key
   written on every report stays as small as the running work. Readers merge both (`mergeStoredTasks`,
   `useTasks`); tasks stored the old way are still read and migrate on their next write (a finished
-  task's entry left by 1.3 forces that write to include the list).
+  task's entry left by 1.3 forces that write to include the list). The service worker keeps the
+  list in memory (1.4.0): `TaskStore` reads storage once per worker start, writes each change to
+  storage first and keeps it only once the write succeeded, so a report no longer reads and parses
+  the whole list. Each kept task is a copy as storage would give it back (JSON, then `parseTask`);
+  development builds and unit tests freeze them, so code that changes a task it was given fails
+  there. The service worker stays the only writer of both keys.
+- **Queue rendering** (`useTasks`, `QueuePage`). The popup merges the keys with
+  `StoredTasksMerger`: the list is parsed again only when its key changes, and a task whose stored
+  data did not change keeps its object, so the memoised `TaskRow` re-renders only the rows that
+  changed. The one-second clock runs only in rows that are downloading.
 - **Segment parts** (`segment-fetcher.ts`). A part reaches its sink as the network chunks it
   arrived in (`PartSink`, 1.4.0); the segment sink makes the Blob for IndexedDB from them in one
   copy (it used to join them into one array, then copy that into the Blob).
@@ -1021,8 +1030,8 @@ popup `estimateDownload`):
   3 s old (`progress.startedAt` to the latest report, `task.updatedAt`), the speed is above 0,
   and the progress is not carried over from an earlier run (`stale`).
 - *Stalled*: the current speed is 0, or no report arrived for 8 s while downloading (the engine
-  reports at most twice a second, but only when data arrives; `useNow` re-renders the Queue tab
-  every second while something downloads). A run that has not completed a segment of its own
+  reports at most twice a second, but only when data arrives; `useNow` re-renders each downloading
+  row of the Queue tab every second). A run that has not completed a segment of its own
   yet (just planned, or just resumed) is not called stalled.
 - Live streams never reach the engine (refused when queued and when planned); a progress without
   a segment count has no estimate and no ETA.

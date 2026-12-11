@@ -45,6 +45,14 @@ import { parseMediaAnalysis, parseMediaProgress, parseTrackProgress } from './en
  * stored inline in `tasks`, so the key written several times a second stays
  * as small as the work running. Readers merge the two (mergeStoredTasks); a
  * task without an entry keeps the progress it carries inline.
+ *
+ * The worker keeps the list in memory (1.4.0): it is read from storage once
+ * per worker start, and each change is written to storage first and kept
+ * only once the write succeeded, so the memory never holds what storage does
+ * not. A progress report no longer reads and parses the whole list. Each
+ * task kept is a copy that went through JSON and parseTask, as a read back
+ * from storage would give: what callers do with their own objects later
+ * cannot change it. Callers must not change the tasks they are given.
  */
 
 export interface StoredTasks {
@@ -67,23 +75,44 @@ export class TaskStore {
   readonly #local: RemovableKeyValueArea;
   readonly #session: RemovableKeyValueArea;
   #chain: Promise<unknown> = Promise.resolve();
+  /** The list as last read or written (undefined until the first read). */
+  #cache: CachedTasks | undefined;
+  #loading: Promise<CachedTasks> | undefined;
 
   constructor(local: RemovableKeyValueArea, session: RemovableKeyValueArea) {
     this.#local = local;
     this.#session = session;
   }
 
+  /** The tasks as last written (a new array; the tasks in it are shared and must not be changed). */
   async list(): Promise<DownloadTask[]> {
-    return (await this.#read()).tasks;
+    return [...(await this.#load()).tasks];
+  }
+
+  #load(): Promise<CachedTasks> {
+    if (this.#cache) return Promise.resolve(this.#cache);
+    this.#loading ??= this.#read().then(
+      (read) => {
+        this.#loading = undefined;
+        // A write that finished meanwhile already holds a newer list.
+        this.#cache ??= read;
+        return this.#cache;
+      },
+      (error: unknown) => {
+        this.#loading = undefined;
+        throw error;
+      },
+    );
+    return this.#loading;
   }
 
   /** The stored tasks, and whether the progress key still holds a finished task's progress (stored before 1.4.0). */
-  async #read(): Promise<{ tasks: DownloadTask[]; finishedProgress: boolean }> {
+  async #read(): Promise<CachedTasks> {
     const [stored, progress] = await Promise.all([this.#local.get(STORAGE_KEYS.tasks), this.#local.get(STORAGE_KEYS.taskProgress)]);
     const raw = progress[STORAGE_KEYS.taskProgress];
     const tasks = mergeStoredTasks(stored[STORAGE_KEYS.tasks], raw);
     const finishedProgress = isRecord(raw) && tasks.some((task) => !ACTIVE_TASK_STATUSES.includes(task.status) && Object.hasOwn(raw, task.id));
-    return { tasks, finishedProgress };
+    return { tasks: tasks.map(sealed), finishedProgress };
   }
 
   /**
@@ -92,10 +121,10 @@ export class TaskStore {
    */
   add(entries: readonly { task: DownloadTask; context: RequestContext }[], check?: (tasks: readonly DownloadTask[]) => void): Promise<void> {
     return this.#enqueue(async () => {
-      const stored = await this.list();
+      const stored = (await this.#load()).tasks;
       check?.(stored);
-      const tasks = [...stored, ...entries.map((entry) => entry.task)];
-      await this.#writeTasks(trimTasks(tasks));
+      const added = entries.map((entry) => keptCopy(entry.task)).filter((task) => task !== undefined);
+      await this.#writeTasks(trimTasks([...stored, ...added]));
       const contexts = await this.#contexts();
       for (const { task, context } of entries) contexts[task.id] = context;
       await this.#session.set({ [STORAGE_KEYS.taskContexts]: contexts });
@@ -105,16 +134,19 @@ export class TaskStore {
   /** Applies `change` to one task; returns the updated task, or undefined when it does not exist. */
   update(id: string, change: (task: DownloadTask) => DownloadTask): Promise<DownloadTask | undefined> {
     return this.#enqueue(async () => {
-      const { tasks, finishedProgress } = await this.#read();
-      const index = tasks.findIndex((task) => task.id === id);
-      const current = tasks[index];
+      const { tasks: stored, finishedProgress } = await this.#load();
+      const index = stored.findIndex((task) => task.id === id);
+      const current = stored[index];
       if (current === undefined) return undefined;
       const next = change(current);
       if (next === current) return next;
-      tasks[index] = next;
+      const kept = keptCopy(next);
+      const tasks = [...stored];
+      if (kept) tasks[index] = kept;
+      else tasks.splice(index, 1);
       // A progress report changes nothing else (but the time): only the small progress key is written. Unless
       // that key still holds a finished task's progress: the list takes it over first, or it would be lost.
-      await this.#writeTasks(tasks, finishedProgress || JSON.stringify(listPart(current)) !== JSON.stringify(listPart(next)));
+      await this.#writeTasks(tasks, finishedProgress || !kept || JSON.stringify(listPart(current)) !== JSON.stringify(listPart(kept)));
       return next;
     });
   }
@@ -123,7 +155,7 @@ export class TaskStore {
   remove(ids: readonly string[]): Promise<number> {
     return this.#enqueue(async () => {
       const remove = new Set(ids);
-      const tasks = await this.list();
+      const { tasks } = await this.#load();
       const kept = tasks.filter((task) => !remove.has(task.id));
       if (kept.length !== tasks.length) await this.#writeTasks(kept);
       const contexts = await this.#contexts();
@@ -171,8 +203,11 @@ export class TaskStore {
     return contexts;
   }
 
-  /** Writes the progress key, and the task list unless only progress changed (one storage write either way). */
-  #writeTasks(tasks: DownloadTask[], listChanged = true): Promise<void> {
+  /**
+   * Writes the progress key, and the task list unless only progress changed (one storage write either way);
+   * then keeps `tasks` as the list. A failed write keeps the list as it was.
+   */
+  async #writeTasks(tasks: DownloadTask[], listChanged = true): Promise<void> {
     const progress: StoredProgress = {};
     for (const task of tasks) {
       if (!hasProgressEntry(task)) continue;
@@ -187,7 +222,9 @@ export class TaskStore {
       const data: StoredTasks = { version: 1, tasks: tasks.map((task) => (hasProgressEntry(task) ? withoutProgress(task) : task)) };
       items[STORAGE_KEYS.tasks] = data;
     }
-    return this.#local.set(items);
+    await this.#local.set(items);
+    // The progress key now holds active tasks only (update writes the list while it held more).
+    this.#cache = { tasks, finishedProgress: false };
   }
 
   #enqueue<T>(operation: () => Promise<T>): Promise<T> {
@@ -195,6 +232,34 @@ export class TaskStore {
     this.#chain = result.catch(() => undefined);
     return result;
   }
+}
+
+interface CachedTasks {
+  readonly tasks: readonly DownloadTask[];
+  /** The progress key still holds a finished task's progress (stored before 1.4.0): the next write must write the list. */
+  readonly finishedProgress: boolean;
+}
+
+/** The task as storage would give it back (JSON, then parseTask), sealed; undefined when parseTask drops it. */
+function keptCopy(task: DownloadTask): DownloadTask | undefined {
+  const copy = parseTask(JSON.parse(JSON.stringify(task)) as unknown);
+  return copy ? sealed(copy) : undefined;
+}
+
+/**
+ * In development and tests the kept tasks are frozen, so code that changes a task it was given fails
+ * there instead of changing the worker's list without a write. Production builds skip it.
+ */
+function sealed(task: DownloadTask): DownloadTask {
+  if (import.meta.env.DEV) deepFreeze(task);
+  return task;
+}
+
+function deepFreeze(value: object): void {
+  for (const item of Object.values(value) as unknown[]) {
+    if (typeof item === 'object' && item !== null && !Object.isFrozen(item)) deepFreeze(item);
+  }
+  Object.freeze(value);
 }
 
 /** Whether a task's progress is stored under `taskProgress` (an active task with any) rather than inline. */
@@ -389,15 +454,71 @@ function parseStoredProgress(raw: unknown): Map<string, ProgressEntry> {
  */
 export function mergeStoredTasks(tasksRaw: unknown, progressRaw: unknown): DownloadTask[] {
   const progress = parseStoredProgress(progressRaw);
-  return parseStoredTasks(tasksRaw).map((task) => {
-    const entry = progress.get(task.id);
-    if (!entry) return task;
-    const merged = withoutProgress(task);
-    if (entry.progress) merged.progress = entry.progress;
-    if (entry.processing) merged.processing = entry.processing;
-    if (entry.updatedAt !== undefined && entry.updatedAt > merged.updatedAt) merged.updatedAt = entry.updatedAt;
-    return merged;
-  });
+  return parseStoredTasks(tasksRaw).map((task) => withEntry(task, progress.get(task.id)));
+}
+
+function withEntry(task: DownloadTask, entry: ProgressEntry | undefined): DownloadTask {
+  if (!entry) return task;
+  const merged = withoutProgress(task);
+  if (entry.progress) merged.progress = entry.progress;
+  if (entry.processing) merged.processing = entry.processing;
+  if (entry.updatedAt !== undefined && entry.updatedAt > merged.updatedAt) merged.updatedAt = entry.updatedAt;
+  return merged;
+}
+
+/**
+ * mergeStoredTasks for a reader that follows the two keys as they change (the popup, 1.4.0): a task whose
+ * stored data did not change keeps its object, and the list keeps its array when no task changed, so the
+ * popup re-renders only the rows that changed. The list is parsed again only when its key's value is
+ * another object; on a progress report only the progress entries are compared.
+ */
+export class StoredTasksMerger {
+  #listRaw: unknown = undefined;
+  /** Parsed tasks of the last list value, with the JSON they were parsed from. */
+  #parsed = new Map<string, { json: string; task: DownloadTask }>();
+  #base: DownloadTask[] = [];
+  /** Merged tasks of the last result, with the base task and progress-entry JSON they came from. */
+  #merged = new Map<string, { base: DownloadTask; entry: string | undefined; task: DownloadTask }>();
+  #result: DownloadTask[] | undefined;
+
+  merge(tasksRaw: unknown, progressRaw: unknown): DownloadTask[] {
+    if (this.#result === undefined || tasksRaw !== this.#listRaw) this.#parseList(tasksRaw);
+    const rawEntries = isRecord(progressRaw) ? progressRaw : {};
+    const entries = parseStoredProgress(progressRaw);
+    const merged = new Map<string, { base: DownloadTask; entry: string | undefined; task: DownloadTask }>();
+    const result = this.#base.map((base) => {
+      const raw = Object.hasOwn(rawEntries, base.id) ? rawEntries[base.id] : undefined;
+      const entry = raw === undefined ? undefined : JSON.stringify(raw);
+      const last = this.#merged.get(base.id);
+      const task = last && last.base === base && last.entry === entry ? last.task : withEntry(base, entries.get(base.id));
+      merged.set(base.id, { base, entry, task });
+      return task;
+    });
+    this.#merged = merged;
+    const last = this.#result;
+    if (last && last.length === result.length && result.every((task, index) => task === last[index])) return last;
+    this.#result = result;
+    return result;
+  }
+
+  #parseList(tasksRaw: unknown): void {
+    this.#listRaw = tasksRaw;
+    const parsed = new Map<string, { json: string; task: DownloadTask }>();
+    const base: DownloadTask[] = [];
+    if (isRecord(tasksRaw) && tasksRaw['version'] === 1 && Array.isArray(tasksRaw['tasks'])) {
+      for (const raw of tasksRaw['tasks']) {
+        const json = JSON.stringify(raw);
+        const id = isRecord(raw) ? raw['id'] : undefined;
+        const last = typeof id === 'string' ? this.#parsed.get(id) : undefined;
+        const task = last && last.json === json ? last.task : parseTask(raw);
+        if (task === null) continue;
+        parsed.set(task.id, { json, task });
+        base.push(task);
+      }
+    }
+    this.#parsed = parsed;
+    this.#base = base;
+  }
 }
 
 function parseSavedFile(raw: unknown): SavedFile | undefined {

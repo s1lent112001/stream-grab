@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { MAX_STORED_TASKS, parseStoredTasks, TaskStore } from '@/core/download/task-store';
+import { describe, expect, it, vi } from 'vitest';
+import { MAX_STORED_TASKS, mergeStoredTasks, parseStoredTasks, StoredTasksMerger, TaskStore } from '@/core/download/task-store';
 import { STORAGE_KEYS } from '@/shared/constants';
+import type { DownloadTask } from '@/core/models/download-task';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
 import { ANALYSED_MEDIA, makeTask } from '@tests/fakes/tasks';
 
@@ -62,7 +63,7 @@ describe('TaskStore', () => {
     await local.set({
       [STORAGE_KEYS.taskProgress]: { new: { progress: { ...v010, averageBytesPerSecond: -1, tracks: [{ trackId: 'main', segmentsTotal: 'x' }] }, updatedAt: 5 } },
     });
-    expect((await store.list()).find((task) => task.id === 'new')?.progress).toEqual(v010);
+    expect((await new TaskStore(local, new FakeStorageArea('session')).list()).find((task) => task.id === 'new')?.progress).toEqual(v010);
   });
 
   it('updates and removes tasks (with their contexts)', async () => {
@@ -149,7 +150,8 @@ describe('parseStoredTasks', () => {
     ]);
     const stored = local.data.get(STORAGE_KEYS.tasks) as { tasks: Record<string, unknown>[] };
     stored.tasks[1] = { ...stored.tasks[1], media: { ...ANALYSED_MEDIA, container: 'avi' } };
-    expect((await store.list())[1]?.media).toBeUndefined();
+    // Read back as a new worker would (the store keeps its list in memory).
+    expect((await new TaskStore(local, new FakeStorageArea('session')).list())[1]?.media).toBeUndefined();
   });
 
   it('keeps where a completed video was saved, and whether it was cleared from the queue', async () => {
@@ -248,5 +250,117 @@ describe('parseStoredTasks', () => {
     const [a, b] = await store.list();
     expect(a?.failureReason).toBe('mp4-unsupported');
     expect(b?.failureReason).toBeUndefined();
+  });
+});
+
+describe('TaskStore in memory (1.4.0)', () => {
+  const progress = { segmentsTotal: 10, segmentsDone: 0, bytes: 0, bytesPerSecond: 0, percent: 0, retries: 0, startedAt: 1 };
+
+  it('reads storage once per worker start, not on every list or progress report', async () => {
+    const { local, store } = setup();
+    await local.set({ [STORAGE_KEYS.tasks]: { version: 1, tasks: [makeTask('run', { status: 'downloading' })] } });
+    const get = vi.spyOn(local, 'get');
+    for (let i = 1; i <= 5; i++) await store.update('run', (task) => ({ ...task, progress: { ...progress, segmentsDone: i }, updatedAt: 10 + i }));
+    await store.add([{ task: makeTask('next'), context: {} }]);
+    await store.list();
+    expect(get.mock.calls.filter(([key]) => key === STORAGE_KEYS.tasks)).toHaveLength(1);
+    expect((await store.list()).map((task) => [task.id, task.progress?.segmentsDone])).toEqual([['run', 5], ['next', undefined]]);
+    // What a new worker reads back is the same list.
+    expect(await new TaskStore(local, new FakeStorageArea('session')).list()).toEqual(await store.list());
+  });
+
+  it('shares the first read between callers, and a write queued behind it is seen once it is done', async () => {
+    const { local, store } = setup();
+    await local.set({ [STORAGE_KEYS.tasks]: { version: 1, tasks: [makeTask('t1')] } });
+    const [first, , second] = await Promise.all([
+      store.list(),
+      store.update('t1', (task) => ({ ...task, status: 'cancelled', updatedAt: 5 })),
+      store.list(),
+    ]);
+    expect(first.map((task) => task.status)).toEqual(['queued']);
+    expect(second.map((task) => task.status)).toEqual(['queued']);
+    expect((await store.list()).map((task) => task.status)).toEqual(['cancelled']);
+  });
+
+  it('keeps the list as it was when a write fails', async () => {
+    const { local, store } = setup();
+    await store.add([{ task: makeTask('t1'), context: {} }]);
+    local.failWrites = true;
+    await expect(store.update('t1', (task) => ({ ...task, status: 'cancelled', updatedAt: 5 }))).rejects.toThrow('quota');
+    await expect(store.add([{ task: makeTask('t2'), context: {} }])).rejects.toThrow('quota');
+    expect((await store.list()).map((task) => [task.id, task.status])).toEqual([['t1', 'queued']]);
+    local.failWrites = false;
+    await store.update('t1', (task) => ({ ...task, status: 'cancelled', updatedAt: 6 }));
+    expect((await store.list()).map((task) => task.status)).toEqual(['cancelled']);
+  });
+
+  it('drops a task that an update made unreadable, from memory and from storage alike', async () => {
+    const { local, store } = setup();
+    await store.add([{ task: makeTask('t1'), context: {} }, { task: makeTask('t2'), context: {} }]);
+    const writes = local.writeCount;
+    await store.update('t1', (task) => ({ ...task, source: { ...task.source, title: '' } }));
+    expect(local.writeCount).toBe(writes + 1);
+    expect((local.data.get(STORAGE_KEYS.tasks) as { tasks: unknown[] }).tasks).toHaveLength(1);
+    expect((await store.list()).map((task) => task.id)).toEqual(['t2']);
+    expect((await new TaskStore(local, new FakeStorageArea('session')).list()).map((task) => task.id)).toEqual(['t2']);
+  });
+
+  it('keeps its own copy of each task, as storage would give it back', async () => {
+    const { store } = setup();
+    const task = makeTask('t1');
+    await store.add([{ task: { ...task, unknown: 'dropped' } as DownloadTask, context: {} }]);
+    task.source.title = 'Changed by the caller';
+    const updated = await store.update('t1', (current) => ({ ...current, statusMessage: undefined, updatedAt: 2 }) as unknown as DownloadTask);
+    expect(updated).toHaveProperty('statusMessage');
+    const [kept] = await store.list();
+    expect(kept).toEqual({ ...makeTask('t1'), updatedAt: 2 });
+    expect(kept).not.toHaveProperty('unknown');
+    expect(kept).not.toHaveProperty('statusMessage');
+    // Tests run a development build: the kept tasks are frozen, so a caller that changes one fails here.
+    expect(() => {
+      (kept as { status: string }).status = 'failed';
+    }).toThrow(TypeError);
+    expect(() => {
+      kept?.selection.audioTrackIds.push('a');
+    }).toThrow(TypeError);
+  });
+});
+
+describe('StoredTasksMerger', () => {
+  const progress = { segmentsTotal: 10, segmentsDone: 1, bytes: 1, bytesPerSecond: 0, percent: 10, retries: 0, startedAt: 1 };
+  const list = (...tasks: DownloadTask[]) => ({ version: 1, tasks: structuredClone(tasks) });
+
+  it('merges like mergeStoredTasks, keeping the object of each task that did not change', () => {
+    const merger = new StoredTasksMerger();
+    const tasks = list(makeTask('a', { status: 'downloading' }), makeTask('b', { status: 'downloading' }), makeTask('c', { status: 'completed' }));
+    const first = merger.merge(tasks, { a: { progress, updatedAt: 5 }, b: { progress, updatedAt: 5 } });
+    expect(first).toEqual(mergeStoredTasks(tasks, { a: { progress, updatedAt: 5 }, b: { progress, updatedAt: 5 } }));
+
+    // A progress report of `a` (a new progress value, the same list value).
+    const reported = { a: { progress: { ...progress, segmentsDone: 2 }, updatedAt: 6 }, b: { progress, updatedAt: 5 } };
+    const second = merger.merge(tasks, reported);
+    expect(second).toEqual(mergeStoredTasks(tasks, reported));
+    expect(second[0]).not.toBe(first[0]);
+    expect(second[1]).toBe(first[1]);
+    expect(second[2]).toBe(first[2]);
+
+    // The same values again (a new object with the same content): the same array.
+    expect(merger.merge(tasks, structuredClone(reported))).toBe(second);
+  });
+
+  it('parses a new list value again but keeps the tasks whose stored data is the same', () => {
+    const merger = new StoredTasksMerger();
+    const first = merger.merge(list(makeTask('a'), makeTask('b')), {});
+    const next = list(makeTask('a'), makeTask('b', { status: 'cancelled' }), makeTask('c'));
+    const second = merger.merge(next, {});
+    expect(second).toEqual(mergeStoredTasks(next, {}));
+    expect(second[0]).toBe(first[0]);
+    expect(second[1]).not.toBe(first[1]);
+    // A task whose entry went away (it finished) gets its inline progress back.
+    const done = list(makeTask('a', { status: 'completed', progress }));
+    const withEntry = merger.merge(list(makeTask('a', { status: 'downloading' })), { a: { progress, updatedAt: 9 } });
+    expect(withEntry[0]?.progress).toEqual(progress);
+    expect(merger.merge(done, {})).toEqual(mergeStoredTasks(done, {}));
+    expect(merger.merge(undefined, undefined)).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DownloadTask, MediaProgress } from '@/core/models/download-task';
 import { CompletedPage } from '@/popup/pages/CompletedPage';
 import { QueuePage } from '@/popup/pages/QueuePage';
@@ -88,6 +88,28 @@ describe('Queue tab', () => {
     expect(wait).toContain('Pending');
     expect(wait).toContain('Waiting for a free download slot');
     expect(view.container.querySelector('[aria-label="Download progress of Test your own stream"]')?.getAttribute('aria-valuenow')).toBe('20');
+  });
+
+  it('notices a download that goes quiet while the popup is open, from the row\'s own clock (1.4.0)', async () => {
+    await installPopupChrome();
+    // Only the clock is faked: render() still waits on a real setTimeout.
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    try {
+      const now = Date.now();
+      const progress = { segmentsTotal: 10, segmentsDone: 2, bytes: 2048, bytesPerSecond: 1024, percent: 20, retries: 0, startedAt: now - 10_000 };
+      // The same task object throughout: the memoised row is not re-rendered by its parent.
+      const view = await render(QueuePage, { tasks: [makeTask('run', { status: 'downloading', updatedAt: now, progress })] });
+      unmount = () => view.root.unmount();
+      const row = () => view.container.querySelector('li')?.textContent ?? '';
+      expect(row()).not.toContain('Stalled');
+      await act(async () => {
+        vi.advanceTimersByTime(9_000);
+        await Promise.resolve();
+      });
+      expect(row()).toContain('Stalled');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('cancels, retries, shows the saved file and clears it from the queue', async () => {

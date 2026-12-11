@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useCallback, useState, type ReactNode } from 'react';
 import { DEFAULT_RESERVE_BYTES } from '@/core/download/storage-space';
 import type { DownloadTask, TaskStatus } from '@/core/models/download-task';
 import { sendToBackground } from '@/shared/messaging/client';
@@ -228,9 +228,16 @@ function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactN
   );
 }
 
-function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onAction: (task: DownloadTask, action: Action) => void }) {
+/**
+ * One task. Memoised (1.4.0): the popup keeps the object of a task that did not change (useTasks), so a
+ * progress report re-renders only its own row. The one-second clock runs only in a row that is
+ * downloading, to show it stalled when no report comes.
+ */
+const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; onAction: (task: DownloadTask, action: Action) => void }) {
   const phase = taskPhase(task.status);
   const recording = isPlayerRecording(task);
+  // Mỗi giây khi đang tải: nhận ra lượt tải đứng yên dù engine không báo gì.
+  const now = useNow(1000, phase === 'downloading' && !recording);
   const actions = <Actions task={task} onAction={onAction} />;
   const tooltip = `${task.source.title}\nFile: ${outputFileName(task)}`;
   const host = hostnameOf(task.source.pageUrl) || hostnameOf(task.source.manifestUrl);
@@ -300,7 +307,7 @@ function TaskRow({ task, now, onAction }: { task: DownloadTask; now: number; onA
       </div>
     </li>
   );
-}
+});
 
 /** Overall progress across running downloads. */
 function Summary({ tasks }: { tasks: DownloadTask[] }) {
@@ -354,24 +361,7 @@ const ATTENTION: readonly TaskStatus[] = ['failed', 'cancelled'];
 export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
   const [error, setError] = useState<string | null>(null);
   const { settings } = useSettings();
-  // Mỗi giây khi có lượt tải đang chạy: nhận ra lượt tải đứng yên dù engine không báo gì.
-  const now = useNow(1000, tasks?.some((task) => task.status === 'downloading') ?? false);
-  if (tasks === null) return null;
-
-  // Running first, then waiting; oldest first within each group (it is a queue).
-  const inQueue = tasks
-    .filter((task) => IN_QUEUE.includes(task.status))
-    .sort((a, b) => IN_QUEUE.indexOf(a.status) - IN_QUEUE.indexOf(b.status) || a.createdAt - b.createdAt);
-  const attention = tasks.filter((task) => ATTENTION.includes(task.status)).sort((a, b) => b.updatedAt - a.updatedAt);
-  // Settings → "Remove finished tasks from the queue": completed videos are listed only under Completed.
-  const finished =
-    settings?.autoRemoveCompleted === false
-      ? tasks.filter((task) => task.status === 'completed' && !task.dismissed).sort((a, b) => b.updatedAt - a.updatedAt)
-      : [];
-
-  const failed = attention.filter((task) => task.status === 'failed');
-
-  const send = (action: Exclude<Action, 'show'>, taskIds: string[]) => {
+  const send = useCallback((action: Exclude<Action, 'show'>, taskIds: string[]) => {
     setError(null);
     const request =
       action === 'cancel'
@@ -388,15 +378,34 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
     request.catch((cause: unknown) => {
       setError(errorMessage(cause));
     });
-  };
-  const act = (task: DownloadTask, action: Action) => {
-    if (action === 'show') showSavedFile(task);
-    else send(action, [task.id]);
-  };
+  }, []);
+  // The same function on every render, so memoised rows are not re-rendered for it.
+  const act = useCallback(
+    (task: DownloadTask, action: Action) => {
+      if (action === 'show') showSavedFile(task);
+      else send(action, [task.id]);
+    },
+    [send],
+  );
+  if (tasks === null) return null;
+
+  // Running first, then waiting; oldest first within each group (it is a queue).
+  const inQueue = tasks
+    .filter((task) => IN_QUEUE.includes(task.status))
+    .sort((a, b) => IN_QUEUE.indexOf(a.status) - IN_QUEUE.indexOf(b.status) || a.createdAt - b.createdAt);
+  const attention = tasks.filter((task) => ATTENTION.includes(task.status)).sort((a, b) => b.updatedAt - a.updatedAt);
+  // Settings → "Remove finished tasks from the queue": completed videos are listed only under Completed.
+  const finished =
+    settings?.autoRemoveCompleted === false
+      ? tasks.filter((task) => task.status === 'completed' && !task.dismissed).sort((a, b) => b.updatedAt - a.updatedAt)
+      : [];
+
+  const failed = attention.filter((task) => task.status === 'failed');
+
   const rows = (list: DownloadTask[]) => (
     <ul>
       {list.map((task) => (
-        <TaskRow key={task.id} task={task} now={now} onAction={act} />
+        <TaskRow key={task.id} task={task} onAction={act} />
       ))}
     </ul>
   );
