@@ -7,6 +7,47 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-11
+
+Optimisation and bug fixes. No new feature and no new permission.
+
+### Fixed
+
+- A video of the page you just left no longer joins the new page's list; the Queue count no
+  longer sticks when you leave Detected while a grab is starting; Settings sliders no longer jump
+  back while you drag them.
+- Recording: a page that cannot be armed no longer leaves a task behind, two recordings of one tab
+  can no longer start, and Stop before the page connects no longer keeps the video at 2x/4x for
+  30 s. Recordings and Retries now start one at a time.
+- A quick Retry no longer leaves a task stuck in "downloading".
+- Empty subtitle segments are complete at once (they were retried for about 11 s each).
+- On HTTP 429/503 every worker of a task waits for the server's delay, so the task no longer
+  fails because only one worker backed off.
+- A stream with more pieces than FFmpeg can open (8192) now fails before FFmpeg with a message
+  that says why and that Retry will not help.
+
+### Changed
+
+- **Faster and lighter.** The task list is kept in memory in the background worker and only
+  active tasks write progress; the popup re-renders only the row whose progress changed, and the
+  clock runs only in running rows. Merging reads each segment's head once, in parallel; saving a
+  finished file no longer holds the merge slot (FFmpeg stays loaded for the next task); parts are
+  copied once before they are stored.
+- Detection does less work: the page script scans again only after a change to a video, source or
+  track element, an HLS playlist of a known master is folded without being fetched, a URL-only
+  change is saved after 10 s, and finding streams does not load every open tab.
+- Video checks ask without the Referer header rule first and install the rule only when the
+  server refuses, so pages whose videos need no header no longer clear the browser's back/forward
+  cache. Downloads and previews still hold a rule for their length.
+- The popup header shows the version from the manifest without waking the worker, Completed
+  searches downloads once, and Queue shows nothing until settings are read (no "No downloads"
+  flash).
+
+### Notes
+
+- Not measured: the real CPU and request savings. A late report from a page you left can still
+  join the next page's list when the page reports the source itself.
+
 ## [1.3.1] - 2026-12-05
 
 ### Added

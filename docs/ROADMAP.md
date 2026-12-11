@@ -23,7 +23,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.2.4 | Faster previews: popup lanes, pictures made before the popup opens, the frame of a video as it plays (below). Released 2026-11-27 |
 | v1.3.0 | Record from the player, for live streams and players that hide their segments; no new permission (below) |
 | v1.3.1 | Preview pictures for recordings in Queue and Completed, reusing the 1.2.x preview code (below). 2026-12-05 |
-| v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24) |
+| v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24). 2026-12-11 |
 | v1.5.0 | Translations (`_locales`) and a gentle rating prompt (below); the next store update |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
@@ -645,7 +645,7 @@ on 2026-11-24; each item is checked again (and its impact measured where it can 
   install it only when the server refuses (an HTTP error, or a web page or other body instead of
   the video), or at once when another page's rule holds the server or the server refused before;
   a page whose videos need no header no longer clears the back/forward cache. Downloads and
-  previews still hold a rule for their length. Next: **4** (release).
+  previews still hold a rule for their length. **4** (release) **DONE 2026-12-11**: regression, CHANGELOG, README, version 1.4.0, ZIP.
 
 **v1.5.0: translations and rating prompt** (the next store update).
 
