@@ -56,6 +56,11 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
     // Each of these requests fetches one URL: it never waits for a download's rule on the same server (1.2.3).
     acquireContext: (url: string, context: RequestContext, signal?: AbortSignal) =>
       rules.acquire(url, context, signal === undefined ? { oneUrl: true } : { oneUrl: true, signal }),
+    // A plain request first, the rule only for a server that refuses it (1.4.0): a rule change clears the back/forward cache.
+    ruleFirst: (url: string, context: RequestContext) => rules.ruleFirst(url, context),
+    ruleHelped: (url: string) => {
+      rules.ruleHelped(url);
+    },
   };
   const fetcher = new ManifestFetcher(network);
   const protocols = new ProtocolRegistry().register(new HlsAdapter({ fetcher })).register(new DashAdapter({ fetcher }));

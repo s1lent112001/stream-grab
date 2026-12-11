@@ -1,6 +1,14 @@
 import type { RequestContext } from '@/core/models/detected-stream';
 import { isKnownLanguage } from '@/core/media/languages';
-import { describeFetchFailure, type AcquireRequestContext, type FetchFunction } from '@/core/network/manifest-fetcher';
+import {
+  describeFetchFailure,
+  plainFirst,
+  refusedStatus,
+  type AcquireRequestContext,
+  type ContextAttempt,
+  type ContextDeps,
+  type FetchFunction,
+} from '@/core/network/manifest-fetcher';
 import { SAMPLE_CUES } from '@/core/subtitles/cue-offset';
 import { parseWebVtt } from '@/core/subtitles/webvtt';
 import type { PageCue } from '@/shared/types/text-tracks';
@@ -26,11 +34,12 @@ export type SubtitleFileInspection =
   | { ok: true; language?: string; cues?: PageCue[] }
   | { ok: false; reason: string; transient?: true };
 
-export interface SubtitleInspectorDeps {
+export interface SubtitleInspectorDeps extends ContextDeps {
   fetch: FetchFunction;
-  acquireContext?: AcquireRequestContext;
   timeoutMs?: number;
 }
+
+const NOT_WEBVTT = 'Not a WebVTT file';
 
 const BOM = new RegExp('^\\uFEFF');
 const HEADER_LANGUAGE = /^language\s*[:=]\s*([A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)\s*$/i;
@@ -83,7 +92,7 @@ const NOT_TEXT = /#xywh=|^\S+\.(?:jpe?g|png|webp|gif|avif)(?:[?#]\S*)?$|^(?:http
 /** Checks the body: a WebVTT file with cues of text, without `X-TIMESTAMP-MAP`. */
 export function checkSubtitleFile(text: string, url: string): SubtitleFileInspection {
   const parsed = parseWebVtt(text);
-  if (!parsed) return { ok: false, reason: 'Not a WebVTT file' };
+  if (!parsed) return { ok: false, reason: NOT_WEBVTT };
   if (parsed.timestampMap) return { ok: false, reason: 'A segment of a subtitle rendition, not a whole file' };
   if (parsed.cues.length === 0) return { ok: false, reason: 'The file has no subtitles' };
   const images = parsed.cues.filter((cue) => NOT_TEXT.test(cue.text.trim())).length;
@@ -115,13 +124,26 @@ async function readText(response: Response): Promise<string | null> {
   return text + decoder.decode();
 }
 
-/** Fetches a candidate page subtitle file with the page's request context and checks it. */
+/**
+ * Fetches a candidate page subtitle file and checks it: a plain request first, with the page's
+ * request context when it is refused or is not WebVTT (`plainFirst`).
+ */
 export async function inspectSubtitleFile(
   deps: SubtitleInspectorDeps,
   url: string,
   context: RequestContext,
 ): Promise<SubtitleFileInspection> {
   if (!parseHttpUrl(url)) return { ok: false, reason: 'Not an HTTP URL' };
+  return plainFirst(deps, url, context, (acquire) => inspectOnce(deps, acquire, url, context));
+}
+
+async function inspectOnce(
+  deps: SubtitleInspectorDeps,
+  acquire: AcquireRequestContext | undefined,
+  url: string,
+  context: RequestContext,
+): Promise<ContextAttempt<SubtitleFileInspection>> {
+  const answered = (value: SubtitleFileInspection): ContextAttempt<SubtitleFileInspection> => ({ value, refused: false, ok: value.ok });
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -130,18 +152,23 @@ export async function inspectSubtitleFile(
   }, deps.timeoutMs ?? 15_000);
   let release: () => Promise<void> = () => Promise.resolve();
   try {
-    if (deps.acquireContext) release = await deps.acquireContext(url, context, controller.signal);
+    if (acquire) release = await acquire(url, context, controller.signal);
     const response = await deps.fetch(url, { credentials: 'include', redirect: 'follow', signal: controller.signal });
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
-      return { ok: false, reason: describeFetchFailure({ kind: 'http-error', status: response.status }), transient: true };
+      const value: SubtitleFileInspection = { ok: false, reason: describeFetchFailure({ kind: 'http-error', status: response.status }), transient: true };
+      return { value, refused: refusedStatus(response.status), ok: false };
     }
     const text = await readText(response);
-    if (text === null) return { ok: false, reason: 'The file is too large to be subtitles' };
-    return checkSubtitleFile(text, response.url || url);
+    if (text === null) return answered({ ok: false, reason: 'The file is too large to be subtitles' });
+    const checked = checkSubtitleFile(text, response.url || url);
+    // Not WebVTT at all (a web page, an error text): it can be the server's answer to a request without the page's Referer.
+    return { value: checked, refused: !checked.ok && checked.reason === NOT_WEBVTT, ok: checked.ok };
   } catch (error) {
-    if (timedOut) return { ok: false, reason: describeFetchFailure({ kind: 'timeout' }), transient: true };
-    return { ok: false, reason: describeFetchFailure({ kind: 'network-error', message: redactText(errorMessage(error)) }), transient: true };
+    if (timedOut) return answered({ ok: false, reason: describeFetchFailure({ kind: 'timeout' }), transient: true });
+    // A connection closed without an answer can be a hotlink rule (nginx 444): asked again with the page's context.
+    const value: SubtitleFileInspection = { ok: false, reason: describeFetchFailure({ kind: 'network-error', message: redactText(errorMessage(error)) }), transient: true };
+    return { value, refused: true, ok: false };
   } finally {
     clearTimeout(timer);
     await release().catch(() => undefined);

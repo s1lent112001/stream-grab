@@ -640,8 +640,12 @@ on 2026-11-24; each item is checked again (and its impact measured where it can 
   remembered pages have their own key `detectionPages:<tabId>`; `findStreams` reads unloaded tabs
   in one storage call and loads none; the popup header shows the manifest's version (no
   "Connecting…" or "Background unavailable" any more), Completed searches downloads once, Queue
-  shows nothing until settings are read. **3b** (the back/forward cache: a plain fetch first,
-  the Referer rule only on 401/403) is next, then **4** (release).
+  shows nothing until settings are read. **3b** (the back/forward cache) **DONE 2026-12-11**:
+  video checks (manifests, file heads, subtitle files) ask without the header rule first and
+  install it only when the server refuses (an HTTP error, or a web page or other body instead of
+  the video), or at once when another page's rule holds the server or the server refused before;
+  a page whose videos need no header no longer clears the back/forward cache. Downloads and
+  previews still hold a rule for their length. Next: **4** (release).
 
 **v1.5.0: translations and rating prompt** (the next store update).
 

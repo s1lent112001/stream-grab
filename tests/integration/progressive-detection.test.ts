@@ -80,12 +80,19 @@ function extensionNetwork() {
   const dnr = {
     getSessionRules: () => Promise.resolve(installed),
     updateSessionRules: (options: chrome.declarativeNetRequest.UpdateRuleOptions) => {
+      ruleChanges += 1;
       installed = [...installed.filter((rule) => !(options.removeRuleIds ?? []).includes(rule.id)), ...(options.addRules ?? [])];
       return Promise.resolve();
     },
   };
   const rules = new RequestContextRules(dnr, 'extension-id');
   const acquireContext: AcquireRequestContext = (url, context: RequestContext) => rules.acquire(url, context);
+  // As detection-service: a plain request first, the rule only for a server that refuses it (1.4.0).
+  const ruleFirst = (url: string, context: RequestContext) => rules.ruleFirst(url, context);
+  const ruleHelped = (url: string) => {
+    rules.ruleHelped(url);
+  };
+  let ruleChanges = 0;
   const refererFor = (url: URL): string | undefined =>
     installed
       .find((rule) => rule.condition.requestDomains?.includes(url.hostname))
@@ -108,7 +115,7 @@ function extensionNetwork() {
       return Promise.resolve(response);
     }
   };
-  return { fetch, acquireContext, requests };
+  return { fetch, acquireContext, ruleFirst, ruleHelped, requests, ruleChanges: () => ruleChanges };
 }
 
 function createPipeline(options: { replayReferer: boolean }) {
@@ -220,12 +227,16 @@ describe('progressive detection on the fixture site', () => {
     expect(redirected).toMatchObject({ childKeys: [`${ORIGIN}${REDIRECT_TARGET_PATH}`], progressive: { bytes: files.mp4Fragmented.length } });
     expect(hls?.manifest?.role).toBe('master');
 
-    // Inspection read the first bytes only, with the page's Referer on the protected file.
+    // Inspection read the first bytes only. Every check asked without a header rule first (1.4.0): only the protected
+    // file, refused, was asked again with the page's Referer, so the rules changed twice (add, remove) for the whole page.
     const inspections = network.requests.filter((request) => request.path.startsWith('/files/'));
     expect(inspections.every((request) => request.range === 'bytes=0-65535')).toBe(true);
     expect(inspections.filter((request) => request.path === '/files/protected.mp4')).toEqual([
+      { path: '/files/protected.mp4', referer: undefined, range: 'bytes=0-65535' },
       { path: '/files/protected.mp4', referer: PAGE, range: 'bytes=0-65535' },
     ]);
+    expect(network.requests.filter((request) => request.path !== '/files/protected.mp4').every((request) => request.referer === undefined)).toBe(true);
+    expect(network.ruleChanges()).toBe(2);
     expect(network.requests.some((request) => request.path === MSE_SEGMENT_PATH)).toBe(false);
   });
 

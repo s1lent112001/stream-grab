@@ -174,6 +174,27 @@ Phase 8). Workers started by extension pages get the same policy.
      slots, for the length of a download. Known limit: a check redirected to another URL on the
      same host leaves its one-URL rule behind, so the redirected request carries the host rule's
      context (the download's) instead of its own.
+     Since 1.4.0 these checks ask with a plain request first (`plainFirst` in
+     `manifest-fetcher.ts`, used by `ManifestFetcher`, `inspectProgressiveFile` and
+     `inspectSubtitleFile`): every change of the session rules clears Chrome's back/forward cache in
+     every tab, and most servers answer without the page's headers. The check asks again with the
+     rule only when the plain answer looks refused: a client error (4xx but 429, `refusedStatus`),
+     a connection closed without an answer (network error; nginx's `444` hotlink rule does this),
+     or a body that is not what was expected (not a manifest; a web page, or unknown bytes not
+     typed `audio/*` or `video/*`, instead of a media file; not WebVTT). A timeout, a 429 or a
+     server error is not asked again. It goes to the rule at once when
+     `RequestContextRules.ruleFirst` says so: a rule of another context would change the plain
+     request (`appliesTo`; a rule of the check's own context sets the same headers), or the host
+     refused a plain check before and the rule's attempt then found the video (`ruleHelped`, only
+     on success; up to 256 hosts, for the worker's lifetime). A page whose videos need no header so
+     changes no rule at all; a protected server costs one refused request per host and worker. The
+     manifest a download reads again when its 5-minute cache has expired (`TaskService`, the same
+     `ProtocolRegistry`) goes plain-first too. Downloads' segments and previews still hold a rule
+     for their length (one change at the start, one at the end). Known limits: a plain request may
+     meet a rule of another context installed while it is in flight (a refusal then sends it to
+     the rule); a server that answers a request without the Referer with another valid video (a
+     short preview playlist, a placeholder MP4) has that one listed; each attempt has its own 15 s
+     timeout, so a slow refusal and a slow rule attempt can hold a detection slot for about 30 s.
   4. Streams found in the DOM (no request seen yet) get the Referer the element's own request
      would carry under the default referrer policy; a real network observation replaces it.
 - Logging goes through `createLogger`, which redacts URLs (query values, credentials, fragments,
@@ -1623,6 +1644,9 @@ to the install warning and disable the extension on update until accepted).
   back/forward cache (`CacheFlushed`) after the extension checks a video, so a page is shown from
   the cache only when no video was checked after it was left (for example: a video page, a page
   without a video, Back). Without the extension the same pages are restored. Not changed in 1.2.1.
+  Since 1.4.0 a check changes no rule unless the server refuses it without the page's headers
+  (see "Network access, CORS and the request context"), so most pages keep the back/forward cache; a download or a preview still
+  clears it.
 
 Tests: unit (`page-changes.test.ts`: push, traverse, late commit, fragments, cancelled
 navigations, the click before a push, replace reports and their throttle, `pagehide`, a URL

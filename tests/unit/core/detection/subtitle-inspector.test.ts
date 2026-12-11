@@ -53,7 +53,7 @@ describe('page subtitle files (0.7.2)', () => {
     const release = vi.fn(() => Promise.resolve());
     const acquireContext = vi.fn(() => Promise.resolve(release));
     const ok = vi.fn(() => Promise.resolve(new Response(SITE_FILE, { status: 200 })));
-    await expect(inspectSubtitleFile({ fetch: ok, acquireContext }, SITE_URL, { referer: 'https://site.example/' })).resolves.toMatchObject({
+    await expect(inspectSubtitleFile({ fetch: ok, acquireContext, ruleFirst: () => true }, SITE_URL, { referer: 'https://site.example/' })).resolves.toMatchObject({
       ok: true,
       language: 'zh',
     });
@@ -66,5 +66,34 @@ describe('page subtitle files (0.7.2)', () => {
     await expect(inspectSubtitleFile({ fetch: huge }, SITE_URL, {})).resolves.toEqual({ ok: false, reason: 'The file is too large to be subtitles' });
     const broken = vi.fn(() => Promise.reject(new Error('offline')));
     await expect(inspectSubtitleFile({ fetch: broken }, SITE_URL, {})).resolves.toMatchObject({ ok: false });
+  });
+  it('asks without the page context first, and with it only when the server refuses or answers with something else (1.4.0)', async () => {
+    const context = { referer: 'https://site.example/' };
+    const acquireContext = vi.fn(() => Promise.resolve(() => Promise.resolve()));
+    const ok = vi.fn(() => Promise.resolve(new Response(SITE_FILE, { status: 200 })));
+    await expect(inspectSubtitleFile({ fetch: ok, acquireContext }, SITE_URL, context)).resolves.toMatchObject({ ok: true });
+    expect(acquireContext).not.toHaveBeenCalled();
+
+    for (const refusal of [() => new Response('', { status: 403 }), () => new Response('<!doctype html><title>No hotlinking</title>')]) {
+      let ruled = false;
+      const lease = vi.fn(() => {
+        ruled = true;
+        return Promise.resolve(() => {
+          ruled = false;
+          return Promise.resolve();
+        });
+      });
+      const fetch = vi.fn(() => Promise.resolve(ruled ? new Response(SITE_FILE) : refusal()));
+      const ruleHelped = vi.fn();
+      await expect(inspectSubtitleFile({ fetch, acquireContext: lease, ruleHelped }, SITE_URL, context)).resolves.toMatchObject({ ok: true, language: 'zh' });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(ruleHelped).toHaveBeenCalledWith(SITE_URL, context);
+    }
+
+    // A thumbnail track is an answer: it is not asked for again.
+    const thumbs = vi.fn(() => Promise.resolve(new Response('WEBVTT\n\n00:00.000 --> 00:05.000\nsprite.jpg#xywh=0,0,160,90\n')));
+    await expect(inspectSubtitleFile({ fetch: thumbs, acquireContext }, SITE_URL, context)).resolves.toMatchObject({ ok: false });
+    expect(thumbs).toHaveBeenCalledOnce();
+    expect(acquireContext).not.toHaveBeenCalled();
   });
 });

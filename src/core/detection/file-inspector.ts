@@ -1,6 +1,14 @@
 import { documentKind } from '@/core/download/segment-fetcher';
 import type { ProgressiveContainer, ProgressiveInfo, RequestContext } from '@/core/models/detected-stream';
-import { describeFetchFailure, type AcquireRequestContext, type FetchFunction } from '@/core/network/manifest-fetcher';
+import {
+  describeFetchFailure,
+  plainFirst,
+  refusedStatus,
+  type AcquireRequestContext,
+  type ContextAttempt,
+  type ContextDeps,
+  type FetchFunction,
+} from '@/core/network/manifest-fetcher';
 import { errorMessage } from '@/shared/utils/errors';
 import { redactText } from '@/shared/utils/redact';
 import { fileNameOf } from '@/shared/utils/url';
@@ -216,20 +224,35 @@ function concat(chunks: readonly Uint8Array[], length: number): Uint8Array {
   return out;
 }
 
-export interface FileInspectorDeps {
+/** `acquireContext` applies the page's Referer/Origin to the request (RequestContextRules). */
+export interface FileInspectorDeps extends ContextDeps {
   fetch: FetchFunction;
-  /** Applies the page's Referer/Origin to the request (RequestContextRules). */
-  acquireContext?: AcquireRequestContext;
   timeoutMs?: number;
 }
 
-/** Fetches the first bytes of a candidate file and describes it (see the top of this file). */
-export async function inspectProgressiveFile(
+/**
+ * Fetches the first bytes of a candidate file and describes it (see the top of this file): a plain
+ * request first, with the page's context when it is refused or does not answer with a media file
+ * (`plainFirst`).
+ */
+export function inspectProgressiveFile(
   deps: FileInspectorDeps,
   url: string,
   context: RequestContext,
   signal?: AbortSignal,
 ): Promise<InspectionOutcome> {
+  return plainFirst(deps, url, context, (acquire) => inspectOnce(deps, acquire, url, context, signal));
+}
+
+async function inspectOnce(
+  deps: FileInspectorDeps,
+  acquire: AcquireRequestContext | undefined,
+  url: string,
+  context: RequestContext,
+  signal: AbortSignal | undefined,
+): Promise<ContextAttempt<InspectionOutcome>> {
+  const refused = (value: InspectionOutcome): ContextAttempt<InspectionOutcome> => ({ value, refused: true, ok: false });
+  const answered = (value: InspectionOutcome): ContextAttempt<InspectionOutcome> => ({ value, refused: false, ok: value.kind === 'progressive' });
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -243,7 +266,7 @@ export async function inspectProgressiveFile(
 
   let release: () => Promise<void> = () => Promise.resolve();
   try {
-    if (deps.acquireContext) release = await deps.acquireContext(url, context, controller.signal);
+    if (acquire) release = await acquire(url, context, controller.signal);
     const response = await deps.fetch(url, {
       credentials: 'include',
       redirect: 'follow',
@@ -253,7 +276,8 @@ export async function inspectProgressiveFile(
     });
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
-      return { kind: 'failed', reason: describeFetchFailure({ kind: 'http-error', status: response.status }) };
+      const failed: InspectionOutcome = { kind: 'failed', reason: describeFetchFailure({ kind: 'http-error', status: response.status }) };
+      return refusedStatus(response.status) ? refused(failed) : answered(failed);
     }
     const { prefix, ended } = await readPrefix(response, FILE_SNIFF_BYTES);
     const ranged = response.status === 206;
@@ -264,11 +288,16 @@ export async function inspectProgressiveFile(
     const contentType = response.headers.get('content-type');
     const sniff = sniffMediaFile(prefix, complete, contentType);
     switch (sniff.kind) {
+      // A web page or an unknown body (a placeholder picture, an error text) can be a server's answer to a request
+      // without the page's Referer; audio or video of another kind (MP3, Matroska) is an answer.
       case 'document':
-        return { kind: 'failed', reason: sniff.reason };
+        return refused({ kind: 'failed', reason: sniff.reason });
+      case 'unknown': {
+        const outcome: InspectionOutcome = { kind: 'not-manifest', reason: sniff.reason };
+        return /^(audio|video)\//i.test(contentType ?? '') ? answered(outcome) : refused(outcome);
+      }
       case 'segment':
-      case 'unknown':
-        return { kind: 'not-manifest', reason: sniff.reason };
+        return answered({ kind: 'not-manifest', reason: sniff.reason });
       case 'file':
         break;
     }
@@ -281,10 +310,12 @@ export async function inspectProgressiveFile(
       contentDispositionFileName(response.headers.get('content-disposition')) ?? cleanFileName(fileNameOf(finalUrl) || fileNameOf(url));
     if (fileName !== undefined) info.fileName = fileName;
     Object.assign(info, readMediaHead(prefix, sniff.container));
-    return { kind: 'progressive', info, finalUrl };
+    return answered({ kind: 'progressive', info, finalUrl });
   } catch (error) {
-    if (timedOut) return { kind: 'failed', reason: describeFetchFailure({ kind: 'timeout' }) };
-    return { kind: 'failed', reason: describeFetchFailure({ kind: 'network-error', message: redactText(errorMessage(error)) }) };
+    if (timedOut) return answered({ kind: 'failed', reason: describeFetchFailure({ kind: 'timeout' }) });
+    // A connection closed without an answer can be a hotlink rule (nginx 444): asked again with the page's context.
+    const failed: InspectionOutcome = { kind: 'failed', reason: describeFetchFailure({ kind: 'network-error', message: redactText(errorMessage(error)) }) };
+    return signal?.aborted === true ? answered(failed) : refused(failed);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', forwardAbort);

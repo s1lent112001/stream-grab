@@ -1,5 +1,5 @@
 import { MAX_MANIFEST_BYTES } from '@/core/detection/manifest-detector';
-import type { RequestContext, StreamingProtocol } from '@/core/models/detected-stream';
+import { isEmptyRequestContext, type RequestContext, type StreamingProtocol } from '@/core/models/detected-stream';
 import { sniffManifest } from '@/core/protocols/sniff';
 import { errorMessage, StreamGrabError } from '@/shared/utils/errors';
 import { redactText } from '@/shared/utils/redact';
@@ -14,9 +14,63 @@ export type AcquireRequestContext = (url: string, context: RequestContext, signa
 
 export type FetchFunction = (input: string, init: RequestInit) => Promise<Response>;
 
-export interface ManifestFetcherOptions {
-  fetch: FetchFunction;
+/** How a check applies the page's request context (detection: RequestContextRules). */
+export interface ContextDeps {
   acquireContext?: AcquireRequestContext;
+  /** Ask with the header rule at once, without a plain request first (RequestContextRules.ruleFirst). */
+  ruleFirst?: (url: string, context: RequestContext) => boolean;
+  /** A plain request was refused and the one with the page's context got through (RequestContextRules.ruleHelped). */
+  ruleHelped?: (url: string, context: RequestContext) => void;
+}
+
+/**
+ * One request of a check. `refused`: the answer may be the server turning away a request without
+ * the page's context. `ok`: the check found what it looked for (a rule that got it helped).
+ */
+export interface ContextAttempt<T> {
+  value: T;
+  refused: boolean;
+  ok: boolean;
+}
+
+/**
+ * An HTTP status a server may give a request without the page's Referer or Origin: a client error
+ * (403, but also 401, 404, 410... some hotlink rules answer so), not 429 (asking again only adds
+ * load) nor a server error.
+ */
+export function refusedStatus(status: number): boolean {
+  return status >= 400 && status < 500 && status !== 429;
+}
+
+/**
+ * Runs a check with a plain request first, and with the page's request context only when the plain
+ * answer looks refused (1.4.0). Every change of the header rules clears Chrome's back/forward cache
+ * in every tab, and most servers answer the extension without the page's Referer or Origin, so a
+ * check installs a rule only for a server that needs it. `attempt` gets the acquire function to apply
+ * the context with, or undefined for a plain request. Straight to the rule when there is no context,
+ * or when `ruleFirst` says so (another context's rule would change the plain request, or the host
+ * refused before). A network error counts as refused (some hotlink rules close the connection), a
+ * timeout does not (it would hold a detection slot for another 15 s). `ruleHelped` is told only
+ * when the rule's attempt found what it looked for.
+ */
+export async function plainFirst<T>(
+  deps: ContextDeps,
+  url: string,
+  context: RequestContext,
+  attempt: (acquire: AcquireRequestContext | undefined) => Promise<ContextAttempt<T>>,
+): Promise<T> {
+  const acquire = deps.acquireContext;
+  if (!acquire || isEmptyRequestContext(context)) return (await attempt(acquire)).value;
+  if (deps.ruleFirst?.(url, context) === true) return (await attempt(acquire)).value;
+  const plain = await attempt(undefined);
+  if (!plain.refused) return plain.value;
+  const withContext = await attempt(acquire);
+  if (withContext.ok) deps.ruleHelped?.(url, context);
+  return withContext.value;
+}
+
+export interface ManifestFetcherOptions extends ContextDeps {
+  fetch: FetchFunction;
   timeoutMs?: number;
   maxBytes?: number;
   /** Bytes read before deciding whether the body can be a manifest at all. */
@@ -72,20 +126,38 @@ const noRelease = (): Promise<void> => Promise.resolve();
  */
 export class ManifestFetcher {
   readonly #fetch: FetchFunction;
-  readonly #acquire: AcquireRequestContext;
+  readonly #context: ContextDeps;
   readonly #timeoutMs: number;
   readonly #maxBytes: number;
   readonly #sniffChars: number;
 
   constructor(options: ManifestFetcherOptions) {
     this.#fetch = options.fetch;
-    this.#acquire = options.acquireContext ?? (() => Promise.resolve(noRelease));
+    this.#context = options;
     this.#timeoutMs = options.timeoutMs ?? 15_000;
     this.#maxBytes = options.maxBytes ?? MAX_MANIFEST_BYTES;
     this.#sniffChars = options.sniffChars ?? 4096;
   }
 
-  async fetchManifest(url: string, context: RequestContext, signal?: AbortSignal): Promise<ManifestFetchResult> {
+  /** A plain request first; with the page's context when it is refused, fails or is not a manifest (`plainFirst`). */
+  fetchManifest(url: string, context: RequestContext, signal?: AbortSignal): Promise<ManifestFetchResult> {
+    return plainFirst(this.#context, url, context, async (acquire) => {
+      const value = await this.#attempt(url, context, acquire, signal);
+      const refused =
+        (value.kind === 'http-error' && refusedStatus(value.status)) ||
+        value.kind === 'not-manifest' ||
+        (value.kind === 'network-error' && signal?.aborted !== true);
+      return { value, refused, ok: value.kind === 'ok' };
+    });
+  }
+
+  async #attempt(
+    url: string,
+    context: RequestContext,
+    acquire: AcquireRequestContext | undefined,
+    signal: AbortSignal | undefined,
+  ): Promise<ManifestFetchResult> {
+    if (signal?.aborted) return { kind: 'network-error', message: 'Aborted' };
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -99,7 +171,7 @@ export class ManifestFetcher {
 
     let release = noRelease;
     try {
-      release = await this.#acquire(url, context, controller.signal);
+      if (acquire) release = await acquire(url, context, controller.signal);
       const response = await this.#fetch(url, {
         credentials: 'include',
         redirect: 'follow',

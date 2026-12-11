@@ -87,6 +87,26 @@ describe('RequestContextRules', () => {
     expect(slowRules.appliesTo('https://example.com/p.jpg', other)).toBe(false);
   });
 
+  it('sends a check straight to the rule when another context holds the host or the host refused a plain check (1.4.0)', async () => {
+    const rules = new RequestContextRules(new FakeRulesApi(), EXTENSION_ID);
+    const other = { referer: 'https://other.example/' };
+    expect(rules.ruleFirst('https://example.com/a.m3u8', referer)).toBe(false);
+    const release = await rules.acquire('https://example.com/b.mp4', other);
+    expect(rules.ruleFirst('https://example.com/a.m3u8', referer)).toBe(true);
+    // A rule of the check's own context sets what it would set itself: a plain request is fine.
+    expect(rules.ruleFirst('https://example.com/a.m3u8', other)).toBe(false);
+    await release();
+
+    rules.ruleHelped('https://cdn.example/v/1.m3u8');
+    expect(rules.ruleFirst('https://cdn.example/v/2.m3u8', referer)).toBe(true);
+    expect(rules.ruleFirst('https://img.cdn.example/p.jpg', referer)).toBe(false);
+    expect(rules.ruleFirst('not a url', referer)).toBe(false);
+    // Remembered hosts are capped, the least recently marked forgotten first.
+    for (let index = 0; index < 256; index++) rules.ruleHelped(`https://h${index}.example/a.m3u8`);
+    expect(rules.ruleFirst('https://cdn.example/v/2.m3u8', referer)).toBe(false);
+    expect(rules.ruleFirst('https://h0.example/a.m3u8', referer)).toBe(true);
+  });
+
   it('removes rules left by a previous worker instance on initialisation', async () => {
     const api = new FakeRulesApi();
     api.rules.set(7, { id: 7, action: { type: 'block' }, condition: {} });

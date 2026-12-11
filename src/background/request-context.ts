@@ -14,7 +14,9 @@ import { parseHttpUrl } from '@/shared/utils/url';
  * protection, CORS allow-lists). We capture exactly these two headers from the
  * page's own manifest request and, while the extension fetches from that host,
  * install a declarativeNetRequest session rule that sets them, scoped to
- * requests initiated by this extension outside any tab.
+ * requests initiated by this extension outside any tab. Detection checks ask
+ * without it first and install it only for a server that refuses them (1.4.0,
+ * `plainFirst`): every rule change clears Chrome's back/forward cache in every tab.
  *
  * Deliberately not captured: Cookie (the browser attaches cookies to extension
  * requests itself), Authorization and other credentials.
@@ -81,6 +83,8 @@ const TAB_ID_NONE = -1;
 const HOST_PRIORITY = 1;
 /** A one-URL rule wins over its host's rule: a header a higher-priority rule sets or removes is not changed by lower ones. */
 const URL_PRIORITY = 2;
+/** Hosts remembered by `ruleHelped` (a worker's lifetime at most). */
+const MAX_CONTEXT_HOSTS = 256;
 
 /**
  * `|url|`: exactly this URL (requests never carry the fragment). Undefined when
@@ -110,6 +114,8 @@ export class RequestContextRules {
   readonly #urls = new Map<string, SharedRule>();
   /** Rules let go whose removal Chrome has not finished: they still change requests (`appliesTo`). */
   readonly #removing = new Map<SharedRule, { slot: string; oneUrl: boolean }>();
+  /** Hosts that need the page's context for a check (`ruleHelped`), least recently marked first. */
+  readonly #needsContext = new Set<string>();
   #nextRuleId = 1;
   #ready: Promise<void> | undefined;
 
@@ -209,6 +215,30 @@ export class RequestContextRules {
       if (onHost(ruled) && entry.key !== key) return true;
     }
     return false;
+  }
+
+  /**
+   * Whether a detection check of `url` should ask with the header rule at once instead of a plain
+   * request first (1.4.0, `plainFirst`): a rule of another context would change the plain request
+   * (`appliesTo`), or the host refused a plain check before and the page's context got through.
+   */
+  ruleFirst(url: string, context: RequestContext): boolean {
+    const parsed = parseHttpUrl(url);
+    if (!parsed) return false;
+    return this.#needsContext.has(parsed.hostname) || this.appliesTo(url, context);
+  }
+
+  /** The host refused a plain check of `url` that the page's context got through: its later checks ask with the rule. */
+  ruleHelped(url: string): void {
+    const parsed = parseHttpUrl(url);
+    if (!parsed) return;
+    const host = parsed.hostname;
+    this.#needsContext.delete(host);
+    this.#needsContext.add(host);
+    if (this.#needsContext.size > MAX_CONTEXT_HOSTS) {
+      const oldest = this.#needsContext.values().next().value;
+      if (oldest !== undefined) this.#needsContext.delete(oldest);
+    }
   }
 
   /** Number of hosts with an active rule (diagnostics and tests). */

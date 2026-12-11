@@ -172,7 +172,7 @@ describe('inspectProgressiveFile', () => {
     const acquireContext = vi.fn(() => Promise.resolve(release));
     const context = { referer: 'https://site.example/watch/1' };
 
-    const outcome = await inspectProgressiveFile({ fetch: server.fetch, acquireContext }, URL_MP4, context);
+    const outcome = await inspectProgressiveFile({ fetch: server.fetch, acquireContext, ruleFirst: () => true }, URL_MP4, context);
 
     expect(outcome).toEqual({
       kind: 'progressive',
@@ -287,5 +287,64 @@ describe('inspectProgressiveFile', () => {
       });
     expect(await inspectProgressiveFile(deps(hanging), URL_MP4, {})).toEqual({ kind: 'failed', reason: 'The server did not respond in time.' });
     expect(release).toHaveBeenCalledTimes(5);
+  });
+  it('asks without the page context first, and with it only when the server refuses or answers with a page (1.4.0)', async () => {
+    const context = { referer: 'https://site.example/watch/1' };
+    const video = serve({ body: files.mp4FastStart, ranges: true, headers: { 'content-type': 'video/mp4' } });
+    const acquireContext = vi.fn(() => Promise.resolve(() => Promise.resolve()));
+    expect(await inspectProgressiveFile({ fetch: video.fetch, acquireContext }, URL_MP4, context)).toMatchObject({ kind: 'progressive' });
+    expect(acquireContext).not.toHaveBeenCalled();
+
+    for (const refusal of [
+      serve({ body: text('denied'), status: 403 }),
+      serve({ body: text('<!doctype html><title>Hotlinking not allowed</title>'), headers: { 'content-type': 'text/html' } }),
+    ]) {
+      let ruled = false;
+      const lease = vi.fn(() => {
+        ruled = true;
+        return Promise.resolve(() => {
+          ruled = false;
+          return Promise.resolve();
+        });
+      });
+      const fetch = vi.fn<FetchFunction>((url, init) => (ruled ? video.fetch(url, init) : refusal.fetch(url, init)));
+      const ruleHelped = vi.fn();
+      expect(await inspectProgressiveFile({ fetch, acquireContext: lease, ruleHelped }, URL_MP4, context)).toMatchObject({ kind: 'progressive' });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(lease).toHaveBeenCalledOnce();
+      expect(ruleHelped).toHaveBeenCalledWith(URL_MP4, context);
+    }
+
+    // A closed connection is asked again with the context; a timeout is not.
+    {
+      let ruled = false;
+      const lease = vi.fn(() => {
+        ruled = true;
+        return Promise.resolve(() => {
+          ruled = false;
+          return Promise.resolve();
+        });
+      });
+      const fetch = vi.fn<FetchFunction>((url, init) => (ruled ? video.fetch(url, init) : Promise.reject(new TypeError('Failed to fetch'))));
+      expect(await inspectProgressiveFile({ fetch, acquireContext: lease }, URL_MP4, context)).toMatchObject({ kind: 'progressive' });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    }
+
+    // Audio of another kind is an answer, and so is a server error: not asked for again.
+    for (const answer of [
+      serve({ body: text('ID3 not a video'), headers: { 'content-type': 'audio/mpeg' } }),
+      serve({ body: text('busy'), status: 503 }),
+    ]) {
+      await inspectProgressiveFile({ fetch: answer.fetch, acquireContext }, URL_MP4, context);
+      expect(answer.fetch).toHaveBeenCalledOnce();
+    }
+
+    // A segment of a stream is an answer: it is not asked for again.
+    const segment = serve({ body: fmp4Segment, ranges: true, headers: { 'content-type': 'video/mp4' } });
+    expect(await inspectProgressiveFile({ fetch: segment.fetch, acquireContext }, 'https://cdn.example/hls/seg-1.m4s', context)).toMatchObject({
+      kind: 'not-manifest',
+    });
+    expect(segment.fetch).toHaveBeenCalledOnce();
+    expect(acquireContext).not.toHaveBeenCalled();
   });
 });

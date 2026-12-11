@@ -29,6 +29,8 @@ function createSite(routes: Record<string, Route>) {
   };
   const fetcher = new ManifestFetcher({
     fetch,
+    // The header rule at once (a plain request first is ManifestFetcher's own test): `contexts` sees every request.
+    ruleFirst: () => true,
     acquireContext: (_url, context) => {
       contexts.push(context);
       return Promise.resolve(() => Promise.resolve());

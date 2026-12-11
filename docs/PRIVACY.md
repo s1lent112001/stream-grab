@@ -54,9 +54,10 @@ deletes everything it stored; the saved video files stay where Chrome saved them
 StreamGrab only connects to the sites a page itself loads video from: to read a detected video's
 manifest, the first bytes of a video file or a subtitle file, so the video can be listed, a
 picture the page gives for a video or a small part of the video to draw its preview (opening
-the popup may do this), and to download the videos you pick. These requests carry the page's Referer and Origin and the
-browser's own cookies for that site, as the page's player does, so the site serves them as it
-does to its own player. One exception: so that previews show as soon as you open the popup, once
+the popup may do this), and to download the videos you pick. These requests carry the
+browser's own cookies for that site, as the page's player does, and the page's Referer and Origin
+when the site needs them, so the site serves them as it does to its own player (a video is
+checked first without the page's Referer and Origin, and again with them only if the site refuses). One exception: so that previews show as soon as you open the popup, once
 a page has loaded StreamGrab may fetch the poster or picture the page gives for a few of its
 videos (at most about ten a page, one at a time) before you open the popup; these requests go
 to the address the page names, without cookies, and without Referer or Origin unless StreamGrab

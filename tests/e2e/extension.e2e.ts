@@ -449,6 +449,12 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const protectedSegments = site.requests.filter((entry) => entry.path.startsWith('/download/protected/v360/seg-'));
     expect(protectedSegments.length).toBeGreaterThan(0);
     expect(protectedSegments.every((entry) => entry.referer?.startsWith(`${site.origin}/download`))).toBe(true);
+    // Checks ask without a header rule first (1.4.0: every rule change clears the back/forward cache in all tabs). The
+    // page always sends its Referer, so a request without one is the extension's: the plain stream's playlist answered
+    // it; the protected one refused it, and was checked again with the page as Referer (it is listed, ready).
+    const withoutReferer = (path: string) => site.requests.some((entry) => entry.path === path && entry.referer === undefined);
+    expect(withoutReferer('/download/plain/plain.m3u8')).toBe(true);
+    expect(withoutReferer('/download/protected/protected.m3u8')).toBe(true);
 
     // Tab Completed của popup thật: dung lượng thật của file đã lưu, codec và thời lượng từ phân tích FFmpeg.
     await ext.evaluate(() => {
@@ -1191,10 +1197,12 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     expect(pictureRequests('poster').some((entry) => entry.referer?.includes('/previews/poster') === true)).toBe(true);
     expect(pictureRequests('video-object').some((entry) => entry.referer?.includes('/previews/video-object') === true)).toBe(true);
     expect(pictureRequests('article-og')).toEqual([]);
-    // Every request for the file from another site carried a Referer, the hidden video's range requests included.
+    // Every request of the preview for the file from another site carried a Referer, the hidden video's range requests
+    // included. Only the detection checks (the first 64 KiB) asked without one (1.4.0: a plain request first), and
+    // this server answered them.
     const fileRequests = site.requests.filter((entry) => entry.path.startsWith('/previews/file/clip.'));
-    expect(fileRequests.length).toBeGreaterThan(0);
-    expect(fileRequests.every((entry) => entry.referer !== undefined)).toBe(true);
+    expect(fileRequests.some((entry) => entry.referer !== undefined)).toBe(true);
+    expect(fileRequests.filter((entry) => entry.referer === undefined).every((entry) => entry.range === 'bytes=0-65535')).toBe(true);
 
     if (!posterTab) throw new Error('the poster page was not kept');
     // Asked again: answered from the cache, nothing fetched.
