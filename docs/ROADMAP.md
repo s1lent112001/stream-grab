@@ -25,7 +25,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.3.1 | Preview pictures for recordings in Queue and Completed, reusing the 1.2.x preview code (below). 2026-12-05 |
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24). 2026-12-11 |
 | v1.4.1 | Fixes after 1.4.0: the frame of a short looping video, the quality-change warning's text, a wider and shorter popup (480 × 520) (below) |
-| v1.5.0 | Translations (`_locales`) and a gentle rating prompt (below); the next store update |
+| v1.5.0 | English and Vietnamese with a Language setting, and a rating tab that appears after 5 downloads (below); the next store update |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
 Not planned: DRM, SAMPLE-AES, live download of segments (v1.3.0 records from the player instead), an "always ask where to save" setting (Chrome's own
@@ -678,14 +678,66 @@ permission.
 - **Phase 3: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
   verify:dist), CHANGELOG, README, version 1.4.1, ZIP. **DONE 2026-12-11.**
 
-**v1.5.0: translations and rating prompt** (the next store update).
+**v1.5.0: translations and rating tab** (the next store update; plan agreed 2026-12-11).
 
+English and Vietnamese first, as a trial; more common languages come after it (below). The store
+searches each language's listing, so translations also bring search reach. This upload carries
+every feature since v1.0.0, so the store screenshots are taken again at 480 × 520.
 
-- **Translations** of the UI and the store listing with `_locales`, Vietnamese first. The store
-  searches each language's listing, so this is also search reach for people who search in their
-  own language.
-- **Rating prompt.** After about five successful downloads, one line in the popup links to the
-  store's review page; it can be dismissed for good and never comes back by itself.
+- **Language setting.** Settings > Appearance gets Language next to Theme: "Follow Chrome" (the
+  default), English, Tiếng Việt, each language named in itself. `chrome.i18n.getMessage` always
+  answers in Chrome's language, so the extension reads `_locales/<lang>/messages.json` itself: the
+  popup loads the chosen file before its first render (no flash of English) and switches at once
+  when the setting changes; the service worker does the same for notifications. "Follow Chrome"
+  uses `chrome.i18n.getUILanguage()` and falls back to English, and a missing message falls back
+  to English. Dates and numbers follow the chosen language. The store name and summary, the
+  toolbar title and Chrome's own menus still follow Chrome's language: no extension can change
+  those.
+- **Messages built in the background.** A task's `statusMessage` (39 places), the `*_MESSAGE`
+  constants, detection reasons and notification texts are English sentences saved with the task.
+  They become a code with parameters that the popup turns into text; a task saved before 1.5.0
+  keeps showing its English text. Strings used as logic (`format.ts` compares a label with
+  `'Single quality'`) become flags first. Plurals get a small helper (Vietnamese has none).
+- **Checks.** A unit test: every locale has the same keys and the same placeholders, no message
+  is empty, and a translation much longer than the English one is reported. Each message has a
+  `description` that says where it shows and how much room it has. e2e keeps running in English,
+  plus one run with the language set to Vietnamese and screenshots at 480 × 520 to catch text that
+  does not fit.
+- **Rating tab.** After 5 successful downloads counted from 1.5.0 on (recordings, failed and
+  cancelled tasks do not count; nothing else is checked), a fifth tab appears at the right end of
+  the tab bar, after Settings, so no other tab moves: a star icon in the primary color and a short
+  label ("Rate"; the icon alone if the Vietnamese label does not fit). No dot, no animation; the
+  tab appearing in another color is enough. Its page: one short line, a button to the store's
+  review page and a "Don't ask again" button, shown to everyone the same way (no "are you happy?"
+  gate, no stars, no reward). Either button removes the tab for good and the popup goes to
+  Detected; a user who only opens the page keeps the tab. The count and the state (`counting`,
+  `shown`, `rated`, `dismissed`) live in `storage.local`. About gets two lasting links, "Rate
+  StreamGrab" and "Report a problem" (GitHub issues). The Ko-fi footer does not change.
+
+Phases (one session each; checks and e2e at the end of each):
+
+- **Phase 1: foundation.** `_locales/en/messages.json`, `default_locale`, `__MSG_` in the
+  manifest (name, description, `default_title`), the message loader and `t()`, the plural helper,
+  the Language setting, a fake for tests, the key-check test. Only a few strings move.
+- **Phase 2a: popup strings.** Every popup string becomes a message. The English output stays the
+  same, so the e2e tests pass unchanged.
+- **Phase 2b: background messages.** Codes with parameters for status messages, reasons and
+  notifications, with the fallback for tasks saved before.
+- **Phase 3: Vietnamese.** `_locales/vi`, a layout pass at 480 × 520 in the light and dark themes,
+  the Vietnamese e2e run. The user reviews the Vietnamese text.
+- **Phase 4: rating tab.** Counter, tab, page, About links, tests (the arrow keys with 4 and with
+  5 tabs; the claw animation still lands on the Queue count), DESIGN.md.
+- **Phase 5: release and store.** Listing translated (local draft), name and summary in
+  `_locales`, store screenshots again, regression (check, e2e on the newest Chrome and Chrome 116,
+  build, verify:dist), CHANGELOG, README, version 1.5.0, ZIP, store upload.
+
+**After the trial: more languages** (no version yet). Common ones for reach: es, pt_BR, fr, de,
+ru, id, ja, ko, zh_CN, tr, hi. Right-to-left languages (Arabic, Hebrew) wait, since the popup would
+need a mirrored layout. Translations are drafted by machine (Claude, using each message's
+description), pass the same checks and screenshots, and are marked as machine translated; people
+who speak them can send fixes (pull requests, later perhaps Weblate or Crowdin). From then on every
+release translates its new messages into every language. A language may also translate only the
+store name and summary (two messages) while the popup falls back to English.
 
 Dropped (2026-11-20): download a time range, audio only, file name templates, copy the stream URL
 or an ffmpeg command.
