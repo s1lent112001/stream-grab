@@ -18,11 +18,11 @@ export const END_REASON_TEXT: Record<RecordingEndReason, string> = {
 /**
  * A recording whose player changed quality (a new initialization segment): the parts are joined as they
  * are, never re-encoded, so when the picture size changed the file holds two sizes in one video track
- * and some players (VLC) draw the smaller part in a corner of the first size. Resizing the window is the
- * usual cause (players pick a quality to fit their size). Shown behind a warning icon (InfoTip).
+ * and some players (VLC) draw the smaller part in a corner of the first size. The cause is not known: a
+ * player on Auto changes quality with the connection speed or its own size. Shown behind a warning icon (InfoTip).
  */
 export const QUALITY_CHANGE_TEXT =
-  'The player changed quality while recording, often because the window was resized. If the picture size changed, some players (such as VLC) show the part after it wrongly. Keep the window size while recording.';
+  'The player changed quality while recording. A player on Auto switches quality as the connection speed or the player size changes. If the picture size changed, some players (such as VLC) show the part after it wrongly. Next time, pick a fixed quality in the player before recording.';
 
 /** A short note on a running recording; `info` opens behind a warning icon next to it. */
 export interface RecordingNote {

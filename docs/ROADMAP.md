@@ -24,6 +24,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.3.0 | Record from the player, for live streams and players that hide their segments; no new permission (below) |
 | v1.3.1 | Preview pictures for recordings in Queue and Completed, reusing the 1.2.x preview code (below). 2026-12-05 |
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24). 2026-12-11 |
+| v1.4.1 | Fixes after 1.4.0: the frame of a short looping video, the quality-change warning's text, a wider and shorter popup (480 × 520) (below) |
 | v1.5.0 | Translations (`_locales`) and a gentle rating prompt (below); the next store update |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
@@ -195,6 +196,7 @@ so the listing never promises a feature the store version lacks.
 | v1.2.0 | Same | Same | Draft: a line on video previews (not a search term) |
 | v1.3.0 | Draft: **StreamGrab - Video Downloader & Recorder** | Draft: add "record" and "live streams" | Draft: a section on recording from the player (what it saves, MP4, the tab must stay open and the video keep playing); remove "Live streams are not listed"; no new permission to justify |
 | v1.4.0 | Same | Same | Same (no feature change) |
+| v1.4.1 | Same | Same | Same (no feature change) |
 | v1.5.0 (store) | The part after "StreamGrab" translated | Translated | Whole listing translated, with every feature up to v1.5.0 |
 
 **v1.0.0: new repository and store search.** No feature change. In this order:
@@ -646,6 +648,31 @@ on 2026-11-24; each item is checked again (and its impact measured where it can 
   the video), or at once when another page's rule holds the server or the server refused before;
   a page whose videos need no header no longer clears the back/forward cache. Downloads and
   previews still hold a rule for their length. **4** (release) **DONE 2026-12-11**: regression, CHANGELOG, README, version 1.4.0, ZIP.
+
+**v1.4.1: fixes after 1.4.0** (decided 2026-12-11, GitHub only). No new feature and no new
+permission.
+
+- **Phase 1: two small fixes.** (a) The frame of a video as it plays (1.2.4) can be lost for a
+  short looping clip: the e2e "keeps the frame of a video as it plays" fails about 2 runs in 5 on
+  Chrome 116 (also on 1.3.1). Measured: the fixture clip without H.264 lasts 2.021 s and loops; in
+  the framed player the idle callback runs only during the loop's seek (`readyState` 1,
+  `currentTime` 0), so the try finds no picture, and the next tries come 2000 ms later, about one
+  loop later, on the same seek; after three tries the element is given up. Drawing itself works.
+  Fix in `play-capture.ts`: a miss while the video seeks or has no current frame
+  (`readyState` < 2) is not a try; try again soon after (the next `timeupdate`/`seeked`, or a
+  short wait), and never on a fixed period that can match a loop. Unit tests; e2e on the newest
+  Chrome and on Chrome 116, several runs. (b) The quality-change warning of a recording
+  (`QUALITY_CHANGE_TEXT`) says the window size is the usual cause, but the player on Auto mostly
+  changes quality with the connection speed. Only the text changes (no new detection): no claimed
+  cause, and the advice is to pick a fixed quality in the player before recording.
+- **Phase 2: popup 480 × 520** (was 400 × 560; sizes compared on 2026-12-11 with the real popup
+  stretched to 400 × 560 … 600 × 440). A design pass first, shown before code: what the extra
+  width is for in Detected, the Options panel, Queue, Completed and Settings, and the shorter
+  height (fewer rows in view). Then `styles.css`, the layout changes, DESIGN.md, the e2e viewport;
+  checked in the light and dark themes. The store screenshots are taken again before the v1.5.0
+  upload.
+- **Phase 3: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
+  verify:dist), CHANGELOG, README, version 1.4.1, ZIP.
 
 **v1.5.0: translations and rating prompt** (the next store update).
 

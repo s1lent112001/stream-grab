@@ -24,6 +24,10 @@ export const CAPTURE_AFTER_MS = 1500;
 export const CAPTURE_RETRY_MS = 2000;
 /** Tries per element and src. */
 export const CAPTURE_TRIES = 3;
+/** Wait before a video that seeks or has no current frame is looked at again (ms): short, and not a try. */
+export const CAPTURE_SEEK_WAIT_MS = 300;
+/** Waits for a seeking video per element and src before it is given up (about 15 s, many loops of a short clip). */
+export const CAPTURE_SEEK_WAITS = 50;
 /** Frames sent per page (a page of autoplaying previews must not send dozens). */
 export const CAPTURES_PER_PAGE = 5;
 /** Longest wait for an idle moment before the frame is drawn anyway (ms). */
@@ -44,7 +48,7 @@ export function watchPlayback(
   /** Element → srcs taken or given up. */
   let done = new WeakMap<HTMLVideoElement, Set<string>>();
   /** Element → failed tries for its src. */
-  const tries = new WeakMap<HTMLVideoElement, { src: string; count: number }>();
+  const tries = new WeakMap<HTMLVideoElement, { src: string; count: number; waits: number }>();
   /** Elements whose frame is due (a timer or an idle callback pending). */
   const due = new Map<HTMLVideoElement, () => void>();
   /** Elements that played while the tab was hidden. */
@@ -128,6 +132,15 @@ export function watchPlayback(
       waiting.add(video);
       return;
     }
+    // Seeking (a short clip that loops) or no current frame: not a try, and not on a period that can match the loop.
+    if (video.seeking || video.readyState < 2) {
+      const waited = tries.get(video);
+      const waits = (waited?.src === src ? waited.waits : 0) + 1;
+      tries.set(video, { src, count: waited?.src === src ? waited.count : 0, waits });
+      if (waits >= CAPTURE_SEEK_WAITS) markDone(video, src);
+      else consider(video, CAPTURE_SEEK_WAIT_MS);
+      return;
+    }
     const result = drawVideoFrame(doc, video, true);
     if ('dataUrl' in result) {
       markDone(video, src);
@@ -146,7 +159,7 @@ export function watchPlayback(
     // No picture yet, or a black one: a little later, a few times.
     const tried = tries.get(video);
     const count = (tried?.src === src ? tried.count : 0) + 1;
-    tries.set(video, { src, count });
+    tries.set(video, { src, count, waits: tried?.src === src ? tried.waits : 0 });
     if (count >= CAPTURE_TRIES) markDone(video, src);
     else consider(video, CAPTURE_RETRY_MS);
   }

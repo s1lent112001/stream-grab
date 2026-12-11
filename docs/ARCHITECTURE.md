@@ -1847,7 +1847,7 @@ offscreen document is still never open when the popup opens.
   playing). Not in a hidden tab (`playing` fires there): the video waits, with no timer, for
   `visibilitychange` and is looked at again if it still plays. A nearly black picture (fewer than
   2% of its pixels above level 24: a fade-in, a player between clips) counts as none, as does a
-  video without a decoded frame yet: tried again after 2 s, three times at most. A locked canvas
+  video without a decoded frame yet: tried again after 2 s, three times at most. A video that seeks or has no current frame (`readyState` < 2: a short clip at its loop) is not a try: it is looked at again after 300 ms (`CAPTURE_SEEK_WAIT_MS`), 50 times at most. A locked canvas
   (a file from another site without CORS, DRM) is skipped for that src. Videos in a shadow root
   are not seen, as today.
 - **In the service worker** (`core/preview/played-frames.ts`, `PlayedFrames`; the message is
@@ -2235,7 +2235,7 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
   (`END_REASON_TEXT`: stopped, ended, gone, limit, error, interrupted). A quality change puts a small
   warning icon (`components/InfoTip.tsx`) next to the Quality changed chip and, once finished, next
   to the end reason; hovering or focusing it shows `QUALITY_CHANGE_TEXT` (selectable) (some players show
-  the part after a picture-size change wrongly; keep the window size while recording).
+  the part after a picture-size change wrongly; the text names no cause and advises a fixed quality in the player).
 - **Checked**: unit tests (`tests/unit/popup/recording-ui`, `recordable-videos`); e2e adds
   `recording/videos` listing the fixture player and the Queue tab text of a running recording.
   Not done: a start and end time in the popup (the message takes them), DRM / worker refusals
@@ -2295,8 +2295,8 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
   (Phase 10); damaged media data inside a segment is not detected.
 - Discontinuities are joined in time order by the concat demuxer; a codec or resolution change
   between runs is copied as is (MP4 and Matroska accept it, some players handle it badly).
-  Recordings from the player meet it whenever the player changes quality, most often because the
-  window was resized: the file keeps one sample description (the first size) while the later
+  Recordings from the player meet it whenever the player changes quality, whether from the
+  connection speed or the player's size: the file keeps one sample description (the first size) while the later
   frames carry their own (seen 2026-12-03 on Vimeo, AV1 1920×1080 then 1280×720: VLC draws the
   smaller frames in a corner of the first size). Kept as one file, not re-encoded (AV1 and the
   single-threaded FFmpeg rule that out) and not split; the popup warns instead (user, 2026-12-03).

@@ -5,19 +5,20 @@ import type { PlayedFrameReport, PlayerFrameResult } from '@/shared/types/page-m
 const drawVideoFrame = vi.fn<(doc: Document, video: HTMLVideoElement, rejectBlank?: boolean) => PlayerFrameResult>();
 vi.mock('@/content/player-frame', () => ({ drawVideoFrame }));
 
-const { CAPTURE_AFTER_MS, CAPTURE_RETRY_MS, CAPTURE_TRIES, CAPTURES_PER_PAGE, watchPlayback } = await import('@/content/play-capture');
+const { CAPTURE_AFTER_MS, CAPTURE_RETRY_MS, CAPTURE_SEEK_WAIT_MS, CAPTURE_SEEK_WAITS, CAPTURE_TRIES, CAPTURES_PER_PAGE, watchPlayback } = await import('@/content/play-capture');
 
 const WEBP = 'data:image/webp;base64,UklGRhYAAABXRUJQVlA4IAoAAAAQAAAAAAAAAAAAAA==';
 
 /** A `<video>` whose playback state the test sets. */
-function video(src = 'blob:https://site.example/1'): HTMLVideoElement & { state: { paused: boolean; ended: boolean; src: string } } {
-  const element = document.createElement('video') as HTMLVideoElement & { state: { paused: boolean; ended: boolean; src: string } };
-  element.state = { paused: true, ended: false, src };
+function video(src = 'blob:https://site.example/1'): HTMLVideoElement & { state: { paused: boolean; ended: boolean; src: string; seeking: boolean; readyState: number } } {
+  const element = document.createElement('video') as HTMLVideoElement & { state: { paused: boolean; ended: boolean; src: string; seeking: boolean; readyState: number } };
+  element.state = { paused: true, ended: false, src, seeking: false, readyState: 4 };
   Object.defineProperties(element, {
     paused: { get: () => element.state.paused },
     ended: { get: () => element.state.ended },
     currentSrc: { get: () => element.state.src },
-    readyState: { value: 4 },
+    readyState: { get: () => element.state.readyState },
+    seeking: { get: () => element.state.seeking },
     videoWidth: { value: 640 },
     videoHeight: { value: 360 },
   });
@@ -177,6 +178,37 @@ describe('watchPlayback', () => {
     vi.advanceTimersByTime(CAPTURE_RETRY_MS);
     vi.runOnlyPendingTimers();
     expect(reports).toHaveLength(1);
+  });
+
+  it('does not count a look at a seeking video as a try, and looks again soon, not on a fixed period', () => {
+    const clip = video();
+    start();
+    play(clip);
+    clip.state.seeking = true;
+    clip.state.readyState = 1;
+    vi.advanceTimersByTime(CAPTURE_AFTER_MS);
+    vi.runOnlyPendingTimers();
+    // Far more looks than CAPTURE_TRIES: none drew, none was a try.
+    for (let look = 0; look < CAPTURE_TRIES + 3; look += 1) vi.advanceTimersByTime(CAPTURE_SEEK_WAIT_MS);
+    expect(drawVideoFrame).not.toHaveBeenCalled();
+    clip.state.seeking = false;
+    clip.state.readyState = 4;
+    vi.advanceTimersByTime(CAPTURE_SEEK_WAIT_MS);
+    vi.runOnlyPendingTimers();
+    expect(reports).toHaveLength(1);
+  });
+
+  it('gives up on a video that seeks for good', () => {
+    const clip = video();
+    start();
+    play(clip);
+    clip.state.readyState = 0;
+    vi.advanceTimersByTime(CAPTURE_AFTER_MS);
+    for (let look = 0; look < CAPTURE_SEEK_WAITS + 2; look += 1) vi.advanceTimersByTime(CAPTURE_SEEK_WAIT_MS);
+    clip.state.readyState = 4;
+    vi.advanceTimersByTime(CAPTURE_SEEK_WAIT_MS * 3);
+    expect(drawVideoFrame).not.toHaveBeenCalled();
+    expect(reports).toEqual([]);
   });
 
   it('sees a video already playing when it starts', () => {
