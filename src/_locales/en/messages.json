@@ -67,14 +67,912 @@
     "message": "$count$ stream",
     "description": "Above the Detected list: how many videos were found on the page, followed by 'on this page'. Singular form.",
     "placeholders": {
-      "count": { "content": "$1", "example": "1" }
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
     }
   },
   "streamCount_other": {
     "message": "$count$ streams",
     "description": "Above the Detected list: how many videos were found on the page, followed by 'on this page'. Plural form.",
     "placeholders": {
-      "count": { "content": "$1", "example": "3" }
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "Untitled stream",
+    "description": "Name shown for a detected video that has no title, no file name and no host. Short."
+  },
+  "taskSaved": {
+    "message": "Saved",
+    "description": "Queue line of a finished download, when the file size is not known."
+  },
+  "taskSavedSize": {
+    "message": "Saved · $SIZE$",
+    "description": "Queue line of a finished download. The size is the file size, such as 181 MB.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "Waiting for a free download slot",
+    "description": "Queue line of a download that waits for another one to finish. Up to the room of one line (about 45 characters)."
+  },
+  "taskStarting": {
+    "message": "Starting the download…",
+    "description": "Queue line of a file download that has just started."
+  },
+  "taskResuming": {
+    "message": "Resuming · $KEPT$",
+    "description": "Queue line of a download that continues after an interruption. The kept text is the message taskSegmentsKept.",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "Preparing: reading the segment list…",
+    "description": "Queue line while the list of segments of a video is being read."
+  },
+  "taskSegmentsKept": {
+    "message": "$DONE$ / $TOTAL$ segments already downloaded",
+    "description": "Queue line of a waiting or resuming download: how many pieces (segments) of the video are already on disk.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "$DONE$ / $TOTAL$ segments",
+    "description": "Download progress: how many pieces (segments) of the video are downloaded out of the total.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "$DONE$ / $TOTAL$ segments kept",
+    "description": "Line of a failed download: how many pieces (segments) stay on disk so a retry continues from there.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "$DONE$ / $TOTAL$ segments ($REUSED$ reused)",
+    "description": "Download progress: pieces downloaded out of the total, and how many of them were taken from an earlier attempt.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_one": {
+    "message": "$COUNT$ retry",
+    "description": "Download progress: how many times a piece had to be requested again. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "$COUNT$ retries",
+    "description": "Download progress: how many times a piece had to be requested again. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "$COUNT$ reused",
+    "description": "Download details: how many pieces were taken from an earlier attempt instead of being downloaded again.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "Waiting for FFmpeg…",
+    "description": "Queue line: the downloaded video waits for FFmpeg (the tool that joins the pieces into one file). Keep FFmpeg."
+  },
+  "processReading": {
+    "message": "Reading the downloaded segments…",
+    "description": "Queue line: the downloaded pieces are being read from disk before they are joined."
+  },
+  "processLoading": {
+    "message": "Loading FFmpeg…",
+    "description": "Queue line: FFmpeg (the tool that joins the pieces into one file) is starting. Keep FFmpeg."
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg is checking the video…",
+    "description": "Queue line: FFmpeg looks at the video track. Keep FFmpeg."
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg is checking the audio…",
+    "description": "Queue line: FFmpeg looks at the audio track. Keep FFmpeg."
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg is checking \"$NAME$\"…",
+    "description": "Queue line: FFmpeg looks at a named track, such as an audio language. Keep the quotation marks around the name. Keep FFmpeg.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg is checking the video ($STEP$ of $STEPS$)…",
+    "description": "Queue line: FFmpeg looks at the video track, which is one of several tracks. Keep FFmpeg.",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg is checking the audio ($STEP$ of $STEPS$)…",
+    "description": "Queue line: FFmpeg looks at the audio track, which is one of several tracks. Keep FFmpeg.",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg is checking \"$NAME$\" ($STEP$ of $STEPS$)…",
+    "description": "Queue line: FFmpeg looks at a named track (such as an audio language), one of several tracks. Keep the quotation marks. Keep FFmpeg.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "Merging the tracks into one file · $PERCENT$%",
+    "description": "Queue line: FFmpeg joins the video and audio tracks into one file. The percent is a number from 0 to 100.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "Checking the merged file…",
+    "description": "Queue line: the joined file is being checked before it is saved."
+  },
+  "processSaving": {
+    "message": "Saving to the Downloads folder…",
+    "description": "Queue line: the finished file is being handed to Chrome to save in the Downloads folder."
+  },
+  "channelMono": {
+    "message": "Mono",
+    "description": "Audio channel layout, one channel. Starts with a capital letter here; it is shown in lower case inside a longer line."
+  },
+  "channelStereo": {
+    "message": "Stereo",
+    "description": "Audio channel layout, two channels. Starts with a capital letter here; it is shown in lower case inside a longer line."
+  },
+  "channelCount": {
+    "message": "$COUNT$ ch",
+    "description": "Audio channel layout written as a number of channels, after the codec name, such as AAC 4 ch. Short.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "Low disk space: $FREE$ free. Downloads stop while less than $RESERVE$ is left.",
+    "description": "Warning in the Queue tab when the disk is nearly full. The sizes include their unit, such as 5.0 GB.",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "Downloaded data: $USED$ · $FREE$ free",
+    "description": "Line in the Queue tab: disk space used by downloaded pieces, then the free space. The sizes include their unit.",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "Inspecting…",
+    "description": "Status badge of a detected video whose details are still being read. Fits a badge about 90 px wide."
+  },
+  "statusReady": {
+    "message": "Ready",
+    "description": "Status badge of a detected video that can be downloaded. Fits a badge about 90 px wide."
+  },
+  "statusDrm": {
+    "message": "DRM · not supported",
+    "description": "Status badge of a video protected by DRM (copy protection), which cannot be downloaded. Keep DRM."
+  },
+  "statusUnavailable": {
+    "message": "Unavailable",
+    "description": "Status badge of a detected video that cannot be read (the site refused or the link is dead). Fits a badge about 90 px wide."
+  },
+  "tagEncrypted": {
+    "message": "Encrypted",
+    "description": "Small badge on a video whose pieces are encrypted. One word."
+  },
+  "tagMultiQuality": {
+    "message": "Multi-quality",
+    "description": "Small badge on a video that offers several qualities (resolutions)."
+  },
+  "tagLive": {
+    "message": "Live",
+    "description": "Small badge on a live stream."
+  },
+  "tagLikelyAd": {
+    "message": "Likely an ad",
+    "description": "Small badge on a video the junk filter hid because it probably is an advertisement."
+  },
+  "tagLikelyPreview": {
+    "message": "Likely a preview",
+    "description": "Small badge on a video the junk filter hid because it probably is a hover preview or a thumbnail."
+  },
+  "qualityAudioOnly": {
+    "message": "Audio only",
+    "description": "Quality name of a track that has sound but no picture. Fits a quality drop-down about 100 px wide."
+  },
+  "qualitySingle": {
+    "message": "Single quality",
+    "description": "Quality name of a video that offers only one quality and does not say which."
+  },
+  "audioTrackNames_one": {
+    "message": "$COUNT$ audio track: $NAMES$",
+    "description": "Details of a detected video: how many audio tracks (languages) it has, then their names separated by slashes. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "audioTrackNames_other": {
+    "message": "$COUNT$ audio tracks: $NAMES$",
+    "description": "Details of a detected video: how many audio tracks (languages) it has, then their names separated by slashes. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_one": {
+    "message": "~$COUNT$ second",
+    "description": "Estimated time left. The tilde means \"about\". Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "~$COUNT$ seconds",
+    "description": "Estimated time left, under a minute. The tilde means \"about\". Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "~$COUNT$ min",
+    "description": "Estimated time left in minutes. The tilde means \"about\". Short.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "~$HOURS$ h",
+    "description": "Estimated time left in whole hours. The tilde means \"about\". Short.",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "~$HOURS$ h $MINUTES$ min",
+    "description": "Estimated time left in hours and minutes. The tilde means \"about\". Short.",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "Pending",
+    "description": "Status badge of a download that waits to start. Fits a badge about 90 px wide."
+  },
+  "phaseDownloading": {
+    "message": "Downloading",
+    "description": "Status badge of a download that is running. Fits a badge about 90 px wide."
+  },
+  "phaseProcessing": {
+    "message": "Processing",
+    "description": "Status badge of a download whose pieces are being joined into one file. Fits a badge about 90 px wide."
+  },
+  "phaseCompleted": {
+    "message": "Completed",
+    "description": "Status badge of a download that is saved. Fits a badge about 90 px wide."
+  },
+  "phaseFailed": {
+    "message": "Failed",
+    "description": "Status badge of a download that failed. Fits a badge about 90 px wide."
+  },
+  "phaseCancelled": {
+    "message": "Cancelled",
+    "description": "Status badge of a download that was cancelled. Fits a badge about 90 px wide."
+  },
+  "estimatePartialNote": {
+    "message": "A track has not started downloading yet: its size is not included, so the total will be higher.",
+    "description": "Tooltip on a size estimate that ends with a plus sign: one track (for example the audio) has not started, so the real total is bigger."
+  },
+  "statStalled": {
+    "message": "Stalled",
+    "description": "Download speed shown when no data has arrived for a while. One word."
+  },
+  "stageWaiting": {
+    "message": "Waiting for FFmpeg",
+    "description": "Label of the progress bar while the video waits for FFmpeg (the tool that joins the pieces). Keep FFmpeg. About 25 characters."
+  },
+  "stageReading": {
+    "message": "Reading segments",
+    "description": "Label of the progress bar while the downloaded pieces are read. About 25 characters."
+  },
+  "stageLoading": {
+    "message": "Loading FFmpeg",
+    "description": "Label of the progress bar while FFmpeg starts. Keep FFmpeg. About 25 characters."
+  },
+  "stageAnalysingTrack": {
+    "message": "Analysing track $STEP$ of $STEPS$",
+    "description": "Label of the progress bar while FFmpeg looks at one of several tracks. About 25 characters.",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "Analysing",
+    "description": "Label of the progress bar while FFmpeg looks at the media. One word."
+  },
+  "stageMerging": {
+    "message": "Merging tracks",
+    "description": "Label of the progress bar while the video and audio tracks are joined into one file. About 25 characters."
+  },
+  "stageVerifying": {
+    "message": "Verifying output",
+    "description": "Label of the progress bar while the joined file is checked. About 25 characters."
+  },
+  "stageSaving": {
+    "message": "Saving file",
+    "description": "Label of the progress bar while the file is handed to Chrome to save. About 25 characters."
+  },
+  "completedAudioTracks_one": {
+    "message": "$COUNT$ audio track",
+    "description": "Completed tab: the saved video holds one audio track. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "completedAudioTracks_other": {
+    "message": "$COUNT$ audio tracks",
+    "description": "Completed tab: the saved video holds several audio tracks (languages). Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "Saved as $FORMAT$ files next to the video",
+    "description": "Detected tab: the chosen subtitles are saved as separate files beside the video. The format is the file type name, such as SRT or WebVTT; keep it as it is.",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "Added to the video file",
+    "description": "Detected tab: the chosen subtitles are put inside the video file."
+  },
+  "subtitlesBoth": {
+    "message": "Added to the video and saved as $FORMAT$ files next to the video",
+    "description": "Detected tab: the chosen subtitles are put inside the video file and also saved as separate files beside it. The format is the file type name, such as SRT or WebVTT; keep it as it is.",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "(forced)",
+    "description": "Added after the name of a subtitle track that shows only the foreign-language parts of a film. Keep the parentheses."
+  },
+  "subtitleWhereVideo": {
+    "message": "in video",
+    "description": "Completed tab, next to a subtitle: it is inside the video file. Lower case, short; shown in a list such as \"in video, .srt\"."
+  },
+  "subtitleFileNotSaved": {
+    "message": "file not saved",
+    "description": "Completed tab, next to a subtitle: the separate subtitle file could not be saved. Lower case, short; shown in a list such as \"in video, file not saved\"."
+  },
+  "subtitleNotSaved": {
+    "message": "not saved",
+    "description": "Completed tab, next to a subtitle: the subtitle was not saved. Lower case, short."
+  },
+  "subtitleSaving": {
+    "message": "saving…",
+    "description": "Completed tab, next to a subtitle: its file is still being saved. Lower case, short."
+  },
+  "recEndStopped": {
+    "message": "Stopped by you.",
+    "description": "Completed tab: why a recording of the page player ended. The user pressed Stop."
+  },
+  "recEndEnded": {
+    "message": "The video ended.",
+    "description": "Completed tab: why a recording of the page player ended. The video played to its end."
+  },
+  "recEndGone": {
+    "message": "The page was closed or left before the video ended; what was recorded is saved.",
+    "description": "Completed tab: why a recording ended. The user closed the page or went to another page."
+  },
+  "recEndLimit": {
+    "message": "Stopped at the recording limit; what was recorded is saved.",
+    "description": "Completed tab: why a recording ended. It reached the longest or biggest recording that is allowed."
+  },
+  "recEndError": {
+    "message": "The recording ended with an error; what was recorded is saved.",
+    "description": "Completed tab: why a recording ended. Something went wrong during the recording."
+  },
+  "recEndInterrupted": {
+    "message": "The browser closed during the recording; what was recorded is saved.",
+    "description": "Completed tab: why a recording ended. Chrome was closed while recording."
+  },
+  "recQualityChangeInfo": {
+    "message": "The player changed quality while recording. A player on Auto switches quality as the connection speed or the player size changes. If the picture size changed, some players (such as VLC) show the part after it wrongly. Next time, pick a fixed quality in the player before recording.",
+    "description": "Help text opened from a warning icon next to a recording. Explains that the page player changed video quality while it was recorded and some players may draw the result wrongly. Keep VLC."
+  },
+  "recWaitingReload": {
+    "message": "Waiting for the page to reload…",
+    "description": "Queue line of a recording that is armed: the page has to reload before it can be recorded."
+  },
+  "recWaitingPlayer": {
+    "message": "Waiting for the page to start the player…",
+    "description": "Queue line of a recording that is armed: the page has not started its video player yet."
+  },
+  "recLineStopping": {
+    "message": "Stopping · $TIME$ · $SIZE$",
+    "description": "Queue line of a recording that is being stopped. The time is how much was recorded (such as 12:34) and the size is the file size so far.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "Recorded $TIME$ · $SIZE$",
+    "description": "Line of a finished recording. The time is the length recorded (such as 12:34) and the size is the file size.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "Recording · $TIME$ · $SIZE$",
+    "description": "Queue line of a running recording. The time is how much was recorded so far (such as 12:34) and the size is the file size so far.",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "Player paused",
+    "description": "Short note on a running recording: the page player is paused, so nothing is recorded now."
+  },
+  "recNoteQuality_one": {
+    "message": "Quality changed",
+    "description": "Short note on a running recording: the page player changed quality once."
+  },
+  "recNoteQuality_other": {
+    "message": "Quality changed $COUNT$ times",
+    "description": "Short note on a running recording: the page player changed quality several times.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "Playing at $RATE$×",
+    "description": "Short note on a running recording: the page player plays faster or slower than normal. The rate is a number such as 1.5 or 2.",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "Loading settings…",
+    "description": "Shown for a moment while the settings load."
+  },
+  "settingsReset": {
+    "message": "Reset to defaults",
+    "description": "Button at the bottom of Settings that puts every setting back to its original value."
+  },
+  "settingsDownloads": {
+    "message": "Downloads",
+    "description": "Heading of the Settings section with download options. One or two words."
+  },
+  "settingsSubtitles": {
+    "message": "Subtitles",
+    "description": "Heading of the Settings section with subtitle options. One or two words."
+  },
+  "settingsDetection": {
+    "message": "Detection",
+    "description": "Heading of the Settings section about finding videos on pages. One or two words."
+  },
+  "settingsConcurrency": {
+    "message": "Concurrent segment requests: $COUNT$",
+    "description": "Label of a slider: how many pieces (segments) of one video are requested at the same time. The count is the slider value.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "Parallel requests per video. More is not always faster; some servers throttle or block aggressive clients.",
+    "description": "Help line under the concurrent requests slider."
+  },
+  "settingsActiveTasks": {
+    "message": "Simultaneous downloads: $COUNT$",
+    "description": "Label of a slider: how many videos download at the same time. The count is the slider value.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "Videos that download segments at the same time. Merging always runs one video at a time.",
+    "description": "Help line under the simultaneous downloads slider. Merging means joining the video and audio into one file."
+  },
+  "settingsResolution": {
+    "message": "Default resolution",
+    "description": "Label of the setting that chooses which quality is ticked first."
+  },
+  "settingsResolutionDesc": {
+    "message": "Picked when a stream offers several qualities. Falls back to the nearest lower one.",
+    "description": "Help line under the default resolution setting."
+  },
+  "resolutionHighest": {
+    "message": "Highest available",
+    "description": "Option of the default resolution drop-down: the best quality a video offers. Fits a drop-down about 170 px wide."
+  },
+  "resolutionLowest": {
+    "message": "Lowest available",
+    "description": "Option of the default resolution drop-down: the smallest quality a video offers. Fits a drop-down about 170 px wide."
+  },
+  "settingsFormat": {
+    "message": "Output format",
+    "description": "Label of the setting that chooses the type of the saved video file (MP4 or MKV)."
+  },
+  "settingsFormatDesc": {
+    "message": "Streams are copied without re-encoding. Auto saves MP4, or MKV when the streams cannot be stored in MP4.",
+    "description": "Help line under the output format setting. \"Auto\" is the name of the first option (formatAuto). Keep MP4 and MKV."
+  },
+  "formatAuto": {
+    "message": "Auto",
+    "description": "Option of the output format drop-down: choose MP4 or MKV automatically. One word."
+  },
+  "settingsFolder": {
+    "message": "Save in a subfolder",
+    "description": "Label of the setting that puts saved videos in a folder inside the Downloads folder."
+  },
+  "settingsFolderDesc": {
+    "message": "A folder inside Chrome's download folder, such as StreamGrab or Videos/StreamGrab. Chrome creates it when it saves the first video there.",
+    "description": "Help line under the subfolder setting. Keep the example folder names."
+  },
+  "settingsFolderPlaceholder": {
+    "message": "Empty: the download folder itself",
+    "description": "Grey hint inside the empty subfolder field: no subfolder means the Downloads folder itself."
+  },
+  "settingsFolderSaving": {
+    "message": "Saving to: $PATH$",
+    "description": "Line under the subfolder field showing where videos go. The path is such as Downloads/StreamGrab; keep it as it is.",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "Remove finished tasks from the queue",
+    "description": "Label of an on/off setting: finished downloads disappear from the Queue tab."
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "Completed videos stay listed under Completed.",
+    "description": "Help line under the setting that removes finished tasks. \"Completed\" is the name of a tab (phaseCompleted)."
+  },
+  "settingsSubLanguages": {
+    "message": "Subtitle languages",
+    "description": "Label of the setting that lists the subtitle languages ticked automatically."
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "Subtitles in these languages are ticked in the Detected tab, one per language, in this order. Language codes such as en, vi or pt-BR.",
+    "description": "Help line under the subtitle languages field. \"Detected\" is the name of a tab. Keep the example codes en, vi and pt-BR."
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "None: pick subtitles yourself",
+    "description": "Grey hint inside the empty subtitle languages field: nothing is ticked automatically."
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "No language code found. Use codes such as en, vi or pt-BR.",
+    "description": "Error under the subtitle languages field when the text holds no language code. Keep the example codes."
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "Preselects: $LANGUAGES$",
+    "description": "Line under the subtitle languages field: the language names that will be ticked, separated by commas.",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "No subtitles preselected",
+    "description": "Line under the subtitle languages field when the field is empty."
+  },
+  "settingsSubMode": {
+    "message": "Where subtitles go",
+    "description": "Label of the setting that chooses whether subtitles are saved as files, put in the video, or both."
+  },
+  "settingsSubModeDesc": {
+    "message": "In video puts them inside the MP4/MKV (HLS and DASH; direct video files get files).",
+    "description": "Help line under the subtitle destination setting. \"In video\" is the name of an option (subModeEmbed). Keep MP4, MKV, HLS and DASH."
+  },
+  "subModeFiles": {
+    "message": "Files",
+    "description": "Segment of the subtitle destination control: subtitles are saved as separate files. Fits a segment about 60 px wide."
+  },
+  "subModeEmbed": {
+    "message": "In video",
+    "description": "Segment of the subtitle destination control: subtitles are put inside the video file. Fits a segment about 60 px wide."
+  },
+  "subModeBoth": {
+    "message": "Both",
+    "description": "Segment of the subtitle destination control: files and inside the video. Fits a segment about 60 px wide."
+  },
+  "settingsSubFormat": {
+    "message": "Subtitle files",
+    "description": "Label of the setting that chooses the type of separate subtitle files (SRT or WebVTT)."
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT plays in most players. WebVTT keeps the format the site serves.",
+    "description": "Help line under the subtitle file type setting. Keep SRT and WebVTT."
+  },
+  "settingsAutoDetect": {
+    "message": "Detect videos automatically",
+    "description": "Label of an on/off setting: the extension watches page traffic to find videos."
+  },
+  "settingsAutoDetectDesc": {
+    "message": "Watch page network traffic for supported media streams.",
+    "description": "Help line under the automatic detection setting."
+  },
+  "settingsHideJunk": {
+    "message": "Hide ads and previews",
+    "description": "Label of an on/off setting: video ads, thumbnails and hover previews are left out of the list."
+  },
+  "settingsHideJunkDesc": {
+    "message": "Leave out video ads, thumbnails and hover previews. The Detected tab can still show them.",
+    "description": "Help line under the hide ads setting. \"Detected\" is the name of a tab."
+  },
+  "commonBack": {
+    "message": "Back",
+    "description": "Button that goes back to the previous screen. Also its tooltip. One word."
+  },
+  "aboutTitle": {
+    "message": "About",
+    "description": "Heading of the About screen. One word."
+  },
+  "aboutVersion": {
+    "message": "Version $VERSION$ · Chrome extension",
+    "description": "Line under the name on the About screen. Keep \"Chrome\".",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Chrome extension",
+    "description": "Line under the name on the About screen when the version is not known. Keep \"Chrome\"."
+  },
+  "aboutTagline": {
+    "message": "Saves streaming videos as one file, right in your browser.",
+    "description": "One sentence under the name on the About screen."
+  },
+  "aboutSupportTitle": {
+    "message": "Keep StreamGrab free",
+    "description": "Heading of the box that asks for an optional donation. Keep StreamGrab."
+  },
+  "aboutSupportText": {
+    "message": "No ads, no paid tier, no tracking. If it saved you time, a coffee on Ko-fi helps keep it going.",
+    "description": "Text of the box that asks for an optional donation. Keep Ko-fi."
+  },
+  "aboutSupportButton": {
+    "message": "Support on Ko-fi",
+    "description": "Button that opens the Ko-fi donation page. Keep Ko-fi."
+  },
+  "aboutSupportNote": {
+    "message": "Optional. Opens ko-fi.com",
+    "description": "Small note next to the Ko-fi button. Keep ko-fi.com."
+  },
+  "aboutLinkSource": {
+    "message": "Source code",
+    "description": "Link to the project source code on GitHub."
+  },
+  "aboutLinkIssues": {
+    "message": "Report a problem",
+    "description": "Link to the page where problems are reported on GitHub."
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "Opens GitHub Issues",
+    "description": "Small line under the Report a problem link. Keep GitHub Issues."
+  },
+  "aboutLinkChangelog": {
+    "message": "What's new",
+    "description": "Link to the list of changes in each version."
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "Changes in each version",
+    "description": "Small line under the What is new link."
+  },
+  "aboutLicense": {
+    "message": "Runs in your browser and collects no data. StreamGrab is free software under the $LICENSE$; the bundled FFmpeg.wasm is GPL-2.0-or-later.",
+    "description": "Small print on the About screen. The license placeholder is replaced by a link named GPL-3.0-or-later; keep the placeholder where the link should go. Keep FFmpeg.wasm.",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
     }
   }
 }

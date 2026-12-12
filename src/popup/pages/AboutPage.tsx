@@ -1,14 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { EXTENSION_NAME, PROJECT_LINKS } from '@/shared/constants';
+import { t } from '@/shared/i18n/i18n';
 import { BUTTON } from '../components/buttons';
 import { Icon } from '../components/Icon';
 import { extensionVersion } from '../version';
 
-const LINKS = [
-  { href: PROJECT_LINKS.source, label: 'Source code', detail: 'github.com/s1lent112001/stream-grab' },
-  { href: PROJECT_LINKS.issues, label: 'Report a problem', detail: 'Opens GitHub Issues' },
-  { href: PROJECT_LINKS.changelog, label: "What's new", detail: 'Changes in each version' },
-] as const;
+/** Built when drawn: the texts follow the language in effect. */
+const links = () =>
+  [
+    { href: PROJECT_LINKS.source, label: t('aboutLinkSource'), detail: 'github.com/s1lent112001/stream-grab' },
+    { href: PROJECT_LINKS.issues, label: t('aboutLinkIssues'), detail: t('aboutLinkIssuesDetail') },
+    { href: PROJECT_LINKS.changelog, label: t('aboutLinkChangelog'), detail: t('aboutLinkChangelogDetail') },
+  ] as const;
+
+/** Marks where the license link goes inside the aboutLicense message. */
+const LICENSE_MARK = '\u0001';
 
 /**
  * About StreamGrab, opened from the bar under every tab. It takes the tab bar's place with a Back
@@ -21,15 +27,16 @@ export function AboutPage({ onBack }: { onBack: () => void }) {
     heading.current?.focus();
   }, []);
   const version = extensionVersion();
+  const licenseText = t('aboutLicense', LICENSE_MARK).split(LICENSE_MARK);
 
   return (
     <>
       <div className="flex shrink-0 items-center gap-1 border-b border-line px-2 pb-2">
-        <button type="button" aria-label="Back" title="Back" onClick={onBack} className={BUTTON.icon}>
+        <button type="button" aria-label={t('commonBack')} title={t('commonBack')} onClick={onBack} className={BUTTON.icon}>
           <Icon name="back" />
         </button>
         <h2 ref={heading} tabIndex={-1} className="text-ui font-semibold text-ink outline-none">
-          About
+          {t('aboutTitle')}
         </h2>
       </div>
 
@@ -38,27 +45,27 @@ export function AboutPage({ onBack }: { onBack: () => void }) {
           <img src="../icons/icon-128.png" alt="" width={44} height={44} className="size-11 shrink-0 rounded-[12px]" />
           <div className="min-w-0">
             <p className="text-wordmark text-ink [font-variation-settings:'opsz'_30]">{EXTENSION_NAME}</p>
-            <p className="text-meta text-muted tabular-nums">{version !== '' ? `Version ${version} · Chrome extension` : 'Chrome extension'}</p>
+            <p className="text-meta text-muted tabular-nums">{version !== '' ? t('aboutVersion', version) : t('aboutChromeExtension')}</p>
           </div>
         </div>
-        <p className="mt-3 text-ink">Saves streaming videos as one file, right in your browser.</p>
+        <p className="mt-3 text-ink">{t('aboutTagline')}</p>
 
         <section aria-labelledby="support-heading" className="mt-3 rounded-[14px] bg-selected p-3.5">
           <h3 id="support-heading" className="text-[15px] leading-tight font-bold text-ink">
-            Keep StreamGrab free
+            {t('aboutSupportTitle')}
           </h3>
-          <p className="mt-1 text-meta text-ink">No ads, no paid tier, no tracking. If it saved you time, a coffee on Ko-fi helps keep it going.</p>
+          <p className="mt-1 text-meta text-ink">{t('aboutSupportText')}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <a href={PROJECT_LINKS.donate} target="_blank" rel="noreferrer" className={BUTTON.primary}>
               <Icon name="heart" />
-              Support on Ko-fi
+              {t('aboutSupportButton')}
             </a>
-            <span className="text-tech text-muted">Optional. Opens ko-fi.com</span>
+            <span className="text-tech text-muted">{t('aboutSupportNote')}</span>
           </div>
         </section>
 
         <ul className="mt-2 divide-y divide-line">
-          {LINKS.map((link) => (
+          {links().map((link) => (
             <li key={link.label}>
               <a href={link.href} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-field py-2">
                 <span className="min-w-0 flex-1">
@@ -72,11 +79,11 @@ export function AboutPage({ onBack }: { onBack: () => void }) {
         </ul>
 
         <p className="mt-2 text-tech text-muted">
-          Runs in your browser and collects no data. StreamGrab is free software under the{' '}
+          {licenseText[0]}
           <a href={PROJECT_LINKS.license} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
             GPL-3.0-or-later
           </a>
-          ; the bundled FFmpeg.wasm is GPL-2.0-or-later.
+          {licenseText[1]}
         </p>
       </main>
     </>

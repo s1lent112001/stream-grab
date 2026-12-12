@@ -1,21 +1,34 @@
 import { estimateDownload, type SizeEstimate } from '@/core/download/estimate';
 import { extensionFor } from '@/core/download/file-name';
-import { formatBitrate, variantLabel } from '@/core/download/labels';
+import { formatBitrate, variantLabel as coreVariantLabel, type QualityLike } from '@/core/download/labels';
 import { freeBytesOf, type StorageEstimateLike } from '@/core/download/storage-space';
 import { codecLabel, containerExtension } from '@/core/media/containers';
 import type { DetectedStream, EncryptionKind, MediaProtocol, VariantSummary } from '@/core/models/detected-stream';
 import type { DownloadTask, MediaProgress, TaskProgress, TaskStatus } from '@/core/models/download-task';
 import type { MediaAnalysis, MediaStreamInfo } from '@/core/models/media-info';
 import { codecDisplayName } from '@/core/protocols/codecs';
+import { currentLocaleTag, t, tn } from '@/shared/i18n/i18n';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
 import { formatBytes } from '@/shared/utils/bytes';
 import { fileNameOf, hostnameOf } from '@/shared/utils/url';
 
-export { formatBitrate, formatBytes, variantLabel };
+export { formatBitrate, formatBytes };
+
+/** True for a quality that names nothing ("Single quality"): no resolution, no bitrate, not audio only. */
+function isUnnamedQuality(variant: QualityLike): boolean {
+  return !variant.audioOnly && variant.height === undefined && variant.bandwidth === undefined;
+}
+
+/** "1080p", "720p60", "Audio only", the bitrate, or "Single quality", in the language in effect. */
+export function variantLabel(variant: QualityLike): string {
+  if (variant.audioOnly) return t('qualityAudioOnly');
+  if (isUnnamedQuality(variant)) return t('qualitySingle');
+  return coreVariantLabel(variant);
+}
 
 /** Title, or the manifest file name, or its host: some identifier is always shown. */
 export function streamLabel(stream: DetectedStream): string {
-  return stream.title ?? (fileNameOf(stream.url) || hostnameOf(stream.url) || 'Untitled stream');
+  return stream.title ?? (fileNameOf(stream.url) || hostnameOf(stream.url) || t('streamUntitled'));
 }
 
 /** 75 → "1:15", 3725 → "1:02:05". */
@@ -40,27 +53,27 @@ export function formatSpeed(bytesPerSecond: number): string {
  */
 export function taskProgressLine(task: DownloadTask): string | undefined {
   if (task.status === 'processing') return processingLine(task.processing);
-  if (task.status === 'completed') return task.output.saved ? `Saved · ${formatBytes(task.output.saved.bytes)}` : 'Saved';
+  if (task.status === 'completed') return task.output.saved ? t('taskSavedSize', formatBytes(task.output.saved.bytes)) : t('taskSaved');
   const progress = task.progress;
   // A progressive file (0.3.0) is one file: its progress is in bytes, never in segments.
   const file = task.progressive !== undefined;
   const kept =
-    !file && progress && progress.segmentsDone > 0 ? `${progress.segmentsDone} / ${progress.segmentsTotal} segments already downloaded` : undefined;
-  if (task.status === 'queued') return ['Waiting for a free download slot', kept].filter(Boolean).join(' · ');
+    !file && progress && progress.segmentsDone > 0 ? t('taskSegmentsKept', progress.segmentsDone, progress.segmentsTotal) : undefined;
+  if (task.status === 'queued') return [t('taskWaitingSlot'), kept].filter(Boolean).join(' · ');
   if (task.status === 'downloading') {
-    if (file && !progress) return 'Starting the download…';
+    if (file && !progress) return t('taskStarting');
     // Carried over from an earlier run: the engine has not confirmed it yet.
-    if (progress?.stale) return kept ? `Resuming · ${kept}` : 'Preparing: reading the segment list…';
+    if (progress?.stale) return kept ? t('taskResuming', kept) : t('taskPreparing');
     // Started, but the segment list is still being read.
-    if (!progress?.segmentsTotal) return 'Preparing: reading the segment list…';
+    if (!progress?.segmentsTotal) return t('taskPreparing');
   }
   if (!progress) return undefined;
-  let segments = `${progress.segmentsDone} / ${progress.segmentsTotal} segments`;
-  if (task.status === 'failed' && progress.segmentsDone > 0) segments += ' kept';
-  else if (progress.resumedSegments) segments += ` (${progress.resumedSegments} reused)`;
+  let segments = t('taskSegments', progress.segmentsDone, progress.segmentsTotal);
+  if (task.status === 'failed' && progress.segmentsDone > 0) segments = t('taskSegmentsKeptFailed', progress.segmentsDone, progress.segmentsTotal);
+  else if (progress.resumedSegments) segments = t('taskSegmentsReused', progress.segmentsDone, progress.segmentsTotal, progress.resumedSegments);
   const parts = [`${progress.percent.toFixed(1)}%`, ...(file ? [] : [segments]), formatBytes(progress.bytes)];
   if (task.status === 'downloading') parts.push(formatSpeed(progress.bytesPerSecond));
-  if (progress.retries > 0) parts.push(`${progress.retries} ${progress.retries === 1 ? 'retry' : 'retries'}`);
+  if (progress.retries > 0) parts.push(tn('retryCount', progress.retries));
   return parts.join(' · ');
 }
 
@@ -69,22 +82,23 @@ export function processingLine(processing: MediaProgress | undefined): string {
   switch (processing?.stage) {
     case undefined:
     case 'waiting':
-      return 'Waiting for FFmpeg…';
+      return t('processWaiting');
     case 'preparing':
-      return 'Reading the downloaded segments…';
+      return t('processReading');
     case 'loading':
-      return 'Loading FFmpeg…';
+      return t('processLoading');
     case 'analysing': {
-      const of = processing.steps > 1 ? ` (${processing.step} of ${processing.steps})` : '';
-      const what = processing.detail ? `"${processing.detail}"` : processing.step === 1 ? 'the video' : 'the audio';
-      return `FFmpeg is checking ${what}${of}…`;
+      const steps = processing.steps > 1;
+      if (processing.detail) return steps ? t('processCheckNamedStep', processing.detail, processing.step, processing.steps) : t('processCheckNamed', processing.detail);
+      if (processing.step === 1) return steps ? t('processCheckVideoStep', processing.step, processing.steps) : t('processCheckVideo');
+      return steps ? t('processCheckAudioStep', processing.step, processing.steps) : t('processCheckAudio');
     }
     case 'merging':
-      return `Merging the tracks into one file · ${processing.percent}%`;
+      return t('processMerging', processing.percent);
     case 'verifying':
-      return 'Checking the merged file…';
+      return t('processVerifying');
     case 'saving':
-      return 'Saving to the Downloads folder…';
+      return t('processSaving');
   }
 }
 
@@ -99,7 +113,7 @@ export function outputFileName(task: DownloadTask): string {
 }
 
 /** "6 Nov, 14:05" in the user's locale. */
-export function formatSavedAt(epochMs: number, locale?: string): string {
+export function formatSavedAt(epochMs: number, locale: string = currentLocaleTag()): string {
   return new Date(epochMs).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
@@ -110,7 +124,21 @@ export function completedTasks(tasks: readonly DownloadTask[]): DownloadTask[] {
     .sort((a, b) => (b.output.saved?.savedAt ?? b.updatedAt) - (a.output.saved?.savedAt ?? a.updatedAt));
 }
 
-const CHANNEL_LAYOUTS: Record<number, string> = { 1: 'mono', 2: 'stereo', 6: '5.1', 8: '7.1' };
+/** "Mono", "Stereo", "5.1", "7.1" or "4 ch". */
+function channelLayout(channels: number): string {
+  switch (channels) {
+    case 1:
+      return t('channelMono');
+    case 2:
+      return t('channelStereo');
+    case 6:
+      return '5.1';
+    case 8:
+      return '7.1';
+    default:
+      return t('channelCount', channels);
+  }
+}
 
 function mediaStreamLabel(stream: MediaStreamInfo): string {
   const codec = codecLabel(stream.codec);
@@ -118,7 +146,9 @@ function mediaStreamLabel(stream: MediaStreamInfo): string {
     return stream.width !== undefined && stream.height !== undefined ? `${codec} ${stream.width}×${stream.height}` : codec;
   }
   if (stream.channels === undefined) return codec;
-  return `${codec} ${CHANNEL_LAYOUTS[stream.channels] ?? `${stream.channels} ch`}`;
+  // The names read as lower case inside the line ("AAC stereo").
+  const layout = channelLayout(stream.channels);
+  return `${codec} ${stream.channels === 1 || stream.channels === 2 ? layout.toLocaleLowerCase(currentLocaleTag()) : layout}`;
 }
 
 /**
@@ -157,11 +187,11 @@ export function storageLine(estimate: StorageEstimateLike, reserveBytes: number)
   if (free === undefined) return undefined;
   if (free < reserveBytes * 2) {
     return {
-      text: `Low disk space: ${formatBytes(free)} free. Downloads stop while less than ${formatBytes(reserveBytes)} is left.`,
+      text: t('storageLow', formatBytes(free), formatBytes(reserveBytes)),
       low: true,
     };
   }
-  return { text: `Downloaded data: ${formatBytes(estimate.usage ?? 0)} · ${formatBytes(free)} free`, low: false };
+  return { text: t('storageUsage', formatBytes(estimate.usage ?? 0), formatBytes(free)), low: false };
 }
 
 export interface OverallProgress {
@@ -200,21 +230,26 @@ export interface StatusView {
 export function statusView(stream: DetectedStream): StatusView {
   switch (stream.status) {
     case 'pending':
-      return { label: 'Inspecting…', tone: 'progress' };
+      return { label: t('statusInspecting'), tone: 'progress' };
     case 'ready':
-      return { label: 'Ready', tone: 'success' };
+      return { label: t('statusReady'), tone: 'success' };
     case 'drm':
-      return { label: 'DRM · not supported', tone: 'danger' };
+      return { label: t('statusDrm'), tone: 'danger' };
     case 'error':
-      return { label: 'Unavailable', tone: 'warning' };
+      return { label: t('statusUnavailable'), tone: 'warning' };
   }
 }
 
-const ENCRYPTION_LABELS: Record<Exclude<EncryptionKind, 'none'>, string> = {
-  'aes-128': 'AES-128',
-  'sample-aes': 'SAMPLE-AES',
-  cenc: 'Encrypted',
-};
+function encryptionLabel(kind: Exclude<EncryptionKind, 'none'>): string {
+  switch (kind) {
+    case 'aes-128':
+      return 'AES-128';
+    case 'sample-aes':
+      return 'SAMPLE-AES';
+    case 'cenc':
+      return t('tagEncrypted');
+  }
+}
 
 export interface MediaFacts {
   qualities?: string;
@@ -238,7 +273,9 @@ export function mediaFacts(stream: DetectedStream): MediaFacts {
   if (!media) return facts;
 
   const labels = unique(media.variants.map(variantLabel));
-  if (labels.length > 0 && !(labels.length === 1 && labels[0] === 'Single quality')) {
+  // A lone quality that names nothing says nothing: no line.
+  const onlyUnnamed = media.variants.length > 0 && media.variants.every(isUnnamedQuality);
+  if (labels.length > 0 && !onlyUnnamed) {
     const shown = labels.slice(0, MAX_QUALITY_LABELS);
     const more = labels.length - shown.length;
     facts.qualities = shown.join(' · ') + (more > 0 ? ` +${more}` : '');
@@ -254,7 +291,7 @@ export function mediaFacts(stream: DetectedStream): MediaFacts {
     // The same rendition is often listed once per bitrate group; show each name once.
     const names = unique(media.audioTracks.map((track) => track.name));
     // Names may contain commas ("Français, stéréo"), so separate them with slashes.
-    facts.audio = `${names.length} audio ${names.length === 1 ? 'track' : 'tracks'}: ${names.join(' / ')}`;
+    facts.audio = tn('audioTrackNames', names.length, names.join(' / '));
   }
   return facts;
 }
@@ -264,13 +301,13 @@ export function streamTags(stream: DetectedStream): string[] {
   const tags: string[] = [];
   const manifest = stream.manifest;
   // Once qualities are listed, "Multi-quality" says nothing new.
-  if (manifest?.role === 'master' && !stream.media) tags.push('Multi-quality');
-  if (manifest?.live) tags.push('Live');
+  if (manifest?.role === 'master' && !stream.media) tags.push(t('tagMultiQuality'));
+  if (manifest?.live) tags.push(t('tagLive'));
   if (manifest && manifest.encryption !== 'none' && stream.status !== 'drm') {
-    tags.push(ENCRYPTION_LABELS[manifest.encryption]);
+    tags.push(encryptionLabel(manifest.encryption));
   }
   // Shown only when the hidden ones are (1.1.0): why the junk filter hid it.
-  if (stream.hidden !== undefined) tags.push(stream.hidden === 'ad-host' ? 'Likely an ad' : 'Likely a preview');
+  if (stream.hidden !== undefined) tags.push(stream.hidden === 'ad-host' ? t('tagLikelyAd') : t('tagLikelyPreview'));
   return tags;
 }
 
@@ -281,13 +318,13 @@ export function streamTags(stream: DetectedStream): string[] {
 /** 19 → "~19 seconds", 290 → "~5 min", 4000 → "~1 h 7 min". */
 export function formatEta(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '';
-  if (seconds < 1.5) return '~1 second';
-  if (seconds < 59.5) return `~${Math.round(seconds)} seconds`;
+  if (seconds < 1.5) return tn('etaSeconds', 1);
+  if (seconds < 59.5) return tn('etaSeconds', Math.round(seconds));
   const minutes = Math.ceil(seconds / 60);
-  if (minutes < 60) return `~${minutes} min`;
+  if (minutes < 60) return t('etaMinutes', minutes);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `~${h} h` : `~${h} h ${m} min`;
+  return m === 0 ? t('etaHours', h) : t('etaHoursMinutes', h, m);
 }
 
 /** Kích thước kèm dấu hiệu ước lượng: "181 MB", "~181 MB", "~181 MB+" (cận dưới). */
@@ -316,16 +353,23 @@ export function taskPhase(status: TaskStatus): TaskPhase {
   }
 }
 
-export const PHASE_VIEW: Record<TaskPhase, StatusView> = {
-  pending: { label: 'Pending', tone: 'neutral' },
-  downloading: { label: 'Downloading', tone: 'progress' },
-  processing: { label: 'Processing', tone: 'accent' },
-  completed: { label: 'Completed', tone: 'success' },
-  failed: { label: 'Failed', tone: 'danger' },
-  cancelled: { label: 'Cancelled', tone: 'warning' },
-};
-
-export const PARTIAL_ESTIMATE_NOTE = 'A track has not started downloading yet: its size is not included, so the total will be higher.';
+/** Label and tone of a phase's badge, in the language in effect. */
+export function phaseView(phase: TaskPhase): StatusView {
+  switch (phase) {
+    case 'pending':
+      return { label: t('phasePending'), tone: 'neutral' };
+    case 'downloading':
+      return { label: t('phaseDownloading'), tone: 'progress' };
+    case 'processing':
+      return { label: t('phaseProcessing'), tone: 'accent' };
+    case 'completed':
+      return { label: t('phaseCompleted'), tone: 'success' };
+    case 'failed':
+      return { label: t('phaseFailed'), tone: 'danger' };
+    case 'cancelled':
+      return { label: t('phaseCancelled'), tone: 'warning' };
+  }
+}
 
 /** Các con số hiển thị cho một lượt tải mạng. */
 export interface DownloadStats {
@@ -358,16 +402,16 @@ export function downloadStats(progress: TaskProgress, timing: { now: number; rep
   const size = estimate.size;
   const stats: DownloadStats = {
     percent: progress.percent,
-    segments: `${progress.segmentsDone} / ${progress.segmentsTotal} segments`,
+    segments: t('taskSegments', progress.segmentsDone, progress.segmentsTotal),
     size: size && size.remaining > 0 ? `${formatBytes(progress.bytes)} / ${formatEstimatedBytes(size.total, size)}` : formatBytes(progress.bytes),
-    speed: estimate.stalled ? 'Stalled' : formatSpeed(estimate.bytesPerSecond),
+    speed: estimate.stalled ? t('statStalled') : formatSpeed(estimate.bytesPerSecond),
     stalled: estimate.stalled,
   };
   if (size && size.remaining > 0) stats.remaining = formatEstimatedBytes(size.remaining, size);
-  if (size?.partial) stats.note = PARTIAL_ESTIMATE_NOTE;
+  if (size?.partial) stats.note = t('estimatePartialNote');
   if (estimate.etaSec !== undefined) stats.eta = `${formatEta(estimate.etaSec)}${size?.partial ? '+' : ''}`;
-  if (progress.retries > 0) stats.retries = `${progress.retries} ${progress.retries === 1 ? 'retry' : 'retries'}`;
-  if (progress.resumedSegments) stats.reused = `${progress.resumedSegments} reused`;
+  if (progress.retries > 0) stats.retries = tn('retryCount', progress.retries);
+  if (progress.resumedSegments) stats.reused = t('reusedCount', progress.resumedSegments);
   return stats;
 }
 
@@ -389,19 +433,19 @@ export function processingStageLabel(processing: MediaProgress | undefined): str
   switch (processing?.stage) {
     case undefined:
     case 'waiting':
-      return 'Waiting for FFmpeg';
+      return t('stageWaiting');
     case 'preparing':
-      return 'Reading segments';
+      return t('stageReading');
     case 'loading':
-      return 'Loading FFmpeg';
+      return t('stageLoading');
     case 'analysing':
-      return processing.steps > 1 ? `Analysing track ${processing.step} of ${processing.steps}` : 'Analysing';
+      return processing.steps > 1 ? t('stageAnalysingTrack', processing.step, processing.steps) : t('stageAnalysing');
     case 'merging':
-      return 'Merging tracks';
+      return t('stageMerging');
     case 'verifying':
-      return 'Verifying output';
+      return t('stageVerifying');
     case 'saving':
-      return 'Saving file';
+      return t('stageSaving');
   }
 }
 
@@ -417,7 +461,7 @@ export function taskMeta(task: DownloadTask): string {
 }
 
 /** "Nov 6, 2026" theo locale của trình duyệt. */
-export function formatCompletedDate(epochMs: number, locale?: string): string {
+export function formatCompletedDate(epochMs: number, locale: string = currentLocaleTag()): string {
   return new Date(epochMs).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
@@ -436,8 +480,6 @@ export function fileNameAddsInfo(title: string, fileName: string): boolean {
   const heading = comparable(title);
   return name.length > 0 && !(heading.length > 0 && name.startsWith(heading));
 }
-
-const CHANNEL_NAMES: Record<number, string> = { 1: 'Mono', 2: 'Stereo', 6: '5.1', 8: '7.1' };
 
 export interface CompletedFacts {
   /** Dòng chính: độ phân giải · thời lượng · dung lượng file thật. */
@@ -462,7 +504,7 @@ export function completedFacts(task: DownloadTask): CompletedFacts {
 
   let resolution = task.selection.variantLabel;
   if (video?.height !== undefined) resolution = variantLabel({ height: video.height, frameRate: video.frameRate, audioOnly: false });
-  else if (media && !video && audio) resolution = 'Audio only';
+  else if (media && !video && audio) resolution = t('qualityAudioOnly');
   const durations = media?.tracks.map((track) => track.durationSec ?? 0).filter((value) => value > 0) ?? [];
   const duration = durations.length > 0 ? Math.max(...durations) : task.selection.durationSec;
 
@@ -473,10 +515,10 @@ export function completedFacts(task: DownloadTask): CompletedFacts {
   const secondary: string[] = [];
   if (video) secondary.push(codecLabel(video.codec));
   if (audio) {
-    const layout = audio.channels !== undefined ? (CHANNEL_NAMES[audio.channels] ?? `${audio.channels} ch`) : undefined;
+    const layout = audio.channels !== undefined ? channelLayout(audio.channels) : undefined;
     secondary.push([codecLabel(audio.codec), layout].filter(Boolean).join(' '));
   }
-  if (audioTracks.length > 1) secondary.push(`${audioTracks.length} audio tracks`);
+  if (audioTracks.length > 1) secondary.push(tn('completedAudioTracks', audioTracks.length));
   secondary.push(outputExtension(task).replace('.', '').toUpperCase());
 
   const facts: CompletedFacts = { primary, secondary };
@@ -487,16 +529,16 @@ export function completedFacts(task: DownloadTask): CompletedFacts {
 
 /** Where a stream's chosen subtitles go, from Settings (0.7.0). A progressive file is never merged: always files. */
 export function subtitleDestination(protocol: MediaProtocol, mode: SubtitleMode, format: SubtitleFormat): string {
-  const files = `${format === 'srt' ? 'SRT' : 'WebVTT'} files next to the video`;
-  if (protocol === 'progressive' || mode === 'file') return `Saved as ${files}`;
-  if (mode === 'embed') return 'Added to the video file';
-  return `Added to the video and saved as ${files}`;
+  const name = format === 'srt' ? 'SRT' : 'WebVTT';
+  if (protocol === 'progressive' || mode === 'file') return t('subtitlesSaved', name);
+  if (mode === 'embed') return t('subtitlesEmbedded');
+  return t('subtitlesBoth', name);
 }
 
 /** A subtitle track of a saved video, for the Completed tab (0.7.0). */
 export interface CompletedSubtitle {
   name: string;
-  /** "in video", ".srt", "in video, .srt", "saving…" or "not saved". */
+  /** "in video", ".srt", "in video, .srt", "saving…" or "not saved" (in the language in effect). */
   where: string;
   /** Why its file was not saved. */
   error?: string;
@@ -508,15 +550,15 @@ export function completedSubtitles(task: DownloadTask): CompletedSubtitle[] {
   return (task.output.subtitles ?? []).flatMap((entry) => {
     const track = chosen.find((candidate) => candidate.id === entry.trackId);
     let name = track?.name ?? entry.trackId;
-    if (track?.forced === true && !/forced/i.test(name)) name += ' (forced)';
+    if (track?.forced === true && !/forced/i.test(name)) name += ` ${t('subtitleForced')}`;
     const extension = entry.saved ? /\.(\w+)$/.exec(entry.saved.path)?.[1] : undefined;
-    const places = [entry.embedded ? 'in video' : '', entry.saved ? `.${extension ?? task.output.subtitleFormat ?? 'srt'}` : ''].filter(Boolean);
+    const places = [entry.embedded ? t('subtitleWhereVideo') : '', entry.saved ? `.${extension ?? task.output.subtitleFormat ?? 'srt'}` : ''].filter(Boolean);
     if (entry.error !== undefined) {
-      places.push(places.length > 0 ? 'file not saved' : 'not saved');
+      places.push(places.length > 0 ? t('subtitleFileNotSaved') : t('subtitleNotSaved'));
       return [{ name, where: places.join(', '), error: entry.error }];
     }
     // A file still to come: a progressive file's subtitles are saved after the task completes.
-    if (!entry.saved && (!entry.embedded || entry.url !== undefined || entry.downloadId !== undefined)) places.push('saving…');
+    if (!entry.saved && (!entry.embedded || entry.url !== undefined || entry.downloadId !== undefined)) places.push(t('subtitleSaving'));
     return places.length > 0 ? [{ name, where: places.join(', ') }] : [];
   });
 }

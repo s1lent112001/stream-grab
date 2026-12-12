@@ -19,7 +19,7 @@ import {
   mediaSummary,
   outputFileName,
   overallProgress,
-  PHASE_VIEW,
+  phaseView,
   processingLine,
   processingStageLabel,
   type StatusView,
@@ -253,7 +253,7 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
     ? { label: 'Stalled', tone: 'warning' }
     : recording && phase === 'downloading'
       ? { label: task.progress?.recording?.state === 'stopping' ? 'Stopping' : 'Recording', tone: 'progress' }
-      : PHASE_VIEW[phase];
+      : phaseView(phase);
   const attention = phase === 'failed' || phase === 'cancelled';
 
   let body: ReactNode;

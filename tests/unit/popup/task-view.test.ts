@@ -8,7 +8,7 @@ import {
   fileNameAddsInfo,
   formatEstimatedBytes,
   formatEta,
-  PHASE_VIEW,
+  phaseView,
   processingStageLabel,
   qualityOptions,
   taskMeta,
@@ -108,7 +108,7 @@ describe('task phases', () => {
   it('maps every stored status to one of the six phases the user sees', () => {
     const phases = TASK_STATUSES.map(taskPhase);
     expect(phases).toEqual(['pending', 'downloading', 'processing', 'processing', 'completed', 'failed', 'cancelled']);
-    expect(new Set(phases.map((phase) => PHASE_VIEW[phase].label))).toEqual(
+    expect(new Set(phases.map((phase) => phaseView(phase).label))).toEqual(
       new Set(['Pending', 'Downloading', 'Processing', 'Completed', 'Failed', 'Cancelled']),
     );
   });
@@ -122,7 +122,7 @@ describe('task phases', () => {
       ['processing', 'Processing'],
       ['completed', 'Completed'],
     ];
-    for (const [status, label] of steps) expect(PHASE_VIEW[taskPhase(status)].label).toBe(label);
+    for (const [status, label] of steps) expect(phaseView(taskPhase(status)).label).toBe(label);
     expect(processingStageLabel(undefined)).toBe('Waiting for FFmpeg');
     expect(processingStageLabel({ stage: 'analysing', step: 2, steps: 2, percent: 30, startedAt: 1 })).toBe('Analysing track 2 of 2');
     expect(processingStageLabel({ stage: 'merging', step: 1, steps: 1, percent: 60, startedAt: 1 })).toBe('Merging tracks');

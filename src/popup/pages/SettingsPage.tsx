@@ -15,7 +15,7 @@ import {
   type SubtitleMode,
   type Theme,
 } from '@/shared/settings/settings';
-import { t, type MessageKey } from '@/shared/i18n/i18n';
+import { currentLocaleTag, t, type MessageKey } from '@/shared/i18n/i18n';
 import { AVAILABLE_LOCALES, LOCALE_NAMES, localeTag } from '@/shared/i18n/locales';
 import { isOneOf } from '@/shared/utils/guards';
 import { BUTTON } from '../components/buttons';
@@ -26,22 +26,15 @@ import { SettingRow } from '../components/SettingRow';
 import { Toggle } from '../components/Toggle';
 import { useSettings } from '../hooks/useSettings';
 
-const RESOLUTION_LABELS: Record<ResolutionPreference, string> = {
-  highest: 'Highest available',
-  '2160': '2160p (4K)',
-  '1440': '1440p',
-  '1080': '1080p',
-  '720': '720p',
-  '480': '480p',
-  '360': '360p',
-  lowest: 'Lowest available',
-};
+function resolutionLabel(option: ResolutionPreference): string {
+  if (option === 'highest') return t('resolutionHighest');
+  if (option === 'lowest') return t('resolutionLowest');
+  return option === '2160' ? '2160p (4K)' : `${option}p`;
+}
 
-const FORMAT_LABELS: Record<OutputFormat, string> = {
-  auto: 'Auto',
-  mp4: 'MP4',
-  mkv: 'MKV',
-};
+function formatLabel(option: OutputFormat): string {
+  return option === 'auto' ? t('formatAuto') : option.toUpperCase();
+}
 
 const THEME_LABELS: Record<Theme, MessageKey> = {
   system: 'themeSystem',
@@ -49,20 +42,21 @@ const THEME_LABELS: Record<Theme, MessageKey> = {
   dark: 'themeDark',
 };
 
-const SUBTITLE_MODE_LABELS: Record<SubtitleMode, string> = {
-  file: 'Files',
-  embed: 'In video',
-  both: 'Both',
+const SUBTITLE_MODE_LABELS: Record<SubtitleMode, MessageKey> = {
+  file: 'subModeFiles',
+  embed: 'subModeEmbed',
+  both: 'subModeBoth',
 };
 
-const SUBTITLE_MODE_OPTIONS = SUBTITLE_MODES.map((value) => ({ value, label: SUBTITLE_MODE_LABELS[value] }));
+/** Built when drawn: the labels follow the language in effect. */
+const subtitleModeOptions = () => SUBTITLE_MODES.map((value) => ({ value, label: t(SUBTITLE_MODE_LABELS[value]) }));
 
 const SUBTITLE_FORMAT_LABELS: Record<SubtitleFormat, string> = {
   srt: 'SRT',
   vtt: 'WebVTT',
 };
 
-const SUBTITLE_FORMAT_OPTIONS = SUBTITLE_FORMATS.map((value) => ({ value, label: SUBTITLE_FORMAT_LABELS[value] }));
+const subtitleFormatOptions = () => SUBTITLE_FORMATS.map((value) => ({ value, label: SUBTITLE_FORMAT_LABELS[value] }));
 
 /** Thanh trượt vẽ như thanh tiến độ (`.range` trong styles.css): phần đã chọn tới giá trị hiện tại. */
 const rangeClass = 'range w-full';
@@ -166,7 +160,7 @@ function DownloadFolderInput({ value, onSave }: { value: string; onSave: (folder
         id="download-folder"
         type="text"
         value={shown}
-        placeholder="Empty: the download folder itself"
+        placeholder={t('settingsFolderPlaceholder')}
         maxLength={MAX_FOLDER_LENGTH * 2}
         spellCheck={false}
         autoComplete="off"
@@ -193,18 +187,18 @@ function DownloadFolderInput({ value, onSave }: { value: string; onSave: (folder
         </p>
       ) : (
         <p className="truncate text-tech text-muted" title={`Downloads/${value}`}>
-          Saving to: Downloads{value === '' ? '' : `/${value}`}
+          {t('settingsFolderSaving', value === '' ? 'Downloads' : `Downloads/${value}`)}
         </p>
       )}
     </div>
   );
 }
 
-/** "en, pt-BR" → "English, Brazilian Portuguese" (the tag itself when Chrome has no name for it). */
+/** "en, pt-BR" → "English, Brazilian Portuguese" (named in the language in effect) (the tag itself when Chrome has no name for it). */
 function languageNames(tags: readonly string[]): string {
   let names: Intl.DisplayNames | undefined;
   try {
-    names = new Intl.DisplayNames(['en'], { type: 'language' });
+    names = new Intl.DisplayNames([currentLocaleTag()], { type: 'language' });
   } catch {
     names = undefined;
   }
@@ -232,7 +226,7 @@ function SubtitleLanguagesInput({ value, onSave }: { value: string; onSave: (lan
     if (draft === null) return;
     const languages = normalizeSubtitleLanguages(draft);
     if (languages === '' && draft.trim() !== '') {
-      setProblem('No language code found. Use codes such as en, vi or pt-BR.');
+      setProblem(t('settingsSubLanguagesProblem'));
       return;
     }
     setProblem(null);
@@ -246,7 +240,7 @@ function SubtitleLanguagesInput({ value, onSave }: { value: string; onSave: (lan
         id="subtitle-languages"
         type="text"
         value={draft ?? value}
-        placeholder="None: pick subtitles yourself"
+        placeholder={t('settingsSubLanguagesPlaceholder')}
         maxLength={200}
         spellCheck={false}
         autoComplete="off"
@@ -273,7 +267,7 @@ function SubtitleLanguagesInput({ value, onSave }: { value: string; onSave: (lan
         </p>
       ) : (
         <p className="truncate text-tech text-muted" title={tags.length > 0 ? languageNames(tags) : undefined}>
-          {tags.length > 0 ? `Preselects: ${languageNames(tags)}` : 'No subtitles preselected'}
+          {tags.length > 0 ? t('settingsSubLanguagesPreselects', languageNames(tags)) : t('settingsSubLanguagesNone')}
         </p>
       )}
     </div>
@@ -341,7 +335,7 @@ export function SettingsPage() {
   const { settings, error, update, reset } = useSettings();
 
   if (!settings) {
-    return <p className="p-4 text-muted">{error ?? 'Loading settings…'}</p>;
+    return <p className="p-4 text-muted">{error ?? t('settingsLoading')}</p>;
   }
 
   return (
@@ -352,11 +346,11 @@ export function SettingsPage() {
         </p>
       )}
 
-      <SettingsSection id="settings-downloads" title="Downloads">
+      <SettingsSection id="settings-downloads" title={t('settingsDownloads')}>
           <RangeSetting
             id="segment-concurrency"
-            label={(value) => `Concurrent segment requests: ${value}`}
-            description="Parallel requests per video. More is not always faster; some servers throttle or block aggressive clients."
+            label={(value) => t('settingsConcurrency', value)}
+            description={t('settingsConcurrencyDesc')}
             value={settings.segmentConcurrency}
             limits={SEGMENT_CONCURRENCY}
             onCommit={(segmentConcurrency) => {
@@ -366,8 +360,8 @@ export function SettingsPage() {
 
           <RangeSetting
             id="active-tasks"
-            label={(value) => `Simultaneous downloads: ${value}`}
-            description="Videos that download segments at the same time. Merging always runs one video at a time."
+            label={(value) => t('settingsActiveTasks', value)}
+            description={t('settingsActiveTasksDesc')}
             value={settings.maxActiveTasks}
             limits={ACTIVE_TASKS}
             onCommit={(maxActiveTasks) => {
@@ -377,8 +371,8 @@ export function SettingsPage() {
 
           <SettingRow
             id="preferred-resolution"
-            label="Default resolution"
-            description="Picked when a stream offers several qualities. Falls back to the nearest lower one."
+            label={t('settingsResolution')}
+            description={t('settingsResolutionDesc')}
             control={
               <Select
                 id="preferred-resolution"
@@ -392,7 +386,7 @@ export function SettingsPage() {
               >
                 {RESOLUTION_PREFERENCES.map((option) => (
                   <option key={option} value={option}>
-                    {RESOLUTION_LABELS[option]}
+                    {resolutionLabel(option)}
                   </option>
                 ))}
               </Select>
@@ -401,8 +395,8 @@ export function SettingsPage() {
 
           <SettingRow
             id="output-format"
-            label="Output format"
-            description="Streams are copied without re-encoding. Auto saves MP4, or MKV when the streams cannot be stored in MP4."
+            label={t('settingsFormat')}
+            description={t('settingsFormatDesc')}
             control={
               <Select
                 id="output-format"
@@ -416,7 +410,7 @@ export function SettingsPage() {
               >
                 {OUTPUT_FORMATS.map((option) => (
                   <option key={option} value={option}>
-                    {FORMAT_LABELS[option]}
+                    {formatLabel(option)}
                   </option>
                 ))}
               </Select>
@@ -425,8 +419,8 @@ export function SettingsPage() {
 
           <SettingRow
             id="download-folder"
-            label="Save in a subfolder"
-            description="A folder inside Chrome's download folder, such as StreamGrab or Videos/StreamGrab. Chrome creates it when it saves the first video there."
+            label={t('settingsFolder')}
+            description={t('settingsFolderDesc')}
             stacked
             control={
               <DownloadFolderInput
@@ -440,8 +434,8 @@ export function SettingsPage() {
 
           <SettingRow
             id="auto-remove"
-            label="Remove finished tasks from the queue"
-            description="Completed videos stay listed under Completed."
+            label={t('settingsAutoRemove')}
+            description={t('settingsAutoRemoveDesc')}
             control={
               <Toggle
                 id="auto-remove"
@@ -456,11 +450,11 @@ export function SettingsPage() {
           />
       </SettingsSection>
 
-      <SettingsSection id="settings-subtitles" title="Subtitles">
+      <SettingsSection id="settings-subtitles" title={t('settingsSubtitles')}>
           <SettingRow
             id="subtitle-languages"
-            label="Subtitle languages"
-            description="Subtitles in these languages are ticked in the Detected tab, one per language, in this order. Language codes such as en, vi or pt-BR."
+            label={t('settingsSubLanguages')}
+            description={t('settingsSubLanguagesDesc')}
             stacked
             control={
               <SubtitleLanguagesInput
@@ -474,15 +468,15 @@ export function SettingsPage() {
 
           <SettingRow
             id="subtitle-mode"
-            label="Where subtitles go"
-            description="In video puts them inside the MP4/MKV (HLS and DASH; direct video files get files)."
+            label={t('settingsSubMode')}
+            description={t('settingsSubModeDesc')}
             group
             control={
               <Segmented
                 id="subtitle-mode"
                 name="subtitle-mode"
                 value={settings.subtitleMode}
-                options={SUBTITLE_MODE_OPTIONS}
+                options={subtitleModeOptions()}
                 labelledBy="subtitle-mode-label"
                 describedBy="subtitle-mode-desc"
                 onChange={(subtitleMode) => {
@@ -495,15 +489,15 @@ export function SettingsPage() {
 
           <SettingRow
             id="subtitle-format"
-            label="Subtitle files"
-            description="SRT plays in most players. WebVTT keeps the format the site serves."
+            label={t('settingsSubFormat')}
+            description={t('settingsSubFormatDesc')}
             group
             control={
               <Segmented
                 id="subtitle-format"
                 name="subtitle-format"
                 value={settings.subtitleFormat}
-                options={SUBTITLE_FORMAT_OPTIONS}
+                options={subtitleFormatOptions()}
                 labelledBy="subtitle-format-label"
                 describedBy="subtitle-format-desc"
                 onChange={(subtitleFormat) => {
@@ -515,11 +509,11 @@ export function SettingsPage() {
           />
       </SettingsSection>
 
-      <SettingsSection id="settings-detection" title="Detection">
+      <SettingsSection id="settings-detection" title={t('settingsDetection')}>
           <SettingRow
             id="auto-detect"
-            label="Detect videos automatically"
-            description="Watch page network traffic for supported media streams."
+            label={t('settingsAutoDetect')}
+            description={t('settingsAutoDetectDesc')}
             control={
               <Toggle
                 id="auto-detect"
@@ -535,8 +529,8 @@ export function SettingsPage() {
 
           <SettingRow
             id="hide-junk"
-            label="Hide ads and previews"
-            description="Leave out video ads, thumbnails and hover previews. The Detected tab can still show them."
+            label={t('settingsHideJunk')}
+            description={t('settingsHideJunkDesc')}
             control={
               <Toggle
                 id="hide-junk"
@@ -600,7 +594,7 @@ export function SettingsPage() {
       </SettingsSection>
 
       <button type="button" onClick={reset} className={`${BUTTON.ghost} mt-1 -ml-2.5`}>
-        Reset to defaults
+        {t('settingsReset')}
       </button>
     </div>
   );

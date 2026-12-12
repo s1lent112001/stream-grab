@@ -6,10 +6,12 @@ import type { RecordableVideo } from '@/core/recording/recordable-videos';
 import { RecordSection } from '@/popup/components/RecordSection';
 import { CompletedPage } from '@/popup/pages/CompletedPage';
 import { QueuePage } from '@/popup/pages/QueuePage';
-import { END_REASON_TEXT, QUALITY_CHANGE_TEXT, recordingLine, recordingNotes } from '@/popup/recording';
+import { endReasonText, qualityChangeText, recordingLine, recordingNotes } from '@/popup/recording';
 import { click, installPopupChrome, render } from '@tests/fakes/popup-dom';
 import { makeTask } from '@tests/fakes/tasks';
 
+const QUALITY_CHANGE_TEXT = qualityChangeText();
+const END_REASON_TEXT = { stopped: endReasonText('stopped'), gone: endReasonText('gone'), limit: endReasonText('limit') };
 /** Recordings from the player (1.3.0) in the popup: the Queue row, Completed note and "Record from the page". */
 
 /** Moves the mouse onto (`over`) or off (`out`) an element, the way React's pointer enter/leave hear it. */
