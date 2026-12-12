@@ -2266,28 +2266,28 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
 
 ## Version 1.4.2
 
-### Vimeo spikes (Phase 1)
+### Spikes: a DASH manifest sent as JSON (Phase 1)
 
-Measured 2026-12-12 on live Vimeo (player 4.46.165) in the app's browser. Plan: ROADMAP "v1.4.2:
-Vimeo downloads again". Clips: 1231817291 (2026, AV1 + H.264, AAC + Opus, auto captions),
-814187081 and 1188795694 (4K HDR), 406802510, 566587589 (no audio), 283911816 and 340644280
-(older uploads).
+Measured 2026-12-12 on a live video site whose player (version 4.46) stopped playing HLS, in the
+app's browser. Plan: ROADMAP "v1.4.2: videos whose player loads its manifest as JSON". Eight
+videos: a 2026 upload (AV1 + H.264, AAC + Opus, auto captions), two 4K HDR uploads, one without
+audio, two older uploads and others. Code and docs name the site nowhere (user, 2026-12-12).
 
 **Result: go.** The player loads one JSON manifest and plain fMP4 fragments; nothing is
 encrypted, no header beyond what Chrome sends is needed, and the JSON maps onto the DASH
 models.
 
-- **The request.** One `GET` per page load (vimeo.com loads it on page load with `preload=auto`;
-  player.vimeo.com when Play is pressed), `xmlhttprequest`, `Content-Type: application/json`,
-  `Cache-Control: no-store`, 7–90 KB on the wire (75–350 KB of JSON). Host
-  `vod-adaptive-ak.vimeocdn.com` (default CDN) or `skyfire.vimeocdn.com`. Path
+- **The request.** One `GET` per page load (the site's own pages load it on page load with
+  `preload=auto`; its embeddable player when Play is pressed), `xmlhttprequest`,
+  `Content-Type: application/json`, `Cache-Control: no-store`, 7–90 KB on the wire (75–350 KB of
+  JSON), from the site's CDN (two edge host names seen). Path
   `/<signature>/<clip uuid>/psid=<hex>/v2/playlist/av/primary[/prot/<b64>]/playlist.json`, query
   `pathsig`, `r`, `rh`, sometimes `qsr`, `pr`, and `omit`. The signature segment is
-  `exp=<unix>~acl=…~hmac=…` on Akamai and `<unix>-0x<hex>` on Fastly.
+  `exp=<unix>~acl=…~hmac=…` on one CDN and `<unix>-0x<hex>` on the other.
 - **`omit` is not signed.** The player picks `omit=h264-hevc` (AV1 only) when the browser plays
   AV1, `omit=av1-hevc` (H.264 only) otherwise. Removing `omit` or changing it gives 200 with the
   other codecs; changing `pathsig`, or `playlist.json` → `master.json` / `playlist.m3u8` /
-  `playlist.mpd`, gives 403. `master.json` is gone.
+  `playlist.mpd`, gives 403. `master.json` (an older name) is gone.
 - **Shape.** `{clip_id, base_url, video[], audio[] | null}`; `clip_id` is always the first key, so
   the body starts with `{"clip_id":"`. Each stream: `id` (uuid; a remux audio can share its id
   with a remux video), `base_url`, `format` (`dash` or `mp42`), `mime_type`, `codecs` (RFC 6381),
@@ -2314,17 +2314,17 @@ models.
   timestamp + that. Segment paths and their `pathsig` are the same on every page load; only the
   signature segment and `psid` change. So a resume after an hour needs a fresh `playlist.json`
   URL from the page (reload), not new segment paths.
-- **HLS is still served to some.** The A/B test `hls_js_vod` is back, `group: variant`, on the
-  two older uploads; those play HLS and are already detected. The config always has an HLS URL
+- **HLS is still served to some.** An A/B test of the player plays HLS on the two older uploads;
+  those are already detected. The player config always has an HLS URL
   (`…/playlist.m3u8?…&sf=fmp4`, 200, with an `EXT-X-MEDIA` subtitle group), but the DASH player
-  never requests it, and on vimeo.com the config is inline in the page, not a request.
-- **Captions** are listed in the config (`captions.vimeo.com/captions/<id>.vtt?expires&sig`), not
-  in the JSON. A page fetch of that URL is refused by CORS; the player loads it as a text track
+  never requests it, and on the site's own pages the config is inline in the page, not a request.
+- **Captions** are listed in the player config (a signed `.vtt` URL on the site's captions host),
+  not in the JSON. A page fetch of that URL is refused by CORS; the player loads it as a text track
   when captions are turned on. Whether the 0.7.2 page-subtitle path sees it is checked in Phase 2.
-- **Embeds.** A third-party embed is the same `player.vimeo.com/video/<id>` frame as the one
-  tested; its request comes from that frame. vimeo.com plays inline (one same-origin `proxy.html`
-  frame) and also fetches the owner's background-video config (`background=1`) without loading
-  its `playlist.json`. An unlisted (`?h=`) clip was not tested (no link).
+- **Embeds.** An embed on another site is the same player frame as the one tested; its request
+  comes from that frame. The site's own pages play inline (one same-origin `proxy.html` frame) and
+  also fetch the owner's background-video config (`background=1`) without loading its
+  `playlist.json`. An unlisted clip (hash link, `?h=`) was not tested (no link).
 - **Fixtures**: `tests/fixtures/manifests/json-playlist/` `range.json` (AV1 + H.264, AAC + Opus),
   `remux.json` (remux + range, `audio: null`), `mixed.json` (4K: HEVC PQ + H.264, remux and range
   audio, two Opus). Three segments per stream, `pathsig=SIG`, `init_segment` cut to its first
