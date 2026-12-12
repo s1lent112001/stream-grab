@@ -974,5 +974,801 @@
         "example": "GPL-3.0-or-later"
       }
     }
+  },
+  "commonCancel": {
+    "message": "Cancel",
+    "description": "Button that closes a question without doing anything. One word."
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming",
+    "description": "Tooltip of the HLS label on a video: the full name of the format. Keep the technical name."
+  },
+  "protoDash": {
+    "message": "MPEG-DASH",
+    "description": "Tooltip of the DASH label on a video: the full name of the format. Keep the technical name."
+  },
+  "protoFile": {
+    "message": "Video file",
+    "description": "Tooltip of the label on a video that is a plain file (MP4 or WebM) rather than a stream."
+  },
+  "protoFileContainer": {
+    "message": "Video file ($CONTAINER$)",
+    "description": "Tooltip of the label on a plain video file. The container is the file type, MP4 or WebM.",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "Recorded from the page's player",
+    "description": "Tooltip of the label on a video that was recorded from the web page player."
+  },
+  "protoLabelFile": {
+    "message": "File",
+    "description": "Short label on a detected plain video file whose type is not known. One word."
+  },
+  "protoLabelRecorded": {
+    "message": "Recorded",
+    "description": "Short label on a video recorded from the page player. One word."
+  },
+  "headerToDark": {
+    "message": "Switch to dark theme",
+    "description": "Tooltip and screen-reader label of the button in the header that turns the dark theme on."
+  },
+  "headerToLight": {
+    "message": "Switch to light theme",
+    "description": "Tooltip and screen-reader label of the button in the header that turns the light theme on."
+  },
+  "tabsLabel": {
+    "message": "Sections",
+    "description": "Screen-reader name of the row of tabs (Detected, Queue, Completed, Settings). Not shown."
+  },
+  "tabDetected": {
+    "message": "Detected",
+    "description": "Name of the tab that lists the videos found on the current page. One word."
+  },
+  "tabQueue": {
+    "message": "Queue",
+    "description": "Name of the tab that lists the running and waiting downloads. One word."
+  },
+  "tabCompleted": {
+    "message": "Completed",
+    "description": "Name of the tab that lists the saved videos. One word."
+  },
+  "tabSettings": {
+    "message": "Settings",
+    "description": "Name of the tab with the extension settings. One word."
+  },
+  "footerFree": {
+    "message": "StreamGrab is free.",
+    "description": "First part of the line under every tab, followed by the Ko-fi link. Keep StreamGrab."
+  },
+  "recToggle": {
+    "message": "Record from the page",
+    "description": "Bold title of the folded section under the Detected list. The section records what the page video player receives."
+  },
+  "recToggleHint": {
+    "message": "live streams and players that hide their video",
+    "description": "Grey text after the title of the Record from the page section: when to use it."
+  },
+  "recIntro": {
+    "message": "Saves what the player receives, as an MP4. The page reloads, then the recording starts; keep the tab open and the video playing, with the sound on or the window visible.",
+    "description": "Paragraph inside the Record from the page section. Keep MP4."
+  },
+  "recLooking": {
+    "message": "Looking for videos on the page…",
+    "description": "Shown while the extension looks for video players on the page."
+  },
+  "recNone": {
+    "message": "No video player found on this page yet. Start the video, then open this again.",
+    "description": "Shown when the page has no video player yet."
+  },
+  "recSpeed": {
+    "message": "Speed",
+    "description": "Label of the drop-down that picks how fast the page player runs while it is recorded. One word."
+  },
+  "recSpeedAria": {
+    "message": "Recording speed",
+    "description": "Screen-reader name of the recording speed drop-down."
+  },
+  "recSpeedNormal": {
+    "message": "Normal (1×)",
+    "description": "Option of the recording speed drop-down: normal speed. Fits about 120 px."
+  },
+  "recSpeedFaster": {
+    "message": "Faster ($RATE$×)",
+    "description": "Option of the recording speed drop-down: faster than normal. The rate is 2 or 4. Fits about 120 px.",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "Not for live streams",
+    "description": "Small note next to the speed drop-down: speed does not apply to live streams."
+  },
+  "recVideoDefault": {
+    "message": "Video on this page",
+    "description": "Name shown for a video player of the page that has no title."
+  },
+  "recVideoInFrame": {
+    "message": "In a frame",
+    "description": "Detail of a video player that sits in a frame (an embedded part) of the page. Short."
+  },
+  "recRecordAria": {
+    "message": "Record $TITLE$",
+    "description": "Screen-reader name of the Record button of one video player.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "Record",
+    "description": "Button that starts recording a video player of the page. One word."
+  },
+  "selAll": {
+    "message": "Select all downloadable videos",
+    "description": "Screen-reader name of the select-all checkbox above the Detected list."
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$ of $TOTAL$",
+    "description": "Above the Detected list: how many videos are ticked out of those that can be downloaded, followed by the word \"selected\" (selSelected). Keep the placeholders; the selected one is shown in bold.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "selected",
+    "description": "Word after \"2 of 5\" above the Detected list. Lower case."
+  },
+  "selOnPage": {
+    "message": "on this page",
+    "description": "Text after the number of videos found, above the Detected list: \"3 streams on this page\". Lower case."
+  },
+  "selClear": {
+    "message": "Clear list",
+    "description": "Button above the Detected list that empties the list. Short."
+  },
+  "selQueuing": {
+    "message": "Queuing…",
+    "description": "Label of the Download selected button while the downloads are being queued."
+  },
+  "selDownloadN": {
+    "message": "Download selected ($COUNT$)",
+    "description": "Button that downloads every ticked video. The count is how many are ticked.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "Download selected",
+    "description": "Button that downloads every ticked video, when none is ticked yet (disabled)."
+  },
+  "cardNoAudio": {
+    "message": "No audio track",
+    "description": "In the Options button of a video: no audio track is chosen."
+  },
+  "cardOptionsAudio": {
+    "message": "Audio: $AUDIO$",
+    "description": "Label of the Options button of a video: the chosen audio tracks. Fits a button about 150 px wide.",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_one": {
+    "message": "$AUDIO$ · $COUNT$ sub",
+    "description": "Label of the Options button: the chosen audio, then how many subtitles are chosen. Singular form; \"sub\" is short for subtitle. Fits about 150 px.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · $COUNT$ subs",
+    "description": "Label of the Options button: the chosen audio, then how many subtitles are chosen. Plural form; \"subs\" is short for subtitles. Fits about 150 px.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "Subtitles: $NAMES$",
+    "description": "Label of the Options button when there is no audio choice: the chosen subtitle names. Fits about 150 px.",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "Options",
+    "description": "Label of the button that opens the options (audio, subtitles, file name) of a video. One word."
+  },
+  "cardOptionsTitleAll": {
+    "message": "Audio tracks, subtitles and file name",
+    "description": "Tooltip of the Options button when the video has audio tracks and subtitles."
+  },
+  "cardOptionsTitleAudio": {
+    "message": "Audio tracks and file name",
+    "description": "Tooltip of the Options button when the video has audio tracks and no subtitles."
+  },
+  "cardOptionsTitleSubs": {
+    "message": "Subtitles and file name",
+    "description": "Tooltip of the Options button when the video has subtitles and no audio tracks."
+  },
+  "cardOptionsTitleFile": {
+    "message": "File name",
+    "description": "Tooltip of the Options button when only the file name can be changed."
+  },
+  "cardSelectTitle": {
+    "message": "Select for download",
+    "description": "Tooltip of the checkbox of a video that can be downloaded."
+  },
+  "cardSelectAria": {
+    "message": "Select $TITLE$",
+    "description": "Screen-reader name of the checkbox of one video.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "Remove $TITLE$",
+    "description": "Screen-reader name of the button that removes one video from the list.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "Remove from list",
+    "description": "Tooltip of the button that removes a video from the Detected list."
+  },
+  "cardQualityAria": {
+    "message": "Quality of $TITLE$",
+    "description": "Screen-reader name of the quality drop-down of one video.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "Available: $LIST$",
+    "description": "Tooltip of the quality drop-down: the qualities the video offers.",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "Download $TITLE$",
+    "description": "Screen-reader name of the Download button of one video.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "Download",
+    "description": "Button that downloads one video. One word."
+  },
+  "cardLiveNote": {
+    "message": "Live stream: downloading live streams is not supported yet.",
+    "description": "Note under a live stream in the Detected list."
+  },
+  "optAudio": {
+    "message": "Audio",
+    "description": "Label of the audio track choice in the options of a video. One word, fits about 56 px."
+  },
+  "optSubtitles": {
+    "message": "Subtitles",
+    "description": "Label of the subtitle choice in the options of a video. One word, fits about 56 px."
+  },
+  "optFile": {
+    "message": "File",
+    "description": "Label of the file name field in the options of a video. One word, fits about 56 px."
+  },
+  "optDetails": {
+    "message": "Details",
+    "description": "Label of the line with the format and codecs in the options of a video. One word, fits about 56 px."
+  },
+  "optDefault": {
+    "message": "(default)",
+    "description": "Grey text after the name of the audio track the site marks as the default. Keep the parentheses."
+  },
+  "availInspecting": {
+    "message": "Still inspecting this stream…",
+    "description": "Tooltip of the disabled checkbox of a video whose details are still being read."
+  },
+  "availDrm": {
+    "message": "DRM-protected streams cannot be downloaded.",
+    "description": "Tooltip of the disabled checkbox of a video with DRM (copy protection). Keep DRM."
+  },
+  "availUnavailable": {
+    "message": "This stream is not available.",
+    "description": "Tooltip of the disabled checkbox of a video that cannot be read."
+  },
+  "availLive": {
+    "message": "Live streams cannot be downloaded yet.",
+    "description": "Tooltip of the disabled checkbox of a live stream."
+  },
+  "availNoDetails": {
+    "message": "No details for this stream. Reload the page and play it again.",
+    "description": "Tooltip of the disabled checkbox of a video the extension has no details about."
+  },
+  "detectedNoTab": {
+    "message": "No active tab",
+    "description": "Title of the empty Detected tab when Chrome has no active tab, and the error behind it."
+  },
+  "detectedReadError": {
+    "message": "Could not read detections",
+    "description": "Title of the empty Detected tab when the list of detected videos could not be read."
+  },
+  "detectedAutoOff": {
+    "message": "Automatic detection is off. New streams are not being detected.",
+    "description": "Yellow bar at the top of the Detected tab when the detection setting is off."
+  },
+  "detectedTurnOn": {
+    "message": "Turn on",
+    "description": "Button in the yellow bar that turns detection on. Short."
+  },
+  "detectedQueued_one": {
+    "message": "$COUNT$ download queued.",
+    "description": "Green bar after Download: how many downloads were queued. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedQueued_other": {
+    "message": "$COUNT$ downloads queued.",
+    "description": "Green bar after Download: how many downloads were queued. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_one": {
+    "message": "$COUNT$ could not be queued; see the reason below.",
+    "description": "Green bar after Download: how many downloads could not be queued. Singular form. The reason is shown under the video.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "$COUNT$ could not be queued; see the reason below.",
+    "description": "Green bar after Download: how many downloads could not be queued. Plural form. The reasons are shown under the videos.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "View queue",
+    "description": "Button in the green bar that opens the Queue tab."
+  },
+  "detectedBlockedTitle": {
+    "message": "This site is not supported",
+    "description": "Title of the empty Detected tab on a site that StreamGrab does not support."
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab does not support this site. Videos on it are not detected or downloaded.",
+    "description": "Text of the empty Detected tab on a site that StreamGrab does not support."
+  },
+  "detectedEmptyTitle": {
+    "message": "No streams detected on this page yet",
+    "description": "Title of the empty Detected tab."
+  },
+  "detectedEmptyBody": {
+    "message": "Start playing a video. Supported streams appear here as soon as the page loads them.",
+    "description": "Text of the empty Detected tab."
+  },
+  "detectedNothingTitle": {
+    "message": "Nothing to detect here",
+    "description": "Title of the empty Detected tab on a page that is not a web page (for example chrome://)."
+  },
+  "detectedNothingBody": {
+    "message": "Streams can only be detected on http and https pages.",
+    "description": "Text of the empty Detected tab on a page that is not a web page. Keep http and https."
+  },
+  "detectedOnlyJunk": {
+    "message": "Nothing on this page looks like a video yet, only ads or previews. Play the video you want.",
+    "description": "Text above the folded list of hidden items when the page only has ads or previews."
+  },
+  "detectedHidden_one": {
+    "message": "$COUNT$ hidden as likely an ad or a preview",
+    "description": "Button that unfolds the videos the junk filter hid. Singular form. The count is shown in bold.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedHidden_other": {
+    "message": "$COUNT$ hidden as likely ads or previews",
+    "description": "Button that unfolds the videos the junk filter hid. Plural form. The count is shown in bold.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "Saved as $NAME$",
+    "description": "Completed tab, under the title: the file name, when it differs from the title.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "Subtitles:",
+    "description": "Completed tab: label before the list of subtitles of a saved video."
+  },
+  "completedFileMissing": {
+    "message": "File missing",
+    "description": "Small badge on a Completed entry whose file is gone. Fits about 90 px."
+  },
+  "completedFileMissingTip": {
+    "message": "The file is no longer where Chrome saved it (moved, renamed or deleted).",
+    "description": "Tooltip of the File missing badge."
+  },
+  "completedShowAria": {
+    "message": "Show $FILE$ in its folder",
+    "description": "Screen-reader name of the Show in folder button of one saved video.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "Show in folder",
+    "description": "Button that opens the folder of a saved file in the file manager."
+  },
+  "completedMoreAria": {
+    "message": "More actions for $TITLE$",
+    "description": "Screen-reader name of the three-dots menu of one saved video.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "Remove from list",
+    "description": "Menu item that removes one entry from the Completed list."
+  },
+  "completedRemoveItemTip": {
+    "message": "Removes the entry; the file stays where it is",
+    "description": "Tooltip of the menu item that removes one entry. The file is not deleted."
+  },
+  "completedEmptyTitle": {
+    "message": "No completed downloads",
+    "description": "Title of the empty Completed tab."
+  },
+  "completedEmptyBody": {
+    "message": "Videos appear here once they are merged and saved to your Downloads folder.",
+    "description": "Text of the empty Completed tab."
+  },
+  "completedCount_one": {
+    "message": "$COUNT$ video",
+    "description": "Completed tab header: how many saved videos. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "completedCount_other": {
+    "message": "$COUNT$ videos",
+    "description": "Completed tab header: how many saved videos. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "Total size of the saved files",
+    "description": "Tooltip of the total size in the Completed tab header."
+  },
+  "completedRemoveMissing": {
+    "message": "Remove missing ($COUNT$)",
+    "description": "Button that removes the Completed entries whose file is gone. The count is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "Removes the entries whose file was moved, renamed or deleted",
+    "description": "Tooltip of the Remove missing button."
+  },
+  "completedRemoveAll": {
+    "message": "Remove all",
+    "description": "Button (and button of the question) that removes every entry from the Completed list. Files stay."
+  },
+  "completedRemoveAllTip": {
+    "message": "Removes every entry from this list; the files stay where they are",
+    "description": "Tooltip of the Remove all button."
+  },
+  "completedConfirmTitle": {
+    "message": "Remove all completed downloads?",
+    "description": "Title of the question before the Completed list is emptied."
+  },
+  "completedConfirmBody_one": {
+    "message": "The entry is removed from this list. The saved files stay in your Downloads folder.",
+    "description": "Text of the question before the Completed list is emptied, when there is one entry. Singular form."
+  },
+  "completedConfirmBody_other": {
+    "message": "All $COUNT$ entries are removed from this list. The saved files stay in your Downloads folder.",
+    "description": "Text of the question before the Completed list is emptied. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$: what it means",
+    "description": "Screen-reader name of the warning icon next to a recording note; the note is the short text next to it, such as \"Quality changed\".",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "Cancel",
+    "description": "Queue button that cancels a running or waiting download. Short."
+  },
+  "actionStop": {
+    "message": "Stop",
+    "description": "Queue button that stops a recording and keeps what was recorded. Short."
+  },
+  "actionRetry": {
+    "message": "Retry",
+    "description": "Queue button that tries a failed download again. Short."
+  },
+  "actionSaveMkv": {
+    "message": "Save as MKV",
+    "description": "Queue button that saves a video as MKV when it cannot be stored as MP4. Keep MKV."
+  },
+  "actionRemove": {
+    "message": "Remove",
+    "description": "Queue button that removes a task from the queue. Short."
+  },
+  "actionClear": {
+    "message": "Clear",
+    "description": "Queue button that clears a finished task from the queue. Short."
+  },
+  "actionAria": {
+    "message": "$ACTION$ $TITLE$",
+    "description": "Screen-reader name of a Queue button: the button text, then the video title.",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "ETA",
+    "description": "Label before the estimated time left of a download. Short for estimated time of arrival."
+  },
+  "queueSpeed": {
+    "message": "Speed",
+    "description": "Screen-reader label before the download speed. Not shown."
+  },
+  "queueReusedTip": {
+    "message": "$REUSED$ from an earlier run",
+    "description": "Tooltip of the reused pieces count; the reused text is such as \"40 reused\".",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "Remaining $SIZE$",
+    "description": "Queue line: how much is left to download. The size includes its unit.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "Download progress of $TITLE$",
+    "description": "Screen-reader name of the progress bar of a download.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "Processing progress of $TITLE$",
+    "description": "Screen-reader name of the progress bar of the FFmpeg step of a download.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "Overall download progress",
+    "description": "Screen-reader name of the progress bar that covers all running downloads."
+  },
+  "queueDownloadedSegments": {
+    "message": "Downloaded · $SEGMENTS$ segments · $SIZE$",
+    "description": "Queue line while FFmpeg works: the pieces (segments) are all downloaded.",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "Recording",
+    "description": "Status badge of a running recording. Fits a badge about 90 px wide."
+  },
+  "queueStoppingBadge": {
+    "message": "Stopping",
+    "description": "Status badge of a recording that is being stopped. Fits a badge about 90 px wide."
+  },
+  "recKeepOpen": {
+    "message": "Keep the tab open and the video playing, with the sound on or the window visible.",
+    "description": "Note under a running recording."
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\nFile: $FILE$",
+    "description": "Tooltip of a Queue row: the video title, then a new line with the file name.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_one": {
+    "message": "Downloading $COUNT$ video",
+    "description": "Bold title of the summary bar of the Queue: how many videos are downloading. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "Downloading $COUNT$ videos",
+    "description": "Bold title of the summary bar of the Queue: how many videos are downloading. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "preparing",
+    "description": "In the summary bar of the Queue, instead of a percentage while the sizes are not known yet. Lower case."
+  },
+  "queueFinished": {
+    "message": "Finished",
+    "description": "Heading of the Queue section with finished downloads."
+  },
+  "queueClearAll": {
+    "message": "Clear all",
+    "description": "Button in the Finished heading that clears every finished task."
+  },
+  "queueFailedHeading": {
+    "message": "Failed or cancelled",
+    "description": "Heading of the Queue section with failed and cancelled downloads."
+  },
+  "queueRetryAll": {
+    "message": "Retry all failed ($COUNT$)",
+    "description": "Button that retries every failed download. The count is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "Dismiss error",
+    "description": "Screen-reader name and tooltip of the close button of an error bar in the Queue."
+  },
+  "queueEmptyTitle": {
+    "message": "No downloads",
+    "description": "Title of the empty Queue tab."
+  },
+  "queueEmptyBody": {
+    "message": "Select videos on the Detected tab and press Download.",
+    "description": "Text of the empty Queue tab. \"Detected\" is the name of a tab; \"Download\" is the name of a button."
   }
 }

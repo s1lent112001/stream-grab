@@ -1,4 +1,5 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
+import { t, tn } from '@/shared/i18n/i18n';
 import { fileNameOf, hostnameOf } from '@/shared/utils/url';
 import { formatDuration, mediaFacts, qualityOptions, statusView, streamLabel, streamTags } from '../format';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
@@ -34,7 +35,7 @@ interface StreamCardProps {
 /** "English", "English, Français" hoặc "No audio track": audio sẽ tải theo lựa chọn hiện tại. */
 function audioSummary(stream: DetectedStream, choice: StreamChoice): string {
   const names = (stream.media?.audioTracks ?? []).filter((track) => choice.audioTrackIds.includes(track.id)).map((track) => track.name);
-  return names.length > 0 ? [...new Set(names)].join(', ') : 'No audio track';
+  return names.length > 0 ? [...new Set(names)].join(', ') : t('cardNoAudio');
 }
 
 /**
@@ -44,10 +45,10 @@ function audioSummary(stream: DetectedStream, choice: StreamChoice): string {
 function optionsSummary(stream: DetectedStream, choice: StreamChoice, hasAudioChoice: boolean, subtitleNames: string[]): string {
   if (hasAudioChoice) {
     const audio = audioSummary(stream, choice);
-    if (subtitleNames.length === 0) return `Audio: ${audio}`;
-    return `${audio} · ${subtitleNames.length} ${subtitleNames.length === 1 ? 'sub' : 'subs'}`;
+    if (subtitleNames.length === 0) return t('cardOptionsAudio', audio);
+    return tn('cardOptionsAudioSubs', subtitleNames.length, audio);
   }
-  return subtitleNames.length > 0 ? `Subtitles: ${subtitleNames.join(', ')}` : 'Options';
+  return subtitleNames.length > 0 ? t('cardOptionsSubtitles', subtitleNames.join(', ')) : t('cardOptions');
 }
 
 /**
@@ -73,11 +74,14 @@ export function StreamCard(props: StreamCardProps) {
   const subtitleTracks = offeredSubtitles(stream, variant);
   // Theo thứ tự đã chọn (thứ tự ngôn ngữ trong Settings, rồi thứ tự bấm).
   const subtitleNames = (choice?.subtitleTrackIds ?? []).flatMap((id) => subtitleTracks.find((track) => track.id === id)?.name ?? []);
-  const optionsTitle = `${[audioTracks.length > 0 ? 'Audio tracks' : '', subtitleTracks.length > 0 ? 'subtitles' : '', 'file name']
-    .filter(Boolean)
-    .join(', ')
-    .replace(/^./, (first) => first.toUpperCase())
-    .replace(/, (?=[^,]*$)/, ' and ')}`;
+  const optionsTitle =
+    audioTracks.length > 0
+      ? subtitleTracks.length > 0
+        ? t('cardOptionsTitleAll')
+        : t('cardOptionsTitleAudio')
+      : subtitleTracks.length > 0
+        ? t('cardOptionsTitleSubs')
+        : t('cardOptionsTitleFile');
   const optionsId = `opt-${stream.id}`;
   const ready = availability.ok && choice !== undefined;
   const tags = streamTags(stream);
@@ -97,8 +101,8 @@ export function StreamCard(props: StreamCardProps) {
         type="checkbox"
         checked={selected}
         disabled={!availability.ok}
-        title={reason ?? 'Select for download'}
-        aria-label={`Select ${label}`}
+        title={reason ?? t('cardSelectTitle')}
+        aria-label={t('cardSelectAria', label)}
         onChange={(event) => {
           props.onSelect(event.currentTarget.checked);
         }}
@@ -119,8 +123,8 @@ export function StreamCard(props: StreamCardProps) {
             onClick={() => {
               props.onRemove(stream);
             }}
-            aria-label={`Remove ${label}`}
-            title="Remove from list"
+            aria-label={t('cardRemoveAria', label)}
+            title={t('cardRemoveTitle')}
             className={`${BUTTON.icon} -mt-1 -mr-1.5`}
           >
             <Icon name="close" />
@@ -151,8 +155,8 @@ export function StreamCard(props: StreamCardProps) {
       {ready && (
         <div className="col-start-3 row-start-2 mt-1.5 flex min-w-0 items-center gap-1.5">
           <Select
-            aria-label={`Quality of ${label}`}
-            title={facts.qualities ? `Available: ${facts.qualities}` : undefined}
+            aria-label={t('cardQualityAria', label)}
+            title={facts.qualities ? t('cardQualityAvailable', facts.qualities) : undefined}
             value={choice.variantId}
             onChange={(event) => {
               props.onChoiceChange(withVariant(stream, choice, event.currentTarget.value, props.subtitles.languages));
@@ -183,18 +187,18 @@ export function StreamCard(props: StreamCardProps) {
             type="button"
             disabled={props.busy}
             onClick={props.onDownload}
-            aria-label={`Download ${label}`}
+            aria-label={t('cardDownloadAria', label)}
             className={`${BUTTON.download} ml-auto`}
           >
             <Icon name="download" />
-            Download
+            {t('cardDownload')}
           </button>
         </div>
       )}
 
       {stream.statusMessage && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{stream.statusMessage}</p>}
       {stream.status === 'ready' && stream.manifest?.live && (
-        <p className={`${WIDE} mt-1.5 text-meta text-muted`}>Live stream: downloading live streams is not supported yet.</p>
+        <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{t('cardLiveNote')}</p>
       )}
       {error && (
         <p role="alert" className={`${WIDE} mt-2 rounded-field bg-danger-surface px-2.5 py-[7px] text-meta text-danger`}>

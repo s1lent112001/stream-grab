@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { BLOCKED_SITE_MESSAGE, isBlockedUrl } from '@/core/detection/blocked-sites';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { isBlockedUrl } from '@/core/detection/blocked-sites';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { extensionFor } from '@/core/download/file-name';
 import type { DetectedStream } from '@/core/models/detected-stream';
+import { currentLocaleTag, t, tn } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
 import { errorMessage } from '@/shared/utils/errors';
 import { parseSubtitleLanguages } from '@/shared/settings/settings';
@@ -48,6 +49,20 @@ interface Feedback {
   failed: number;
 }
 
+/** The text with its number (as the language writes it) in bold; as it is when the number is not found. */
+function withBoldCount(text: string, count: number): ReactNode {
+  const number = new Intl.NumberFormat(currentLocaleTag()).format(count);
+  const at = text.indexOf(number);
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <span className="font-semibold text-ink tabular-nums">{number}</span>
+      {text.slice(at + number.length)}
+    </>
+  );
+}
+
 export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted, ...props }: DetectedPageProps) {
   const tab = useActiveTab();
   const tabId = tab.state === 'ready' ? tab.tabId : undefined;
@@ -89,7 +104,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
 
   if (tab.state === 'unavailable') {
     return (
-      <EmptyState title="No active tab" icon="off">
+      <EmptyState title={t('detectedNoTab')} icon="off">
         {tab.error}
       </EmptyState>
     );
@@ -97,7 +112,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   if (tab.state === 'loading' || detections.state === 'loading') return null;
   if (detections.state === 'error') {
     return (
-      <EmptyState title="Could not read detections" icon="error">
+      <EmptyState title={t('detectedReadError')} icon="error">
         {detections.error}
       </EmptyState>
     );
@@ -231,7 +246,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     <div className="flex h-full flex-col">
       {detectionOff && !blockedPage && (
         <div className="mx-3 mt-2 flex items-center gap-3 rounded-field bg-warning-surface px-3 py-2 text-meta text-warning">
-          <span className="flex-1">Automatic detection is off. New streams are not being detected.</span>
+          <span className="flex-1">{t('detectedAutoOff')}</span>
           <button
             type="button"
             onClick={() => {
@@ -239,7 +254,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
             }}
             className="cursor-pointer font-semibold underline-offset-2 hover:underline"
           >
-            Turn on
+            {t('detectedTurnOn')}
           </button>
         </div>
       )}
@@ -254,28 +269,30 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
           className="mx-3 mt-2 flex items-center gap-3 rounded-field bg-success-surface px-3 py-2 text-meta text-success"
         >
           <span className="flex-1">
-            {feedback.queued > 0 && `${feedback.queued} ${feedback.queued === 1 ? 'download' : 'downloads'} queued.`}
-            {feedback.failed > 0 && ` ${feedback.failed} could not be queued; see the reason below.`}
+            {feedback.queued > 0 && tn('detectedQueued', feedback.queued)}
+            {feedback.failed > 0 && ` ${tn('detectedNotQueued', feedback.failed)}`}
           </span>
           {feedback.queued > 0 && (
             <button type="button" onClick={onShowQueue} className="cursor-pointer font-semibold underline-offset-2 hover:underline">
-              View queue
+              {t('detectedViewQueue')}
             </button>
           )}
         </div>
       )}
 
       {blockedPage ? (
-        <EmptyState title="This site is not supported" icon="off">
-          {BLOCKED_SITE_MESSAGE} Videos on it are not detected or downloaded.
+        <EmptyState title={t('detectedBlockedTitle')} icon="off">
+          {t('detectedBlockedBody')}
         </EmptyState>
       ) : mainStreams.length === 0 && hiddenCount === 0 ? (
         httpPage ? (
-          <EmptyState title="No streams detected on this page yet" icon="search">
-            Start playing a video. Supported streams appear here as soon as the page loads them.
+          <EmptyState title={t('detectedEmptyTitle')} icon="search">
+            {t('detectedEmptyBody')}
           </EmptyState>
         ) : (
-          <EmptyState title="Nothing to detect here" icon="off">Streams can only be detected on http and https pages.</EmptyState>
+          <EmptyState title={t('detectedNothingTitle')} icon="off">
+            {t('detectedNothingBody')}
+          </EmptyState>
         )
       ) : (
         <>
@@ -302,7 +319,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
               <ul className="space-y-0.5">{mainStreams.map(card)}</ul>
             ) : (
               <p className="mx-4 mt-1 mb-2 text-ui leading-normal text-muted">
-                Nothing on this page looks like a video yet, only ads or previews. Play the video you want.
+                {t('detectedOnlyJunk')}
               </p>
             )}
             {hiddenCount > 0 && (
@@ -320,7 +337,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
                     className={`size-[13px] shrink-0 transition-transform duration-150 motion-reduce:transition-none ${showHidden ? '' : '-rotate-90'}`}
                   />
                   <span className="flex-1">
-                    <span className="font-semibold text-ink tabular-nums">{hiddenCount}</span> hidden as likely {hiddenCount === 1 ? 'an ad or a preview' : 'ads or previews'}
+                    {withBoldCount(tn('detectedHidden', hiddenCount), hiddenCount)}
                   </span>
                 </button>
                 <ul id="hidden-streams" hidden={!showHidden} className="mt-1 space-y-0.5">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '@/shared/i18n/i18n';
 import { errorMessage } from '@/shared/utils/errors';
 
 export type ActiveTabState =
@@ -15,7 +16,7 @@ export function useActiveTab(): ActiveTabState {
     chrome.tabs.query({ active: true, currentWindow: true }).then(
       ([tab]) => {
         if (!active) return;
-        if (tab?.id === undefined) setState({ state: 'unavailable', error: 'No active tab' });
+        if (tab?.id === undefined) setState({ state: 'unavailable', error: t('detectedNoTab') });
         else setState({ state: 'ready', tabId: tab.id, url: tab.url });
       },
       (error: unknown) => {

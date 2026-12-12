@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { t } from '@/shared/i18n/i18n';
 import { BUTTON } from './buttons';
 
 interface ConfirmDialogProps {
@@ -64,7 +65,7 @@ export function ConfirmDialog({ title, children, confirmLabel, onConfirm, onCanc
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button ref={cancel} type="button" onClick={onCancel} className={BUTTON.secondary}>
-            Cancel
+            {t('commonCancel')}
           </button>
           <button type="button" onClick={onConfirm} className={BUTTON.danger}>
             {confirmLabel}

@@ -1,6 +1,7 @@
 import { memo, useCallback, useState, type ReactNode } from 'react';
 import { DEFAULT_RESERVE_BYTES } from '@/core/download/storage-space';
 import type { DownloadTask, TaskStatus } from '@/core/models/download-task';
+import { t, tn, type MessageKey } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
 import { errorMessage } from '@/shared/utils/errors';
 import { hostnameOf } from '@/shared/utils/url';
@@ -57,7 +58,15 @@ function actionsFor(task: DownloadTask): Action[] {
   }
 }
 
-const ACTION_LABELS: Record<Action, string> = { cancel: 'Cancel', stop: 'Stop', retry: 'Retry', mkv: 'Save as MKV', remove: 'Remove', show: 'Show in folder', dismiss: 'Clear' };
+const ACTION_LABELS: Record<Action, MessageKey> = {
+  cancel: 'actionCancel',
+  stop: 'actionStop',
+  retry: 'actionRetry',
+  mkv: 'actionSaveMkv',
+  remove: 'actionRemove',
+  show: 'actionShowInFolder',
+  dismiss: 'actionClear',
+};
 
 /** Retry và Save as MKV là hành động chính (nền cam); Show in folder là nút tải viền cam; còn lại là nút viền. */
 function actionClass(action: Action): string {
@@ -81,11 +90,11 @@ function Actions({ task, onAction }: { task: DownloadTask; onAction: (task: Down
           onClick={() => {
             onAction(task, action);
           }}
-          aria-label={`${ACTION_LABELS[action]} ${task.source.title}`}
+          aria-label={t('actionAria', t(ACTION_LABELS[action]), task.source.title)}
           className={actionClass(action)}
         >
           {action === 'show' && <Icon name="download" />}
-          {ACTION_LABELS[action]}
+          {t(ACTION_LABELS[action])}
         </button>
       ))}
     </span>
@@ -131,15 +140,15 @@ function DownloadBody({ task, stats, actions }: { task: DownloadTask; stats: Dow
   return (
     <>
       <div className="mt-2">
-        <ProgressBar percent={stats.percent} kind={stats.stalled ? 'stalled' : 'download'} label={`Download progress of ${task.source.title}`} />
+        <ProgressBar percent={stats.percent} kind={stats.stalled ? 'stalled' : 'download'} label={t('queueDownloadAria', task.source.title)} />
       </div>
       <div className="mt-1.5 flex items-center gap-2.5 text-control tabular-nums">
         <span className="text-percent text-ink">{stats.percent.toFixed(1)}%</span>
         <span className="min-w-0 flex-1 truncate" title={stats.note}>
-          <Stat label="ETA">{stats.eta ?? '—'}</Stat>
+          <Stat label={t('queueEta')}>{stats.eta ?? '—'}</Stat>
           <span className="text-muted"> · </span>
           {/* Đơn vị (MB/s) đã nói đây là tốc độ; nhãn chỉ dành cho trình đọc màn hình, để chừa chỗ. */}
-          <span className="sr-only">Speed </span>
+          <span className="sr-only">{t('queueSpeed')} </span>
           <span className="text-muted">{stats.speed}</span>
         </span>
         {actions}
@@ -149,7 +158,7 @@ function DownloadBody({ task, stats, actions }: { task: DownloadTask; stats: Dow
           // A progressive file (0.3.0) has no segments to count.
           task.progressive ? undefined : stats.segments,
           stats.reused && (
-            <span key="reused" title={`${stats.reused} from an earlier run`}>
+            <span key="reused" title={t('queueReusedTip', stats.reused)}>
               {stats.reused}
             </span>
           ),
@@ -158,7 +167,7 @@ function DownloadBody({ task, stats, actions }: { task: DownloadTask; stats: Dow
           </span>,
           stats.remaining && (
             <span key="remaining" title={stats.note}>
-              Remaining {stats.remaining}
+              {t('queueRemaining', stats.remaining)}
             </span>
           ),
           stats.retries && (
@@ -186,13 +195,13 @@ function RecordingBody({ task, actions }: { task: DownloadTask; actions: ReactNo
           {notes.map((note) => (
             <span key={note.text} className="inline-flex items-center gap-0.5">
               <Badge tone={note.warn ? 'warning' : 'neutral'}>{note.text}</Badge>
-              {note.info && <InfoTip label={`${note.text}: what it means`} text={note.info} />}
+              {note.info && <InfoTip label={t('recInfoLabel', note.text)} text={note.info} />}
             </span>
           ))}
         </p>
       )}
       <p className="mt-1 text-tech text-muted">
-        Keep the tab open and the video playing, with the sound on or the window visible.
+        {t('recKeepOpen')}
       </p>
     </>
   );
@@ -206,11 +215,11 @@ function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactN
   return (
     <>
       <div className="mt-2">
-        <ProgressBar percent={percent} kind="processing" label={`Processing progress of ${task.source.title}`} />
+        <ProgressBar percent={percent} kind="processing" label={t('queueProcessingAria', task.source.title)} />
       </div>
       <div className="mt-1.5 flex items-center gap-2.5 text-control">
         <span className="min-w-0 flex-1 truncate text-muted" title={processingLine(task.processing)}>
-          {waiting ? 'Waiting for FFmpeg' : processingStageLabel(task.processing)}
+          {waiting ? t('stageWaiting') : processingStageLabel(task.processing)}
         </span>
         {/* Đứng trước trên màn hình, sau tên bước trong DOM ("Merging tracks, 63%"). */}
         {!waiting && task.processing && <span className="order-first text-percent text-ink tabular-nums">{percent}%</span>}
@@ -219,7 +228,7 @@ function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactN
       {progress && progress.segmentsTotal > 0 && (
         <p className="mt-1 flex items-center gap-1 text-tech text-muted tabular-nums">
           <Icon name="tick" className="size-3.5 text-success" />
-          Downloaded · {progress.segmentsTotal} segments · {formatBytes(progress.bytes)}
+          {t('queueDownloadedSegments', progress.segmentsTotal, formatBytes(progress.bytes))}
         </p>
       )}
       <p className="text-tech text-muted">
@@ -242,7 +251,7 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
   // Mỗi giây khi đang tải: nhận ra lượt tải đứng yên dù engine không báo gì.
   const now = useNow(1000, phase === 'downloading' && !recording);
   const actions = <Actions task={task} onAction={onAction} />;
-  const tooltip = `${task.source.title}\nFile: ${outputFileName(task)}`;
+  const tooltip = t('queueRowTip', task.source.title, outputFileName(task));
   const host = hostnameOf(task.source.pageUrl) || hostnameOf(task.source.manifestUrl);
   const meta = taskMeta(task);
   const progress = task.progress;
@@ -250,9 +259,9 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
     phase === 'downloading' && progress?.segmentsTotal && !progress.stale ? downloadStats(progress, { now, reportedAt: task.updatedAt }) : undefined;
   // Trạng thái luôn có chữ (màu không bao giờ là tín hiệu duy nhất); đứng yên thì "Stalled".
   const view: StatusView = stats?.stalled
-    ? { label: 'Stalled', tone: 'warning' }
+    ? { label: t('statStalled'), tone: 'warning' }
     : recording && phase === 'downloading'
-      ? { label: task.progress?.recording?.state === 'stopping' ? 'Stopping' : 'Recording', tone: 'progress' }
+      ? { label: task.progress?.recording?.state === 'stopping' ? t('queueStoppingBadge') : t('queueRecordingBadge'), tone: 'progress' }
       : phaseView(phase);
   const attention = phase === 'failed' || phase === 'cancelled';
 
@@ -295,7 +304,7 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
             {recordingQualityNote(task) && (
               <>
                 {' '}
-                <InfoTip label="Quality changed: what it means" text={recordingQualityNote(task)!} />
+                <InfoTip label={t('recInfoLabel', tn('recNoteQuality', 1))} text={recordingQualityNote(task)!} />
               </>
             )}
           </p>
@@ -320,11 +329,11 @@ function Summary({ tasks }: { tasks: DownloadTask[] }) {
     <div className="mx-3 mt-2 mb-1.5 flex items-center gap-3.5 rounded-row bg-surface px-3.5 py-[11px] tabular-nums">
       <p className="min-w-0 truncate">
         <span className="font-bold text-ink">
-          Downloading {running} {running === 1 ? 'video' : 'videos'}
+          {tn('queueSummary', running)}
         </span>
-        <span className="text-muted"> · {percent === undefined ? 'preparing' : `${percent.toFixed(1)}%`}</span>
+        <span className="text-muted"> · {percent === undefined ? t('queuePreparing') : `${percent.toFixed(1)}%`}</span>
       </p>
-      <ProgressBar percent={percent ?? 0} label="Overall download progress" className="min-w-18 flex-1 bg-bg" />
+      <ProgressBar percent={percent ?? 0} label={t('queueOverallAria')} className="min-w-18 flex-1 bg-bg" />
       <span className="shrink-0 text-muted">{formatSpeed(bytesPerSecond)}</span>
     </div>
   );
@@ -424,7 +433,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
             onClick={() => {
               setError(null);
             }}
-            aria-label="Dismiss error"
+            aria-label={t('queueDismissAria')}
             className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-bg"
           >
             <Icon name="close" className="size-3.5" />
@@ -432,15 +441,15 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
         </p>
       )}
       {inQueue.length === 0 && attention.length === 0 && finished.length === 0 ? (
-        <EmptyState title="No downloads" icon="queue">
-          Select videos on the Detected tab and press Download.
+        <EmptyState title={t('queueEmptyTitle')} icon="queue">
+          {t('queueEmptyBody')}
         </EmptyState>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto pb-1">
           {rows(inQueue)}
           {finished.length > 0 && (
             <>
-              <SectionHeader title="Finished">
+              <SectionHeader title={t('queueFinished')}>
                 <button
                   type="button"
                   onClick={() => {
@@ -448,7 +457,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
                   }}
                   className={`${BUTTON.link} ml-auto`}
                 >
-                  Clear all
+                  {t('queueClearAll')}
                 </button>
               </SectionHeader>
               {rows(finished)}
@@ -456,7 +465,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
           )}
           {attention.length > 0 && (
             <>
-              <SectionHeader title="Failed or cancelled">
+              <SectionHeader title={t('queueFailedHeading')}>
                 {/* E.g. after freeing disk space: every failed download continues where it stopped. */}
                 {failed.length > 1 && (
                   <button
@@ -466,7 +475,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
                     }}
                     className={`${BUTTON.link} ml-auto`}
                   >
-                    Retry all failed ({failed.length})
+                    {t('queueRetryAll', failed.length)}
                   </button>
                 )}
               </SectionHeader>

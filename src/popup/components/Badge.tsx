@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ProgressiveContainer, TaskProtocol } from '@/core/models/detected-stream';
+import { t, type MessageKey } from '@/shared/i18n/i18n';
 import type { Tone } from '../format';
 
 /** Ánh xạ `Tone` sang token Claw (docs/DESIGN.md, "Color tokens"). */
@@ -24,11 +25,11 @@ export function Badge({ tone, children, title }: { tone: Tone; children: ReactNo
   );
 }
 
-const PROTOCOL_NAMES: Record<TaskProtocol, string> = {
-  hls: 'HTTP Live Streaming',
-  dash: 'MPEG-DASH',
-  progressive: 'Video file',
-  player: "Recorded from the page's player",
+const PROTOCOL_NAMES: Record<TaskProtocol, MessageKey> = {
+  hls: 'protoHls',
+  dash: 'protoDash',
+  progressive: 'protoFile',
+  player: 'protoPlayer',
 };
 const CONTAINER_LABELS: Record<ProgressiveContainer, string> = { mp4: 'MP4', webm: 'WebM' };
 
@@ -38,8 +39,8 @@ const CONTAINER_LABELS: Record<ProgressiveContainer, string> = { mp4: 'MP4', web
  */
 export function ProtocolBadge({ protocol, container }: { protocol: TaskProtocol; container?: ProgressiveContainer | undefined }) {
   const label =
-    protocol === 'progressive' ? (container ? CONTAINER_LABELS[container] : 'File') : protocol === 'player' ? 'Recorded' : protocol.toUpperCase();
-  const title = protocol === 'progressive' && container ? `${PROTOCOL_NAMES[protocol]} (${CONTAINER_LABELS[container]})` : PROTOCOL_NAMES[protocol];
+    protocol === 'progressive' ? (container ? CONTAINER_LABELS[container] : t('protoLabelFile')) : protocol === 'player' ? t('protoLabelRecorded') : protocol.toUpperCase();
+  const title = protocol === 'progressive' && container ? t('protoFileContainer', CONTAINER_LABELS[container]) : t(PROTOCOL_NAMES[protocol]);
   return (
     <span title={title} className="shrink-0">
       {label}

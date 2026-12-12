@@ -1,4 +1,5 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
+import { t } from '@/shared/i18n/i18n';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
 import { subtitleDestination } from '../format';
 import { offeredSubtitles, withAudioTrack, withFileName, withSubtitleTrack, type StreamChoice } from '../selection';
@@ -32,7 +33,7 @@ export function StreamOptions({ id, stream, choice, onChange, extension, subtitl
     <div id={id} className={`mt-2 space-y-2 rounded-tile border border-line bg-bg px-3 py-2.5 text-control ${className}`}>
       {tracks.length > 0 && (
         <fieldset className="flex items-start gap-2">
-          <legend className={`${fieldLabel} float-left pt-px`}>Audio</legend>
+          <legend className={`${fieldLabel} float-left pt-px`}>{t('optAudio')}</legend>
           <div className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1.5">
             {tracks.map((track) => (
               <label key={track.id} className="flex cursor-pointer items-center gap-1.5 text-ink">
@@ -46,7 +47,7 @@ export function StreamOptions({ id, stream, choice, onChange, extension, subtitl
                 />
                 <span>
                   {track.name}
-                  {track.isDefault ? <span className="text-muted"> (default)</span> : null}
+                  {track.isDefault ? <span className="text-muted"> {t('optDefault')}</span> : null}
                 </span>
               </label>
             ))}
@@ -56,7 +57,7 @@ export function StreamOptions({ id, stream, choice, onChange, extension, subtitl
 
       {subtitleTracks.length > 0 && (
         <fieldset className="flex items-start gap-2">
-          <legend className={`${fieldLabel} float-left pt-px`}>Subtitles</legend>
+          <legend className={`${fieldLabel} float-left pt-px`}>{t('optSubtitles')}</legend>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap gap-x-3 gap-y-1.5">
               {subtitleTracks.map((track) => (
@@ -71,7 +72,7 @@ export function StreamOptions({ id, stream, choice, onChange, extension, subtitl
                   />
                   <span>
                     {track.name}
-                    {track.forced === true && !/forced/i.test(track.name) ? <span className="text-muted"> (forced)</span> : null}
+                    {track.forced === true && !/forced/i.test(track.name) ? <span className="text-muted"> {t('subtitleForced')}</span> : null}
                   </span>
                 </label>
               ))}
@@ -83,7 +84,7 @@ export function StreamOptions({ id, stream, choice, onChange, extension, subtitl
 
       <div className="flex items-center gap-2">
         <label htmlFor={`${id}-name`} className={fieldLabel}>
-          File
+          {t('optFile')}
         </label>
         {/* Ô nhập 10 px bo góc; viền focus nằm trên cả ô (gồm phần đuôi file). */}
         <div className="flex h-[30px] min-w-0 flex-1 items-center overflow-hidden rounded-field bg-surface outline-primary-text focus-within:outline-2 focus-within:outline-offset-2">
@@ -103,7 +104,7 @@ export function StreamOptions({ id, stream, choice, onChange, extension, subtitl
       </div>
 
       <p className="flex items-baseline gap-2">
-        <span className={fieldLabel}>Details</span>
+        <span className={fieldLabel}>{t('optDetails')}</span>
         <span className="min-w-0 text-muted">
           <ProtocolBadge protocol={stream.protocol} container={stream.progressive?.container} />
           {codecs && ` · ${codecs}`}

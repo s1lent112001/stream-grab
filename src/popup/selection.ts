@@ -4,6 +4,7 @@ import { chooseVariant, defaultAudioTracks } from '@/core/download/variant-choic
 import { languageKey } from '@/core/media/languages';
 import type { DetectedStream, SubtitleTrackSummary, VariantSummary } from '@/core/models/detected-stream';
 import type { DownloadRequest } from '@/core/models/download-task';
+import { t } from '@/shared/i18n/i18n';
 import type { ResolutionPreference } from '@/shared/settings/settings';
 import { fileNameOf } from '@/shared/utils/url';
 
@@ -15,17 +16,17 @@ export type Availability = { ok: true } | { ok: false; reason: string };
 export function downloadAvailability(stream: DetectedStream): Availability {
   switch (stream.status) {
     case 'pending':
-      return { ok: false, reason: 'Still inspecting this stream…' };
+      return { ok: false, reason: t('availInspecting') };
     case 'drm':
-      return { ok: false, reason: 'DRM-protected streams cannot be downloaded.' };
+      return { ok: false, reason: t('availDrm') };
     case 'error':
-      return { ok: false, reason: stream.statusMessage ?? 'This stream is not available.' };
+      return { ok: false, reason: stream.statusMessage ?? t('availUnavailable') };
     case 'ready':
       break;
   }
-  if (stream.manifest?.live) return { ok: false, reason: 'Live streams cannot be downloaded yet.' };
+  if (stream.manifest?.live) return { ok: false, reason: t('availLive') };
   if (!stream.media || stream.media.variants.length === 0) {
-    return { ok: false, reason: 'No details for this stream. Reload the page and play it again.' };
+    return { ok: false, reason: t('availNoDetails') };
   }
   return { ok: true };
 }

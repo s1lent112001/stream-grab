@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { RecordableVideo } from '@/core/recording/recordable-videos';
+import { t } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
 import { errorMessage } from '@/shared/utils/errors';
 import { formatDuration } from '../format';
@@ -24,9 +25,9 @@ const rowKey = (video: RecordableVideo) => `${video.frameId}:${video.videoIndex}
 /** "12:14 · 1280×720" or "Live · 1280×720": what tells two players of a page apart. */
 function videoFacts(video: RecordableVideo, live: boolean): string {
   return [
-    live ? 'Live' : video.durationSec === undefined ? undefined : formatDuration(video.durationSec),
+    live ? t('tagLive') : video.durationSec === undefined ? undefined : formatDuration(video.durationSec),
     video.width && video.height ? `${video.width}×${video.height}` : undefined,
-    video.isTopFrame ? undefined : 'In a frame',
+    video.isTopFrame ? undefined : t('recVideoInFrame'),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -96,47 +97,46 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
       >
         <Icon name="chevron" className={`size-[13px] shrink-0 transition-transform duration-150 motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
         <span className="flex-1">
-          <span className="font-semibold text-ink">Record from the page</span> · live streams and players that hide their video
+          <span className="font-semibold text-ink">{t('recToggle')}</span> · {t('recToggleHint')}
         </span>
       </button>
       <div id="record-panel" hidden={!open} className="max-h-40 overflow-y-auto px-4 pt-1">
         {open && (
           <>
             <p className="text-meta leading-normal text-muted">
-              Saves what the player receives, as an MP4. The page reloads, then the recording starts; keep the tab open and the video
-              playing, with the sound on or the window visible.
+              {t('recIntro')}
             </p>
-            {loaded.state === 'loading' && <p className="mt-2 text-meta text-muted">Looking for videos on the page…</p>}
+            {loaded.state === 'loading' && <p className="mt-2 text-meta text-muted">{t('recLooking')}</p>}
             {loaded.state === 'error' && (
               <p role="alert" className="mt-2 rounded-field bg-danger-surface px-2.5 py-[7px] text-meta text-danger">
                 {loaded.error}
               </p>
             )}
             {loaded.state === 'ready' && loaded.videos.length === 0 && (
-              <p className="mt-2 text-meta text-muted">No video player found on this page yet. Start the video, then open this again.</p>
+              <p className="mt-2 text-meta text-muted">{t('recNone')}</p>
             )}
             {loaded.state === 'ready' && loaded.videos.length > 0 && (
               <>
                 <label className="mt-2 flex items-center gap-2 text-meta text-muted">
-                  Speed
+                  {t('recSpeed')}
                   <Select
-                    aria-label="Recording speed"
+                    aria-label={t('recSpeedAria')}
                     value={speed}
                     onChange={(event) => {
                       setSpeed(event.currentTarget.value as Speed);
                     }}
                     className="w-32"
                   >
-                    <option value="1">Normal (1×)</option>
-                    <option value="2">Faster (2×)</option>
-                    <option value="4">Faster (4×)</option>
+                    <option value="1">{t('recSpeedNormal')}</option>
+                    <option value="2">{t('recSpeedFaster', 2)}</option>
+                    <option value="4">{t('recSpeedFaster', 4)}</option>
                   </Select>
-                  <span className="min-w-0 flex-1 truncate text-tech">Not for live streams</span>
+                  <span className="min-w-0 flex-1 truncate text-tech">{t('recNotLive')}</span>
                 </label>
                 <ul className="mt-1.5 space-y-1.5">
                   {loaded.videos.map((video) => {
                     const live = video.live || liveHint;
-                    const label = video.title || 'Video on this page';
+                    const label = video.title || t('recVideoDefault');
                     return (
                       <li key={rowKey(video)} className="flex items-center gap-2.5">
                         <span className="min-w-0 flex-1">
@@ -151,10 +151,10 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
                           onClick={() => {
                             record(video, live);
                           }}
-                          aria-label={`Record ${label}`}
+                          aria-label={t('recRecordAria', label)}
                           className={BUTTON.download}
                         >
-                          Record
+                          {t('recRecordButton')}
                         </button>
                       </li>
                     );

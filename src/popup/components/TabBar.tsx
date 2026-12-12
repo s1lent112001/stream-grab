@@ -1,11 +1,12 @@
 import type { KeyboardEvent, Ref } from 'react';
+import { t, type MessageKey } from '@/shared/i18n/i18n';
 
 export const TABS = [
-  { id: 'detected', label: 'Detected' },
-  { id: 'queue', label: 'Queue' },
-  { id: 'completed', label: 'Completed' },
-  { id: 'settings', label: 'Settings' },
-] as const;
+  { id: 'detected', label: 'tabDetected' },
+  { id: 'queue', label: 'tabQueue' },
+  { id: 'completed', label: 'tabCompleted' },
+  { id: 'settings', label: 'tabSettings' },
+] as const satisfies readonly { id: string; label: MessageKey }[];
 
 export type TabId = (typeof TABS)[number]['id'];
 
@@ -29,7 +30,7 @@ export function TabBar({ active, onChange, counts = {}, ref }: TabBarProps) {
   };
 
   return (
-    <div ref={ref} role="tablist" aria-label="Sections" className="flex shrink-0 gap-0.5 border-b border-line px-2 pb-2" onKeyDown={onKeyDown}>
+    <div ref={ref} role="tablist" aria-label={t('tabsLabel')} className="flex shrink-0 gap-0.5 border-b border-line px-2 pb-2" onKeyDown={onKeyDown}>
       {TABS.map((tab) => {
         const selected = tab.id === active;
         return (
@@ -47,7 +48,7 @@ export function TabBar({ active, onChange, counts = {}, ref }: TabBarProps) {
               selected ? 'bg-surface text-ink' : 'text-muted hover:text-ink'
             }`}
           >
-            {tab.label}
+            {t(tab.label)}
             {(counts[tab.id] ?? 0) > 0 && (
               // Vòng tròn cam 19 px; là điểm hạ cánh của hiệu ứng gắp (tìm qua data-tab-count).
               <span

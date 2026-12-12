@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { tn } from '@/shared/i18n/i18n';
+import { t, tn } from '@/shared/i18n/i18n';
 import type { SelectAllState } from '../selection';
 import { BUTTON } from './buttons';
 import { Icon } from './Icon';
@@ -23,9 +23,14 @@ const CLEAR_LIST = BUTTON.ghost.replace('px-2.5', 'px-1.5');
  */
 const DOWNLOAD_SELECTED = BUTTON.primary.replace('shrink-0', 'shrink-[1000]');
 
+/** Marks where the bold count goes inside a message. */
+const COUNT_MARK = '\u0001';
+
 /** "Select all" (tri-state), counts, "Clear list" and the batch Download button. */
 export function SelectionBar({ total, selectable, selected, state, onSelectAll, onDownload, onClear, busy }: SelectionBarProps) {
   const checkbox = useRef<HTMLInputElement>(null);
+  // The count is bold: the message is split where it goes.
+  const ofTotal = t('selOfTotal', COUNT_MARK, selectable).split(COUNT_MARK);
   useEffect(() => {
     if (checkbox.current) checkbox.current.indeterminate = state === 'some';
   }, [state]);
@@ -43,7 +48,7 @@ export function SelectionBar({ total, selectable, selected, state, onSelectAll, 
           onChange={() => {
             onSelectAll(state !== 'all');
           }}
-          aria-label="Select all downloadable videos"
+          aria-label={t('selAll')}
           className="size-[18px] shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
         />
         {/* Hai cụm không tách rời; nếu buộc phải xuống dòng thì chỉ xuống giữa hai cụm. */}
@@ -51,22 +56,24 @@ export function SelectionBar({ total, selectable, selected, state, onSelectAll, 
           {selected > 0 ? (
             <>
               <span className="whitespace-nowrap">
-                <span className="font-bold text-ink">{selected}</span> of {selectable}
+                {ofTotal[0]}
+                <span className="font-bold text-ink">{selected}</span>
+                {ofTotal[1]}
               </span>{' '}
-              <span className="whitespace-nowrap">selected</span>
+              <span className="whitespace-nowrap">{t('selSelected')}</span>
             </>
           ) : (
             <>
               <span className="whitespace-nowrap">
                 {tn('streamCount', total)}
               </span>{' '}
-              <span className="whitespace-nowrap">on this page</span>
+              <span className="whitespace-nowrap">{t('selOnPage')}</span>
             </>
           )}
         </span>
       </label>
       <button type="button" onClick={onClear} className={`${CLEAR_LIST} ml-auto`}>
-        Clear list
+        {t('selClear')}
       </button>
       <button type="button" disabled={selected === 0 || busy} onClick={onDownload} className={DOWNLOAD_SELECTED}>
         {/*
@@ -74,7 +81,7 @@ export function SelectionBar({ total, selectable, selected, state, onSelectAll, 
           rơi xuống dòng thứ hai, bị cắt bởi overflow (chỉ CSS, không đo bằng JS).
         */}
         <span className="flex h-full flex-row-reverse flex-wrap content-start items-center justify-center gap-x-1.5 overflow-hidden">
-          <span className="leading-[27px]">{busy ? 'Queuing…' : selected > 0 ? `Download selected (${selected})` : 'Download selected'}</span>
+          <span className="leading-[27px]">{busy ? t('selQueuing') : selected > 0 ? t('selDownloadN', selected) : t('selDownload')}</span>
           <span className="grid h-[27px] place-items-center">
             <Icon name="download" />
           </span>

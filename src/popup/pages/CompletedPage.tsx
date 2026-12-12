@@ -1,5 +1,6 @@
 import { Fragment, useRef, useState } from 'react';
 import type { DownloadTask } from '@/core/models/download-task';
+import { t, tn } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
 import { errorMessage } from '@/shared/utils/errors';
 import { hostnameOf } from '@/shared/utils/url';
@@ -35,7 +36,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
         </p>
         {facts.fileName && (
           <p className="mt-0.5 truncate text-meta text-muted" title={saved?.path}>
-            Saved as {facts.fileName}
+            {t('completedSavedAs', facts.fileName)}
           </p>
         )}
         <p className="mt-1 truncate text-control text-ink tabular-nums">
@@ -53,7 +54,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
             {recordingQualityNote(task) && (
               <>
                 {' '}
-                <InfoTip label="Quality changed: what it means" text={recordingQualityNote(task)!} />
+                <InfoTip label={t('recInfoLabel', tn('recNoteQuality', 1))} text={recordingQualityNote(task)!} />
               </>
             )}
           </p>
@@ -63,7 +64,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
             className="truncate text-tech text-muted"
             title={subtitles.map((subtitle) => `${subtitle.name}: ${subtitle.where}${subtitle.error ? ` (${subtitle.error})` : ''}`).join('\n')}
           >
-            Subtitles:{' '}
+            {t('completedSubtitlesLabel')}{' '}
             {subtitles.map((subtitle, index) => (
               <Fragment key={`${subtitle.name}-${index}`}>
                 {index > 0 && ', '}
@@ -80,8 +81,8 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
               {formatCompletedDate(savedAt)}
             </span>
             {missing && (
-              <Badge tone="warning" title="The file is no longer where Chrome saved it (moved, renamed or deleted).">
-                File missing
+              <Badge tone="warning" title={t('completedFileMissingTip')}>
+                {t('completedFileMissing')}
               </Badge>
             )}
           </p>
@@ -92,19 +93,19 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
                 onClick={() => {
                   showSavedFile(task);
                 }}
-                aria-label={`Show ${fileName} in its folder`}
+                aria-label={t('completedShowAria', fileName)}
                 className={BUTTON.download}
               >
                 <Icon name="download" />
-                Show in folder
+                {t('actionShowInFolder')}
               </button>
             )}
             <Menu
-              label={`More actions for ${task.source.title}`}
+              label={t('completedMoreAria', task.source.title)}
               items={[
                 {
-                  label: 'Remove from list',
-                  title: 'Removes the entry; the file stays where it is',
+                  label: t('completedRemoveItem'),
+                  title: t('completedRemoveItemTip'),
                   onSelect: () => {
                     onRemove(task);
                   },
@@ -136,8 +137,8 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
   if (tasks === null) return null;
   if (completed.length === 0) {
     return (
-      <EmptyState title="No completed downloads" icon="done">
-        Videos appear here once they are merged and saved to your Downloads folder.
+      <EmptyState title={t('completedEmptyTitle')} icon="done">
+        {t('completedEmptyBody')}
       </EmptyState>
     );
   }
@@ -159,10 +160,10 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-1.5 py-[9px] pr-2 pl-4 text-muted tabular-nums">
         <span className="font-bold text-ink">
-          {summary.count} {summary.count === 1 ? 'video' : 'videos'}
+          {tn('completedCount', summary.count)}
         </span>
         <span aria-hidden>·</span>
-        <span title="Total size of the saved files">{formatBytes(summary.bytes)}</span>
+        <span title={t('completedTotalTip')}>{formatBytes(summary.bytes)}</span>
         <span className="ml-auto flex items-center gap-1">
           {missingIds.length > 0 && (
             <button
@@ -170,10 +171,10 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
               onClick={() => {
                 remove(missingIds);
               }}
-              title="Removes the entries whose file was moved, renamed or deleted"
+              title={t('completedRemoveMissingTip')}
               className={BUTTON.ghost}
             >
-              <span className="text-warning">Remove missing ({missingIds.length})</span>
+              <span className="text-warning">{t('completedRemoveMissing', missingIds.length)}</span>
             </button>
           )}
           <button
@@ -182,10 +183,10 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
             onClick={() => {
               setConfirming(true);
             }}
-            title="Removes every entry from this list; the files stay where they are"
+            title={t('completedRemoveAllTip')}
             className={BUTTON.ghost}
           >
-            Remove all
+            {t('completedRemoveAll')}
           </button>
         </span>
       </div>
@@ -208,16 +209,15 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
       </ul>
       {confirming && (
         <ConfirmDialog
-          title="Remove all completed downloads?"
-          confirmLabel="Remove all"
+          title={t('completedConfirmTitle')}
+          confirmLabel={t('completedRemoveAll')}
           onCancel={closeDialog}
           onConfirm={() => {
             setConfirming(false);
             remove(completed.map((task) => task.id));
           }}
         >
-          {summary.count === 1 ? 'The entry is' : `All ${summary.count} entries are`} removed from this list. The saved files stay in
-          your Downloads folder.
+          {tn('completedConfirmBody', summary.count)}
         </ConfirmDialog>
       )}
     </div>
