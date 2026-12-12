@@ -153,7 +153,7 @@ export class NetworkMonitor {
       tabId: details.tabId,
       // Requests from workers report frameId -1; attribute them to the top frame.
       frameId: Math.max(0, details.frameId),
-      url: details.url,
+      url: verdict.kind === 'probe' && verdict.url !== undefined ? verdict.url : details.url,
       requestContext: context,
       timestamp: details.timeStamp,
     };

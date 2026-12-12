@@ -52,7 +52,7 @@ export async function startFixtureSite(options: { latencyMs: number; /** Added t
       ...(ifRange !== undefined ? { ifRange } : {}),
       ...(cookie !== undefined ? { cookie } : {}),
     });
-    const response = route(url.pathname, { referer: req.headers.referer, range: req.headers.range, ifRange });
+    const response = route(url.pathname, { referer: req.headers.referer, range: req.headers.range, ifRange, search: url.search });
     if (options.previewLatencyMs && url.pathname.startsWith('/previews/')) response.delayMs = (response.delayMs ?? 0) + options.previewLatencyMs;
     sendResponse(res, response);
   });

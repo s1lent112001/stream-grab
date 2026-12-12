@@ -66,9 +66,9 @@
       (async () => {
         const streams = await (await fetch('/download/streams.json')).json();
         // ?stream=<folder> loads that stream alone; streams with page files only load that way (their files
-        // would be offered with every video of the page).
+        // would be offered with every video of the page), as do streams marked `alone`.
         const only = new URLSearchParams(location.search).get('stream');
-        const chosen = streams.filter((stream) => (only ? stream.path.split('/')[2] === only : !stream.pageFiles));
+        const chosen = streams.filter((stream) => (only ? stream.path.split('/')[2] === only : !stream.pageFiles && !stream.alone));
         for (const { path, title, tryThis, pageFiles = [], cueShiftSec } of chosen) {
           const item = document.createElement('li');
           item.innerHTML = '<b></b> · <code></code><br><span class="hint"></span><br><span class="status">loading…</span>';

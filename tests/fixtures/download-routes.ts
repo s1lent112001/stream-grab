@@ -8,7 +8,16 @@
  * Shared by scripts/fixture-server.ts and tests/integration/download-fixtures.test.ts.
  */
 import type { FixtureResponse } from './fixture-routes.ts';
-import { dashManifest, hlsMasterPlaylist, hlsMediaPlaylist, type HlsSubtitleEntry } from './media/synthetic-manifests.ts';
+import {
+  AAC_CODEC,
+  bandwidthOf,
+  dashManifest,
+  H264_CODEC,
+  hlsMasterPlaylist,
+  hlsMediaPlaylist,
+  totalSeconds,
+  type HlsSubtitleEntry,
+} from './media/synthetic-manifests.ts';
 import type { Rendition, SyntheticMedia, SyntheticOptions } from './media/synthetic-media.ts';
 
 /** Media the demo serves: 8 minutes of 4-second segments in two qualities. */
@@ -33,6 +42,8 @@ export interface DemoRequest {
   range?: string | undefined;
   /** The If-Range header (progressive files the engine continues, 0.6.0). */
   ifRange?: string | undefined;
+  /** The query, with its `?` (1.4.2: segments of the JSON playlist differ only there). */
+  search?: string | undefined;
 }
 
 export interface DemoStream {
@@ -47,7 +58,23 @@ export interface DemoStream {
   pageFiles?: readonly string[];
   /** The page's "player" puts the page files' cues into a hidden metadata track, moved by this many seconds (0.7.2). */
   cueShiftSec?: number;
+  /** Loaded only on `/download?stream=<its folder>`, like a stream with page files (1.4.2). */
+  alone?: boolean;
 }
+
+/** The video of the JSON playlist stream (1.4.2): its path is signed, like the real one's. */
+const JSON_VIDEO_ID = '3b8be620-62db-432c-87d1-6f705f6129ad';
+/** Where the JSON's `base_url` (`../../../../../`) leads. */
+const JSON_MEDIA_DIR = `/download/json/exp=1~acl=x~hmac=y/${JSON_VIDEO_ID}/psid=ab12/v2/`;
+/** A DASH manifest sent as JSON (1.4.2). The page asks for it with `omit=av1-hevc`, as a player does. */
+export const JSON_PLAYLIST_PATH = `${JSON_MEDIA_DIR}playlist/av/primary/prot/cHJvdA/playlist.json`;
+/** Stream IDs of the JSON playlist; the AV1 one is listed only without `omit` and shares the 360p media. */
+export const JSON_STREAM_IDS = {
+  v360: '11111111-0000-4000-8000-000000000360',
+  v180: '11111111-0000-4000-8000-000000000180',
+  av1: '11111111-0000-4000-8000-0000000a0360',
+  audio: '22222222-0000-4000-8000-000000000001',
+} as const;
 
 /** The page subtitle file of the `sidecar` stream (0.7.2): named and shaped like a real site's. */
 export const SIDECAR_SUBTITLE_PATH = '/download/sidecar/subs/captions.zh.vtt.r20240612';
@@ -87,6 +114,12 @@ export const DOWNLOAD_STREAMS: readonly DemoStream[] = [
     tryThis: 'Open /download?stream=sidecar: "Chinese" is offered under Options, and saved or added like a manifest’s subtitles.',
     pageFiles: [SIDECAR_SUBTITLE_PATH],
     cueShiftSec: SIDECAR_CUE_SHIFT_SEC,
+  },
+  {
+    path: `${JSON_PLAYLIST_PATH}?omit=av1-hevc&pathsig=SIG&r=dXM%3D`,
+    title: 'DASH as JSON · fMP4 · 360p / 180p · inline init segments, two segment styles',
+    tryThis: 'Open /download?stream=json: listed as DASH with one quality per height (H.264, not the AV1 copy); downloads like the MPD.',
+    alone: true,
   },
   {
     path: '/download/expiring/expiring.m3u8',
@@ -180,7 +213,10 @@ export function createDownloadRouter(
   const tsRendition = (name: string): Rendition | undefined => (name === 'audio' ? media.ts.audio : media.ts.video[name]);
   const dashRendition = (id: string): Rendition | undefined => (id === AUDIO_ID ? media.fmp4.audio : media.fmp4.video[id]);
 
+  const jsonPlaylist = createJsonPlaylist(media, latencyMs);
+
   return (pathname, request = {}) => {
+    if (pathname.startsWith('/download/json/')) return jsonPlaylist(pathname, request.search ?? '');
     const dash = /^\/download\/dash\/(?:(movie\.mpd)|([\w-]+)\/(?:(init\.mp4)|seg-(\d+)\.m4s))$/.exec(pathname);
     if (dash) {
       if (dash[1]) return ok('application/dash+xml', mpd);
@@ -222,5 +258,90 @@ export function createDownloadRouter(
       if (hits % 2 === 1) return error(503);
     }
     return ok('video/mp2t', body, latencyMs);
+  };
+}
+
+/** The bytes of an fMP4 rendition stored as one file: init, then every segment. */
+function asOneFile(rendition: Rendition): { bytes: Uint8Array<ArrayBuffer>; ranges: [number, number][] } {
+  const parts = [rendition.init ?? new Uint8Array(0), ...rendition.segments];
+  const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  const ranges: [number, number][] = [];
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    ranges.push([offset, offset + part.length - 1]);
+    offset += part.length;
+  }
+  return { bytes, ranges: ranges.slice(1) };
+}
+
+/**
+ * The JSON playlist stream (1.4.2), shaped like the real one (tests/fixtures/manifests/json-playlist/):
+ * the 360p video in the `remux/avf/<id>/segment.m4s?sid=<n>` style, the 180p video and the audio in the
+ * `range/prot/<base64 of "range=a-b">/avf/<id>.mp4?range=a-b` style (a plain GET answers those bytes),
+ * every init segment inline as base64. Without `omit`, an AV1 copy of the 360p video is listed too.
+ */
+function createJsonPlaylist(media: SyntheticMedia, latencyMs: number): (pathname: string, search: string) => FixtureResponse | undefined {
+  const v360 = media.fmp4.video['v360'] as Rendition;
+  const v180 = media.fmp4.video['v180'] as Rendition;
+  const audio = media.fmp4.audio;
+  const files: Record<string, ReturnType<typeof asOneFile>> = {
+    [JSON_STREAM_IDS.v180]: asOneFile(v180),
+    [JSON_STREAM_IDS.av1]: asOneFile(v360),
+    [JSON_STREAM_IDS.audio]: asOneFile(audio),
+  };
+  const base64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString('base64');
+  const timed = (rendition: Rendition, url: (index: number) => string) => {
+    let start = 0;
+    return rendition.durations.map((duration, index) => {
+      const segment = { start, end: start + duration, url: url(index), size: rendition.segments[index]?.length ?? 0 };
+      start += duration;
+      return segment;
+    });
+  };
+  const ranged = (id: string, rendition: Rendition) =>
+    timed(rendition, (index) => {
+      const [from, to] = files[id]?.ranges[index] ?? [0, 0];
+      return `${Buffer.from(`range=${from}-${to}`).toString('base64url')}/avf/${id}.mp4?pathsig=SIG&r=dXM%3D&range=${from}-${to}`;
+    });
+  const stream = (id: string, rendition: Rendition, fields: Record<string, unknown>, style: 'remux' | 'range') => ({
+    id,
+    base_url: style === 'remux' ? `remux/avf/${id}/` : 'range/prot/',
+    format: style === 'remux' ? 'mp42' : 'dash',
+    bitrate: bandwidthOf(rendition),
+    duration: totalSeconds(rendition),
+    ...fields,
+    init_segment: base64(rendition.init ?? new Uint8Array(0)),
+    init_segment_url: '',
+    segments: style === 'remux' ? timed(rendition, (index) => `segment.m4s?pathsig=SIG&r=dXM%3D&sid=${index + 1}&st=video`) : ranged(id, rendition),
+  });
+  const playlist = (withAv1: boolean): string =>
+    JSON.stringify({
+      clip_id: JSON_VIDEO_ID,
+      base_url: '../../../../../',
+      video: [
+        stream(JSON_STREAM_IDS.v360, v360, { mime_type: 'video/mp4', codecs: H264_CODEC, width: 640, height: 360, framerate: 10 }, 'remux'),
+        ...(withAv1 ? [stream(JSON_STREAM_IDS.av1, v360, { mime_type: 'video/mp4', codecs: 'av01.0.04M.08', width: 640, height: 360, framerate: 10 }, 'range')] : []),
+        stream(JSON_STREAM_IDS.v180, v180, { mime_type: 'video/mp4', codecs: H264_CODEC, width: 320, height: 180, framerate: 10 }, 'range'),
+      ],
+      audio: [stream(JSON_STREAM_IDS.audio, audio, { mime_type: 'audio/mp4', codecs: AAC_CODEC, channels: 2, sample_rate: 48000, audio_primary: true }, 'range')],
+    });
+  const ok = (contentType: string, body: string | Uint8Array<ArrayBuffer>, delayMs: number): FixtureResponse => ({ status: 200, contentType, body, delayMs });
+
+  return (pathname, search) => {
+    const query = new URLSearchParams(search);
+    if (pathname === JSON_PLAYLIST_PATH) return ok('application/json', playlist(!query.has('omit')), 0);
+    if (!pathname.startsWith(JSON_MEDIA_DIR)) return undefined;
+    const rest = pathname.slice(JSON_MEDIA_DIR.length);
+    const remux = /^remux\/avf\/([\w-]+)\/segment\.m4s$/.exec(rest);
+    if (remux) {
+      const body = remux[1] === JSON_STREAM_IDS.v360 ? v360.segments[Number(query.get('sid')) - 1] : undefined;
+      return body ? ok('video/mp4', body, latencyMs) : undefined;
+    }
+    const range = /^range\/prot\/([\w-]+)\/avf\/([\w-]+)\.mp4$/.exec(rest);
+    const file = range ? files[range[2] ?? ''] : undefined;
+    const bytes = /^range=(\d+)-(\d+)$/.exec(Buffer.from(range?.[1] ?? '', 'base64url').toString());
+    if (!file || !bytes) return undefined;
+    return ok('video/mp4', file.bytes.slice(Number(bytes[1]), Number(bytes[2]) + 1), latencyMs);
   };
 }

@@ -22,6 +22,9 @@ describe('sniffManifest', () => {
     expect(sniffManifest(String.fromCharCode(0xfeff) + '  #EXTM3U')).toBe('hls');
     expect(sniffManifest('<?xml version="1.0"?>\n<!-- c --><MPD xmlns="x">')).toBe('dash');
     expect(sniffManifest('<mpd:MPD xmlns:mpd="urn:mpeg:dash:schema:mpd:2011">')).toBe('dash');
+    // A DASH manifest sent as JSON (1.4.2): its first key.
+    expect(sniffManifest('{"clip_id":"3b8be620","base_url":"../"')).toBe('dash');
+    expect(sniffManifest(' {\n  "clip_id" : "x"')).toBe('dash');
   });
 
   it('rejects HTML, JSON and binary data', () => {

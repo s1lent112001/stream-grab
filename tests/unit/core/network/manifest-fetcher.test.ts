@@ -166,6 +166,15 @@ describe('ManifestFetcher', () => {
       expect(ruleHelped).toHaveBeenCalledWith(URL, context);
     });
 
+    it('takes a JSON body that is not a manifest as the answer: no header rule (1.4.2: every playlist.json is probed)', async () => {
+      const acquireContext = lease();
+      const fetch = respond('  {"tracks":[{"title":"Song"}]}');
+      const result = await new ManifestFetcher({ fetch, acquireContext }).fetchManifest(URL, context);
+      expect(result).toEqual({ kind: 'not-manifest', reason: 'Body is neither an HLS playlist nor a DASH MPD', json: true });
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(acquireContext).not.toHaveBeenCalled();
+    });
+
     it('reports the second answer, without remembering the host, when the context does not help either', async () => {
       const acquireContext = lease();
       const ruleHelped = vi.fn();

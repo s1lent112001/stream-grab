@@ -137,6 +137,27 @@ describe('classifyResponse', () => {
     });
   });
 
+  it('probes a playlist.json or master.json loaded by script whatever its type, without its omit parameter (1.4.2)', () => {
+    const url = 'https://edge.cdn.example/sig/3b8be620-62db-432c-87d1-6f705f6129ad/psid=1/v2/playlist/av/primary/playlist.json';
+    expect(classifyResponse(observe(`${url}?omit=av1-hevc&pathsig=s`, { contentType: 'application/json' }))).toEqual({
+      kind: 'probe',
+      url: `${url}?pathsig=s`,
+    });
+    expect(classifyResponse(observe('https://a.example/v/master.json', { resourceType: 'other', contentType: 'application/json' }))).toEqual({
+      kind: 'probe',
+      url: 'https://a.example/v/master.json',
+    });
+    // Other JSON stays ignored, and a media element's request is never sniffed.
+    expect(classifyResponse(observe('https://a.example/api/config.json', { contentType: 'application/json' }))).toEqual({
+      kind: 'ignore',
+      reason: 'content-type',
+    });
+    expect(classifyResponse(observe(url, { resourceType: 'media', contentType: 'application/json' }))).toEqual({
+      kind: 'ignore',
+      reason: 'content-type',
+    });
+  });
+
   it('does not probe native media requests or URLs without any hint', () => {
     expect(
       classifyResponse(observe('https://a.example/video/playlist', { resourceType: 'media', contentType: 'text/plain' })),

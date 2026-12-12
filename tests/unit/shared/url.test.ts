@@ -3,10 +3,12 @@ import {
   dedupeKey,
   defaultReferrer,
   fileNameOf,
+  isJsonPlaylistUrl,
   parseHttpUrl,
   pathExtension,
   resolveHttpUrl,
   urlShape,
+  withAllCodecs,
 } from '@/shared/utils/url';
 
 const ext = (url: string) => pathExtension(new URL(url));
@@ -66,6 +68,40 @@ describe('dedupeKey', () => {
 
   it('is insensitive to parameter order and host case', () => {
     expect(dedupeKey('https://CDN.Example.com/a.m3u8?b=2&a=1')).toBe(dedupeKey('https://cdn.example.com/a.m3u8?a=1&b=2'));
+  });
+
+  it('keys a JSON playlist with a signed path by its video, whatever the signature, session, token, edge host and query', () => {
+    const video = '3b8be620-62db-432c-87d1-6f705f6129ad';
+    const first = `https://edge-1.cdn.example/exp=1~acl=x~hmac=y/${video}/psid=ab12/v2/playlist/av/primary/prot/cHJvdA/playlist.json?pathsig=A&r=1`;
+    const second = `https://edge-2.cdn.example/1700000000-0xbeef/${video}/psid=cd34/v2/playlist/av/primary/prot/b3RoZXI/playlist.json?pathsig=B&omit=av1-hevc`;
+    expect(dedupeKey(first)).toBe(`https://cdn.example/${video}/v2/playlist/av/primary/playlist.json`);
+    expect(dedupeKey(second)).toBe(dedupeKey(first));
+    expect(dedupeKey(first.replace(video, 'a1111111-62db-432c-87d1-6f705f6129ad'))).not.toBe(dedupeKey(first));
+    // An IP address stays whole, the port is kept.
+    expect(dedupeKey(`http://127.0.0.1:5180/x/${video}/psid=1/v2/playlist.json?pathsig=A`)).toBe(`http://127.0.0.1:5180/${video}/v2/playlist.json`);
+    // Any other playlist.json is keyed like any URL: without a session after its UUID, or without a UUID.
+    expect(dedupeKey(`https://t1.example.com/api/${video}/playlist.json?video=1&token=x`)).toBe(`https://t1.example.com/api/${video}/playlist.json?video=1`);
+    expect(dedupeKey('https://a.example/music/playlist.json?id=7&token=x')).toBe('https://a.example/music/playlist.json?id=7');
+  });
+});
+
+describe('JSON playlist URLs', () => {
+  it('are playlist.json or master.json, on any host', () => {
+    expect(isJsonPlaylistUrl(new URL('https://edge.cdn.example/a/b/playlist.json?x=1'))).toBe(true);
+    expect(isJsonPlaylistUrl(new URL('https://a.example/MASTER.JSON'))).toBe(true);
+    expect(isJsonPlaylistUrl(new URL('https://a.example/playlists.json'))).toBe(false);
+    expect(isJsonPlaylistUrl(new URL('https://a.example/playlist.json/x'))).toBe(false);
+  });
+
+  it('of the signed shape lose only their omit parameter, the rest of the query byte for byte', () => {
+    const signed = 'https://a.example/sig/3b8be620-62db-432c-87d1-6f705f6129ad/psid=1/v2/playlist/av/primary/playlist.json';
+    expect(withAllCodecs(`${signed}?omit=av1-hevc&pathsig=a~b&r=dXM%3D`)).toBe(`${signed}?pathsig=a~b&r=dXM%3D`);
+    expect(withAllCodecs(`${signed}?pathsig=s&omit=av1-hevc`)).toBe(`${signed}?pathsig=s`);
+    expect(withAllCodecs(`${signed}?omit=x`)).toBe(signed);
+    expect(withAllCodecs(`${signed}?pathsig=s`)).toBe(`${signed}?pathsig=s`);
+    // Another server may sign its whole query: its URL is kept as it is.
+    expect(withAllCodecs('https://a.example/v/playlist.json?omit=x&sig=y')).toBe('https://a.example/v/playlist.json?omit=x&sig=y');
+    expect(withAllCodecs('https://a.example/v/data.json?omit=x')).toBe('https://a.example/v/data.json?omit=x');
   });
 });
 

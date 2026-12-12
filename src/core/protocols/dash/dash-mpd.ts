@@ -15,6 +15,7 @@ import { SegmentListBuilder, type MediaFields } from '@/core/protocols/segment-b
 import { errorMessage } from '@/shared/utils/errors';
 import { resolveHttpUrl } from '@/shared/utils/url';
 import { scanDashManifest, type DashScan } from './dash-scan';
+import type { JsonPlaylistRepresentation } from './json-playlist';
 
 /**
  * Normalises MPEG-DASH MPDs (parsed by mpd-parser) into StreamGrab's models.
@@ -32,6 +33,9 @@ export const DASH_LIMITS = {
   maxSubtitleTracks: 100,
 } as const;
 
+/** A Representation of an MPD, or a stream of a JSON playlist (1.4.2). */
+export type DashRepresentation = MpdPlaylist | JsonPlaylistRepresentation;
+
 export interface ParsedMpd {
   /** Final URL of the MPD (base for relative references). */
   url: string;
@@ -46,11 +50,11 @@ export interface ParsedMpd {
   /** WebVTT text adaptation sets (0.7.0). */
   subtitleTracks: SubtitleTrack[];
   /** Playlists by Representation@id, for the main track of each variant. */
-  mainRepresentations: Map<string, MpdPlaylist>;
+  mainRepresentations: Map<string, DashRepresentation>;
   /** Playlists by Representation@id, for each audio track. */
-  audioRepresentations: Map<string, MpdPlaylist>;
+  audioRepresentations: Map<string, DashRepresentation>;
   /** Playlists by Representation@id, for each subtitle track. */
-  subtitleRepresentations: Map<string, MpdPlaylist>;
+  subtitleRepresentations: Map<string, DashRepresentation>;
 }
 
 const BOM = new RegExp('^\\uFEFF');

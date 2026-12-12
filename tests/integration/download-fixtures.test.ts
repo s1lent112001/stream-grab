@@ -30,8 +30,11 @@ const bytesOf = (rendition: Rendition): number => rendition.segments.reduce((sum
 function demo(referer?: string) {
   const route = createDownloadRouter(media, { latencyMs: 0 });
   // In Chrome the Referer comes from the extension's DNR rule; here the fetch adds it.
-  const fetch: FetchFunction = (url) => {
-    const response = route(new URL(url).pathname, { referer }) ?? { status: 404, contentType: 'text/plain', body: 'not found' };
+  const fetch: FetchFunction = (url, init) => {
+    // Inline init segments of the JSON playlist (1.4.2): fetched as data: URLs, as in Chrome.
+    if (url.startsWith('data:')) return globalThis.fetch(url, { signal: init.signal ?? null });
+    const { pathname, search } = new URL(url);
+    const response = route(pathname, { referer, search }) ?? { status: 404, contentType: 'text/plain', body: 'not found' };
     return Promise.resolve(new Response(response.body, { status: response.status, headers: { 'content-type': response.contentType } }));
   };
   const reports: EngineReport[] = [];
@@ -53,7 +56,7 @@ function demo(referer?: string) {
   return async (path: string): Promise<EngineReport | undefined> => {
     const spec: EngineTaskSpec = {
       taskId: path,
-      protocol: path.endsWith('.mpd') ? 'dash' : 'hls',
+      protocol: /\.(?:mpd|json)(?:\?|$)/.test(path) ? 'dash' : 'hls',
       manifestUrl: ORIGIN + path,
       context: {},
       variant: { id: 'video-0' },
@@ -92,6 +95,14 @@ describe('download demo streams', () => {
       segmentsDone: fmp4Segments,
       bytes: bytesOf(media.fmp4.video['v360'] as Rendition) + bytesOf(media.fmp4.audio),
     });
+  });
+
+  it('downloads the DASH stream sent as JSON: inline init segments, segment.m4s and byte-range segments (1.4.2)', async () => {
+    const report = await demo()(path('json'));
+    expect(report?.outcome).toEqual({ status: 'downloaded' });
+    const v360 = media.fmp4.video['v360'] as Rendition;
+    const segments = v360.segments.length + media.fmp4.audio.segments.length + 2; // + init per track
+    expect(report?.progress).toMatchObject({ segmentsTotal: segments, segmentsDone: segments, bytes: bytesOf(v360) + bytesOf(media.fmp4.audio) });
   });
 
   it('completes the flaky stream after retrying its failing segments', async () => {

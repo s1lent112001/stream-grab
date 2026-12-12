@@ -1,6 +1,6 @@
 import { classifyMimeType, protocolFromUrl } from '@/core/detection/manifest-detector';
 import type { DrmSystem, RequestContext } from '@/core/models/detected-stream';
-import type { MediaSegment } from '@/core/models/media-segment';
+import type { MediaSegment, TrackType } from '@/core/models/media-segment';
 import type { StreamingManifest } from '@/core/models/streaming-manifest';
 import type { VideoVariant } from '@/core/models/video-variant';
 import { fetchFailureError, type ManifestFetcher } from '@/core/network/manifest-fetcher';
@@ -14,7 +14,8 @@ import {
 } from '@/core/protocols/protocol-adapter';
 import { StreamGrabError } from '@/shared/utils/errors';
 import { parseHttpUrl } from '@/shared/utils/url';
-import { dashSegments, parseMpd, type ParsedMpd } from './dash-mpd';
+import { dashSegments, parseMpd, type DashRepresentation, type ParsedMpd } from './dash-mpd';
+import { isJsonPlaylist, jsonPlaylistSegments, parseJsonPlaylist } from './json-playlist';
 
 export interface DashAdapterOptions {
   fetcher: ManifestFetcher;
@@ -41,6 +42,16 @@ export function buildDashManifest(parsed: ParsedMpd, requestedUrl: string, reque
   if (parsed.subtitleTracks.length > 0) manifest.subtitleTracks = parsed.subtitleTracks;
   if (parsed.durationSec !== undefined) manifest.durationSec = parsed.durationSec;
   return manifest;
+}
+
+/** An MPD, or a DASH manifest sent as JSON (1.4.2): both are sniffed as DASH. */
+export function parseDashManifest(text: string, url: string, now: number): ParsedMpd {
+  return isJsonPlaylist(text) ? parseJsonPlaylist(text, url) : parseMpd(text, url, now);
+}
+
+/** Ordered segments of one representation, of either kind. */
+export function representationSegments(representation: DashRepresentation, mpdUrl: string, track: { id: string; type: TrackType }): MediaSegment[] {
+  return 'jsonPlaylist' in representation ? jsonPlaylistSegments(representation, track) : dashSegments(representation, mpdUrl, track);
 }
 
 /**
@@ -79,7 +90,7 @@ export class DashAdapter implements StreamingProtocolAdapter {
   async parseManifest(url: string, options: ParseOptions = {}): Promise<StreamingManifest> {
     const context = options.context ?? {};
     const parsed = options.prefetched
-      ? this.#cache.put(url, parseMpd(options.prefetched.text, options.prefetched.finalUrl, this.#now()))
+      ? this.#cache.put(url, parseDashManifest(options.prefetched.text, options.prefetched.finalUrl, this.#now()))
       : await this.#load(url, context, options.signal);
     return buildDashManifest(parsed, url, context);
   }
@@ -104,7 +115,7 @@ export class DashAdapter implements StreamingProtocolAdapter {
     this.#refuseDrm(parsed.scan.drmSystems);
     const main = parsed.mainRepresentations.get(representationId);
     if (!main) throw new StreamGrabError('The representation is no longer in the MPD', 'MANIFEST_INVALID');
-    const segments = dashSegments(main, parsed.url, { id: 'main', type: 'main' });
+    const segments = representationSegments(main, parsed.url, { id: 'main', type: 'main' });
 
     for (const trackId of options.audioTrackIds ?? this.#defaultAudioTracks(manifest, variant)) {
       const track = manifest.audioTracks.find((candidate) => candidate.id === trackId);
@@ -114,7 +125,7 @@ export class DashAdapter implements StreamingProtocolAdapter {
       const audioId = track.dash?.representationId;
       const audio = audioId === undefined ? undefined : parsed.audioRepresentations.get(audioId);
       if (!audio) throw new StreamGrabError(`Audio track ${track.name} is no longer in the MPD`, 'MANIFEST_INVALID');
-      segments.push(...dashSegments(audio, parsed.url, { id: track.id, type: 'audio' }));
+      segments.push(...representationSegments(audio, parsed.url, { id: track.id, type: 'audio' }));
     }
 
     for (const trackId of options.subtitleTrackIds ?? []) {
@@ -125,7 +136,7 @@ export class DashAdapter implements StreamingProtocolAdapter {
       const subtitleId = track.dash?.representationId;
       const subtitles = subtitleId === undefined ? undefined : parsed.subtitleRepresentations.get(subtitleId);
       if (!subtitles) throw new StreamGrabError(`Subtitle track ${track.name} is no longer in the MPD`, 'MANIFEST_INVALID');
-      segments.push(...dashSegments(subtitles, parsed.url, { id: track.id, type: 'subtitle' }));
+      segments.push(...representationSegments(subtitles, parsed.url, { id: track.id, type: 'subtitle' }));
     }
     return segments;
   }
@@ -148,7 +159,7 @@ export class DashAdapter implements StreamingProtocolAdapter {
       const result = await this.#fetcher.fetchManifest(url, context);
       if (result.kind !== 'ok') throw fetchFailureError(result);
       if (result.protocol !== 'dash') throw new StreamGrabError('Expected a DASH MPD', 'MANIFEST_INVALID');
-      return parseMpd(result.text, result.finalUrl, this.#now());
+      return parseDashManifest(result.text, result.finalUrl, this.#now());
     });
     return raceAbort(parsed, signal);
   }

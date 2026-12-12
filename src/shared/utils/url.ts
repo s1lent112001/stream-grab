@@ -112,14 +112,75 @@ export function isVolatileQueryParam(name: string): boolean {
   return VOLATILE_PARAMS.has(lower) || VOLATILE_PREFIXES.some((prefix) => lower.startsWith(prefix));
 }
 
+/** File names of DASH manifests sent as JSON (1.4.2: dash/json-playlist.ts). */
+const JSON_PLAYLIST_NAMES = new Set(['playlist.json', 'master.json']);
+
+/** A URL that may be a DASH manifest sent as JSON: its body decides (sniff.ts). */
+export function isJsonPlaylistUrl(url: URL): boolean {
+  return JSON_PLAYLIST_NAMES.has(lastPathSegment(url).toLowerCase());
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Position of the video's UUID in the path of a JSON playlist of the known signed shape
+ * (`/<signature>/<video uuid>/psid=<session>/…/playlist.json`), or -1 for any other URL.
+ */
+function signedPlaylistVideo(url: URL): number {
+  if (!isJsonPlaylistUrl(url)) return -1;
+  const parts = url.pathname.split('/');
+  const video = parts.findIndex((part) => UUID.test(part));
+  return video > 1 && parts[video + 1]?.startsWith('psid=') === true ? video : -1;
+}
+
+/**
+ * A JSON playlist URL of the known signed shape without its `omit` parameter. Its player asks to
+ * leave out the codecs the browser plays less well (`omit=av1-hevc`); the parameter is not signed,
+ * and without it the JSON lists every codec. The rest of the query is kept byte for byte (it
+ * carries signatures). Any other URL is returned as it is: its server may sign its whole query.
+ */
+export function withAllCodecs(input: string): string {
+  const url = parseHttpUrl(input);
+  if (!url || signedPlaylistVideo(url) < 0 || !url.searchParams.has('omit')) return input;
+  const kept = url.search
+    .slice(1)
+    .split('&')
+    .filter((pair) => pair.split('=')[0] !== 'omit');
+  url.search = kept.length > 0 ? `?${kept.join('&')}` : '';
+  return url.href;
+}
+
+/**
+ * Identity of a JSON playlist of the known signed shape: from the video's UUID segment on. Before
+ * it the path carries a signature, and after it a playback session (`psid=…`) and a `prot/<token>`
+ * pair, all new on every page load, as is the query; the CDN's edge host may change too, so only
+ * the domain under it is kept (with the port; an IP address whole).
+ */
+function signedPlaylistKey(url: URL): string | undefined {
+  const video = signedPlaylistVideo(url);
+  if (video < 0) return undefined;
+  const parts = url.pathname.split('/');
+  const rest = parts.slice(video + 1).filter((part) => !part.startsWith('psid='));
+  const prot = rest.indexOf('prot');
+  if (prot >= 0) rest.splice(prot, 2);
+  const labels = url.hostname.split('.');
+  const address = /^[\d.]+$/.test(url.hostname) || url.hostname.startsWith('[');
+  const domain = !address && labels.length > 2 ? labels.slice(1).join('.') : url.hostname;
+  const port = url.port === '' ? '' : `:${url.port}`;
+  return `${url.protocol}//${domain}${port}/${(parts[video] ?? '').toLowerCase()}/${rest.join('/')}`;
+}
+
 /**
  * Identity of a resource across token rotation: scheme, host, port and path,
  * plus the remaining query parameters sorted by name. The fragment is dropped.
- * Falls back to the raw input for unparseable URLs.
+ * Falls back to the raw input for unparseable URLs. A JSON playlist of the
+ * known signed shape is keyed by its video (`signedPlaylistKey`).
  */
 export function dedupeKey(input: string): string {
   const url = parseHttpUrl(input);
   if (!url) return input;
+  const playlist = signedPlaylistKey(url);
+  if (playlist !== undefined) return playlist;
   const params = [...url.searchParams.entries()]
     .filter(([name]) => !isVolatileQueryParam(name))
     .sort(([a, av], [b, bv]) => (a === b ? av.localeCompare(bv) : a.localeCompare(b)));

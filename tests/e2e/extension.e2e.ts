@@ -15,7 +15,7 @@ import { STORAGE_KEYS } from '@/shared/constants';
 import { PREVIEW_PORT } from '@/shared/messaging/protocol';
 import { formatBytes } from '@/shared/utils/bytes';
 import { NodeFfmpegRunner } from '@tests/fakes/ffmpeg-node';
-import { DEMO_MEDIA, SIDECAR_CUE_SHIFT_SEC, SIDECAR_SUBTITLE_PATH } from '@tests/fixtures/download-routes';
+import { DEMO_MEDIA, JSON_PLAYLIST_PATH, SIDECAR_CUE_SHIFT_SEC, SIDECAR_SUBTITLE_PATH } from '@tests/fixtures/download-routes';
 import { LIVE_PAGE_PATH, LIVE_PATH, LIVE_RELOADS, LIVE_VOD_PATH } from '@tests/fixtures/fixture-routes';
 import { syntheticFiles } from '@tests/fixtures/media/synthetic-files';
 import {
@@ -1140,6 +1140,44 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     expect(embedded.map((subtitle) => subtitle.tags?.['language'])).toEqual(['zho']);
 
     await setMode('file');
+    await demo.close();
+    await ext.close();
+  });
+
+  it('lists a DASH manifest sent as JSON with one quality per height, and downloads it: inline init segments, two segment styles (1.4.2)', async () => {
+    const demoUrl = `${site.origin}/download?stream=json`;
+    const demo = await browser.newPage();
+    await demo.goto(demoUrl);
+    const ext = await extensionPage();
+    const { tabId, streams } = await detected(ext, demoUrl, [JSON_PLAYLIST_PATH]);
+    const [stream] = streams;
+    if (!stream) throw new Error('the JSON playlist was not listed');
+    // Listed without the player's omit parameter (so every codec shows), the rest of its query kept.
+    expect(stream.protocol).toBe('dash');
+    expect(stream.url).toBe(`${site.origin}${JSON_PLAYLIST_PATH}?pathsig=SIG&r=dXM%3D`);
+    // The AV1 copy of the 360p video is in the JSON without omit, but H.264 wins its height.
+    expect(stream.media?.variants.map((variant) => [variant.height, variant.videoCodec])).toEqual([
+      [360, 'avc1.640014'],
+      [180, 'avc1.640014'],
+    ]);
+    expect(stream.media?.audioTracks.map((track) => [track.codec, track.isDefault])).toEqual([['mp4a.40.2', true]]);
+
+    const started = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests: [request(tabId, stream)] });
+    expect(started.failed).toEqual([]);
+    const taskId = started.created[0]?.taskId ?? '';
+    const task = await waitFor('the JSON playlist video saved', async () => {
+      const found = (await tasks(ext)).find((candidate) => candidate.id === taskId);
+      if (found?.status === 'failed') throw new Error(`failed: ${found.statusMessage ?? ''}`);
+      return found?.status === 'completed' ? found : undefined;
+    });
+    const probe = await probeFile(task.output.saved?.path ?? '');
+    expect(probe?.streams.map((entry) => `${entry.kind}:${entry.codec}`)).toEqual(['video:h264', 'audio:aac']);
+    expect(probe?.streams[0]).toMatchObject({ width: 640, height: 360 });
+    expect(probe?.durationSec).toBeCloseTo(DEMO_SECONDS, -1);
+    // The video came as segment.m4s (told apart by their query), the audio as byte ranges named in the path.
+    const media = site.requests.filter((entry) => entry.path.startsWith('/download/json/') && !entry.path.endsWith('/playlist.json'));
+    expect(media.filter((entry) => entry.path.endsWith('/segment.m4s')).length).toBeGreaterThan(0);
+    expect(media.filter((entry) => entry.path.includes('/range/prot/')).length).toBeGreaterThan(0);
     await demo.close();
     await ext.close();
   });

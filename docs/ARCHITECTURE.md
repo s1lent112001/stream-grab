@@ -2325,19 +2325,50 @@ models.
   tested; its request comes from that frame. vimeo.com plays inline (one same-origin `proxy.html`
   frame) and also fetches the owner's background-video config (`background=1`) without loading
   its `playlist.json`. An unlisted (`?h=`) clip was not tested (no link).
-- **Fixtures**: `tests/fixtures/manifests/vimeo/` `range.json` (AV1 + H.264, AAC + Opus),
+- **Fixtures**: `tests/fixtures/manifests/json-playlist/` `range.json` (AV1 + H.264, AAC + Opus),
   `remux.json` (remux + range, `audio: null`), `mixed.json` (4K: HEVC PQ + H.264, remux and range
   audio, two Opus). Three segments per stream, `pathsig=SIG`, `init_segment` cut to its first
   30 bytes (`ftyp` header).
 
-**Detection rule (Phase 2).** In `classifyResponse`, before the `content-type` and `json`
-rejects: a `GET` `xmlhttprequest` (or `other`) with status 2xx, host ending in `.vimeocdn.com`,
-path ending in `/playlist.json` → `probe`. The probe accepts a body whose first non-space
-characters are `{"clip_id":` (allow spaces: `/^\s*\{\s*"clip_id"\s*:/`) and that parses to an
-object with a string `base_url` and a `video` array. The manifest URL is stored with `omit`
-removed, so every codec is listed. Choice in the list: per height, H.264 before AV1 before HEVC;
-HEVC PQ only when nothing else has that height. Default audio: the `audio_primary` AAC with the
-highest bitrate, else the first. `size` is used only for the size estimate.
+### DASH manifests sent as JSON (Phase 2)
+
+Code and docs name this case generically, not after the site it was found on (user, 2026-12-12).
+
+- **Detection** (`manifest-detector.ts`). A `GET` by script (`xmlhttprequest` or `other`) whose
+  last path segment is `playlist.json` or `master.json` is probed, on any host and whatever its
+  Content-Type, before the rules that drop JSON. Other JSON is still ignored; a media element's
+  request is never sniffed. For a URL of the known signed shape
+  (`/<signature>/<video uuid>/psid=<session>/…`) the verdict carries the URL without its `omit`
+  parameter (`withAllCodecs`: the rest of the query is kept byte for byte), and that URL is what is
+  probed, listed and downloaded, so every codec is listed; any other URL is kept as it is (its
+  server may sign the whole query). A probe costs one request per URL shape and counts against the
+  page's 40 probes. A JSON answer that is not a manifest is final: `ManifestFetcher` does not ask
+  again with the page's context (`not-manifest` with `json`), so another site's `playlist.json`
+  installs no header rule and leaves the back/forward cache alone.
+- **Sniffing** (`sniff.ts`). A body whose first non-space characters are `{"clip_id":` is DASH.
+- **Parsing** (`dash/json-playlist.ts`). `parseDashManifest` in the DASH adapter hands such a body
+  to `parseJsonPlaylist` and an MPD to `parseMpd`; both return `ParsedMpd`, whose representations
+  are now an MPD's `MpdPlaylist` or a JSON stream (`JsonPlaylistRepresentation`: init URL and
+  resolved segments). The JSON must parse to an object with a string `clip_id` and `base_url` and
+  a `video` array. A stream without a usable codec, init segment or segment list is skipped; no
+  usable video is MANIFEST_INVALID. The init segment becomes a `data:` URL of its base64 bytes
+  (the segment fetcher reads it like any URL; leases and the plan signature do not use URLs);
+  media segments carry no byte range (a `range=a-b` URL answers exactly those bytes).
+- **Choice.** One quality per height: H.264, then AV1, then other codecs, HDR (PQ) last; the
+  higher bitrate within one rank (user, 2026-12-12). Every audio stream is a track, main AAC first,
+  then other main audio, then the rest, higher bitrate first; the first is the default. Track
+  names are codec, channels (other than stereo) and bitrate ("AAC 196 kbps"). No subtitles.
+- **Identity** (`dedupeKey`). A JSON playlist of the known signed shape is keyed from its UUID
+  segment on, without `psid=…` segments, the `prot/<token>` pair, the query and the edge host's
+  first label (an IP address stays whole; the port is kept): the same video on a later page load
+  (new signature, session and query) is the same stream, so a task whose links expired finds the
+  fresh URL (`freshSource`). Any other `playlist.json` is keyed like any URL.
+- **Tests.** Unit (parser on the three fixtures, adapter segments, detector, sniff, URL helpers,
+  network monitor), the download demo's `json` stream (`/download?stream=json`: the fMP4 demo media
+  as `segment.m4s?sid=n` and as base64-named byte ranges, inline init, an AV1 copy that is listed
+  only without `omit`) through the real engine (integration) and in Chrome (e2e). The fixture's
+  `segment.m4s` fragments have no `sidx` box (the real ones do): merging those is checked by the
+  live download in Phase 3.
 
 ## Known limitations
 

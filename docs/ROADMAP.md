@@ -700,12 +700,14 @@ for the same path as `.m3u8` gives 403, because `pathsig` signs the path.
   (`range/prot` and `remux/avf`) in one JSON, inline base64 init, `audio` may be null, no
   Referer needed, URLs live about 1 h, `master.json` gone; fixtures in
   `tests/fixtures/manifests/vimeo/`. Not tested: an unlisted (`?h=`) clip, captions.
-- **Phase 2: code.** Detection: a `playlist.json` / `master.json` XHR from Vimeo reaches the
+- **Phase 2: code.** Detection: a `playlist.json` / `master.json` XHR reaches the
   existing body probe, and the probe recognises a JSON body with `clip_id`. A new parser
-  (`src/core/protocols/dash/vimeo-playlist.ts`) turns it into the same parsed shape the DASH
+  (`src/core/protocols/dash/json-playlist.ts`) turns it into the same parsed shape the DASH
   adapter uses, so quality choice, separate audio, merging, previews and resume reuse the DASH
-  path. Unit tests (parser, detector, probe) and an e2e on a local Vimeo-like fixture
-  (JSON + fMP4 segments). About 300–400 lines.
+  path. Unit tests (parser, detector, probe) and an e2e on a local fixture
+  (JSON + fMP4 segments). About 300–400 lines. **DONE 2026-12-12** (ARCHITECTURE "DASH manifests
+  sent as JSON"): the rule is generic (any host; code and docs do not name the site), one quality
+  per height (H.264 > AV1 > HEVC, HDR last), the init segment as a `data:` URL.
 - **Phase 3: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
   verify:dist), a manual download from live Vimeo, CHANGELOG, README, version 1.4.2, ZIP, GitHub
   Release.

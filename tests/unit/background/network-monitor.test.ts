@@ -167,6 +167,11 @@ describe('NetworkMonitor', () => {
     api.onResponseStarted.emit(response({ url: 'https://api.example.com/v/1/playlist' }, 'text/plain'));
     expect(candidates).toHaveLength(1);
     expect(candidates[0]?.match).toBeUndefined();
+    // A JSON playlist is probed and listed without its omit parameter (1.4.2).
+    const playlist = 'https://edge.cdn.example/sig/3b8be620-62db-432c-87d1-6f705f6129ad/psid=1/v2/playlist.json';
+    api.onResponseStarted.emit(response({ url: `${playlist}?omit=av1-hevc&pathsig=s`, requestId: '11' }, 'application/json'));
+    expect(candidates[1]).toMatchObject({ url: `${playlist}?pathsig=s` });
+    expect(candidates[1]?.match).toBeUndefined();
   });
 
   it('ignores segments, failures and requests not tied to a tab or made by the extension', () => {

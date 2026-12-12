@@ -7,8 +7,7 @@ import type {
   VariantSummary,
 } from '@/core/models/detected-stream';
 import type { StreamingManifest } from '@/core/models/streaming-manifest';
-import { buildDashManifest } from '@/core/protocols/dash/dash-adapter';
-import { parseMpd } from '@/core/protocols/dash/dash-mpd';
+import { buildDashManifest, parseDashManifest } from '@/core/protocols/dash/dash-adapter';
 import { buildHlsManifest } from '@/core/protocols/hls/hls-adapter';
 import { parseHlsPlaylist } from '@/core/protocols/hls/hls-playlist';
 import { compareVariants } from '@/core/protocols/protocol-adapter';
@@ -104,7 +103,7 @@ export function inspectManifest(text: string, baseUrl: string, now: number = Dat
       return { ok: true, info: manifestInfoFrom(buildHlsManifest(parseHlsPlaylist(text, baseUrl), undefined, baseUrl, {})) };
     }
     if (protocol === 'dash') {
-      return { ok: true, info: manifestInfoFrom(buildDashManifest(parseMpd(text, baseUrl, now), baseUrl, {})) };
+      return { ok: true, info: manifestInfoFrom(buildDashManifest(parseDashManifest(text, baseUrl, now), baseUrl, {})) };
     }
     return { ok: false, reason: 'Body is neither an HLS playlist nor a DASH MPD' };
   } catch (error) {

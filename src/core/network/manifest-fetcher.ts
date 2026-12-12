@@ -79,7 +79,8 @@ export interface ManifestFetcherOptions extends ContextDeps {
 
 export type ManifestFetchResult =
   | { kind: 'ok'; text: string; finalUrl: string; protocol: StreamingProtocol }
-  | { kind: 'not-manifest'; reason: string }
+  /** `json`: the body is JSON (1.4.2): an answer of its own, not a server turning the request away. */
+  | { kind: 'not-manifest'; reason: string; json?: true }
   | { kind: 'http-error'; status: number }
   | { kind: 'network-error'; message: string }
   | { kind: 'timeout' }
@@ -139,13 +140,17 @@ export class ManifestFetcher {
     this.#sniffChars = options.sniffChars ?? 4096;
   }
 
-  /** A plain request first; with the page's context when it is refused, fails or is not a manifest (`plainFirst`). */
+  /**
+   * A plain request first; with the page's context when it is refused, fails or is not a manifest
+   * (`plainFirst`). A JSON body that is not a manifest is not asked again (1.4.2: every script-loaded
+   * `playlist.json` is probed, and a header rule clears the back/forward cache in every tab).
+   */
   fetchManifest(url: string, context: RequestContext, signal?: AbortSignal): Promise<ManifestFetchResult> {
     return plainFirst(this.#context, url, context, async (acquire) => {
       const value = await this.#attempt(url, context, acquire, signal);
       const refused =
         (value.kind === 'http-error' && refusedStatus(value.status)) ||
-        value.kind === 'not-manifest' ||
+        (value.kind === 'not-manifest' && value.json !== true) ||
         (value.kind === 'network-error' && signal?.aborted !== true);
       return { value, refused, ok: value.kind === 'ok' };
     });
@@ -200,15 +205,16 @@ export class ManifestFetcher {
 
   async #readBody(response: Response, requestedUrl: string): Promise<ManifestFetchResult> {
     const finalUrl = response.url || requestedUrl;
-    const notManifest: ManifestFetchResult = {
+    const notManifest = (text: string): ManifestFetchResult => ({
       kind: 'not-manifest',
       reason: 'Body is neither an HLS playlist nor a DASH MPD',
-    };
+      ...(/^\uFEFF?\s*[{[]/.test(text) ? { json: true as const } : {}),
+    });
     const reader = response.body?.getReader();
     if (!reader) {
       const text = await response.text();
       const protocol = sniffManifest(text);
-      return protocol ? { kind: 'ok', text, finalUrl, protocol } : notManifest;
+      return protocol ? { kind: 'ok', text, finalUrl, protocol } : notManifest(text);
     }
 
     const decoder = new TextDecoder();
@@ -228,13 +234,13 @@ export class ManifestFetcher {
         const protocol = sniffManifest(text);
         if (!protocol) {
           await reader.cancel().catch(() => undefined);
-          return notManifest;
+          return notManifest(text);
         }
         decided = protocol;
       }
     }
     text += decoder.decode();
     const protocol = decided ?? sniffManifest(text);
-    return protocol ? { kind: 'ok', text, finalUrl, protocol } : notManifest;
+    return protocol ? { kind: 'ok', text, finalUrl, protocol } : notManifest(text);
   }
 }

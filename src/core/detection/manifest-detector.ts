@@ -1,5 +1,5 @@
 import type { ProgressiveContainer, StreamingProtocol } from '@/core/models/detected-stream';
-import { parseHttpUrl, pathExtension } from '@/shared/utils/url';
+import { isJsonPlaylistUrl, parseHttpUrl, pathExtension, withAllCodecs } from '@/shared/utils/url';
 
 /**
  * Classifies an observed network response as a streaming manifest, a candidate
@@ -11,6 +11,7 @@ import { parseHttpUrl, pathExtension } from '@/shared/utils/url';
  *  3. The path extension (.m3u8 / .m3u / .mpd) when the Content-Type is generic or missing.
  *  4. Format hints elsewhere in the URL (Azure `format=m3u8-aapl`, proxied `?url=…/x.m3u8`).
  *  5. Manifest keywords (manifest, playlist, master…) with a generic Content-Type → sniff the body.
+ * A `playlist.json` / `master.json` loaded by script (1.4.2) is sniffed whatever its type: it may be a DASH manifest as JSON.
  * Segment and asset extensions (.ts, .m4s, .mp4, .vtt, .key, …) are never manifests.
  *
  * Progressive files (since 0.3.0): an MP4/WebM response (Content-Type, or a
@@ -46,7 +47,8 @@ export type IgnoreReason =
 export type ManifestVerdict =
   | { kind: 'manifest'; protocol: StreamingProtocol; evidence: ManifestEvidence }
   | { kind: 'progressive'; container: ProgressiveContainer; evidence: ProgressiveEvidence; mimeType?: string }
-  | { kind: 'probe' }
+  /** Sniff the body; `url`: the URL to sniff and list instead of the observed one (a JSON playlist without `omit`, 1.4.2). */
+  | { kind: 'probe'; url?: string }
   /** A whole WebVTT file a player loads on its own, next to the video (0.7.2). */
   | { kind: 'subtitle' }
   | { kind: 'ignore'; reason: IgnoreReason };
@@ -204,6 +206,10 @@ export function classifyResponse(observation: ResponseObservation): ManifestVerd
   }
   if (observation.contentLength !== undefined && observation.contentLength > MAX_MANIFEST_BYTES) {
     return { kind: 'ignore', reason: 'too-large' };
+  }
+  // 1.4.2: some players load a DASH manifest as JSON, which the type and extension rules below drop.
+  if (PROBE_RESOURCE_TYPES.has(observation.resourceType) && isJsonPlaylistUrl(url)) {
+    return { kind: 'probe', url: withAllCodecs(observation.url) };
   }
 
   // A 304 carries no Content-Type; judge it by URL only.
