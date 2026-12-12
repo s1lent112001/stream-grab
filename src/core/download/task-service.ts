@@ -1,3 +1,5 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { errorText, note, type Text } from '@/shared/i18n/text';
 import { BLOCKED_SITE_MESSAGE, involvesBlockedSite } from '@/core/detection/blocked-sites';
 import { isPageSubtitleId, PROGRESSIVE_VARIANT_ID, type DetectedStream } from '@/core/models/detected-stream';
 import {
@@ -13,7 +15,6 @@ import { describeDrm } from '@/core/protocols/drm';
 import type { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
 import { recordingStreamId } from '@/core/recording/recording-values';
 import type { Settings } from '@/shared/settings/settings';
-import { errorMessage } from '@/shared/utils/errors';
 import { isRecord } from '@/shared/utils/guards';
 import { dedupeKey, fileNameOf, parseHttpUrl } from '@/shared/utils/url';
 import { defaultBaseName, sanitizeBaseName, uniqueBaseName } from './file-name';
@@ -23,7 +24,7 @@ import { matchVariant } from './variant-choice';
 
 export interface StartDownloadsResult {
   created: { taskId: string; streamId: string; baseName: string }[];
-  failed: { streamId: string; message: string }[];
+  failed: { streamId: string; message: Text }[];
 }
 
 export interface TaskServiceDeps {
@@ -77,7 +78,12 @@ export function parseDownloadRequests(raw: unknown): DownloadRequest[] {
   return requests;
 }
 
-class RequestError extends Error {}
+class RequestError extends TextError {
+  constructor(text: Text) {
+    super(text);
+    this.name = 'RequestError';
+  }
+}
 
 function isIdList(raw: unknown): raw is string[] {
   return Array.isArray(raw) && raw.length <= 20 && raw.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 64);
@@ -87,7 +93,7 @@ function isIdList(raw: unknown): raw is string[] {
 function chosenSubtitles(ids: readonly string[] | undefined, offered: readonly TaskSubtitle[], variantIds: readonly string[]): TaskSubtitle[] {
   return (ids ?? []).map((id) => {
     const track = offered.find((candidate) => candidate.id === id);
-    if (!track || !variantIds.includes(id)) throw new RequestError('The selected subtitles are no longer offered for this quality.');
+    if (!track || !variantIds.includes(id)) throw new RequestError(note('errSubtitlesGone'));
     return track;
   });
 }
@@ -131,7 +137,7 @@ export class TaskService {
         entries.push({ task, context });
         result.created.push({ taskId: task.id, streamId: request.streamId, baseName: task.output.baseName });
       } catch (error) {
-        result.failed.push({ streamId: request.streamId, message: errorMessage(error) });
+        result.failed.push({ streamId: request.streamId, message: errorText(error) });
       }
     }
     if (entries.length > 0) await this.#deps.store.add(entries);
@@ -145,14 +151,14 @@ export class TaskService {
    */
   async record(request: RecordingRequest): Promise<{ taskId: string; baseName: string }> {
     const page = parseHttpUrl(request.pageUrl);
-    if (!page) throw new Error('Only videos on web pages can be recorded.');
-    if (involvesBlockedSite(request.pageUrl, request.pageUrl)) throw new Error(BLOCKED_SITE_MESSAGE);
+    if (!page) throw new TextError(note('errRecordWebPagesOnly'));
+    if (involvesBlockedSite(request.pageUrl, request.pageUrl)) throw new TextError(BLOCKED_SITE_MESSAGE);
     const settings = await this.#deps.getSettings();
     const active = (await this.#deps.store.list()).filter((task) => ACTIVE_TASK_STATUSES.includes(task.status));
     // Checked again where the task is added (1.4.0): a second request at the same time may be in between.
     const checkTab = (tasks: readonly DownloadTask[]): void => {
       if (tasks.some((task) => task.recording && task.source.tabId === request.tabId && (task.status === 'queued' || task.status === 'downloading'))) {
-        throw new Error('A video of this tab is already being recorded.');
+        throw new TextError(note('errRecordingTabBusyShort'));
       }
     };
     checkTab(active);
@@ -204,35 +210,35 @@ export class TaskService {
     active: readonly DownloadTask[],
   ) {
     const stream = await this.#deps.getStream(request.tabId, request.streamId);
-    if (!stream) throw new RequestError('This video is no longer listed. Reload the page and play it again.');
+    if (!stream) throw new RequestError(note('errVideoNotListed'));
     if (involvesBlockedSite(stream.url, stream.pageUrl, stream.requestContext.referer, stream.requestContext.origin)) {
       throw new RequestError(BLOCKED_SITE_MESSAGE);
     }
     switch (stream.status) {
       case 'pending':
-        throw new RequestError('This stream is still being inspected. Try again in a moment.');
+        throw new RequestError(note('errStillInspecting'));
       case 'drm':
-        throw new RequestError(stream.statusMessage ?? 'DRM-protected streams are not supported.');
+        throw new RequestError(stream.statusMessage ?? note('errDrmUnsupported'));
       case 'error':
-        throw new RequestError(stream.statusMessage ?? 'This stream is not available.');
+        throw new RequestError(stream.statusMessage ?? note('errStreamUnavailable'));
       case 'ready':
         break;
     }
-    if (stream.manifest?.live) throw new RequestError('Live streams cannot be downloaded yet.');
+    if (stream.manifest?.live) throw new RequestError(note('errLiveNotYet'));
     if (stream.protocol === 'progressive') return this.#prepareFile(request, stream, settings, taken, active);
 
     const adapter = this.#deps.protocols.forProtocol(stream.protocol);
-    if (!adapter) throw new RequestError(`${stream.protocol.toUpperCase()} is not supported.`);
+    if (!adapter) throw new RequestError(note('errProtocolUnsupported', stream.protocol.toUpperCase()));
     const manifest = await adapter.parseManifest(stream.url, { context: stream.requestContext });
     if (manifest.drmSystems.length > 0) throw new RequestError(describeDrm(manifest.drmSystems));
-    if (manifest.isLive) throw new RequestError('Live streams cannot be downloaded yet.');
-    if (manifest.encryption === 'sample-aes') throw new RequestError('SAMPLE-AES encrypted streams are not supported yet.');
+    if (manifest.isLive) throw new RequestError(note('errLiveNotYet'));
+    if (manifest.encryption === 'sample-aes') throw new RequestError(note('errSampleAes'));
 
     const variant = this.#findVariant(manifest, stream, request.variantId);
     const audioTracks = request.audioTrackIds.map((id) => {
       const track = manifest.audioTracks.find((candidate) => candidate.id === id);
       if (!track || !variant.audioTrackIds.includes(id)) {
-        throw new RequestError('The selected audio track is no longer offered for this quality.');
+        throw new RequestError(note('errAudioGone'));
       }
       return track;
     });
@@ -279,7 +285,7 @@ export class TaskService {
       task.output.subtitleMode = settings.subtitleMode;
     }
     if (active.some((other) => isSameDownload(other, task))) {
-      throw new RequestError('This video is already in the queue with the same quality and audio.');
+      throw new RequestError(note('errAlreadyQueued'));
     }
     return { task, context: stream.requestContext };
   }
@@ -297,9 +303,9 @@ export class TaskService {
     active: readonly DownloadTask[],
   ): { task: DownloadTask; context: DetectedStream['requestContext'] } {
     const file = stream.progressive;
-    if (!file) throw new RequestError('This video is not available.');
+    if (!file) throw new RequestError(note('errVideoUnavailable'));
     if (request.variantId !== PROGRESSIVE_VARIANT_ID || request.audioTrackIds.length > 0) {
-      throw new RequestError('The selected quality is no longer offered. Reopen the list and choose again.');
+      throw new RequestError(note('errQualityGoneChooseAgain'));
     }
     const subtitles = chosenSubtitles(
       request.subtitleTrackIds,
@@ -327,7 +333,7 @@ export class TaskService {
       task.output.subtitleFormat = settings.subtitleFormat;
     }
     if (active.some((other) => isSameDownload(other, task))) {
-      throw new RequestError('This video is already in the queue with the same quality and audio.');
+      throw new RequestError(note('errAlreadyQueued'));
     }
     return { task, context: stream.requestContext };
   }
@@ -336,7 +342,7 @@ export class TaskService {
   #findVariant(manifest: StreamingManifest, stream: DetectedStream, variantId: string): VideoVariant {
     const listed = stream.media?.variants.find((variant) => variant.id === variantId);
     const variant = matchVariant(manifest.variants, { id: variantId, height: listed?.height, bandwidth: listed?.bandwidth });
-    if (!variant) throw new RequestError('The selected quality is no longer offered. Reopen the list and choose again.');
+    if (!variant) throw new RequestError(note('errQualityGoneChooseAgain'));
     return variant;
   }
 }

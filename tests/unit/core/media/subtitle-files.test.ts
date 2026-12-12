@@ -7,10 +7,16 @@ import { MediaManager } from '@/core/media/media-manager';
 import { parseProbeOutput, probeJob } from '@/core/media/probe';
 import type { MediaTaskSpec, SaveRequest } from '@/core/models/download-task';
 import { parseWebVtt } from '@/core/subtitles/webvtt';
+import { englishOf } from '@/shared/i18n/i18n';
+import type { Text } from '@/shared/i18n/text';
 import { NodeFfmpegRunner } from '@tests/fakes/ffmpeg-node';
 import { MemoryOutputFiles } from '@tests/fakes/output-files';
 import { storeSegments, type StoredSegmentSpec } from '@tests/fakes/stored-media';
 import { syntheticMedia, type Rendition, type SyntheticMedia } from '@tests/fixtures/media/synthetic-media';
+
+/** Subtitle results with their errors (a Text) rendered as English. */
+const englishErrors = <T extends { error?: Text }>(entries: T[] | undefined) =>
+  entries?.map((entry) => ({ ...entry, ...(entry.error === undefined ? {} : { error: englishOf(entry.error) }) }));
 
 /**
  * Subtitle files of merged videos (0.7.0), with the real FFmpeg core on
@@ -272,7 +278,7 @@ describe('subtitle files of merged videos (real FFmpeg)', () => {
       { protocol: 'dash', format: 'srt', mode: 'file' },
     );
     expect((await file('subtitle-0'))?.text).toBe('1\r\n00:00:03,000 --> 00:00:04,000\r\nBonjour\r\n');
-    expect(request?.subtitles?.[1]).toEqual({ trackId: 'subtitle-1', error: 'The subtitle track is not WebVTT.' });
+    expect(englishErrors(request?.subtitles)?.[1]).toEqual({ trackId: 'subtitle-1', error: 'The subtitle track is not WebVTT.' });
     expect(request?.media?.tracks.map((track) => track.trackId)).toEqual(['main']);
   });
 
@@ -322,7 +328,7 @@ describe('subtitle files of merged videos (real FFmpeg)', () => {
     if (!french) throw new Error('no track');
     tracks[2] = { ...french, segments: [vtt(`WEBVTT\n${map}\n\n00:01:00.000 --> 00:01:01.000\nToo late\n`)] };
     const { request, video } = await process(tracks, { protocol: 'hls', format: 'srt', mode: 'embed' });
-    expect(request?.subtitles).toEqual([
+    expect(englishErrors(request?.subtitles)).toEqual([
       { trackId: 'subtitle-0', embedded: true },
       { trackId: 'subtitle-1', error: 'The subtitle track has no subtitles within the video.' },
     ]);

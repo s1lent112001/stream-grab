@@ -4,7 +4,7 @@ import { chooseVariant, defaultAudioTracks } from '@/core/download/variant-choic
 import { languageKey } from '@/core/media/languages';
 import type { DetectedStream, SubtitleTrackSummary, VariantSummary } from '@/core/models/detected-stream';
 import type { DownloadRequest } from '@/core/models/download-task';
-import { t } from '@/shared/i18n/i18n';
+import { t, textOf } from '@/shared/i18n/i18n';
 import type { ResolutionPreference } from '@/shared/settings/settings';
 import { fileNameOf } from '@/shared/utils/url';
 
@@ -20,7 +20,7 @@ export function downloadAvailability(stream: DetectedStream): Availability {
     case 'drm':
       return { ok: false, reason: t('availDrm') };
     case 'error':
-      return { ok: false, reason: stream.statusMessage ?? t('availUnavailable') };
+      return { ok: false, reason: stream.statusMessage === undefined ? t('availUnavailable') : textOf(stream.statusMessage) };
     case 'ready':
       break;
   }

@@ -11,6 +11,7 @@ import { MERGE_DIRECTORY } from '@/core/media/output-files';
 import { probeJob, parseProbeOutput } from '@/core/media/probe';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { DownloadTask } from '@/core/models/download-task';
+import { englishOf } from '@/shared/i18n/i18n';
 import { STORAGE_KEYS } from '@/shared/constants';
 import { PREVIEW_PORT } from '@/shared/messaging/protocol';
 import { formatBytes } from '@/shared/utils/bytes';
@@ -423,7 +424,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const finished = await waitFor('three saved videos', async () => {
       const list = (await tasks(ext)).filter((task) => ids.includes(task.id));
       const failed = list.find((task) => task.status === 'failed');
-      if (failed) throw new Error(`${failed.source.title} failed: ${failed.statusMessage ?? ''}`);
+      if (failed) throw new Error(`${failed.source.title} failed: ${englishOf(failed.statusMessage ?? '')}`);
       return list.length === 3 && list.every((task) => task.status === 'completed') ? list : undefined;
     });
 
@@ -499,7 +500,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
 
     const done = await waitFor('the resumed video', async () => {
       const task = (await tasks(again)).find((candidate) => candidate.id === taskId);
-      if (task?.status === 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'completed' ? task : undefined;
     });
     // Segments stored before the restart were reused, not downloaded again.
@@ -573,7 +574,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const finished = await waitFor('the saved files and video', async () => {
       const list = (await tasks(ext)).filter((task) => ids.includes(task.id));
       const failed = list.find((task) => task.status === 'failed');
-      if (failed) throw new Error(`${failed.source.title} failed: ${failed.statusMessage ?? ''}`);
+      if (failed) throw new Error(`${failed.source.title} failed: ${englishOf(failed.statusMessage ?? '')}`);
       return list.length === ids.length && list.every((task) => task.status === 'completed') ? list : undefined;
     });
 
@@ -617,7 +618,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const taskIn = async (context: Page) => (await tasks(context)).find((task) => task.id === taskId);
     const downloaded = (context: Page, atLeast: number) => async () => {
       const task = await taskIn(context);
-      if (task?.status === 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'downloading' && (task.progress?.bytes ?? 0) >= atLeast ? task : undefined;
     };
 
@@ -639,7 +640,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     let again = await extensionPage();
     const completed = (context: Page) => async () => {
       const task = await taskIn(context);
-      if (task?.status === 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'completed' ? task : undefined;
     };
     const done = await waitFor('the continued file', completed(again), 60_000);
@@ -669,11 +670,11 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
       const task = (await tasks(again)).find((candidate) => candidate.id === secondId);
       return task?.status === 'failed' ? task : undefined;
     }, 30_000);
-    expect(failed.statusMessage).toMatch(/because Chrome was closed during the download/);
+    expect(englishOf(failed.statusMessage ?? '')).toMatch(/because Chrome was closed during the download/);
     await send(again, 'downloads/retry', { taskIds: [secondId] });
     const redone = await waitFor('the downloaded-again file', async () => {
       const task = (await tasks(again)).find((candidate) => candidate.id === secondId);
-      if (task?.status === 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'completed' ? task : undefined;
     }, 60_000);
     expect(Buffer.compare(new Uint8Array(readFileSync(redone.output.saved?.path ?? '')), source)).toBe(0);
@@ -695,7 +696,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const MiB = 1024 * 1024;
     const partway = await waitFor('the engine fetching the file', async () => {
       const task = await taskIn(ext);
-      if (task?.status === 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'downloading' && task.progressive?.fetch === 'extension' && (task.progress?.bytes ?? 0) >= 12 * MiB ? task : undefined;
     }, 60_000);
     expect(partway.progress?.bytes).toBeLessThan(24 * MiB);
@@ -718,7 +719,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     if (settled.status === 'failed') expect(await send(again, 'downloads/retry', { taskIds: [taskId] })).toEqual({ retried: 1 });
     const done = await waitFor('the continued file', async () => {
       const task = await taskIn(again);
-      if (task?.status === 'failed' && settled.status !== 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed' && settled.status !== 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'completed' ? task : undefined;
     }, 60_000);
     expect(Buffer.compare(new Uint8Array(readFileSync(done.output.saved?.path ?? '')), slowProtectedBytes(await syntheticFiles()))).toBe(0);
@@ -752,7 +753,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const taskIn = async () => (await tasks(ext)).find((task) => task.id === taskId);
     await waitFor('the engine fetching the file', async () => {
       const task = await taskIn();
-      if (task?.status === 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'downloading' && task.progressive?.fetch === 'extension' && (task.progress?.bytes ?? 0) > 0 ? task : undefined;
     }, 60_000);
 
@@ -768,7 +769,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     // The download itself kept its own Referer and completes.
     const done = await waitFor('the held-rule file', async () => {
       const task = await taskIn();
-      if (task?.status === 'failed') throw new Error(task.statusMessage);
+      if (task?.status === 'failed') throw new Error(JSON.stringify(task.statusMessage));
       return task?.status === 'completed' ? task : undefined;
     }, 60_000);
     expect(Buffer.compare(new Uint8Array(readFileSync(done.output.saved?.path ?? '')), slowProtectedBytes(await syntheticFiles()))).toBe(0);
@@ -925,7 +926,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const finished = await waitFor('two videos saved in the subfolder', async () => {
       const list = (await tasks(ext)).filter((task) => ids.includes(task.id));
       const failed = list.find((task) => task.status === 'failed');
-      if (failed) throw new Error(`${failed.source.title} failed: ${failed.statusMessage ?? ''}`);
+      if (failed) throw new Error(`${failed.source.title} failed: ${englishOf(failed.statusMessage ?? '')}`);
       return list.length === 2 && list.every((task) => task.status === 'completed') ? list : undefined;
     });
     // Chrome's own download (WebM) and a merged video (Blob from the offscreen document) alike.
@@ -1031,7 +1032,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
 
     const task = await waitFor('the subtitled video and its subtitle files', async () => {
       const found = (await tasks(ext)).find((candidate) => candidate.source.streamId === stream.id);
-      if (found?.status === 'failed') throw new Error(`failed: ${found.statusMessage ?? ''}`);
+      if (found?.status === 'failed') throw new Error(`failed: ${englishOf(found.statusMessage ?? '')}`);
       return found?.status === 'completed' ? found : undefined;
     });
     expect(task.output).toMatchObject({ subtitleMode: 'both', subtitleFormat: 'srt' });
@@ -1118,7 +1119,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const taskId = started.created[0]?.taskId ?? '';
     const task = await waitFor('the video with its page subtitles', async () => {
       const found = (await tasks(ext)).find((candidate) => candidate.id === taskId);
-      if (found?.status === 'failed') throw new Error(`failed: ${found.statusMessage ?? ''}`);
+      if (found?.status === 'failed') throw new Error(`failed: ${englishOf(found.statusMessage ?? '')}`);
       return found?.status === 'completed' ? found : undefined;
     });
     const video = task.output.saved?.path ?? '';
@@ -1169,7 +1170,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const taskId = started.created[0]?.taskId ?? '';
     const task = await waitFor('the JSON playlist video saved', async () => {
       const found = (await tasks(ext)).find((candidate) => candidate.id === taskId);
-      if (found?.status === 'failed') throw new Error(`failed: ${found.statusMessage ?? ''}`);
+      if (found?.status === 'failed') throw new Error(`failed: ${englishOf(found.statusMessage ?? '')}`);
       return found?.status === 'completed' ? found : undefined;
     });
     const probe = await probeFile(task.output.saved?.path ?? '');
@@ -1555,7 +1556,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     const finished = (taskId: string) =>
       waitFor('the saved recording', async () => {
         const task = (await tasks(ext)).find((candidate) => candidate.id === taskId);
-        if (task?.status === 'failed') throw new Error(`the recording failed: ${task.statusMessage ?? ''}`);
+        if (task?.status === 'failed') throw new Error(`the recording failed: ${englishOf(task.statusMessage ?? '')}`);
         return task?.status === 'completed' ? task : undefined;
       });
 
@@ -1680,7 +1681,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     expect((await send<{ stopped: number }>(ext, 'downloads/stop', { taskIds: [taskId] })).stopped).toBe(1);
     await waitFor('the saved recording', async () => {
       const task = (await tasks(ext)).find((candidate) => candidate.id === taskId);
-      if (task?.status === 'failed') throw new Error(`the recording failed: ${task.statusMessage ?? ''}`);
+      if (task?.status === 'failed') throw new Error(`the recording failed: ${englishOf(task.statusMessage ?? '')}`);
       return task?.status === 'completed' ? task : undefined;
     });
     await page.close();

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { RecordableVideo } from '@/core/recording/recordable-videos';
-import { t } from '@/shared/i18n/i18n';
+import { describeError, t } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
-import { errorMessage } from '@/shared/utils/errors';
 import { formatDuration } from '../format';
 import { BUTTON } from './buttons';
 import { Icon } from './Icon';
@@ -52,7 +51,7 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
         if (active) setLoaded({ state: 'ready', videos: result.videos });
       },
       (cause: unknown) => {
-        if (active) setLoaded({ state: 'error', error: errorMessage(cause) });
+        if (active) setLoaded({ state: 'error', error: describeError(cause) });
       },
     );
     return () => {
@@ -76,7 +75,7 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
       },
       (cause: unknown) => {
         setBusy(false);
-        setError(errorMessage(cause));
+        setError(describeError(cause));
       },
     );
   };

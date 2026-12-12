@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { englishOf } from '@/shared/i18n/i18n';
 import { DiskFullError, StorageWriteError } from '@/core/download/retry-policy';
 import { diskFullMessage, freeBytesOf, SpaceGuard, storageFailure } from '@/core/download/storage-space';
 
@@ -26,12 +27,12 @@ describe('storage space', () => {
   it('turns quota errors into a disk-full error and other write errors into storage errors', () => {
     const full = storageFailure(new DOMException('full', 'QuotaExceededError'));
     expect(full).toBeInstanceOf(DiskFullError);
-    expect(full.message).toBe(diskFullMessage());
+    expect(full.message).toBe(englishOf(diskFullMessage()));
     const other = storageFailure(new DOMException('broken', 'UnknownError'));
     expect(other).toBeInstanceOf(StorageWriteError);
     expect(other).not.toBeInstanceOf(DiskFullError);
     expect(other.message).toBe('Could not store a segment: broken');
-    expect(diskFullMessage(90 * MB)).toBe(
+    expect(englishOf(diskFullMessage(90 * MB))).toBe(
       'Not enough disk space to continue (90.0 MB free). Free up disk space, then press Retry: the download continues where it stopped.',
     );
   });

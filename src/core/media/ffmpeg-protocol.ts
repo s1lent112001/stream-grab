@@ -1,3 +1,4 @@
+import { parseText, type Text } from '@/shared/i18n/text';
 import { isOneOf, isRecord } from '@/shared/utils/guards';
 import { FFMPEG_ERROR_KINDS, type FfmpegErrorKind, type FfmpegJob, type FfmpegOutput, type FfmpegRunResult } from './ffmpeg-job';
 
@@ -19,6 +20,8 @@ export interface RunRequest {
 export interface SerializedFfmpegError {
   kind: FfmpegErrorKind;
   message: string;
+  /** The error's text for the user (1.5.0); `message` is English. */
+  text?: Text;
 }
 
 /** Worker → offscreen document. */
@@ -98,7 +101,8 @@ export function parseWorkerEvent(raw: unknown): WorkerEvent | null {
     case 'failed': {
       const error = raw['error'];
       if (!isRecord(error) || typeof error['message'] !== 'string' || !isOneOf(error['kind'], FFMPEG_ERROR_KINDS)) return null;
-      return { type: 'failed', id, error: { kind: error['kind'], message: error['message'] } };
+      const text = parseText(error['text']);
+      return { type: 'failed', id, error: { kind: error['kind'], message: error['message'], ...(text !== undefined ? { text } : {}) } };
     }
     default:
       return null;

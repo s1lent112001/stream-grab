@@ -1,6 +1,7 @@
 import english from '@/_locales/en/messages.json';
 import { formatMessage, parseMessageFile, type MessageEntry, type MessageFile } from './catalog';
 import { AVAILABLE_LOCALES, DEFAULT_LOCALE, localeTag, resolveLocale, type Language, type LocaleCode } from './locales';
+import { errorText, type Text } from './text';
 
 /**
  * Messages of the extension's own pages and notifications (1.5.0).
@@ -87,6 +88,33 @@ export function tn(key: PluralKey, count: number, ...substitutions: Substitution
 
 function format(entry: MessageEntry | undefined, key: string, substitutions: readonly Substitution[]): string {
   return entry ? formatMessage(entry, substitutions.map(String)) : key;
+}
+
+/** Text saved by the background (text.ts), in the language in effect; a plain string as it is. */
+export function textOf(text: Text): string {
+  return render(text, state);
+}
+
+/** An error for the user, in the language in effect: its note (TextError, errors sent back) or its message. */
+export function describeError(error: unknown): string {
+  return textOf(errorText(error));
+}
+
+/** The same text in English: the `message` of an error, logs. */
+export function englishOf(text: Text): string {
+  return render(text, ENGLISH_STATE);
+}
+
+function render(text: Text, locale: LocaleState): string {
+  if (typeof text === 'string') return text;
+  const args = (text.args ?? []).map((arg) => (typeof arg === 'object' ? render(arg, locale) : arg));
+  if (text.count === undefined) return format(locale.messages[text.key] ?? ENGLISH[text.key], text.key, args);
+  const entry =
+    locale.messages[`${text.key}_${locale.plurals.select(text.count)}`] ??
+    locale.messages[`${text.key}_other`] ??
+    ENGLISH[`${text.key}_${ENGLISH_STATE.plurals.select(text.count)}`] ??
+    ENGLISH[`${text.key}_other`];
+  return format(entry, text.key, [locale.numbers.format(text.count), ...args]);
 }
 
 /** Calls `listener` after each switch of language. Returns an unsubscribe function. */

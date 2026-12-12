@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it, vi } from 'vitest';
+import { englishOf } from '@/shared/i18n/i18n';
 import { hexToBytes } from '@/core/download/aes';
 import {
   DownloadManager,
@@ -67,7 +68,11 @@ function setup(site: FakeMediaSite, overrides: Partial<DownloadManagerDeps> = {}
     storage,
   });
 
-  const outcome = (taskId = 't1') => reports.findLast((report) => report.taskId === taskId && report.outcome)?.outcome;
+  /** The last outcome of a task, its message rendered in English. */
+  const outcome = (taskId = 't1') => {
+    const found = reports.findLast((report) => report.taskId === taskId && report.outcome)?.outcome;
+    return found && 'message' in found ? { ...found, message: englishOf(found.message) } : found;
+  };
   const last = (taskId = 't1') => reports.filter((report) => report.taskId === taskId).at(-1);
   /** All stored bytes of one track, in output order. */
   const stored = async (trackId: string, taskId = 't1') => {
@@ -255,14 +260,14 @@ describe('DownloadManager', () => {
       const { manager, outcome } = setup(site);
       manager.sync([spec({ audioTrackIds: [] })]);
       await manager.idle();
-      expect(outcome()).toEqual({ status: 'failed', message: EXPIRED_LINK_MESSAGE, reason: 'expired' });
+      expect(outcome()).toEqual({ status: 'failed', message: englishOf(EXPIRED_LINK_MESSAGE), reason: 'expired' });
     });
 
     it('treats an expired manifest the same way', async () => {
       const { manager, outcome } = setup(new FakeMediaSite());
       manager.sync([spec()]);
       await manager.idle();
-      expect(outcome()).toEqual({ status: 'failed', message: EXPIRED_LINK_MESSAGE, reason: 'expired' });
+      expect(outcome()).toEqual({ status: 'failed', message: englishOf(EXPIRED_LINK_MESSAGE), reason: 'expired' });
     });
   });
 
@@ -486,7 +491,7 @@ describe('DownloadManager', () => {
       state.fresh = { manifestUrl: `${BASE}master.m3u8?token=new`, context: {} };
       manager.sync([spec({ manifestUrl: `${BASE}master.m3u8?token=old`, audioTrackIds: [], concurrency: 1 })]);
       await manager.idle();
-      expect(outcome()).toEqual({ status: 'failed', message: VIDEO_CHANGED_MESSAGE });
+      expect(outcome()).toEqual({ status: 'failed', message: englishOf(VIDEO_CHANGED_MESSAGE) });
       expect(await storage.taskIds()).toEqual([]);
       expect(last()?.progress).toMatchObject({ segmentsDone: 0, bytes: 0 });
     });
@@ -517,7 +522,7 @@ describe('DownloadManager', () => {
       site.failNext(videoUrl, { status: 403 });
       manager.sync([spec({ taskId: 't2', protocol: 'dash', manifestUrl: mpd, variant: { id: 'video-0', height: 720, bandwidth: 2400000 } })]);
       await manager.idle();
-      expect(outcome('t2')).toEqual({ status: 'failed', message: EXPIRED_LINK_MESSAGE, reason: 'expired' });
+      expect(outcome('t2')).toEqual({ status: 'failed', message: englishOf(EXPIRED_LINK_MESSAGE), reason: 'expired' });
     });
 
     it('stores the track layout with the plan, and adds it to a plan stored before Phase 8', async () => {
@@ -576,7 +581,7 @@ describe('DownloadManager', () => {
       });
       manager.sync([spec()]);
       await manager.idle();
-      expect(outcome()).toEqual({ status: 'failed', message: diskFullMessage(100 * MB), reason: 'disk-full' });
+      expect(outcome()).toEqual({ status: 'failed', message: englishOf(diskFullMessage(100 * MB)), reason: 'disk-full' });
       expect(site.requests).toEqual([]);
     });
 
@@ -589,7 +594,7 @@ describe('DownloadManager', () => {
       });
       manager.sync([spec({ audioTrackIds: [], concurrency: 1 })]);
       await manager.idle();
-      expect(outcome()).toEqual({ status: 'failed', message: diskFullMessage(SEGMENT_SIZE / 2 - 1000), reason: 'disk-full' });
+      expect(outcome()).toEqual({ status: 'failed', message: englishOf(diskFullMessage(SEGMENT_SIZE / 2 - 1000)), reason: 'disk-full' });
       expect((await storage.inspectTask('t1')).complete).toHaveLength(4);
 
       disk.free = 10 * 1024 * 1024; // the user freed some space and pressed Retry
@@ -612,7 +617,7 @@ describe('DownloadManager', () => {
       const { manager, outcome } = setup(movieSite(3), { storage });
       manager.sync([spec({ audioTrackIds: [] })]);
       await manager.idle();
-      expect(outcome()).toEqual({ status: 'failed', message: diskFullMessage(), reason: 'disk-full' });
+      expect(outcome()).toEqual({ status: 'failed', message: englishOf(diskFullMessage()), reason: 'disk-full' });
 
       // Chrome may report a full disk as an unspecific error: the free space tells.
       storage.error = new DOMException('IO error', 'UnknownError');
@@ -625,7 +630,7 @@ describe('DownloadManager', () => {
       low.manager.sync([spec({ audioTrackIds: [] })]);
       disk.free = MB; // filled up by something else after the run started
       await low.manager.idle();
-      expect(low.outcome()).toEqual({ status: 'failed', message: diskFullMessage(MB), reason: 'disk-full' });
+      expect(low.outcome()).toEqual({ status: 'failed', message: englishOf(diskFullMessage(MB)), reason: 'disk-full' });
 
       disk.free = 50 * MB;
       const other = setup(movieSite(3), {
@@ -854,7 +859,7 @@ describe('DownloadManager: progressive files fetched by the engine (0.3.0)', () 
     const failing = fileSetup(expired);
     failing.manager.sync([fileSpec()]);
     await failing.manager.idle();
-    expect(failing.outcome()).toEqual({ status: 'failed', message: EXPIRED_LINK_MESSAGE, reason: 'expired' });
+    expect(failing.outcome()).toEqual({ status: 'failed', message: englishOf(EXPIRED_LINK_MESSAGE), reason: 'expired' });
     expect(failing.saves).toEqual([]);
   });
 

@@ -1,3 +1,4 @@
+import { note, type Note } from '@/shared/i18n/text';
 import { formatBytes } from '@/shared/utils/bytes';
 import { DiskFullError, StorageWriteError } from './retry-policy';
 
@@ -24,12 +25,9 @@ export type EstimateStorage = () => Promise<StorageEstimateLike>;
 /** Downloads stop while at least this much space is left (writes in flight need room too). */
 export const DEFAULT_RESERVE_BYTES = 256 * 1024 * 1024;
 
-const RETRY_HINT = 'Free up disk space, then press Retry: the download continues where it stopped.';
-
-export function diskFullMessage(freeBytes?: number): string {
-  return freeBytes === undefined
-    ? `Not enough disk space to store the download. ${RETRY_HINT}`
-    : `Not enough disk space to continue (${formatBytes(freeBytes)} free). ${RETRY_HINT}`;
+export function diskFullMessage(freeBytes?: number): Note {
+  const hint = note('errDiskFullHint');
+  return freeBytes === undefined ? note('errDiskFull', hint) : note('errDiskFullFree', formatBytes(freeBytes), hint);
 }
 
 /** Free bytes from an estimate; undefined when the browser does not say. */
@@ -45,7 +43,7 @@ export function storageFailure(error: unknown): StorageWriteError {
   if (error instanceof DOMException && error.name === 'QuotaExceededError') {
     return new DiskFullError(diskFullMessage(), { cause: error });
   }
-  return new StorageWriteError(`Could not store a segment: ${error instanceof Error ? error.message : String(error)}`, {
+  return new StorageWriteError(note('errStoreSegment', error instanceof Error ? error.message : String(error)), {
     cause: error,
   });
 }

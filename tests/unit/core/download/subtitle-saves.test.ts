@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { englishOf } from '@/shared/i18n/i18n';
 import {
   DownloadCoordinator,
   SUBTITLE_LOST_MESSAGE,
@@ -63,7 +64,7 @@ describe('subtitle file names and contents', () => {
     expect(blob?.type).toBe('application/x-subrip');
     expect(await blob?.text()).toBe('1\r\nÉté 🌞\r\n');
     expect(subtitleDataUrl('WEBVTT\n', 'vtt').startsWith('data:text/vtt;base64,')).toBe(true);
-    expect(subtitleSaveFailure('FILE_NO_SPACE')).toMatch(/disk space/);
+    expect(englishOf(subtitleSaveFailure('FILE_NO_SPACE'))).toMatch(/disk space/);
   });
 });
 
@@ -318,7 +319,7 @@ describe('DownloadCoordinator: <track> files of progressive videos (0.7.0)', () 
 
     const task = await taskOf('p');
     expect(task?.status).toBe('completed');
-    expect(task?.output.subtitles).toEqual([
+    expect(task?.output.subtitles?.map((file) => (file.error === undefined ? file : { ...file, error: englishOf(file.error) }))).toEqual([
       { trackId: 'track-0', downloadId: 2, saved: { path: '/Downloads/Clip_p.en.srt', bytes: expect.any(Number) as number, savedAt: 5000 } },
       { trackId: 'track-1', error: 'The subtitle file could not be saved: HTTP 404.' },
     ]);

@@ -7,7 +7,7 @@ import type { DetectedStream, EncryptionKind, MediaProtocol, VariantSummary } fr
 import type { DownloadTask, MediaProgress, TaskProgress, TaskStatus } from '@/core/models/download-task';
 import type { MediaAnalysis, MediaStreamInfo } from '@/core/models/media-info';
 import { codecDisplayName } from '@/core/protocols/codecs';
-import { currentLocaleTag, t, tn } from '@/shared/i18n/i18n';
+import { currentLocaleTag, t, textOf, tn } from '@/shared/i18n/i18n';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
 import { formatBytes } from '@/shared/utils/bytes';
 import { fileNameOf, hostnameOf } from '@/shared/utils/url';
@@ -555,7 +555,7 @@ export function completedSubtitles(task: DownloadTask): CompletedSubtitle[] {
     const places = [entry.embedded ? t('subtitleWhereVideo') : '', entry.saved ? `.${extension ?? task.output.subtitleFormat ?? 'srt'}` : ''].filter(Boolean);
     if (entry.error !== undefined) {
       places.push(places.length > 0 ? t('subtitleFileNotSaved') : t('subtitleNotSaved'));
-      return [{ name, where: places.join(', '), error: entry.error }];
+      return [{ name, where: places.join(', '), error: textOf(entry.error) }];
     }
     // A file still to come: a progressive file's subtitles are saved after the task completes.
     if (!entry.saved && (!entry.embedded || entry.url !== undefined || entry.downloadId !== undefined)) places.push(t('subtitleSaving'));

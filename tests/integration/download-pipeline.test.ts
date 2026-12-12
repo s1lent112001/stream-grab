@@ -422,7 +422,7 @@ describe('download pipeline across a browser restart', () => {
     await after.coordinator.onStartup();
     await until(async () => (await after.store.list())[0]?.status === 'failed');
     const failed = (await after.store.list())[0];
-    expect(failed?.statusMessage).toBe(CONTEXT_LOST_MESSAGE);
+    expect(failed?.statusMessage).toEqual(CONTEXT_LOST_MESSAGE);
     // The failed task still shows (and keeps) what it had stored.
     expect(failed?.progress).toMatchObject({ segmentsDone: kept });
     expect((await storage.inspectTask('a')).complete).toHaveLength(kept);

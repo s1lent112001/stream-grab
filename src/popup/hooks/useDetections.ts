@@ -1,8 +1,8 @@
+import { describeError } from '@/shared/i18n/i18n';
 import { useEffect, useState } from 'react';
 import { detectionStorageKey, parseStoredTabDetections } from '@/core/detection/detection-store';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { StorageChangeListener } from '@/shared/storage/storage-area';
-import { errorMessage } from '@/shared/utils/errors';
 
 export type DetectionsState =
   | { state: 'loading' }
@@ -31,7 +31,7 @@ export function useDetections(tabId: number | undefined): DetectionsState {
         if (active) setState({ state: 'ready', streams: toStreams(items[key]) });
       },
       (error: unknown) => {
-        if (active) setState({ state: 'error', error: errorMessage(error) });
+        if (active) setState({ state: 'error', error: describeError(error) });
       },
     );
 

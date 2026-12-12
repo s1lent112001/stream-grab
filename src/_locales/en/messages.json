@@ -1770,5 +1770,1291 @@
   "queueEmptyBody": {
     "message": "Select videos on the Detected tab and press Download.",
     "description": "Text of the empty Queue tab. \"Detected\" is the name of a tab; \"Download\" is the name of a button."
+  },
+  "errExpiredLink": {
+    "message": "The video link expired or access was denied. Play the video again on its page, then press Retry.",
+    "description": "Queue: why a download failed."
+  },
+  "errVideoChanged": {
+    "message": "The video changed on the server since the download started. Remove it and download it again.",
+    "description": "Queue: why a download failed."
+  },
+  "errServerSentPage": {
+    "message": "The server sent a web page instead of video data",
+    "description": "Why a part of a video could not be downloaded; shown inside errContentHint. No final period."
+  },
+  "errServerSentJson": {
+    "message": "The server sent a JSON document instead of video data",
+    "description": "Why a part of a video could not be downloaded; shown inside errContentHint. No final period."
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$ (HTTP 200). The link may have expired, or the site may want you signed in: play the video again on its page, then press Retry",
+    "description": "Queue: why a download failed. The problem is errServerSentPage or errServerSentJson. No final period: it may be followed by more text.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "Server error (HTTP $STATUS$)",
+    "description": "Why a request failed. No final period.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "The server is rate-limiting requests (HTTP 429)",
+    "description": "Why a request failed. No final period."
+  },
+  "errHttpFailed": {
+    "message": "Request failed (HTTP $STATUS$)",
+    "description": "Why a request failed. No final period.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "Segment $POSITION$ of $TOTAL$: $PROBLEM$",
+    "description": "Queue: why a download failed. A video comes in many small parts (segments); the problem is another message.",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_one": {
+    "message": "Segment $POSITION$ of $TOTAL$ failed after $COUNT$ attempt: $PROBLEM$",
+    "description": "Queue: why a download failed after retries. The problem is another message. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "Segment $POSITION$ of $TOTAL$ failed after $COUNT$ attempts: $PROBLEM$",
+    "description": "Queue: why a download failed after retries. The problem is another message. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "Nothing was recorded.",
+    "description": "Queue: why a recording from the player failed."
+  },
+  "errFileProblem": {
+    "message": "The video file could not be downloaded: $PROBLEM$",
+    "description": "Queue: why a download of a single video file failed. The problem is another message.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_one": {
+    "message": "The video file could not be downloaded after $COUNT$ attempt: $PROBLEM$",
+    "description": "Queue: why a download of a single video file failed after retries. Singular form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "The video file could not be downloaded after $COUNT$ attempts: $PROBLEM$",
+    "description": "Queue: why a download of a single video file failed after retries. Plural form.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "Could not read the size of the video file: $PROBLEM$",
+    "description": "Queue: why a download failed. The problem is another message.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "The video file has $RECEIVED$ of $TOTAL$ bytes",
+    "description": "Why a download of a video file stopped early. No final period.",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "$PROTOCOL$ is not supported.",
+    "description": "Why a video cannot be downloaded. The protocol is a technical name such as HLS or DASH.",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "Live streams cannot be downloaded yet.",
+    "description": "Why a video cannot be downloaded."
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "The selected quality is no longer offered. Download the video again.",
+    "description": "Queue: why a download failed."
+  },
+  "errSampleAes": {
+    "message": "SAMPLE-AES encrypted streams are not supported yet.",
+    "description": "Why a video cannot be downloaded. SAMPLE-AES is a technical name."
+  },
+  "errDrm": {
+    "message": "Protected by $SYSTEMS$ DRM. DRM-protected streams are not supported.",
+    "description": "Why a video cannot be downloaded. The systems are brand names joined by ' / ', such as Widevine / PlayReady.",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "Malformed hexadecimal value",
+    "description": "Why a part of a video could not be decrypted. No final period."
+  },
+  "errAesKeyLength": {
+    "message": "The AES-128 key is $BYTES$ bytes long instead of 16",
+    "description": "Why a part of a video could not be decrypted. No final period.",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "The AES-128 IV must be 16 bytes long",
+    "description": "Why a part of a video could not be decrypted. IV is a technical term. No final period."
+  },
+  "errDecryptFailed": {
+    "message": "Could not decrypt a segment (wrong key or corrupted data)",
+    "description": "Why a part of a video could not be decrypted. No final period."
+  },
+  "errEmptyBody": {
+    "message": "Empty response body",
+    "description": "Why a part of a video could not be downloaded. No final period."
+  },
+  "errEncryptionUnsupported": {
+    "message": "$METHOD$ encrypted segments are not supported",
+    "description": "Why a part of a video could not be downloaded. The method is a technical name such as SAMPLE-AES. No final period.",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "Encrypted segment is too large to decrypt in memory",
+    "description": "Why a part of a video could not be downloaded. No final period."
+  },
+  "errEmptySegment": {
+    "message": "The server sent an empty segment",
+    "description": "Why a part of a video could not be downloaded. No final period."
+  },
+  "errSegmentTruncated": {
+    "message": "Segment truncated: $RECEIVED$ of $EXPECTED$ bytes",
+    "description": "Why a part of a video could not be downloaded. No final period.",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "No data received for too long",
+    "description": "Why a part of a video could not be downloaded. No final period."
+  },
+  "errNetwork": {
+    "message": "Network error",
+    "description": "Why a part of a video could not be downloaded, when the browser gives no reason. No final period."
+  },
+  "errDiskFullHint": {
+    "message": "Free up disk space, then press Retry: the download continues where it stopped.",
+    "description": "Follows errDiskFull and errDiskFullFree."
+  },
+  "errDiskFull": {
+    "message": "Not enough disk space to store the download. $HINT$",
+    "description": "Queue: why a download stopped. The hint is errDiskFullHint.",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "Not enough disk space to continue ($FREE$ free). $HINT$",
+    "description": "Queue: why a download stopped. Free is a size such as 120 MB; the hint is errDiskFullHint.",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "Could not store a segment: $PROBLEM$",
+    "description": "Why a downloaded part of a video could not be stored. The problem comes from the browser, often in English. No final period.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "Protected by an unidentified DRM. DRM-protected streams are not supported.",
+    "description": "Why a video cannot be downloaded: it is protected by a DRM system StreamGrab does not recognise."
+  },
+  "errDownloadFailed": {
+    "message": "The download failed.",
+    "description": "Queue: why a download failed, when no reason is known."
+  },
+  "errMediaFailed": {
+    "message": "Media processing failed.",
+    "description": "Queue: why merging the downloaded tracks into one file failed, when no reason is known."
+  },
+  "twoSentences": {
+    "message": "$FIRST$ $SECOND$",
+    "description": "Two messages shown one after the other, such as a problem and what to do next. Keep the order; use your language's spacing between sentences.",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "Downloaded. Waiting for FFmpeg to merge the tracks into one file.",
+    "description": "Queue: a download whose parts are all downloaded and wait to be merged. FFmpeg is a program name."
+  },
+  "errKeptSegments": {
+    "message": "The downloaded segments are kept: press Retry to merge and save again.",
+    "description": "Queue: follows a reason why saving a merged video failed."
+  },
+  "errRetryDownloadAgain": {
+    "message": "Press Retry to download it again.",
+    "description": "Queue: follows a reason why a download failed. Retry is a button."
+  },
+  "errRetryContinues": {
+    "message": "Press Retry: Chrome continues where it stopped.",
+    "description": "Queue: follows a reason why a download failed. Retry is a button."
+  },
+  "errNoSpaceSave": {
+    "message": "Not enough disk space to save the file. Free up space, then press Retry.",
+    "description": "Queue: why saving a file failed."
+  },
+  "errFileTooLargeFat32": {
+    "message": "The file is too large for the Downloads drive (FAT32 drives hold at most 4 GB per file).",
+    "description": "Queue: why saving a file failed. FAT32 is a technical name."
+  },
+  "errNameTooLong": {
+    "message": "The file name is too long for the Downloads folder.",
+    "description": "Queue: why saving a file failed."
+  },
+  "errAccessDenied": {
+    "message": "Chrome may not write to the Downloads folder.",
+    "description": "Queue: why saving a file failed."
+  },
+  "errBlocked": {
+    "message": "Chrome or the system blocked the file ($REASON$).",
+    "description": "Queue: why saving a file failed. The reason is Chrome's code, such as FILE_VIRUS_INFECTED.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "Saving was cancelled in Chrome's downloads.",
+    "description": "Queue: why saving a merged video failed."
+  },
+  "errChromeClosedSaving": {
+    "message": "Chrome closed while saving the file.",
+    "description": "Queue: why saving a merged video failed."
+  },
+  "errSaveFailed": {
+    "message": "Chrome could not save the file.",
+    "description": "Queue: why saving a merged video failed."
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome could not save the file ($REASON$).",
+    "description": "Queue: why saving a merged video failed. The reason is Chrome's code.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome could not save the file: $PROBLEM$.",
+    "description": "Queue: why saving a video failed. The problem comes from Chrome, often in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "Chrome could not save the file in the folder \"$FOLDER$\" of Downloads (a file with that name may be in the way). Change the folder in Settings.",
+    "description": "Queue: why saving failed with the 'Save in a subfolder of Downloads' setting. The folder is the user's folder name.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "The file's full path in the folder \"$FOLDER$\" of Downloads is too long. Choose a shorter folder in Settings.",
+    "description": "Queue: why saving failed with the 'Save in a subfolder of Downloads' setting.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "The browser (or the extension) restarted since this download began, and the video now needs its page again: play the video on its page, then press Retry. The download continues where it stopped.",
+    "description": "Queue: why a download failed."
+  },
+  "errFileRemoved": {
+    "message": "The download was removed from Chrome's downloads. Press Retry to download the video again.",
+    "description": "Queue: why a download failed."
+  },
+  "errConnectionLost": {
+    "message": "The connection to the server was lost ($REASON$).",
+    "description": "Queue: why Chrome's download of a video file stopped. The reason is Chrome's code.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "The server could not send the file ($REASON$).",
+    "description": "Queue: why Chrome's download of a video file stopped. The reason is Chrome's code.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "The server could not continue the download ($REASON$).",
+    "description": "Queue: why Chrome's download of a video file stopped. The reason is Chrome's code.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "The download was cancelled in Chrome: in its downloads list, or because Chrome was closed during the download.",
+    "description": "Queue: why Chrome's download of a video file stopped."
+  },
+  "errChromeClosedDownloading": {
+    "message": "Chrome closed during the download.",
+    "description": "Queue: why Chrome's download of a video file stopped."
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome could not download the file.",
+    "description": "Queue: why Chrome's download of a video file stopped."
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome could not download the file ($REASON$).",
+    "description": "Queue: why Chrome's download of a video file stopped. The reason is Chrome's code.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome could not start the download: $PROBLEM$. Press Retry to try again.",
+    "description": "Queue: why a download failed. The problem comes from Chrome, often in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "The server refused the download ($LABEL$). The link may have expired, or the site may want the video's page: play the video again on its page, then press Retry.",
+    "description": "Queue: why a download failed. The label is an HTTP code such as HTTP 403, or errRefusedWebPage.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "it sent a web page instead of the video",
+    "description": "Inside errRefused, in parentheses: what the server did. Starts in lower case."
+  },
+  "errSubtitleMissing": {
+    "message": "The subtitle track was not among the downloaded data.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleLost": {
+    "message": "The subtitle file was lost when the browser or the extension restarted. Download the video again to get it.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleSaveError": {
+    "message": "The subtitle file could not be saved: $PROBLEM$.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing. The problem is another message or Chrome's text.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "the track is no longer part of the task",
+    "description": "Inside errSubtitleSaveError. Starts in lower case, no final period."
+  },
+  "errSubtitleFileGone": {
+    "message": "the file is gone",
+    "description": "Inside errSubtitleSaveError. Starts in lower case, no final period."
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "Saving the subtitle file was cancelled in Chrome's downloads.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleNoSpace": {
+    "message": "Not enough disk space to save the subtitle file.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleChromeClosed": {
+    "message": "Chrome closed while saving the subtitle file.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome could not save the subtitle file.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome could not save the subtitle file ($REASON$).",
+    "description": "Completed tab, tooltip: why a subtitle file is missing. The reason is Chrome's code.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "The subtitle file is not WebVTT",
+    "description": "Why a subtitle file could not be used. WebVTT is a file format. No final period."
+  },
+  "errSubtitleEmpty": {
+    "message": "The subtitle file has no subtitles",
+    "description": "Why a subtitle file could not be used. No final period."
+  },
+  "errNoData": {
+    "message": "The downloaded data is gone.",
+    "description": "Queue: why merging a video failed. Followed by what to do."
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "Press Retry to download the video again.",
+    "description": "Queue: what to do after a failure. Retry is a button."
+  },
+  "errOldLayout": {
+    "message": "This video was downloaded by an earlier version of StreamGrab. Press Retry: the segments already downloaded are reused, then the media is checked.",
+    "description": "Queue: why a downloaded video must be checked again. Retry is a button."
+  },
+  "errSegmentsMissing": {
+    "message": "$MISSING$ of $TOTAL$ segments are missing from storage.",
+    "description": "Queue: why merging a video failed. A video comes in many small parts (segments). Followed by what to do.",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "Press Retry to download them again.",
+    "description": "Queue: follows errSegmentsMissing; 'them' are the missing segments. Retry is a button."
+  },
+  "errVideoTrackDamaged": {
+    "message": "The stored data of the video track is damaged.",
+    "description": "Queue: why merging a video failed. Followed by what to do."
+  },
+  "errAudioTrackDamaged": {
+    "message": "The stored data of an audio track is damaged.",
+    "description": "Queue: why merging a video failed. Followed by what to do."
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "The stored data of the audio track \"$NAME$\" is damaged.",
+    "description": "Queue: why merging a video failed. The name is the audio track's name, such as English. Followed by what to do.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg cannot read the video track as media ($REASON$).",
+    "description": "Queue: why merging a video failed. FFmpeg is a program name; the reason is FFmpeg's text in English or errNoAudioVideoFound.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg cannot read an audio track as media ($REASON$).",
+    "description": "Like errVideoTrackNotMedia, for an audio track without a name.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg cannot read the audio track \"$NAME$\" as media ($REASON$).",
+    "description": "Like errVideoTrackNotMedia, for a named audio track.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "no audio or video found",
+    "description": "Inside errVideoTrackNotMedia, in parentheses. Lower case."
+  },
+  "errNotMediaAction": {
+    "message": "The server may have sent something other than video segments; press Retry to download it again.",
+    "description": "Queue: follows errVideoTrackNotMedia. Retry is a button."
+  },
+  "errAudioTrackSilent": {
+    "message": "An audio track contains no audio.",
+    "description": "Queue: why merging a video failed. Followed by what to do."
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "The audio track \"$NAME$\" contains no audio.",
+    "description": "Queue: why merging a video failed. Followed by what to do.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$ cannot be stored in MP4 without re-encoding, and re-encoding is not supported. Press Save as MKV to keep the downloaded video in an MKV file (Output format is set to MP4 in Settings).",
+    "description": "Queue: why merging failed with Output format MP4. The codecs are technical names, such as Opus and VP9. 'Save as MKV' is a button; 'Output format' is a setting.",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$ cannot be stored in MP4 without re-encoding.",
+    "description": "Tooltip on the format of a merged video: why it was saved as MKV. The codecs are technical names.",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "Press Retry to try again; the downloaded segments are kept.",
+    "description": "Queue: what to do after a failed merge. Retry is a button."
+  },
+  "errMergeTooManyPieces": {
+    "message": "This video cannot be merged into one file: its timestamps start over in many segments, so it would be joined from $PIECES$ pieces, more than the $MAX$ FFmpeg can open at once.",
+    "description": "Queue: why merging a video failed. Followed by errMergeRetryFails.",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "Retry would fail the same way; the downloaded segments are kept.",
+    "description": "Queue: follows errMergeTooManyPieces. Retry is a button."
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg could not merge the tracks ($REASON$).",
+    "description": "Queue: why merging a video failed. The reason is FFmpeg's text, in English.",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "The merged file does not contain the expected $VIDEO$ video and $AUDIO$ audio streams.",
+    "description": "Queue: why merging a video failed. The numbers count streams.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "The merged file does not contain the expected $VIDEO$ video, $AUDIO$ audio and $SUBTITLE$ subtitle streams.",
+    "description": "Queue: why merging a video failed. The numbers count streams.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "The merged file is much shorter than the video ($GOT$ of $EXPECTED$ seconds).",
+    "description": "Queue: why merging a video failed.",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "The merged file is much shorter than the video ($GOT$ of $EXPECTED$ seconds; FFmpeg: $SAID$).",
+    "description": "Queue: why merging a video failed. After 'FFmpeg:' comes FFmpeg's own text in English.",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "Not enough disk space to merge this video: about $NEEDED$ is needed for the merged file and its saved copy, $FREE$ is free.",
+    "description": "Queue: why merging a video did not start. The sizes are like 2.1 GB.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "Not enough disk space to merge this video: about $NEEDED$ is needed for the merged file and its saved copy, and for the copy of the video Chrome is still saving, $FREE$ is free.",
+    "description": "Like errMergeNoSpace, while Chrome still saves another video.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "Free up disk space, then press Retry; the downloaded segments are kept.",
+    "description": "Queue: what to do after a merge ran out of disk space. Retry is a button."
+  },
+  "errMediaFailedReason": {
+    "message": "Media processing failed: $PROBLEM$",
+    "description": "Queue: why merging failed, with a reason from the browser in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "Press Retry to try again.",
+    "description": "Queue: what to do after FFmpeg could not load. Retry is a button."
+  },
+  "errMemoryAction": {
+    "message": "Press Retry to try again after closing other tabs; the downloaded segments are kept.",
+    "description": "Queue: what to do after FFmpeg ran out of memory. Retry is a button."
+  },
+  "errRecordingKeptRetry": {
+    "message": "The recording is kept: press Retry to merge it again.",
+    "description": "Queue: what to do after merging a recording failed. Retry is a button."
+  },
+  "errRecordingRetryKept": {
+    "message": "Press Retry to try again. The recording is kept.",
+    "description": "Queue: what to do after merging a recording failed. Retry is a button."
+  },
+  "errRecordingMemoryAction": {
+    "message": "Press Retry to try again after closing other tabs. The recording is kept.",
+    "description": "Queue: what to do after FFmpeg ran out of memory merging a recording."
+  },
+  "errRecordingDiskAction": {
+    "message": "Free up disk space, then press Retry. The recording is kept.",
+    "description": "Queue: what to do after a recording's merge ran out of disk space."
+  },
+  "errRecordingRetryFails": {
+    "message": "Retry would fail the same way. The recording is kept.",
+    "description": "Queue: follows errMergeTooManyPieces for a recording."
+  },
+  "errFfmpegMemory": {
+    "message": "FFmpeg ran out of memory. The browser gives it at most 2 GB, which this video does not fit in.",
+    "description": "Queue: why merging a video failed. FFmpeg is a program name."
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg stopped making progress and was stopped.",
+    "description": "Queue: why merging a video failed."
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg took too long to load.",
+    "description": "Queue: why merging a video failed."
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg took too long and was stopped.",
+    "description": "Queue: why merging a video failed."
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg stopped unexpectedly.",
+    "description": "Queue: why merging a video failed."
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg stopped unexpectedly: $DETAIL$",
+    "description": "Queue: why merging a video failed. The detail is the browser's text, in English.",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "The media worker could not start.",
+    "description": "Queue: why merging a video failed. The media worker is the part of the extension that runs FFmpeg."
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "The media worker could not start: $DETAIL$",
+    "description": "Like errWorkerNotStarted, with the browser's text in English.",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg sent a result that could not be read.",
+    "description": "Queue: why merging a video failed."
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg stopped after an earlier error: $PROBLEM$",
+    "description": "Queue: why merging a video failed. The problem is FFmpeg's or the browser's text in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg finished without writing $NAME$.",
+    "description": "Queue: why merging a video failed. The name is a file name such as output.mp4.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "The merged file could not be read back: $PROBLEM$",
+    "description": "Queue: why merging a video failed. The problem is the browser's text in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "FFmpeg crashed: $PROBLEM$",
+    "description": "Queue: why merging a video failed. The problem is FFmpeg's or the browser's text in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "FFmpeg could not be loaded: $PROBLEM$",
+    "description": "Queue: why merging a video failed. The problem is the browser's text in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "FFmpeg failed: $PROBLEM$",
+    "description": "Queue: why merging a video failed. The problem is the browser's text in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg went back to byte $POSITION$ of its output, which had already been written out",
+    "description": "Why a merged file could not be written. No final period: followed by '; this output cannot be written as a stream.'",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$; this output cannot be written as a stream.",
+    "description": "Queue: why merging a video failed. The problem is errOutputRewound.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "There is not enough disk space to write the merged file.",
+    "description": "Queue: why merging a video failed."
+  },
+  "errWriteFailed": {
+    "message": "Writing the merged file failed: $PROBLEM$.",
+    "description": "Queue: why merging a video failed. The problem is the browser's text in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "The subtitle track has no subtitles within the video.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleTooLarge": {
+    "message": "The subtitle track is too large to be text subtitles.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "The subtitle track is not WebVTT.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing. WebVTT is a file format."
+  },
+  "errExitCode": {
+    "message": "exit code $CODE$",
+    "description": "Inside errMergeFailed, in parentheses, when FFmpeg says nothing more. Lower case.",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "The tab of this recording is closed. Open the page again and record it from there.",
+    "description": "Queue: why a recording from the player cannot run."
+  },
+  "errRecordingPageLeft": {
+    "message": "The tab of this recording shows another page now. Open the page again and record it from there.",
+    "description": "Queue: why a recording from the player cannot run."
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab cannot reach this page yet. Reload the page, then record again.",
+    "description": "Why a recording from the player cannot start."
+  },
+  "errRecordingFrame": {
+    "message": "This video plays in a frame of the page, which changed when the page reloaded. Record it again from the popup.",
+    "description": "Queue: why a recording from the player cannot run."
+  },
+  "errRecordingTabBusy": {
+    "message": "A video of this tab is already being recorded. Retry once that recording ends.",
+    "description": "Queue: why a recording from the player waits. Retry is a button."
+  },
+  "errRecordingNotStarted": {
+    "message": "The recording could not be started.",
+    "description": "Why a recording from the player cannot start."
+  },
+  "errRecordingWorker": {
+    "message": "This page's player cannot be recorded (it runs in a worker).",
+    "description": "Queue: why a recording from the player failed."
+  },
+  "errRecordingDrm": {
+    "message": "This video is protected (DRM): it cannot be recorded.",
+    "description": "Queue: why a recording from the player failed."
+  },
+  "errRecordingNoStart": {
+    "message": "The page's player did not start sending the video. Keep the page open and in front while it reloads.",
+    "description": "Queue: why a recording from the player failed."
+  },
+  "errRecordingStopped": {
+    "message": "The page stopped sending the video.",
+    "description": "Queue: why a recording from the player ended with an error."
+  },
+  "errRecordingDamaged": {
+    "message": "The page sent damaged video data.",
+    "description": "Queue: why a recording from the player ended with an error."
+  },
+  "errRecordingInvalid": {
+    "message": "Invalid recording request.",
+    "description": "Why a recording from the player cannot start (a request that does not make sense)."
+  },
+  "errRecordingVideoGone": {
+    "message": "This video is no longer on the page.",
+    "description": "Why a recording from the player cannot start."
+  },
+  "errRecordingStorageBlocked": {
+    "message": "This page does not let StreamGrab record its player (its storage is blocked).",
+    "description": "Why a recording from the player cannot start."
+  },
+  "errSubtitleRemoved": {
+    "message": "The subtitle file was removed from Chrome's downloads.",
+    "description": "Completed tab, tooltip: why a subtitle file is missing."
+  },
+  "errFetchAccessDenied": {
+    "message": "Access denied (HTTP $STATUS$). The link may have expired, or the server needs the page's session.",
+    "description": "Detected tab: why a video cannot be read.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "Not found (HTTP $STATUS$). The link may have expired.",
+    "description": "Detected tab: why a video cannot be read.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "Server error (HTTP $STATUS$).",
+    "description": "Detected tab: why a video cannot be read.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "Request failed (HTTP $STATUS$).",
+    "description": "Detected tab: why a video cannot be read.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "The server did not respond in time.",
+    "description": "Detected tab: why a video cannot be read."
+  },
+  "errFetchNetwork": {
+    "message": "Network error: $PROBLEM$",
+    "description": "Detected tab: why a video cannot be read. The problem is the browser's text in English.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "The response is too large to be a manifest.",
+    "description": "Why a link is not a video playlist. A manifest is a video's playlist file."
+  },
+  "errFileIsPage": {
+    "message": "The server sent a web page instead of the video. The link may have expired, or the site may want you signed in: play the video again on its page.",
+    "description": "Detected tab: why a video file cannot be read."
+  },
+  "errFileIsJson": {
+    "message": "The server sent a JSON document instead of the video. The link may have expired, or the site may want you signed in: play the video again on its page.",
+    "description": "Detected tab: why a video file cannot be read."
+  },
+  "errNotMp4OrWebm": {
+    "message": "Neither an MP4 nor a WebM file.",
+    "description": "Why a link is not a video file."
+  },
+  "errMatroskaNotWebm": {
+    "message": "A Matroska file (DocType $DOCTYPE$), not WebM.",
+    "description": "Why a link is not a video file StreamGrab can save. DocType is a technical field.",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "An initialization segment of a stream, not a video file.",
+    "description": "Why a link is not a whole video file."
+  },
+  "errMediaSegment": {
+    "message": "A segment of a stream, not a whole video file.",
+    "description": "Why a link is not a whole video file."
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab does not support this site.",
+    "description": "Why videos of a site are not offered."
+  },
+  "errSubtitlesGone": {
+    "message": "The selected subtitles are no longer offered for this quality.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errRecordWebPagesOnly": {
+    "message": "Only videos on web pages can be recorded.",
+    "description": "Why a recording from the player cannot start."
+  },
+  "errRecordingTabBusyShort": {
+    "message": "A video of this tab is already being recorded.",
+    "description": "Why a recording from the player cannot start."
+  },
+  "errVideoNotListed": {
+    "message": "This video is no longer listed. Reload the page and play it again.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errStillInspecting": {
+    "message": "This stream is still being inspected. Try again in a moment.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errDrmUnsupported": {
+    "message": "DRM-protected streams are not supported.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errStreamUnavailable": {
+    "message": "This stream is not available.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errAudioGone": {
+    "message": "The selected audio track is no longer offered for this quality.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errAlreadyQueued": {
+    "message": "This video is already in the queue with the same quality and audio.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errVideoUnavailable": {
+    "message": "This video is not available.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "The selected quality is no longer offered. Reopen the list and choose again.",
+    "description": "Detected tab: why a download cannot start."
+  },
+  "errEncryptionMethod": {
+    "message": "Encryption method $METHOD$ is not supported",
+    "description": "Why a video cannot be downloaded. The method is a technical name such as AES-256. No final period.",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "Segment $POSITION$ uses a key URI scheme that is not supported",
+    "description": "Why a video cannot be downloaded. Key URI is a technical term. No final period.",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "Enter a folder inside Downloads, such as StreamGrab or Videos/StreamGrab, not a full path.",
+    "description": "Settings, under the download folder field: why the typed folder is refused."
+  },
+  "folderNoParent": {
+    "message": "\"..\" is not allowed: the folder must be inside Downloads.",
+    "description": "Settings, under the download folder field: why the typed folder is refused. Keep '..' as is."
+  },
+  "folderTooLong": {
+    "message": "Use at most $MAX$ characters: longer paths fail on Windows.",
+    "description": "Settings, under the download folder field: why the typed folder is refused.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "the page gave no address for it",
+    "description": "Inside errSubtitleSaveError: why a subtitle file could not be saved. Starts in lower case, no final period."
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "the file is too large",
+    "description": "Inside errSubtitleSaveError: why a subtitle file could not be saved. Starts in lower case, no final period."
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "the file is too large to save (over 1.5 MB)",
+    "description": "Inside errSubtitleSaveError: why a subtitle file could not be saved. Starts in lower case, no final period."
+  },
+  "errDownloadedFileGone": {
+    "message": "The downloaded file is gone",
+    "description": "Queue: why saving a downloaded video file failed. No final period."
+  },
+  "errRecordingKept": {
+    "message": "The recording is kept.",
+    "description": "Queue: follows a reason why merging a recording failed that already says what to do."
   }
 }

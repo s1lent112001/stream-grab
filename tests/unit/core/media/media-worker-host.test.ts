@@ -4,6 +4,7 @@ import { FfmpegError } from '@/core/media/ffmpeg-job';
 import type { WorkerEvent } from '@/core/media/ffmpeg-protocol';
 import type { FfmpegSession, SessionRunOptions } from '@/core/media/ffmpeg-session';
 import { MediaWorkerHost } from '@/core/media/media-worker-host';
+import { note } from '@/shared/i18n/text';
 
 const job: FfmpegJob = { tool: 'ffprobe', args: ['-i', '/in/a.ts'], inputs: [{ name: 'a.ts', data: new Blob(['x']) }], outputs: [] };
 const result: FfmpegRunResult = { exitCode: undefined, stdout: '{}', stderrTail: [], outputs: [], runMs: 3 };
@@ -47,7 +48,15 @@ describe('MediaWorkerHost', () => {
     load.mockRejectedValueOnce(new Error('CompileError: WebAssembly.instantiate(): out of memory'));
     await host.handle(request(1));
     expect(events).toEqual([
-      { type: 'failed', id: 1, error: { kind: 'load', message: 'FFmpeg could not be loaded: CompileError: WebAssembly.instantiate(): out of memory' } },
+      {
+        type: 'failed',
+        id: 1,
+        error: {
+          kind: 'load',
+          message: 'FFmpeg could not be loaded: CompileError: WebAssembly.instantiate(): out of memory',
+          text: note('errFfmpegNotLoaded', 'CompileError: WebAssembly.instantiate(): out of memory'),
+        },
+      },
     ]);
     load.mockResolvedValueOnce(session);
     await host.handle(request(2));
@@ -59,7 +68,7 @@ describe('MediaWorkerHost', () => {
       throw new FfmpegError('FFmpeg ran out of memory.', 'memory');
     });
     await host.handle(request(1));
-    expect(events.at(-1)).toEqual({ type: 'failed', id: 1, error: { kind: 'memory', message: 'FFmpeg ran out of memory.' } });
+    expect(events.at(-1)).toEqual({ type: 'failed', id: 1, error: { kind: 'memory', message: 'FFmpeg ran out of memory.', text: 'FFmpeg ran out of memory.' } });
   });
 
   it('answers malformed requests with an error when it can tell which one it was', async () => {

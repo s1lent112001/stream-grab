@@ -1,3 +1,4 @@
+import { englishOf } from '@/shared/i18n/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   defaultBaseName,
@@ -13,7 +14,7 @@ import {
 describe('parseDownloadFolder (0.4.0)', () => {
   const folder = (input: string) => {
     const result = parseDownloadFolder(input);
-    return result.ok ? result.folder : `refused: ${result.reason}`;
+    return result.ok ? result.folder : `refused: ${englishOf(result.reason)}`;
   };
 
   it('turns what the user typed into a path chrome.downloads accepts', () => {

@@ -3,9 +3,8 @@ import { isBlockedUrl } from '@/core/detection/blocked-sites';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { extensionFor } from '@/core/download/file-name';
 import type { DetectedStream } from '@/core/models/detected-stream';
-import { currentLocaleTag, t, tn } from '@/shared/i18n/i18n';
+import { describeError, currentLocaleTag, t, textOf, tn } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
-import { errorMessage } from '@/shared/utils/errors';
 import { parseSubtitleLanguages } from '@/shared/settings/settings';
 import { parseHttpUrl } from '@/shared/utils/url';
 import { EmptyState } from '../components/EmptyState';
@@ -168,7 +167,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
           setFailures((previous) => {
             const next = { ...previous };
             for (const id of ids) delete next[id];
-            for (const failure of result.failed) next[failure.streamId] = failure.message;
+            for (const failure of result.failed) next[failure.streamId] = textOf(failure.message);
             return next;
           });
           setSelected((previous) => new Set([...previous].filter((id) => !queuedIds.has(id))));
@@ -177,7 +176,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
           if (result.created.length > 0) pendingGrab.current = result.created.map((entry) => entry.streamId);
         },
         (error: unknown) => {
-          setActionError(errorMessage(error));
+          setActionError(describeError(error));
         },
       )
       .finally(() => {
@@ -189,7 +188,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   const run = (action: Promise<unknown>) => {
     setActionError(null);
     action.catch((error: unknown) => {
-      setActionError(errorMessage(error));
+      setActionError(describeError(error));
     });
   };
   const remove = (stream: DetectedStream) => {

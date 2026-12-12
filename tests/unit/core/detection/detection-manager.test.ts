@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { englishOf } from '@/shared/i18n/i18n';
 import {
   DetectionManager,
   type DetectionCandidate,
@@ -335,11 +336,12 @@ describe('DetectionManager', () => {
     const { manager } = setup({ outcomes: { [url]: manifest(dashDrm, url) } });
     await manager.handleCandidate(candidate(url));
     await manager.idle();
-    expect((await manager.getStreams(1))[0]).toMatchObject({
+    const stream = (await manager.getStreams(1))[0];
+    expect(stream).toMatchObject({
       status: 'drm',
-      statusMessage: 'Protected by Widevine / PlayReady DRM. DRM-protected streams are not supported.',
       manifest: { drmSystems: ['widevine', 'playready'], encryption: 'cenc' },
     });
+    expect(englishOf(stream!.statusMessage!)).toBe('Protected by Widevine / PlayReady DRM. DRM-protected streams are not supported.');
   });
 
   describe('content probes (extensionless URLs with a generic Content-Type)', () => {

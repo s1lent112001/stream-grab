@@ -7,6 +7,8 @@ import { NO_DATA_MESSAGE, OLD_LAYOUT_MESSAGE } from '@/core/media/media-analysis
 import { MediaManager, type MediaManagerDeps } from '@/core/media/media-manager';
 import { parseProbeOutput, probeJob } from '@/core/media/probe';
 import type { MediaReport, MediaTaskSpec, SaveRequest } from '@/core/models/download-task';
+import { englishOf } from '@/shared/i18n/i18n';
+import type { Text } from '@/shared/i18n/text';
 import type { OutputFormat } from '@/shared/settings/settings';
 import { probeResult, ScriptedRunner } from '@tests/fakes/fake-ffmpeg';
 import { NodeFfmpegRunner } from '@tests/fakes/ffmpeg-node';
@@ -74,6 +76,12 @@ function setup(runner: FfmpegRunner = ffmpeg, overrides: Partial<MediaManagerDep
 
 const video = (rendition: Rendition) => ({ trackId: 'main', trackType: 'main' as const, rendition });
 const english = (rendition: Rendition) => ({ trackId: 'audio-0', trackType: 'audio' as const, rendition, name: 'English' });
+
+/** An outcome with its message (a Text) rendered as English. */
+function englishOutcome<T>(outcome: T): T extends { message: Text } ? Omit<T, 'message'> & { message: string } : T;
+function englishOutcome(outcome: unknown): unknown {
+  return typeof outcome === 'object' && outcome !== null && 'message' in outcome ? { ...outcome, message: englishOf(outcome.message as Text) } : outcome;
+}
 
 describe('MediaManager · process (real FFmpeg)', () => {
   it('scenario 1/HLS MPEG-TS: analyses, merges separate video and audio, and hands the file over', async () => {
@@ -144,7 +152,7 @@ describe('MediaManager · process (real FFmpeg)', () => {
     const { storage, saves, process } = setup();
     const html = new TextEncoder().encode('<html><body>Access denied</body></html>'.repeat(50));
     await storeDownloadedTask(storage, 'junk', [video({ segments: [html, html], durations: [4, 4] })]);
-    expect((await process('junk')).at(-1)?.outcome).toEqual({
+    expect(englishOutcome((await process('junk')).at(-1)?.outcome)).toEqual({
       status: 'failed',
       discardedData: true,
       message:
@@ -158,7 +166,7 @@ describe('MediaManager · process (real FFmpeg)', () => {
     const { storage, process } = setup();
     await storeDownloadedTask(storage, 'gap', [video(media.ts.video['v90'] as Rendition)]);
     await storage.deleteSegment('gap', 'main', 2);
-    expect((await process('gap')).at(-1)?.outcome).toEqual({
+    expect(englishOutcome((await process('gap')).at(-1)?.outcome)).toEqual({
       status: 'failed',
       message: '1 of 4 segments are missing from storage. Press Retry to download them again.',
     });
@@ -200,7 +208,7 @@ describe('MediaManager · outcomes', () => {
     const runner = new ScriptedRunner(() => Promise.resolve(probeResult([{ codec_type: 'video', codec_name: 'vp8' }, { codec_type: 'audio', codec_name: 'vorbis' }])));
     const { storage, saves, process } = setup(runner);
     await storeDownloadedTask(storage, 'w', [video(media.ts.video['v90'] as Rendition)]);
-    expect((await process('w', 'mp4')).at(-1)?.outcome).toMatchObject({
+    expect(englishOutcome((await process('w', 'mp4')).at(-1)?.outcome)).toMatchObject({
       status: 'failed',
       message: expect.stringContaining('VP8 and Vorbis cannot be stored in MP4') as string,
       reason: 'mp4-unsupported',
@@ -213,7 +221,7 @@ describe('MediaManager · outcomes', () => {
     const runner = new ScriptedRunner(() => Promise.reject(new FfmpegError('FFmpeg could not be loaded: CompileError', 'load')));
     const { storage, process } = setup(runner);
     await storeDownloadedTask(storage, 'l', [video(media.ts.video['v90'] as Rendition)]);
-    expect((await process('l')).at(-1)?.outcome).toEqual({ status: 'failed', message: 'FFmpeg could not be loaded: CompileError Press Retry to try again.' });
+    expect(englishOutcome((await process('l')).at(-1)?.outcome)).toEqual({ status: 'failed', message: 'FFmpeg could not be loaded: CompileError Press Retry to try again.' });
     expect(await storage.taskIds()).toEqual(['l']);
   });
 
@@ -245,7 +253,7 @@ describe('MediaManager · outcomes', () => {
     });
     const first = setup(failing);
     await storeDownloadedTask(first.storage, 'f', [video(media.ts.muxed)]);
-    expect((await first.process('f')).at(-1)?.outcome).toEqual({
+    expect(englishOutcome((await first.process('f')).at(-1)?.outcome)).toEqual({
       status: 'failed',
       message: 'FFmpeg could not merge the tracks ([mp4 @ 0x1] Could not write header: Invalid argument). Press Retry to try again; the downloaded segments are kept.',
     });
@@ -253,7 +261,7 @@ describe('MediaManager · outcomes', () => {
 
     const short = setup(scripted({ output: [VIDEO] }));
     await storeDownloadedTask(short.storage, 's', [video(media.ts.muxed)]);
-    expect((await short.process('s')).at(-1)?.outcome).toMatchObject({
+    expect(englishOutcome((await short.process('s')).at(-1)?.outcome)).toMatchObject({
       status: 'failed',
       message: expect.stringContaining('does not contain the expected 1 video and 1 audio streams') as string,
     });
@@ -266,7 +274,7 @@ describe('MediaManager · outcomes', () => {
     const { storage, saves, process } = setup(runner, { estimateStorage: () => Promise.resolve({ usage: 0, quota: 300 * 1024 * 1024 }) });
     const segments = [new Uint8Array(30 * 1024 * 1024).fill(0x47), new Uint8Array(30 * 1024 * 1024).fill(0x47)];
     await storeDownloadedTask(storage, 'big', [video({ segments, durations: [4, 4] })]);
-    expect((await process('big')).at(-1)?.outcome).toEqual({
+    expect(englishOutcome((await process('big')).at(-1)?.outcome)).toEqual({
       status: 'failed',
       message:
         'Not enough disk space to merge this video: about 376 MB is needed for the merged file and its saved copy, 300 MB is free. Free up disk space, then press Retry; the downloaded segments are kept.',
@@ -292,7 +300,7 @@ describe('MediaManager · outcomes', () => {
     await manager.idle();
     expect(manager.running).toEqual(['a']);
     const outcome = reports.filter((report) => report.taskId === 'b').at(-1)?.outcome;
-    expect(outcome?.status === 'failed' ? outcome.message : '').toContain('and for the copy of the video Chrome is still saving');
+    expect(outcome?.status === 'failed' ? englishOf(outcome.message) : '').toContain('and for the copy of the video Chrome is still saving');
   });
 
   it('cancels a running merge: FFmpeg is stopped and the data deleted', async () => {
@@ -384,7 +392,7 @@ describe('MediaManager · merged files on disk (0.4.0)', () => {
     const { files, storage, saves, process } = onDisk();
     files.quota = 16 * 1024;
     await storeDownloadedTask(storage, 'full', [video(media.ts.muxed)]);
-    expect((await process('full')).at(-1)?.outcome).toEqual({
+    expect(englishOutcome((await process('full')).at(-1)?.outcome)).toEqual({
       status: 'failed',
       message: 'There is not enough disk space to write the merged file. Free up disk space, then press Retry; the downloaded segments are kept.',
     });

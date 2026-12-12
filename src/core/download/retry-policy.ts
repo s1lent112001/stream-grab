@@ -1,3 +1,6 @@
+import { note, type Text } from '@/shared/i18n/text';
+import { TextError } from '@/shared/i18n/text-error';
+
 /**
  * Failure classification and backoff for segment requests.
  *
@@ -39,9 +42,9 @@ export class SegmentHttpError extends Error {
 }
 
 /** Connection reset, truncated body, no data for too long… */
-export class SegmentTransferError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
+export class SegmentTransferError extends TextError {
+  constructor(text: Text, options?: ErrorOptions) {
+    super(text, options);
     this.name = 'SegmentTransferError';
   }
 }
@@ -56,32 +59,32 @@ export class SegmentContentError extends SegmentTransferError {
   readonly kind: 'web page' | 'JSON document';
 
   constructor(kind: 'web page' | 'JSON document') {
-    super(`The server sent a ${kind} instead of video data`);
+    super(note(kind === 'web page' ? 'errServerSentPage' : 'errServerSentJson'));
     this.name = 'SegmentContentError';
     this.kind = kind;
   }
 }
 
 /** Not worth retrying: decryption failed, storage full, malformed response. */
-export class SegmentFatalError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
+export class SegmentFatalError extends TextError {
+  constructor(text: Text, options?: ErrorOptions) {
+    super(text, options);
     this.name = 'SegmentFatalError';
   }
 }
 
 /** Writing downloaded data to IndexedDB failed: a local problem, retrying the request would not help. */
 export class StorageWriteError extends SegmentFatalError {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
+  constructor(text: Text, options?: ErrorOptions) {
+    super(text, options);
     this.name = 'StorageWriteError';
   }
 }
 
 /** The disk (or the extension's storage quota) is full, or would be after the next writes. */
 export class DiskFullError extends StorageWriteError {
-  constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
+  constructor(text: Text, options?: ErrorOptions) {
+    super(text, options);
     this.name = 'DiskFullError';
   }
 }

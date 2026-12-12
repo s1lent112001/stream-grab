@@ -1,3 +1,7 @@
+import { note } from '@/shared/i18n/text';
+import { TextError } from '@/shared/i18n/text-error';
+import type { Text } from '@/shared/i18n/text';
+
 /**
  * What media processing asks of FFmpeg, independent of where FFmpeg runs (a
  * Web Worker in the extension, in process in tests).
@@ -99,18 +103,17 @@ export type FfmpegErrorKind = (typeof FFMPEG_ERROR_KINDS)[number];
  * error: it could not be loaded, ran out of memory or disk space, hung, or
  * crashed.
  */
-export class FfmpegError extends Error {
+export class FfmpegError extends TextError {
   readonly kind: FfmpegErrorKind;
 
-  constructor(message: string, kind: FfmpegErrorKind, options?: ErrorOptions) {
-    super(message, options);
+  constructor(text: Text, kind: FfmpegErrorKind, options?: ErrorOptions) {
+    super(text, options);
     this.name = 'FfmpegError';
     this.kind = kind;
   }
 }
 
-export const MEMORY_MESSAGE =
-  'FFmpeg ran out of memory. The browser gives it at most 2 GB, which this video does not fit in.';
+export const MEMORY_MESSAGE = note('errFfmpegMemory');
 
 const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 

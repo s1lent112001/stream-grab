@@ -6,6 +6,7 @@ import type * as FfmpegJobModule from '@/core/media/ffmpeg-job';
 import type { FfmpegJob, FfmpegResult } from '@/core/media/ffmpeg-job';
 import { MediaManager } from '@/core/media/media-manager';
 import type { MediaReport } from '@/core/models/download-task';
+import { englishOf } from '@/shared/i18n/i18n';
 import { probeResult, ScriptedRunner } from '@tests/fakes/fake-ffmpeg';
 import { storeSegments } from '@tests/fakes/stored-media';
 
@@ -41,7 +42,7 @@ async function process(runs: number) {
 describe('mergeTask: more runs than FFmpeg can open (1.4.0)', () => {
   it('fails with a clear message before FFmpeg runs, keeping the data', async () => {
     const { outcome, merges, storage } = await process(5); // 5 runs + the concat list = 6 inputs
-    expect(outcome).toEqual({
+    expect(outcome && 'message' in outcome ? { ...outcome, message: englishOf(outcome.message) } : outcome).toEqual({
       status: 'failed',
       message:
         'This video cannot be merged into one file: its timestamps start over in many segments, so it would be joined from 6 pieces, more than the 4 FFmpeg can open at once. Retry would fail the same way; the downloaded segments are kept.',

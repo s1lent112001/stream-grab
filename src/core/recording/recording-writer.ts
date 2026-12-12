@@ -1,3 +1,6 @@
+import { note } from '@/shared/i18n/text';
+import { TextError } from '@/shared/i18n/text-error';
+import type { Text } from '@/shared/i18n/text';
 import type { SegmentStorage } from '@/core/download/download-storage';
 import type { RecordingEntry, RecordingTrackInfo } from './recording-journal';
 import type { TrackMessage } from './recording-protocol';
@@ -25,9 +28,14 @@ import { containerOfMime, initLength, isAudioMime, isInitSegment, mediaStart, re
  *   refused.
  */
 
-export class RecordingRefusedError extends Error {}
+export class RecordingRefusedError extends TextError {
+  constructor(text: Text) {
+    super(text);
+    this.name = 'RecordingRefusedError';
+  }
+}
 
-export const DRM_REFUSED_MESSAGE = 'This video is protected (DRM): it cannot be recorded.';
+export const DRM_REFUSED_MESSAGE = note('errRecordingDrm');
 
 export interface RecordingWriterOptions {
   taskId: string;

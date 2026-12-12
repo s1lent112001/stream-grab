@@ -1,7 +1,9 @@
+import { streamGrabError } from '@/shared/i18n/text-error';
+import { note, type Text } from '@/shared/i18n/text';
 import { MAX_MANIFEST_BYTES } from '@/core/detection/manifest-detector';
 import { isEmptyRequestContext, type RequestContext, type StreamingProtocol } from '@/core/models/detected-stream';
 import { sniffManifest } from '@/core/protocols/sniff';
-import { errorMessage, StreamGrabError } from '@/shared/utils/errors';
+import { errorMessage, type StreamGrabError } from '@/shared/utils/errors';
 import { redactText } from '@/shared/utils/redact';
 
 /**
@@ -89,32 +91,28 @@ export type ManifestFetchResult =
 export type ManifestFetchFailure = Exclude<ManifestFetchResult, { kind: 'ok' }>;
 
 /** User-facing explanation of a failed manifest request. */
-export function describeFetchFailure(result: ManifestFetchFailure): string {
+export function describeFetchFailure(result: ManifestFetchFailure): Text {
   switch (result.kind) {
     case 'http-error':
-      if (result.status === 401 || result.status === 403) {
-        return `Access denied (HTTP ${result.status}). The link may have expired, or the server needs the page's session.`;
-      }
-      if (result.status === 404 || result.status === 410) {
-        return `Not found (HTTP ${result.status}). The link may have expired.`;
-      }
-      if (result.status >= 500) return `Server error (HTTP ${result.status}).`;
-      return `Request failed (HTTP ${result.status}).`;
+      if (result.status === 401 || result.status === 403) return note('errFetchAccessDenied', result.status);
+      if (result.status === 404 || result.status === 410) return note('errFetchNotFound', result.status);
+      if (result.status >= 500) return note('errFetchServer', result.status);
+      return note('errFetchFailed', result.status);
     case 'timeout':
-      return 'The server did not respond in time.';
+      return note('errFetchTimeout');
     case 'network-error':
-      return `Network error: ${result.message}`;
+      return note('errFetchNetwork', result.message);
     case 'not-manifest':
       return result.reason;
     case 'too-large':
-      return 'The response is too large to be a manifest.';
+      return note('errFetchTooLarge');
   }
 }
 
 /** The failure as an error: unreachable/expired → MANIFEST_UNAVAILABLE, wrong content → MANIFEST_INVALID. */
 export function fetchFailureError(result: ManifestFetchFailure): StreamGrabError {
   const code = result.kind === 'not-manifest' || result.kind === 'too-large' ? 'MANIFEST_INVALID' : 'MANIFEST_UNAVAILABLE';
-  return new StreamGrabError(describeFetchFailure(result), code);
+  return streamGrabError(describeFetchFailure(result), code);
 }
 
 const noRelease = (): Promise<void> => Promise.resolve();

@@ -1,3 +1,5 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { note, type Note } from '@/shared/i18n/text';
 import type { SubtitleOutput, TaskSubtitle } from '@/core/models/download-task';
 import { formatSrt, formatWebVtt, joinCues, parseWebVtt } from '@/core/subtitles/webvtt';
 import type { SubtitleFormat } from '@/shared/settings/settings';
@@ -61,32 +63,32 @@ export function subtitleFileName(videoBase: string, subtitle: TaskSubtitle, chos
 /** offsetSec (0.7.2): how far the page's player moves the file's cues (a page subtitle file). */
 export function convertTrackFile(text: string, format: SubtitleFormat, offsetSec = 0): string {
   const parsed = parseWebVtt(text);
-  if (!parsed) throw new Error('The subtitle file is not WebVTT');
+  if (!parsed) throw new TextError(note('errSubtitleNotVtt'));
   const cues = joinCues([{ cues: parsed.cues, offsetSec }]).filter((cue) => cue.end > 0);
-  if (cues.length === 0) throw new Error('The subtitle file has no subtitles');
+  if (cues.length === 0) throw new TextError(note('errSubtitleEmpty'));
   return format === 'srt' ? formatSrt(cues) : formatWebVtt(cues);
 }
 
 /** A data: URL of the text (UTF-8), typed so Chrome keeps the extension. A service worker has no blob: URLs. */
 export function subtitleDataUrl(text: string, format: SubtitleFormat): string {
   const bytes = new TextEncoder().encode(text);
-  if (bytes.length > MAX_DATA_URL_TEXT_BYTES) throw new Error('the file is too large to save (over 1.5 MB)');
+  if (bytes.length > MAX_DATA_URL_TEXT_BYTES) throw new TextError(note('errSubtitleTooLargeToSave'));
   let binary = '';
   for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
   return `data:${SUBTITLE_MIME_TYPES[format]};base64,${btoa(binary)}`;
 }
 
 /** Why Chrome did not save a subtitle file (chrome.downloads.InterruptReason). */
-export function subtitleSaveFailure(reason: string | undefined): string {
+export function subtitleSaveFailure(reason: string | undefined): Note {
   switch (reason ?? '') {
     case 'USER_CANCELED':
-      return "Saving the subtitle file was cancelled in Chrome's downloads.";
+      return note('errSubtitleSaveCancelled');
     case 'FILE_NO_SPACE':
-      return 'Not enough disk space to save the subtitle file.';
+      return note('errSubtitleNoSpace');
     case 'USER_SHUTDOWN':
     case 'CRASH':
-      return 'Chrome closed while saving the subtitle file.';
+      return note('errSubtitleChromeClosed');
     default:
-      return `Chrome could not save the subtitle file${reason ? ` (${reason})` : ''}.`;
+      return reason ? note('errSubtitleSaveFailedReason', reason) : note('errSubtitleSaveFailed');
   }
 }

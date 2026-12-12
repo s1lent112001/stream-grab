@@ -1,3 +1,4 @@
+import type { Text } from '@/shared/i18n/text';
 import type { RequestContext } from '@/core/models/detected-stream';
 import { isKnownLanguage } from '@/core/media/languages';
 import {
@@ -32,7 +33,7 @@ export const MAX_SUBTITLE_FILE_BYTES = 4 * 1024 * 1024;
 export type SubtitleFileInspection =
   /** `cues`: the file's first cues, to find it in the player's text tracks (cue-offset.ts). */
   | { ok: true; language?: string; cues?: PageCue[] }
-  | { ok: false; reason: string; transient?: true };
+  | { ok: false; reason: Text; transient?: true };
 
 export interface SubtitleInspectorDeps extends ContextDeps {
   fetch: FetchFunction;

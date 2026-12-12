@@ -1,3 +1,6 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { note } from '@/shared/i18n/text';
+
 /**
  * Where FFmpeg writes its outputs (SinkFs): a FileSink, a file of the origin
  * private file system written through a synchronous access handle (0.4.0;
@@ -43,11 +46,11 @@ export interface SinkOptions {
 const DEFAULTS = { headBytes: 1024 * 1024, windowBytes: 64 * 1024 * 1024, flushBytes: 32 * 1024 * 1024 };
 
 /** An output access that could not be served; SinkFs turns it into EIO for FFmpeg. */
-export abstract class SinkError extends Error {}
+export abstract class SinkError extends TextError {}
 
 export class SinkAccessError extends SinkError {
   constructor(position: number) {
-    super(`FFmpeg went back to byte ${position} of its output, which had already been written out`);
+    super(note('errOutputRewound', position));
     this.name = 'SinkAccessError';
   }
 }
@@ -59,9 +62,7 @@ export class SinkStorageError extends SinkError {
   constructor(cause: unknown) {
     const diskFull = cause instanceof Error && cause.name === 'QuotaExceededError';
     super(
-      diskFull
-        ? 'There is not enough disk space to write the merged file'
-        : `Writing the merged file failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+      diskFull ? note('errWriteNoSpace') : note('errWriteFailed', cause instanceof Error ? cause.message : String(cause)),
       { cause },
     );
     this.name = 'SinkStorageError';

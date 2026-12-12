@@ -1,3 +1,5 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { errorText, note } from '@/shared/i18n/text';
 import type { DownloadTask } from '@/core/models/download-task';
 import type { ArmRecordingRequest } from '@/shared/types/recording';
 import { errorMessage } from '@/shared/utils/errors';
@@ -23,11 +25,11 @@ export interface RecordingArmDeps {
   reload(tabId: number): Promise<void>;
 }
 
-export const RECORDING_TAB_CLOSED_MESSAGE = 'The tab of this recording is closed. Open the page again and record it from there.';
-export const RECORDING_PAGE_LEFT_MESSAGE = 'The tab of this recording shows another page now. Open the page again and record it from there.';
-export const RECORDING_RELOAD_MESSAGE = 'StreamGrab cannot reach this page yet. Reload the page, then record again.';
-export const RECORDING_FRAME_MESSAGE = 'This video plays in a frame of the page, which changed when the page reloaded. Record it again from the popup.';
-export const RECORDING_TAB_BUSY_MESSAGE = 'A video of this tab is already being recorded. Retry once that recording ends.';
+export const RECORDING_TAB_CLOSED_MESSAGE = note('errRecordingTabClosed');
+export const RECORDING_PAGE_LEFT_MESSAGE = note('errRecordingPageLeft');
+export const RECORDING_RELOAD_MESSAGE = note('errRecordingReload');
+export const RECORDING_FRAME_MESSAGE = note('errRecordingFrame');
+export const RECORDING_TAB_BUSY_MESSAGE = note('errRecordingTabBusy');
 
 const withoutHash = (url: string): string => url.split('#')[0] ?? url;
 
@@ -52,16 +54,16 @@ export async function armRecordingPage(task: DownloadTask, deps: RecordingArmDep
   const tabId = task.source.tabId;
   if (!request || tabId === undefined || !task.recording) throw new Error('This is not a recording from the player.');
   const url = await deps.tabUrl(tabId);
-  if (url === undefined) throw new Error(RECORDING_TAB_CLOSED_MESSAGE);
+  if (url === undefined) throw new TextError(RECORDING_TAB_CLOSED_MESSAGE);
   const page = task.source.pageUrl ?? task.source.manifestUrl;
-  if (withoutHash(url) !== withoutHash(page)) throw new Error(RECORDING_PAGE_LEFT_MESSAGE);
+  if (withoutHash(url) !== withoutHash(page)) throw new TextError(RECORDING_PAGE_LEFT_MESSAGE);
   try {
     await deps.sendMark(tabId, task.recording.frameId, request);
   } catch (error) {
     const message = errorMessage(error);
     // No content script in that frame (the page loaded before StreamGrab, or the frame is gone).
-    if (/receiving end does not exist|could not establish connection|no frame with id/i.test(message)) throw new Error(RECORDING_RELOAD_MESSAGE, { cause: error });
-    throw new Error(message, { cause: error });
+    if (/receiving end does not exist|could not establish connection|no frame with id/i.test(message)) throw new TextError(RECORDING_RELOAD_MESSAGE, { cause: error });
+    throw new TextError(errorText(error), { cause: error });
   }
   return () => deps.reload(tabId);
 }
@@ -72,7 +74,7 @@ export async function armRecordingPage(task: DownloadTask, deps: RecordingArmDep
  * @throws Error with a message for the user when the page cannot be armed.
  */
 export async function rearmRecordingPage(task: DownloadTask, deps: RecordingArmDeps): Promise<() => Promise<void>> {
-  if (task.recording && task.recording.frameId !== 0) throw new Error(RECORDING_FRAME_MESSAGE);
+  if (task.recording && task.recording.frameId !== 0) throw new TextError(RECORDING_FRAME_MESSAGE);
   return armRecordingPage(task, deps);
 }
 
@@ -123,14 +125,14 @@ export interface StartRecordingDeps extends RecordingArmDeps {
  */
 export async function startRecording(raw: unknown, deps: StartRecordingDeps): Promise<{ taskId: string; baseName: string }> {
   const request = parseRecordingStart(raw);
-  if (!request) throw new Error('Invalid recording request.');
+  if (!request) throw new TextError(note('errRecordingInvalid'));
   const tab = await deps.tab(request.tabId);
-  if (tab?.url === undefined) throw new Error(RECORDING_TAB_CLOSED_MESSAGE);
+  if (tab?.url === undefined) throw new TextError(RECORDING_TAB_CLOSED_MESSAGE);
   const created = await deps.record({ ...request, pageUrl: tab.url, title: tab.title ?? '' });
   let reload: () => Promise<void>;
   try {
     const task = await deps.task(created.taskId);
-    if (!task) throw new Error('The recording could not be started.');
+    if (!task) throw new TextError(note('errRecordingNotStarted'));
     reload = await armRecordingPage(task, deps);
   } catch (error) {
     // Anything else may have started the queued task meanwhile (1.4.0): a running task is not

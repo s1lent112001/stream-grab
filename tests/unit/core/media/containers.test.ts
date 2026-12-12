@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { chooseContainer, codecLabel, containerExtension, containerMimeType } from '@/core/media/containers';
+import { englishOf } from '@/shared/i18n/i18n';
 import type { MediaStreamInfo } from '@/core/models/media-info';
+
+/** The choice with its reason or error (Notes) rendered as English. */
+function english(choice: ReturnType<typeof chooseContainer>) {
+  return {
+    ...choice,
+    ...('reason' in choice && choice.reason !== undefined ? { reason: englishOf(choice.reason) } : {}),
+    ...('error' in choice ? { error: englishOf(choice.error) } : {}),
+  };
+}
 
 const video = (codec: string): MediaStreamInfo => ({ kind: 'video', codec });
 const audio = (codec: string): MediaStreamInfo => ({ kind: 'audio', codec });
@@ -20,11 +30,11 @@ describe('chooseContainer', () => {
   });
 
   it('falls back to MKV in auto mode and says why', () => {
-    expect(chooseContainer('auto', [video('vp8'), audio('vorbis')])).toEqual({
+    expect(english(chooseContainer('auto', [video('vp8'), audio('vorbis')]))).toEqual({
       container: 'mkv',
       reason: 'VP8 and Vorbis cannot be stored in MP4 without re-encoding.',
     });
-    expect(chooseContainer('auto', [video('h264'), audio('flac'), audio('flac')])).toEqual({
+    expect(english(chooseContainer('auto', [video('h264'), audio('flac'), audio('flac')]))).toEqual({
       container: 'mkv',
       reason: 'FLAC cannot be stored in MP4 without re-encoding.',
     });
@@ -32,7 +42,7 @@ describe('chooseContainer', () => {
 
   it('refuses a forced MP4 that would need re-encoding', () => {
     const choice = chooseContainer('mp4', [video('theora'), audio('aac')]);
-    expect(choice).toEqual({ error: expect.stringContaining('Theora cannot be stored in MP4 without re-encoding') as string });
+    expect(english(choice)).toEqual({ error: expect.stringContaining('Theora cannot be stored in MP4 without re-encoding') as string });
   });
 
   it('always honours MKV, and ignores data and subtitle streams', () => {

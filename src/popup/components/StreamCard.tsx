@@ -1,5 +1,5 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
-import { t, tn } from '@/shared/i18n/i18n';
+import { t, textOf, tn } from '@/shared/i18n/i18n';
 import { fileNameOf, hostnameOf } from '@/shared/utils/url';
 import { formatDuration, mediaFacts, qualityOptions, statusView, streamLabel, streamTags } from '../format';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
@@ -196,7 +196,7 @@ export function StreamCard(props: StreamCardProps) {
         </div>
       )}
 
-      {stream.statusMessage && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{stream.statusMessage}</p>}
+      {stream.statusMessage && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{textOf(stream.statusMessage)}</p>}
       {stream.status === 'ready' && stream.manifest?.live && (
         <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{t('cardLiveNote')}</p>
       )}

@@ -1,3 +1,4 @@
+import type { Text } from '@/shared/i18n/text';
 import type { OutputFormat, SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
 import type { ProgressiveContainer, RequestContext, TaskProtocol } from './detected-stream';
 import type { MediaAnalysis, OutputContainer } from './media-info';
@@ -164,7 +165,7 @@ export interface DownloadTask {
   createdAt: number;
   updatedAt: number;
   status: TaskStatus;
-  statusMessage?: string;
+  statusMessage?: Text;
   /** Set with a failed task whose failure has a one-click fix (media processing only). */
   failureReason?: MediaFailureReason;
   source: {
@@ -264,7 +265,7 @@ export interface SubtitleOutput {
   url?: string;
   downloadId?: number;
   saved?: SavedFile;
-  error?: string;
+  error?: Text;
 }
 
 /**
@@ -334,7 +335,7 @@ export interface EngineReport {
   progress: TaskProgress;
   outcome?:
     | { status: 'downloaded' }
-    | { status: 'failed'; message: string; reason?: FailureReason }
+    | { status: 'failed'; message: Text; reason?: FailureReason }
     | { status: 'cancelled' };
 }
 
@@ -384,7 +385,7 @@ export interface MediaReport {
   progress: MediaProgress;
   outcome?:
     /** `discardedData`: the stored segments were unusable and are deleted (Retry downloads again). */
-    | { status: 'failed'; message: string; discardedData?: boolean; reason?: MediaFailureReason }
+    | { status: 'failed'; message: Text; discardedData?: boolean; reason?: MediaFailureReason }
     | { status: 'cancelled' };
 }
 
@@ -418,7 +419,7 @@ export interface SubtitleFileRequest {
   embedded?: true;
   url?: string;
   size?: number;
-  error?: string;
+  error?: Text;
 }
 
 /** Everything the engine should be running: downloads and media jobs. */

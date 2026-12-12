@@ -1,3 +1,5 @@
+import { englishOf } from '@/shared/i18n/i18n';
+import { errorText } from '@/shared/i18n/text';
 import {
   isEmptyRequestContext,
   isPageSubtitleId,
@@ -571,7 +573,7 @@ export class DetectionManager {
     if (!result.ok) {
       // A file that could not be fetched is checked again when the page loads it again.
       if (result.transient) tab.subtitleKeys.delete(key);
-      this.#logger?.debug('Ignoring a WebVTT file', { url: file.url, reason: result.reason });
+      this.#logger?.debug('Ignoring a WebVTT file', { url: file.url, reason: englishOf(result.reason) });
       return;
     }
     if (tab.subtitleRunShapes.has(shape)) return;
@@ -791,7 +793,7 @@ export class DetectionManager {
     try {
       return await this.#inspect(url, context, kind);
     } catch (error) {
-      return { kind: 'failed', reason: errorMessage(error) };
+      return { kind: 'failed', reason: errorText(error) };
     }
   }
 
@@ -815,7 +817,7 @@ export class DetectionManager {
         // or a media-element request was a segment of a stream rather than a whole file.
         if (stream.protocol === 'progressive') tab.segmentShapes.add(urlShape(stream.url));
         tab.streams.delete(stream.id);
-        this.#logger?.debug('Dropped candidate that is not a manifest', { url: stream.url, reason: outcome.reason });
+        this.#logger?.debug('Dropped candidate that is not a manifest', { url: stream.url, reason: englishOf(outcome.reason) });
         this.#markDirty(tab);
         return;
       case 'failed':

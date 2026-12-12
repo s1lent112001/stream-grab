@@ -1,3 +1,4 @@
+import { note, type Text } from '@/shared/i18n/text';
 import { documentKind } from '@/core/download/segment-fetcher';
 import type { ProgressiveContainer, ProgressiveInfo, RequestContext } from '@/core/models/detected-stream';
 import {
@@ -47,11 +48,11 @@ export const FILE_SNIFF_BYTES = 64 * 1024;
 export type FileSniff =
   | { kind: 'file'; container: ProgressiveContainer }
   /** Part of a stream (or its initialisation segment), not a video on its own: not listed. */
-  | { kind: 'segment'; reason: string }
+  | { kind: 'segment'; reason: Text }
   /** A web page or JSON error instead of media: listed as unavailable with the reason. */
-  | { kind: 'document'; reason: string }
+  | { kind: 'document'; reason: Text }
   /** Neither MP4 nor WebM: not listed. */
-  | { kind: 'unknown'; reason: string };
+  | { kind: 'unknown'; reason: Text };
 
 /** ISO BMFF boxes that open a file (QuickTime-style files may start without `ftyp`). */
 const FILE_START_BOXES = new Set(['ftyp', 'moov', 'mdat', 'free', 'skip', 'wide', 'pdin', 'uuid']);
@@ -63,8 +64,8 @@ const EBML_MAGIC = [0x1a, 0x45, 0xdf, 0xa3];
 const CLUSTER_ID = [0x1f, 0x43, 0xb6, 0x75];
 const DOCTYPE_ID = [0x42, 0x82];
 
-const INIT_SEGMENT = 'An initialization segment of a stream, not a video file.';
-const MEDIA_SEGMENT = 'A segment of a stream, not a whole video file.';
+const INIT_SEGMENT = note('errInitSegment');
+const MEDIA_SEGMENT = note('errMediaSegment');
 
 function startsWith(bytes: Uint8Array, magic: readonly number[], at = 0): boolean {
   return magic.every((value, index) => bytes[at + index] === value);
@@ -127,14 +128,11 @@ function ebmlDocType(bytes: Uint8Array): string | undefined {
 export function sniffMediaFile(prefix: Uint8Array, complete: boolean, contentType?: string | null): FileSniff {
   const page = documentKind(prefix.subarray(0, 64), contentType ?? null, false);
   if (page !== undefined) {
-    return {
-      kind: 'document',
-      reason: `The server sent a ${page} instead of the video. The link may have expired, or the site may want you signed in: play the video again on its page.`,
-    };
+    return { kind: 'document', reason: note(page === 'web page' ? 'errFileIsPage' : 'errFileIsJson') };
   }
   if (startsWith(prefix, EBML_MAGIC)) {
     const docType = ebmlDocType(prefix);
-    if (docType !== 'webm') return { kind: 'unknown', reason: `A Matroska file (DocType ${docType ?? 'unknown'}), not WebM.` };
+    if (docType !== 'webm') return { kind: 'unknown', reason: note('errMatroskaNotWebm', docType ?? 'unknown') };
     if (complete && indexOf(prefix, CLUSTER_ID) < 0) return { kind: 'segment', reason: INIT_SEGMENT };
     return { kind: 'file', container: 'webm' };
   }
@@ -147,7 +145,7 @@ export function sniffMediaFile(prefix: Uint8Array, complete: boolean, contentTyp
     if (complete && !boxes.includes('mdat')) return { kind: 'segment', reason: INIT_SEGMENT };
     return { kind: 'file', container: 'mp4' };
   }
-  return { kind: 'unknown', reason: 'Neither an MP4 nor a WebM file.' };
+  return { kind: 'unknown', reason: note('errNotMp4OrWebm') };
 }
 
 /** The file name a Content-Disposition header suggests (RFC 6266: `filename*` wins), without any path. */

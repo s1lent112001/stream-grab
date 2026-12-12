@@ -1,3 +1,4 @@
+import { streamGrabError } from '@/shared/i18n/text-error';
 import { classifyMimeType, protocolFromUrl } from '@/core/detection/manifest-detector';
 import type { DrmSystem, RequestContext } from '@/core/models/detected-stream';
 import type { MediaSegment, TrackType } from '@/core/models/media-segment';
@@ -151,7 +152,7 @@ export class DashAdapter implements StreamingProtocolAdapter {
 
   /** Never hand out segments of DRM-protected content. */
   #refuseDrm(systems: readonly DrmSystem[]): void {
-    if (systems.length > 0) throw new StreamGrabError(describeDrm(systems), 'DRM_PROTECTED');
+    if (systems.length > 0) throw streamGrabError(describeDrm(systems), 'DRM_PROTECTED');
   }
 
   #load(url: string, context: RequestContext, signal: AbortSignal | undefined): Promise<ParsedMpd> {

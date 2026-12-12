@@ -1,3 +1,4 @@
+import { parseText } from '@/shared/i18n/text';
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
 import {
   PROGRESSIVE_CONTAINERS,
@@ -347,7 +348,7 @@ export function parseTask(raw: unknown): DownloadTask | null {
     },
     output: { baseName, format },
   };
-  const statusMessage = str(raw['statusMessage']);
+  const statusMessage = parseText(raw['statusMessage']);
   if (statusMessage !== undefined) task.statusMessage = statusMessage;
   if (isOneOf(raw['failureReason'], MEDIA_FAILURE_REASONS)) task.failureReason = raw['failureReason'];
   const pageUrl = str(source['pageUrl']);
@@ -545,8 +546,8 @@ export function parseSubtitleOutputs(raw: unknown, chosen: readonly TaskSubtitle
     if (downloadId !== undefined && Number.isInteger(downloadId) && downloadId >= 0) file.downloadId = downloadId;
     const saved = parseSavedFile(item['saved']);
     if (saved) file.saved = saved;
-    const error = str(item['error']);
-    if (error !== undefined) file.error = error.slice(0, 500);
+    const error = parseText(item['error']);
+    if (error !== undefined) file.error = error;
     files.push(file);
   }
   return files;

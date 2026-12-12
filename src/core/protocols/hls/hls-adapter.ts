@@ -1,3 +1,4 @@
+import { streamGrabError } from '@/shared/i18n/text-error';
 import { classifyMimeType, protocolFromUrl } from '@/core/detection/manifest-detector';
 import type { DrmSystem, RequestContext } from '@/core/models/detected-stream';
 import type { MediaSegment } from '@/core/models/media-segment';
@@ -189,7 +190,7 @@ export class HlsAdapter implements StreamingProtocolAdapter {
 
   /** Never hand out segments of DRM-protected content. */
   #refuseDrm(systems: readonly DrmSystem[]): void {
-    if (systems.length > 0) throw new StreamGrabError(describeDrm(systems), 'DRM_PROTECTED');
+    if (systems.length > 0) throw streamGrabError(describeDrm(systems), 'DRM_PROTECTED');
   }
 
   async #loadMedia(url: string, context: RequestContext, signal: AbortSignal | undefined): Promise<ParsedMediaPlaylist> {

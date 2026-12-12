@@ -1,7 +1,7 @@
+import { describeError } from '@/shared/i18n/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { normalizeSettings, type Settings } from '@/shared/settings/settings';
 import { getSettingsStore } from '@/shared/settings/settings-store';
-import { errorMessage } from '@/shared/utils/errors';
 
 export interface UseSettingsResult {
   settings: Settings | null;
@@ -33,7 +33,7 @@ export function useSettings(): UseSettingsResult {
         if (active) setSettings(loaded);
       },
       (loadError: unknown) => {
-        if (active) setError(errorMessage(loadError));
+        if (active) setError(describeError(loadError));
       },
     );
     const unsubscribe = store.subscribe((next) => {
@@ -46,7 +46,7 @@ export function useSettings(): UseSettingsResult {
   }, []);
 
   const recover = useCallback((writeError: unknown) => {
-    setError(errorMessage(writeError));
+    setError(describeError(writeError));
     getSettingsStore()
       .load()
       .then(setSettings, () => undefined);

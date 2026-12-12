@@ -1,3 +1,4 @@
+import { note } from '@/shared/i18n/text';
 import { SegmentFatalError } from './retry-policy';
 
 /**
@@ -11,7 +12,7 @@ export type FetchKeyBytes = (url: string, signal?: AbortSignal) => Promise<Array
 
 export function hexToBytes(hex: string): Uint8Array<ArrayBuffer> {
   const clean = hex.replace(/^0x/i, '');
-  if (!/^(?:[0-9a-f]{2})*$/i.test(clean)) throw new SegmentFatalError('Malformed hexadecimal value');
+  if (!/^(?:[0-9a-f]{2})*$/i.test(clean)) throw new SegmentFatalError(note('errHexMalformed'));
   const bytes = new Uint8Array(clean.length / 2);
   for (let i = 0; i < bytes.length; i++) bytes[i] = Number.parseInt(clean.slice(i * 2, i * 2 + 2), 16);
   return bytes;
@@ -51,7 +52,7 @@ export class Aes128KeyCache {
   async #load(keyUrl: string, signal?: AbortSignal): Promise<CryptoKey> {
     const bytes = dataUriBytes(keyUrl) ?? new Uint8Array(await this.#fetchBytes(keyUrl, signal));
     if (bytes.byteLength !== 16) {
-      throw new SegmentFatalError(`The AES-128 key is ${bytes.byteLength} bytes long instead of 16`);
+      throw new SegmentFatalError(note('errAesKeyLength', bytes.byteLength));
     }
     return crypto.subtle.importKey('raw', bytes, { name: 'AES-CBC' }, false, ['decrypt']);
   }
@@ -59,10 +60,10 @@ export class Aes128KeyCache {
 
 export async function decryptAes128(data: ArrayBuffer, key: CryptoKey, ivHex: string): Promise<ArrayBuffer> {
   const iv = hexToBytes(ivHex);
-  if (iv.byteLength !== 16) throw new SegmentFatalError('The AES-128 IV must be 16 bytes long');
+  if (iv.byteLength !== 16) throw new SegmentFatalError(note('errAesIvLength'));
   try {
     return await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, key, data);
   } catch (error) {
-    throw new SegmentFatalError('Could not decrypt a segment (wrong key or corrupted data)', { cause: error });
+    throw new SegmentFatalError(note('errDecryptFailed'), { cause: error });
   }
 }

@@ -9,6 +9,7 @@ import { classifyResponse } from '@/core/detection/manifest-detector';
 import { inspectStream } from '@/core/detection/stream-inspector';
 import type { DetectedStream, RequestContext } from '@/core/models/detected-stream';
 import { ManifestFetcher, type AcquireRequestContext, type FetchFunction } from '@/core/network/manifest-fetcher';
+import { englishOf } from '@/shared/i18n/i18n';
 import { DashAdapter } from '@/core/protocols/dash/dash-adapter';
 import { HlsAdapter } from '@/core/protocols/hls/hls-adapter';
 import { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
@@ -250,6 +251,6 @@ describe('progressive detection on the fixture site', () => {
       ['/files/protected.mp4', 'error'],
       ['/files/sample.webm', 'ready'],
     ]);
-    expect(streams[0]).toMatchObject({ statusMessage: expect.stringContaining('Access denied (HTTP 403)') as string, progressive: { container: 'mp4' } });
+    expect({ ...streams[0], statusMessage: englishOf(streams[0]?.statusMessage ?? '') }).toMatchObject({ statusMessage: expect.stringContaining('Access denied (HTTP 403)') as string, progressive: { container: 'mp4' } });
   });
 });

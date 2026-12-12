@@ -1,4 +1,5 @@
-import { errorMessage } from '@/shared/utils/errors';
+import { englishOf } from '@/shared/i18n/i18n';
+import { errorText, note } from '@/shared/i18n/text';
 import { FfmpegError } from './ffmpeg-job';
 import { parseRunRequest, type SerializedFfmpegError, type WorkerEvent } from './ffmpeg-protocol';
 import type { FfmpegSession } from './ffmpeg-session';
@@ -63,12 +64,13 @@ export class MediaWorkerHost {
       return await this.#session;
     } catch (error) {
       this.#session = undefined;
-      throw new FfmpegError(`FFmpeg could not be loaded: ${errorMessage(error)}`, 'load', { cause: error });
+      throw new FfmpegError(note('errFfmpegNotLoaded', errorText(error)), 'load', { cause: error });
     }
   }
 }
 
 function serialize(error: unknown): SerializedFfmpegError {
-  if (error instanceof FfmpegError) return { kind: error.kind, message: error.message };
-  return { kind: 'crashed', message: `FFmpeg failed: ${errorMessage(error)}` };
+  if (error instanceof FfmpegError) return { kind: error.kind, message: error.message, text: error.text };
+  const text = note('errFfmpegFailed', errorText(error));
+  return { kind: 'crashed', message: englishOf(text), text };
 }

@@ -1,3 +1,5 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { note, type Text } from '@/shared/i18n/text';
 import type { SegmentStorage, StoredPlan } from '@/core/download/download-storage';
 import type { RecordingOptions, RecordingProgress, RecordingState } from '@/core/models/download-task';
 import { recordingLayout } from './recording-layout';
@@ -70,7 +72,7 @@ export interface RecordingResult {
   segments: number;
   recordedSec: number;
   /** Refused (DRM, a player in a worker) before anything was stored: nothing is kept. */
-  refused?: string;
+  refused?: Text;
   error?: unknown;
 }
 
@@ -84,7 +86,7 @@ const STOP_TIMEOUT_MS = 5000;
 /** First bytes of an append read for its initialization segment and its time. */
 const HEAD_BYTES = 4 * 1024 * 1024;
 
-export const WORKER_REFUSED_MESSAGE = "This page's player cannot be recorded (it runs in a worker).";
+export const WORKER_REFUSED_MESSAGE = note('errRecordingWorker');
 
 const defaultFetchBlob = async (url: string): Promise<Blob> => {
   const response = await fetch(url);
@@ -106,7 +108,7 @@ export class RecordingSession {
   /** The end was decided: messages arriving from now on are not written. */
   #ended = false;
   #queue: Promise<void> = Promise.resolve();
-  #refused: string | undefined;
+  #refused: Text | undefined;
   #error: unknown;
   #bytes = 0;
   #firstCommitAt: number | undefined;
@@ -186,7 +188,7 @@ export class RecordingSession {
     if (!port) {
       if (this.#state === 'recording') {
         this.#reason = 'error';
-        this.#error = new Error("The page's player did not start sending the video. Keep the page open and in front while it reloads.");
+        this.#error = new TextError(note('errRecordingNoStart'));
       }
       return this.#finalise(this.#reason ?? 'stopped');
     }
@@ -237,7 +239,7 @@ export class RecordingSession {
       .then(() => this.#handle(raw))
       .catch((error: unknown) => {
         // Refused before anything was kept: nothing to keep. Later (a DRM title after a clear one): end, keep it.
-        if (error instanceof RecordingRefusedError && this.#bytes === 0) this.#refused ??= error.message;
+        if (error instanceof RecordingRefusedError && this.#bytes === 0) this.#refused ??= error.text;
         else this.#error ??= error;
         this.#reason ??= 'error';
         this.#finish?.('error');
@@ -273,7 +275,7 @@ export class RecordingSession {
         if (message.cause === 'endOfStream' || message.cause === 'endTime') this.#reason ??= 'ended';
         else {
           this.#reason ??= 'error';
-          this.#error ??= new Error('The page stopped sending the video.');
+          this.#error ??= new TextError(note('errRecordingStopped'));
         }
         this.#finish?.(this.#reason);
         return;
@@ -311,7 +313,7 @@ export class RecordingSession {
       if (!bytes || message.part !== (message.part === 0 ? 0 : this.#nextPart)) {
         // A part damaged or out of order: never stored in part, never skipped silently. The recording ends (kept).
         await this.#writer.abandon();
-        throw new Error('The page sent damaged video data.');
+        throw new TextError(note('errRecordingDamaged'));
       }
       if (message.part === 0) this.#writer.begin(meta, bytes, message.last ? bytes.length : undefined);
       commits.push(...(await this.#writer.write(new Blob([bytes as Uint8Array<ArrayBuffer>]))));

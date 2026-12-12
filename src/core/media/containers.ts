@@ -1,3 +1,4 @@
+import { note, type Text } from '@/shared/i18n/text';
 import type { MediaStreamInfo, OutputContainer } from '@/core/models/media-info';
 import type { OutputFormat } from '@/shared/settings/settings';
 
@@ -51,7 +52,7 @@ export function codecLabel(codec: string): string {
   return CODEC_LABELS[codec] ?? codec.toUpperCase();
 }
 
-export type ContainerChoice = { container: OutputContainer; reason?: string } | { error: string };
+export type ContainerChoice = { container: OutputContainer; reason?: Text } | { error: Text };
 
 function list(names: readonly string[]): string {
   return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
@@ -71,11 +72,9 @@ export function chooseContainer(format: OutputFormat, streams: readonly MediaStr
     ),
   ];
   if (misfits.length === 0) return { container: 'mp4' };
-  const what = `${list(misfits)} cannot be stored in MP4 without re-encoding`;
-  if (format === 'mp4') {
-    return { error: `${what}, and re-encoding is not supported. Press Save as MKV to keep the downloaded video in an MKV file (Output format is set to MP4 in Settings).` };
-  }
-  return { container: 'mkv', reason: `${what}.` };
+  // Codec names are technical: their list stays English-joined (Phase 3 looks at lists).
+  if (format === 'mp4') return { error: note('errMp4Misfit', list(misfits)) };
+  return { container: 'mkv', reason: note('reasonMkv', list(misfits)) };
 }
 
 /** File extension of a container. */

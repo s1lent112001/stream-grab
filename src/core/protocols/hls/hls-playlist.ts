@@ -1,3 +1,5 @@
+import { streamGrabError } from '@/shared/i18n/text-error';
+import { note } from '@/shared/i18n/text';
 import { Parser, type Manifest, type Segment } from 'm3u8-parser';
 import type { MediaSegment, SegmentEncryption, TrackType } from '@/core/models/media-segment';
 import type { AudioTrack, SubtitleTrack } from '@/core/models/streaming-manifest';
@@ -12,7 +14,7 @@ import {
   toByteRange,
 } from '@/core/protocols/manifest-values';
 import { SegmentListBuilder, type MediaFields } from '@/core/protocols/segment-builder';
-import { errorMessage, StreamGrabError } from '@/shared/utils/errors';
+import { errorMessage } from '@/shared/utils/errors';
 import { resolveHttpUrl } from '@/shared/utils/url';
 import { ivFromMediaSequence, ivFromWords, parseAttributeList, resolveKeyUrl, scanHlsKeys, type KeyScan } from './hls-keys';
 
@@ -238,10 +240,10 @@ function toEncryption(segment: Segment, playlistUrl: string, mediaSequence: numb
   const method = key.method.toUpperCase();
   if (method === 'NONE') return undefined;
   if (method !== 'AES-128' && method !== 'SAMPLE-AES' && method !== 'SAMPLE-AES-CTR') {
-    throw new StreamGrabError(`Encryption method ${method} is not supported`, 'UNSUPPORTED');
+    throw streamGrabError(note('errEncryptionMethod', method), 'UNSUPPORTED');
   }
   const keyUrl = resolveKeyUrl(key.uri, playlistUrl);
-  if (keyUrl === null) throw new StreamGrabError(`Segment ${position} uses a key URI scheme that is not supported`, 'UNSUPPORTED');
+  if (keyUrl === null) throw streamGrabError(note('errKeyScheme', position), 'UNSUPPORTED');
   let iv: string;
   if (key.iv === undefined) {
     iv = ivFromMediaSequence(mediaSequence);

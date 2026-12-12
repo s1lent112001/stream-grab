@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { englishOf } from '@/shared/i18n/i18n';
 import { Aes128KeyCache, hexToBytes } from '@/core/download/aes';
 import { classifyFailure, SegmentContentError, SegmentFatalError, SegmentHttpError, SegmentTransferError } from '@/core/download/retry-policy';
 import { documentKind, joinChunks, SegmentFetcher, type PartSink } from '@/core/download/segment-fetcher';
@@ -201,6 +202,6 @@ describe('SegmentFetcher', () => {
     ).rejects.toBeInstanceOf(SegmentFatalError);
     await expect(
       fetcher.download({ url: URL_A }, () => Promise.reject(new DOMException('full', 'QuotaExceededError')), signal()),
-    ).rejects.toMatchObject({ name: 'DiskFullError', message: diskFullMessage() });
+    ).rejects.toMatchObject({ name: 'DiskFullError', message: englishOf(diskFullMessage()) });
   });
 });

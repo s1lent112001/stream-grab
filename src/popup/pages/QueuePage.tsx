@@ -1,9 +1,8 @@
 import { memo, useCallback, useState, type ReactNode } from 'react';
 import { DEFAULT_RESERVE_BYTES } from '@/core/download/storage-space';
 import type { DownloadTask, TaskStatus } from '@/core/models/download-task';
-import { t, tn, type MessageKey } from '@/shared/i18n/i18n';
+import { describeError, t, textOf, tn, type MessageKey } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
-import { errorMessage } from '@/shared/utils/errors';
 import { hostnameOf } from '@/shared/utils/url';
 import { Badge, ProtocolBadge } from '../components/Badge';
 import { InfoTip } from '../components/InfoTip';
@@ -232,7 +231,7 @@ function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactN
         </p>
       )}
       <p className="text-tech text-muted">
-        {task.media ? <span title={task.media.containerReason}>{mediaSummary(task.media)}</span> : <span>{processingLine(task.processing)}</span>}
+        {task.media ? <span title={task.media.containerReason === undefined ? undefined : textOf(task.media.containerReason)}>{mediaSummary(task.media)}</span> : <span>{processingLine(task.processing)}</span>}
       </p>
     </>
   );
@@ -311,11 +310,11 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
         )}
         {attention && task.statusMessage && (
           <p className={`mt-2 rounded-field px-2.5 py-[7px] text-meta ${phase === 'failed' ? 'bg-danger-surface text-danger' : 'bg-surface text-muted'}`}>
-            {task.statusMessage}
+            {textOf(task.statusMessage)}
           </p>
         )}
         {body}
-        {!attention && task.statusMessage && phase !== 'processing' && <p className="mt-1.5 text-meta text-muted">{task.statusMessage}</p>}
+        {!attention && task.statusMessage && phase !== 'processing' && <p className="mt-1.5 text-meta text-muted">{textOf(task.statusMessage)}</p>}
       </div>
     </li>
   );
@@ -386,7 +385,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
             ? sendToBackground('downloads/dismiss', { taskIds })
             : sendToBackground('downloads/remove', { taskIds });
     request.catch((cause: unknown) => {
-      setError(errorMessage(cause));
+      setError(describeError(cause));
     });
   }, []);
   // The same function on every render, so memoised rows are not re-rendered for it.

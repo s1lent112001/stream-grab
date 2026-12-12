@@ -149,7 +149,7 @@ describe('FfmpegService', () => {
     await flush();
     workers[1]?.emit({ type: 'started', id: 1, loadMs: 0 });
     workers[1]?.crash('');
-    await expect(later).rejects.toMatchObject({ kind: 'crashed', message: 'FFmpeg stopped unexpectedly' });
+    await expect(later).rejects.toMatchObject({ kind: 'crashed', message: 'FFmpeg stopped unexpectedly.' });
   });
 
   it('stops a command that outlives its timeout, and a load that never finishes', async () => {

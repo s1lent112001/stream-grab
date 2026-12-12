@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { t } from '@/shared/i18n/i18n';
-import { errorMessage } from '@/shared/utils/errors';
+import { describeError, t } from '@/shared/i18n/i18n';
 
 export type ActiveTabState =
   | { state: 'loading' }
@@ -20,7 +19,7 @@ export function useActiveTab(): ActiveTabState {
         else setState({ state: 'ready', tabId: tab.id, url: tab.url });
       },
       (error: unknown) => {
-        if (active) setState({ state: 'unavailable', error: errorMessage(error) });
+        if (active) setState({ state: 'unavailable', error: describeError(error) });
       },
     );
     return () => {

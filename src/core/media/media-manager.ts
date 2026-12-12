@@ -1,3 +1,5 @@
+import { englishOf, type MessageKey } from '@/shared/i18n/i18n';
+import { errorText, note, type Note, type Text } from '@/shared/i18n/text';
 import type { SegmentStorage } from '@/core/download/download-storage';
 import { isAbortError } from '@/core/download/retry-policy';
 import { DEFAULT_RESERVE_BYTES, freeBytesOf, type EstimateStorage } from '@/core/download/storage-space';
@@ -69,31 +71,47 @@ interface Job {
 }
 
 /** FFmpeg's own failures in the user's words. */
-export function describeFfmpegFailure(error: FfmpegError): string {
-  switch (error.kind) {
-    case 'load':
-      return `${error.message} Press Retry to try again.`;
-    case 'memory':
-      return `${error.message} Press Retry to try again after closing other tabs; the downloaded segments are kept.`;
-    case 'disk':
-      return `${error.message} Free up disk space, then press Retry; the downloaded segments are kept.`;
-    case 'timeout':
-    case 'crashed':
-    case 'invalid-job':
-      return `${error.message} Press Retry to try again; the downloaded segments are kept.`;
-  }
+export function describeFfmpegFailure(error: FfmpegError): Note {
+  return note('twoSentences', error.text, note(FFMPEG_ACTIONS[error.kind]));
 }
+
+const FFMPEG_ACTIONS: Record<FfmpegError['kind'], MessageKey> = {
+  load: 'errLoadAction',
+  memory: 'errMemoryAction',
+  disk: 'errDiskAction',
+  timeout: 'errMergeKept',
+  crashed: 'errMergeKept',
+  'invalid-job': 'errMergeKept',
+};
+
+/**
+ * What a recording says instead of each next step a media failure gives (a recording cannot be
+ * downloaded again, and its data is always kept); a step not listed becomes "press Retry to merge
+ * it again".
+ */
+const RECORDING_ACTIONS: Partial<Record<string, MessageKey>> = {
+  errMergeKept: 'errRecordingRetryKept',
+  errLoadAction: 'errRecordingRetryKept',
+  errMemoryAction: 'errRecordingMemoryAction',
+  errDiskAction: 'errRecordingDiskAction',
+  errMergeRetryFails: 'errRecordingRetryFails',
+};
 
 /**
  * A failure of a recording from the player (1.3.0) in words that fit it: it cannot be downloaded
- * again, and its data is always kept, so Retry merges it again.
+ * again, and its data is always kept, so Retry merges it again. Media failures are a problem and a
+ * next step (`twoSentences`): the step is swapped; any other text gets "The recording is kept…".
  */
-export function recordingFailureMessage(message: string): string {
-  const kept = message
-    .replace(/;? ?the downloaded segments are kept\.?/i, '.')
-    .replace(/\s*(?:The server may have sent[^;.]*;\s*)?[Pp]ress Retry to download[^.]*\.?/, '');
-  const text = kept.trim().replace(/\.?$/, '.');
-  return /Retry/.test(text) ? `${text} The recording is kept.` : `${text} The recording is kept: press Retry to merge it again.`;
+export function recordingFailureMessage(text: Text): Note {
+  // Already says what Retry does: only that the recording is kept.
+  if (typeof text === 'object' && text.key === 'errOldLayout') return note('twoSentences', text, note('errRecordingKept'));
+  if (typeof text === 'object' && text.key === 'twoSentences' && text.args?.length === 2) {
+    const [problem, step] = text.args;
+    if (problem !== undefined && typeof step === 'object') {
+      return note('twoSentences', problem, note(RECORDING_ACTIONS[step.key] ?? 'errRecordingKeptRetry'));
+    }
+  }
+  return note('twoSentences', text, note('errRecordingKeptRetry'));
 }
 
 /** Overall percentage of a job: analysis 0–10, merge 10–95, check 95, saving 97. */
@@ -278,9 +296,8 @@ export class MediaManager {
     const saving = [...this.#held.values()].reduce((sum, held) => sum + held.bytes, 0);
     const needed = mergeSpaceNeeded(media) + saving + (this.#deps.reserveBytes ?? DEFAULT_RESERVE_BYTES);
     if (free >= needed) return;
-    throw new MediaFailure(
-      `Not enough disk space to merge this video: about ${formatBytes(needed)} is needed for the merged file and its saved copy${saving > 0 ? ', and for the copy of the video Chrome is still saving' : ''}, ${formatBytes(free)} is free. Free up disk space, then press Retry; the downloaded segments are kept.`,
-    );
+    const space = note(saving > 0 ? 'errMergeNoSpaceSaving' : 'errMergeNoSpace', formatBytes(needed), formatBytes(free));
+    throw new MediaFailure(note('twoSentences', space, note('errDiskAction')));
   }
 
   #start(spec: MediaTaskSpec): void {
@@ -400,7 +417,7 @@ export class MediaManager {
       for (const track of timed) {
         const embedded = merged.embeddedSubtitles.includes(track.trackId);
         if ('error' in track) {
-          this.#deps.logger?.warn('A subtitle track could not be read', { trackId: track.trackId, error: track.error });
+          this.#deps.logger?.warn('A subtitle track could not be read', { trackId: track.trackId, error: englishOf(track.error) });
           subtitles.push(track);
           continue;
         }
@@ -413,7 +430,7 @@ export class MediaManager {
         try {
           data = subtitleFileData(track.cues, spec.subtitles?.format ?? 'srt', merged.durationSec);
         } catch (error) {
-          subtitles.push(embedded ? { trackId: track.trackId, embedded: true } : { trackId: track.trackId, error: errorMessage(error) });
+          subtitles.push(embedded ? { trackId: track.trackId, embedded: true } : { trackId: track.trackId, error: errorText(error) });
           continue;
         }
         const subtitleUrl = this.#createUrl(data);
@@ -455,10 +472,10 @@ export class MediaManager {
       if (discard) await storage.deleteTask(spec.taskId).catch(() => undefined);
       const failure =
         error instanceof MediaFailure
-          ? error.message
+          ? error.text
           : error instanceof FfmpegError
             ? describeFfmpegFailure(error)
-            : `Media processing failed: ${errorMessage(error)}`;
+            : note('errMediaFailedReason', errorText(error));
       const message = spec.recording === true ? recordingFailureMessage(failure) : failure;
       const reason = error instanceof MediaFailure ? error.reason : undefined;
       job.failed = {

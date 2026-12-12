@@ -1,3 +1,4 @@
+import { parseText } from '@/shared/i18n/text';
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
 import {
   DETECTION_EVIDENCE,
@@ -290,8 +291,9 @@ export function parseDetectedStream(raw: unknown): DetectedStream | null {
     firstSeen,
     lastSeen,
   };
+  const statusMessage = parseText(raw['statusMessage']);
+  if (statusMessage !== undefined) stream.statusMessage = statusMessage;
   const optional = {
-    statusMessage: optionalString(raw['statusMessage']),
     pageUrl: optionalString(raw['pageUrl']),
     pageTitle: optionalString(raw['pageTitle']),
     title: optionalString(raw['title']),

@@ -1,3 +1,4 @@
+import { note, type Note } from '@/shared/i18n/text';
 import type { OutputFormat } from '@/shared/settings/settings';
 
 /**
@@ -42,7 +43,7 @@ function sanitizeName(input: string, maxLength: number): string {
 export const MAX_FOLDER_LENGTH = 80;
 const MAX_FOLDER_SEGMENT_LENGTH = 60;
 
-export type FolderResult = { ok: true; folder: string } | { ok: false; reason: string };
+export type FolderResult = { ok: true; folder: string } | { ok: false; reason: Note };
 
 /**
  * The "Save in a subfolder of Downloads" setting as chrome.downloads accepts
@@ -54,16 +55,16 @@ export type FolderResult = { ok: true; folder: string } | { ok: false; reason: s
 export function parseDownloadFolder(input: string): FolderResult {
   const path = input.normalize('NFC').trim().replaceAll('\\', '/');
   if (/^[a-z]:/i.test(path) || path.startsWith('//')) {
-    return { ok: false, reason: 'Enter a folder inside Downloads, such as StreamGrab or Videos/StreamGrab, not a full path.' };
+    return { ok: false, reason: note('folderNotFullPath') };
   }
   const segments = path.split('/').map((segment) => segment.trim());
-  if (segments.includes('..')) return { ok: false, reason: '".." is not allowed: the folder must be inside Downloads.' };
+  if (segments.includes('..')) return { ok: false, reason: note('folderNoParent') };
   const folder = segments
     .filter((segment) => segment !== '' && segment !== '.')
     .map((segment) => sanitizeName(segment, MAX_FOLDER_SEGMENT_LENGTH))
     .filter((segment) => segment !== '')
     .join('/');
-  if (folder.length > MAX_FOLDER_LENGTH) return { ok: false, reason: `Use at most ${MAX_FOLDER_LENGTH} characters: longer paths fail on Windows.` };
+  if (folder.length > MAX_FOLDER_LENGTH) return { ok: false, reason: note('folderTooLong', MAX_FOLDER_LENGTH) };
   return { ok: true, folder };
 }
 

@@ -1,3 +1,4 @@
+import { note } from '@/shared/i18n/text';
 import type { Logger } from '@/shared/utils/logger';
 import { FfmpegError, type FfmpegJob, type FfmpegResult, type FfmpegRunner, type FfmpegRunOptions } from './ffmpeg-job';
 import { parseWorkerEvent, type RunRequest } from './ffmpeg-protocol';
@@ -137,7 +138,7 @@ export class FfmpegService implements FfmpegRunner {
           clearTimeout(stallWatchdog);
           stallWatchdog = setTimeout(() => {
             this.#discardWorker();
-            current.reject(new FfmpegError('FFmpeg stopped making progress and was stopped.', 'timeout'));
+            current.reject(new FfmpegError(note('errFfmpegStalled'), 'timeout'));
           }, stall);
         },
       };
@@ -145,7 +146,7 @@ export class FfmpegService implements FfmpegRunner {
       signal?.addEventListener('abort', onAbort, { once: true });
       current.arm(this.#options.loadTimeoutMs ?? 120_000, () => {
         this.#discardWorker();
-        current.reject(new FfmpegError('FFmpeg took too long to load.', 'load'));
+        current.reject(new FfmpegError(note('errFfmpegLoadSlow'), 'load'));
       });
       const request: RunRequest = { type: 'run', id, coreUrl: this.#options.coreUrl, job };
       if (options.timeoutMs !== undefined) request.timeoutMs = options.timeoutMs;
@@ -164,18 +165,18 @@ export class FfmpegService implements FfmpegRunner {
       if (this.#worker !== worker) return;
       const current = this.#current;
       this.#discardWorker();
-      const detail = typeof event.message === 'string' && event.message !== '' ? `: ${event.message}` : '';
+      const detail = typeof event.message === 'string' && event.message !== '' ? event.message : undefined;
       current?.reject(
         current.started
-          ? new FfmpegError(`FFmpeg stopped unexpectedly${detail}`, 'crashed')
-          : new FfmpegError(`The media worker could not start${detail}`, 'load'),
+          ? new FfmpegError(detail ? note('errFfmpegStoppedUnexpectedlyDetail', detail) : note('errFfmpegStoppedUnexpectedly'), 'crashed')
+          : new FfmpegError(detail ? note('errWorkerNotStartedDetail', detail) : note('errWorkerNotStarted'), 'load'),
       );
     };
     worker.onmessageerror = () => {
       if (this.#worker !== worker) return;
       const current = this.#current;
       this.#discardWorker();
-      current?.reject(new FfmpegError('FFmpeg sent a result that could not be read.', 'crashed'));
+      current?.reject(new FfmpegError(note('errFfmpegUnreadable'), 'crashed'));
     };
     this.#worker = worker;
     return worker;
@@ -195,7 +196,7 @@ export class FfmpegService implements FfmpegRunner {
         else {
           current.arm(timeout + WATCHDOG_GRACE_MS, () => {
             this.#discardWorker();
-            current.reject(new FfmpegError('FFmpeg took too long and was stopped.', 'timeout'));
+            current.reject(new FfmpegError(note('errFfmpegTooLong'), 'timeout'));
           });
         }
         current.armStall();
@@ -212,7 +213,7 @@ export class FfmpegService implements FfmpegRunner {
       case 'failed':
         // Whatever failed inside FFmpeg, its instance is not reused.
         if (event.error.kind !== 'invalid-job') this.#discardWorker();
-        current.reject(new FfmpegError(event.error.message, event.error.kind));
+        current.reject(new FfmpegError(event.error.text ?? event.error.message, event.error.kind));
         return;
     }
   }

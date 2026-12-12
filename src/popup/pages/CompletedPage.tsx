@@ -1,8 +1,7 @@
 import { Fragment, useRef, useState } from 'react';
 import type { DownloadTask } from '@/core/models/download-task';
-import { t, tn } from '@/shared/i18n/i18n';
+import { describeError, t, textOf, tn } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
-import { errorMessage } from '@/shared/utils/errors';
 import { hostnameOf } from '@/shared/utils/url';
 import { Badge, ProtocolBadge } from '../components/Badge';
 import { BUTTON } from '../components/buttons';
@@ -44,7 +43,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
           {facts.primary.length > 0 && ` · ${facts.primary.join(' · ')}`}
         </p>
         {facts.secondary.length > 0 && (
-          <p className="truncate text-tech text-muted" title={task.media?.containerReason}>
+          <p className="truncate text-tech text-muted" title={task.media?.containerReason === undefined ? undefined : textOf(task.media.containerReason)}>
             {facts.secondary.join(' · ')}
           </p>
         )}
@@ -146,7 +145,7 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
   const remove = (taskIds: string[]) => {
     setError(null);
     sendToBackground('downloads/remove', { taskIds }).catch((cause: unknown) => {
-      setError(errorMessage(cause));
+      setError(describeError(cause));
     });
   };
   const missingIds = completed.flatMap((task) =>

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { englishOf } from '@/shared/i18n/i18n';
 import {
   CONTEXT_LOST_MESSAGE,
   DOWNLOADED_MESSAGE,
@@ -19,6 +20,9 @@ import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings/settings';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
 import { MemoryOutputFiles } from '@tests/fakes/output-files';
 import { FakeFiles, FakeNotifier } from '@tests/fakes/fake-files';
+
+/** The task with its status message rendered in English, to compare with the English text. */
+const withEnglish = (task: DownloadTask | undefined) => (task?.statusMessage === undefined ? task : { ...task, statusMessage: englishOf(task.statusMessage) });
 import { ANALYSED_MEDIA, makeTask } from '@tests/fakes/tasks';
 import { RECORDING_RELOAD_MESSAGE, RECORDING_TAB_BUSY_MESSAGE, startRecording } from '@/core/recording/recording-arm';
 import { TaskService } from '@/core/download/task-service';
@@ -188,7 +192,7 @@ describe('DownloadCoordinator', () => {
     await coordinator.pump();
     expect(engine.lastSync).toEqual(['ok']);
     expect([await statusOf('yt'), await statusOf('gv')]).toEqual(['failed', 'failed']);
-    expect((await store.list()).find((task) => task.id === 'yt')?.statusMessage).toBe('StreamGrab does not support this site.');
+    expect(withEnglish((await store.list()).find((task) => task.id === 'yt'))?.statusMessage).toBe('StreamGrab does not support this site.');
   });
 
   it('records progress and outcomes, then starts the next queued task', async () => {
@@ -445,7 +449,7 @@ describe('DownloadCoordinator', () => {
       const { coordinator, files, taskOf } = await setup([{ task: makeTask('r', { status: 'processing', processing: mediaProgress('saving') }) }]);
       files.refuse = 'Invalid filename';
       await expect(coordinator.startSave(saveRequest('r'))).resolves.toBe(false);
-      expect(await taskOf('r')).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('Chrome could not save the file: Invalid filename') as string });
+      expect(withEnglish(await taskOf('r'))).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('Chrome could not save the file: Invalid filename') as string });
     });
 
     it('saves in the subfolder of Downloads the settings name (0.4.0)', async () => {
@@ -478,12 +482,12 @@ describe('DownloadCoordinator', () => {
       files.finish(2, 'USER_CANCELED');
       files.finish(3, 'USER_CANCELED');
       for (const id of [1, 2, 3]) await coordinator.handleFileChange(id);
-      expect((await taskOf('taken'))?.statusMessage).toBe(
+      expect(withEnglish(await taskOf('taken'))?.statusMessage).toBe(
         'Chrome could not save the file in the folder "Videos" of Downloads (a file with that name may be in the way). Change the folder in Settings. The downloaded segments are kept: press Retry to merge and save again.',
       );
-      expect((await taskOf('long'))?.statusMessage).toContain('full path in the folder "Videos" of Downloads is too long. Choose a shorter folder in Settings.');
+      expect(withEnglish(await taskOf('long'))?.statusMessage).toContain('full path in the folder "Videos" of Downloads is too long. Choose a shorter folder in Settings.');
       // Cancelled in Chrome's downloads by the user: the usual message.
-      expect((await taskOf('user'))?.statusMessage).toBe(saveFailureMessage('USER_CANCELED'));
+      expect((await taskOf('user'))?.statusMessage).toEqual(saveFailureMessage('USER_CANCELED'));
       expect(deleted).toEqual([]);
     });
 
@@ -1013,7 +1017,7 @@ describe('DownloadCoordinator: progressive files (0.3.0)', () => {
     await without.coordinator.pump();
     await without.coordinator.handleFileChange(1);
     expect(without.files.removed).toEqual([1]);
-    expect(await without.taskOf('n')).toMatchObject({
+    expect(withEnglish(await without.taskOf('n'))).toMatchObject({
       status: 'failed',
       statusMessage: expect.stringContaining('it sent a web page instead of the video') as string,
     });
@@ -1037,7 +1041,7 @@ describe('DownloadCoordinator: progressive files (0.3.0)', () => {
     files.remote.set(urlOf('x'), { mime: 'text/html', size: 0, error: 'SERVER_BAD_CONTENT' });
     await coordinator.pump();
     await coordinator.handleFileChange(1);
-    expect(await taskOf('x')).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('HTTP 404') as string });
+    expect(withEnglish(await taskOf('x'))).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('HTTP 404') as string });
   });
 
   it('retries an interrupted download where Chrome stopped, or from the start when Chrome cannot', async () => {
@@ -1047,7 +1051,7 @@ describe('DownloadCoordinator: progressive files (0.3.0)', () => {
     files.advance(1, 600);
     files.interrupt(1, 'NETWORK_FAILED', true);
     await coordinator.handleFileChange(1);
-    expect(await taskOf('r')).toMatchObject({
+    expect(withEnglish(await taskOf('r'))).toMatchObject({
       status: 'failed',
       statusMessage: expect.stringContaining('Chrome continues where it stopped') as string,
       progressive: { resumeId: 1 },
@@ -1120,7 +1124,7 @@ describe('DownloadCoordinator: progressive files (0.3.0)', () => {
     await coordinator.handleFileChange(1);
     await coordinator.handleFileChange(2);
     expect(await taskOf('f')).toMatchObject({ status: 'completed', output: { saved: { path: '/Downloads/Clips/Movie_f.mp4' } } });
-    expect(await taskOf('g')).toMatchObject({
+    expect(withEnglish(await taskOf('g'))).toMatchObject({
       status: 'failed',
       statusMessage: 'Chrome could not save the file in the folder "Clips" of Downloads (a file with that name may be in the way). Change the folder in Settings. Press Retry to download it again.',
     });
@@ -1131,7 +1135,7 @@ describe('DownloadCoordinator: progressive files (0.3.0)', () => {
     files.refuse = 'Invalid filename';
     await coordinator.pump();
     await coordinator.pump();
-    expect(await taskOf('z')).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('Invalid filename') as string });
+    expect(withEnglish(await taskOf('z'))).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('Invalid filename') as string });
     expect(await statusOf('a')).toBe('downloading');
   });
 
@@ -1153,7 +1157,7 @@ describe('DownloadCoordinator: progressive files (0.3.0)', () => {
     expect(await taskOf('done')).toMatchObject({ status: 'completed', output: { saved: { path: '/Downloads/done.mp4' } } });
     expect(files.resumed).toEqual([2]);
     expect(await taskOf('closed')).toMatchObject({ status: 'downloading', output: { downloadId: 2 } });
-    expect(await taskOf('broken')).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('disk space') as string });
+    expect(withEnglish(await taskOf('broken'))).toMatchObject({ status: 'failed', statusMessage: expect.stringContaining('disk space') as string });
   });
 
   it('waits at service-worker start for Chrome to list its earlier downloads, and only then calls one removed (0.9.0)', async () => {
@@ -1268,7 +1272,7 @@ describe('folderFailureMessage (0.4.0)', () => {
     expect(folderFailureMessage({ error: 'FILE_FAILED', path: '/Downloads/x.mp4' }, '', 'Retry.')).toBeUndefined();
     expect(folderFailureMessage({ error: 'FILE_NO_SPACE', path: '' }, 'A', 'Retry.')).toBeUndefined();
     expect(folderFailureMessage({ error: 'USER_CANCELED', path: '/Downloads/A/x.mp4' }, 'A', 'Retry.')).toBeUndefined();
-    expect(folderFailureMessage({ error: 'FILE_FAILED', path: '' }, 'A', 'Retry.')).toMatch(/folder "A" .* Retry\.$/);
+    expect(englishOf(folderFailureMessage({ error: 'FILE_FAILED', path: '' }, 'A', 'Retry.')!)).toMatch(/folder "A" .* Retry\.$/);
   });
 });
 
@@ -1319,7 +1323,7 @@ describe('recordings from the player (1.3.0)', () => {
         start: () => coordinator.pump(),
       },
     );
-    await expect(attempt).rejects.toThrow(RECORDING_RELOAD_MESSAGE);
+    await expect(attempt).rejects.toThrow(englishOf(RECORDING_RELOAD_MESSAGE));
     // It was running in the engine: cancelled there, then removed.
     expect(engine.synced.some((specs) => specs.some((spec) => spec.taskId === 'r'))).toBe(true);
     expect(engine.cancelled).toContain('r');

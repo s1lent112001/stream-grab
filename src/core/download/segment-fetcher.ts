@@ -1,3 +1,4 @@
+import { note } from '@/shared/i18n/text';
 import type { ByteRange, SegmentEncryption } from '@/core/models/media-segment';
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
 import { decryptAes128, type Aes128KeyCache } from './aes';
@@ -193,11 +194,11 @@ export class SegmentFetcher {
       const expected = range ? range.length : Number.isFinite(declared) && declared > 0 ? declared : undefined;
 
       const reader = response.body?.getReader();
-      if (!reader) throw new SegmentTransferError('Empty response body');
+      if (!reader) throw new SegmentTransferError(note('errEmptyBody'));
 
       const encrypted = segment.encryption?.method === 'AES-128';
       if (segment.encryption && !encrypted) {
-        throw new SegmentFatalError(`${segment.encryption.method} encrypted segments are not supported`);
+        throw new SegmentFatalError(note('errEncryptionUnsupported', segment.encryption.method));
       }
       let chunks: Uint8Array<ArrayBuffer>[] = [];
       let buffered = 0;
@@ -243,7 +244,7 @@ export class SegmentFetcher {
             chunks.push(chunk);
             buffered += chunk.byteLength;
             if (encrypted && received > this.#maxEncryptedBytes) {
-              throw new SegmentFatalError('Encrypted segment is too large to decrypt in memory');
+              throw new SegmentFatalError(note('errEncryptedTooLarge'));
             }
             if (!encrypted && buffered >= this.#partSize) await flush();
           }
@@ -258,10 +259,10 @@ export class SegmentFetcher {
 
       if (received === 0) {
         if (options.allowEmpty && expected === undefined) return { bytes: 0, parts: 0 };
-        throw new SegmentTransferError('The server sent an empty segment');
+        throw new SegmentTransferError(note('errEmptySegment'));
       }
       if (expected !== undefined && received < expected) {
-        throw new SegmentTransferError(`Segment truncated: ${received} of ${expected} bytes`);
+        throw new SegmentTransferError(note('errSegmentTruncated', received, expected));
       }
 
       if (encrypted && segment.encryption) {
@@ -280,10 +281,10 @@ export class SegmentFetcher {
 
   #translate(error: unknown, stalled: boolean, signal: AbortSignal): unknown {
     if (signal.aborted) return new DOMException('Aborted', 'AbortError');
-    if (stalled) return new SegmentTransferError('No data received for too long');
+    if (stalled) return new SegmentTransferError(note('errStalled'));
     if (error instanceof SegmentFatalError || error instanceof SegmentHttpError || error instanceof SegmentTransferError) {
       return error;
     }
-    return new SegmentTransferError(error instanceof Error ? error.message : 'Network error', { cause: error });
+    return new SegmentTransferError(error instanceof Error ? error.message : note('errNetwork'), { cause: error });
   }
 }

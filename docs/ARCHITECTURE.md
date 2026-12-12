@@ -2422,6 +2422,49 @@ Code and docs name this case generically, not after the site it was found on (us
   reported as a test annotation, not failed. `tests/fakes/i18n.ts` installs message files for a
   test (`installLocales`, `switchLocale`, `resetLocales`).
 
+### Translations: text saved by the background (Phase 2b)
+
+Text made in the service worker or the engine and shown later in the popup (a task's
+`statusMessage`, a subtitle file's `error`, a stream's `statusMessage`, an engine outcome's
+`message`, an error sent back to the popup) is `Text = string | Note` (`shared/i18n/text.ts`).
+
+- **Note.** `{ key, count?, args? }`: a message key with its substitutions; with `count` it is a
+  plural (`key` is the base, `$1` the count, `args` from `$2`). An argument may be a note itself, so
+  a sentence and what to do next are two messages joined by the language's own pattern
+  (`twoSentences`, "$FIRST$ $SECOND$"; `errContentHint`, `errDiskFull` embed a hint the same way).
+  `note()` and `pluralNote()` build them; the compiler checks the keys.
+- **Showing.** `textOf(text)` in the language in effect, `englishOf(text)` in English; a plain
+  string is shown as it is: a task saved before 1.5.0 keeps its English sentence, and text from
+  the browser (an `Error` message of a failed fetch, Chrome's interrupt codes) stays untranslated.
+  An unknown key shows the key. Storage and messages read text with `parseText` (strings cut at
+  2000 characters; a note at most 4 levels deep with 9 arguments; anything else is dropped).
+- **Errors.** `TextError` (`text-error.ts`) keeps the note in `text` and its English rendering in
+  `message` (logs, tests, the English checks that match `HTTP 40x`). The error kinds users see
+  extend it: `TaskFailure`, `MediaFailure`, `FfmpegError`, `RecordingRefusedError`, the segment
+  errors of `retry-policy.ts`, `RequestError`. `errorText(error)` gives an error's note, else its
+  message. `StreamGrabError` takes an optional `text` (`streamGrabError(note, code)` builds one);
+  `serializeError` carries `text` across messages and `fromSerialized` restores it.
+  `errors.ts` and `text.ts` do not import the message files: content scripts reach them through
+  the messaging client.
+- **Recordings.** A media failure is a problem and a next step (`twoSentences`); for a recording from
+  the player `recordingFailureMessage` swaps the step by its key ("…; the downloaded segments are
+  kept" → "The recording is kept", "download it again" → "press Retry to merge it again"), so no
+  English text is rewritten.
+- **Across contexts.** The media worker sends `SerializedFfmpegError.text` with its English
+  `message`; a content script (arming a recording) throws a `StreamGrabError` with an English
+  message and a `text` note, since it carries no message files. The popup shows any error through
+  `describeError(error)` (`textOf(errorText(error))`); `StartDownloadsResult.failed[].message`,
+  `parseDownloadFolder`'s reason and `MediaAnalysis.containerReason` are `Text` too.
+- **Bundles.** The service worker, the offscreen document and the media worker carry the English
+  catalog (`englishOf` builds an error's `message`); content scripts do not.
+- **What stays English on purpose:** "Internal error: …" texts and the `INVALID_MESSAGE` errors of
+  the message router (bug reports stay readable); technical faults of a manifest (malformed
+  playlist or MPD, its limits, a variant or track no longer in it), which describe the file and
+  are only useful in a bug report; preview errors (never shown); Chrome's interrupt codes, HTTP
+  codes, FFmpeg's own lines and the browser's error messages inside a message; file, folder and
+  codec names. Default track names ("Audio 2", "Subtitles 3") are data saved with the stream and
+  stay English for now.
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and

@@ -1,3 +1,5 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { errorText, note, type Note, type Text } from '@/shared/i18n/text';
 import { BLOCKED_SITE_MESSAGE, involvesBlockedSite } from '@/core/detection/blocked-sites';
 import { containerExtension } from '@/core/media/containers';
 import { taskIdOfMergeFile, type OutputFileStore } from '@/core/media/output-files';
@@ -130,39 +132,44 @@ export interface CoordinatorDeps {
 }
 
 /** A subtitle file a merged video was handed over without (the engine did not make it). */
-export const SUBTITLE_MISSING_MESSAGE = 'The subtitle track was not among the downloaded data.';
+export const SUBTITLE_MISSING_MESSAGE = note('errSubtitleMissing');
 /** Subtitle files of a merged video that were waiting when the engine (and its blob: URLs) went away. */
-export const SUBTITLE_LOST_MESSAGE = 'The subtitle file was lost when the browser or the extension restarted. Download the video again to get it.';
+export const SUBTITLE_LOST_MESSAGE = note('errSubtitleLost');
 
-export const DOWNLOADED_MESSAGE = 'Downloaded. Waiting for FFmpeg to merge the tracks into one file.';
+export const DOWNLOADED_MESSAGE = note('statusDownloaded');
 
 /** Downloaded tasks are processed one at a time: FFmpeg's heap can take up to 2 GB. */
 export const MEDIA_SLOTS = 1;
 
-const KEPT = 'The downloaded segments are kept: press Retry to merge and save again.';
+const KEPT = note('errKeptSegments');
+const AGAIN = note('errRetryDownloadAgain');
 
 /** Why Chrome stopped saving a file (chrome.downloads.InterruptReason), for the Queue tab. */
-export function saveFailureMessage(reason: string | undefined): string {
+export function saveFailureMessage(reason: string | undefined): Note {
+  return note('twoSentences', saveProblem(reason), KEPT);
+}
+
+function saveProblem(reason: string | undefined): Note {
   switch (reason ?? '') {
     case 'FILE_NO_SPACE':
-      return `Not enough disk space to save the file. Free up space, then press Retry. ${KEPT}`;
+      return note('errNoSpaceSave');
     case 'FILE_TOO_LARGE':
-      return `The file is too large for the Downloads drive (FAT32 drives hold at most 4 GB per file). ${KEPT}`;
+      return note('errFileTooLargeFat32');
     case 'FILE_NAME_TOO_LONG':
-      return `The file name is too long for the Downloads folder. ${KEPT}`;
+      return note('errNameTooLong');
     case 'FILE_ACCESS_DENIED':
-      return `Chrome may not write to the Downloads folder. ${KEPT}`;
+      return note('errAccessDenied');
     case 'FILE_BLOCKED':
     case 'FILE_SECURITY_CHECK_FAILED':
     case 'FILE_VIRUS_INFECTED':
-      return `Chrome or the system blocked the file (${reason}). ${KEPT}`;
+      return note('errBlocked', reason ?? '');
     case 'USER_CANCELED':
-      return `Saving was cancelled in Chrome's downloads. ${KEPT}`;
+      return note('errSaveCancelled');
     case 'USER_SHUTDOWN':
     case 'CRASH':
-      return `Chrome closed while saving the file. ${KEPT}`;
+      return note('errChromeClosedSaving');
     default:
-      return `Chrome could not save the file${reason ? ` (${reason})` : ''}. ${KEPT}`;
+      return reason ? note('errSaveFailedReason', reason) : note('errSaveFailed');
   }
 }
 
@@ -172,20 +179,15 @@ export function saveFailureMessage(reason: string | undefined): string {
  * (a file has its name) → FILE_FAILED; the full path is too long → cancelled
  * before Chrome chose the file's path. Undefined for any other failure.
  */
-export function folderFailureMessage(state: Pick<SaveState, 'error' | 'path'>, folder: string, then: string): string | undefined {
+export function folderFailureMessage(state: Pick<SaveState, 'error' | 'path'>, folder: string, then: Text): Note | undefined {
   if (folder === '') return undefined;
-  if (state.error === 'FILE_FAILED') {
-    return `Chrome could not save the file in the folder "${folder}" of Downloads (a file with that name may be in the way). Change the folder in Settings. ${then}`;
-  }
-  if (state.error === 'USER_CANCELED' && state.path === '') {
-    return `The file's full path in the folder "${folder}" of Downloads is too long. Choose a shorter folder in Settings. ${then}`;
-  }
+  if (state.error === 'FILE_FAILED') return note('twoSentences', note('errFolderInTheWay', folder), then);
+  if (state.error === 'USER_CANCELED' && state.path === '') return note('twoSentences', note('errFolderPathTooLong', folder), then);
   return undefined;
 }
 
 /** An expired link of a task whose request context was lost with the browser session. */
-export const CONTEXT_LOST_MESSAGE =
-  'The browser (or the extension) restarted since this download began, and the video now needs its page again: play the video on its page, then press Retry. The download continues where it stopped.';
+export const CONTEXT_LOST_MESSAGE = note('errContextLost');
 
 /** Tasks whose stored segments are still needed; data of any other task (or of none) is an orphan. */
 const KEEPS_DATA: readonly TaskStatus[] = ['queued', 'downloading', 'downloaded', 'processing', 'failed'];
@@ -201,47 +203,48 @@ const REFUSALS = new Set(['SERVER_UNAUTHORIZED', 'SERVER_FORBIDDEN', 'SERVER_BAD
 /** Interruptions Chrome may continue after a restart (the browser closed, the connection dropped). */
 const RESUMABLE_ON_STARTUP = new Set(['USER_SHUTDOWN', 'CRASH', 'NETWORK_FAILED', 'NETWORK_TIMEOUT', 'NETWORK_DISCONNECTED', 'NETWORK_SERVER_DOWN']);
 
-export const FILE_REMOVED_MESSAGE = "The download was removed from Chrome's downloads. Press Retry to download the video again.";
+export const FILE_REMOVED_MESSAGE = note('errFileRemoved');
 
 /** Why Chrome's download of a progressive file stopped (chrome.downloads.InterruptReason), for the Queue tab. */
-export function fileFailureMessage(reason: string | undefined, canResume: boolean): string {
-  const again = canResume ? 'Press Retry: Chrome continues where it stopped.' : 'Press Retry to download it again.';
+export function fileFailureMessage(reason: string | undefined, canResume: boolean): Note {
+  const again = canResume ? note('errRetryContinues') : AGAIN;
+  const withAgain = (problem: Note): Note => note('twoSentences', problem, again);
   switch (reason ?? '') {
     case 'NETWORK_FAILED':
     case 'NETWORK_TIMEOUT':
     case 'NETWORK_DISCONNECTED':
     case 'NETWORK_SERVER_DOWN':
-      return `The connection to the server was lost (${reason}). ${again}`;
+      return withAgain(note('errConnectionLost', reason ?? ''));
     case 'SERVER_FAILED':
-      return `The server could not send the file (${reason}). ${again}`;
+      return withAgain(note('errServerFailed', reason ?? ''));
     case 'SERVER_NO_RANGE':
     case 'SERVER_CONTENT_LENGTH_MISMATCH':
-      return `The server could not continue the download (${reason}). Press Retry to download it again.`;
+      return note('twoSentences', note('errServerNoRange', reason ?? ''), AGAIN);
     case 'FILE_NO_SPACE':
-      return `Not enough disk space to save the file. Free up space, then press Retry.`;
+      return note('errNoSpaceSave');
     case 'FILE_TOO_LARGE':
-      return 'The file is too large for the Downloads drive (FAT32 drives hold at most 4 GB per file).';
+      return note('errFileTooLargeFat32');
     case 'FILE_NAME_TOO_LONG':
-      return 'The file name is too long for the Downloads folder.';
+      return note('errNameTooLong');
     case 'FILE_ACCESS_DENIED':
-      return 'Chrome may not write to the Downloads folder.';
+      return note('errAccessDenied');
     case 'FILE_BLOCKED':
     case 'FILE_SECURITY_CHECK_FAILED':
     case 'FILE_VIRUS_INFECTED':
-      return `Chrome or the system blocked the file (${reason}).`;
+      return note('errBlocked', reason ?? '');
     case 'USER_CANCELED':
       // Also what Chrome does to running downloads when it is quit normally (checked in Chrome 157).
-      return `The download was cancelled in Chrome: in its downloads list, or because Chrome was closed during the download. ${again}`;
+      return withAgain(note('errDownloadCancelled'));
     case 'USER_SHUTDOWN':
     case 'CRASH':
-      return `Chrome closed during the download. ${again}`;
+      return withAgain(note('errChromeClosedDownloading'));
     default:
-      return `Chrome could not download the file${reason ? ` (${reason})` : ''}. ${again}`;
+      return withAgain(reason ? note('errBrowserDownloadFailedReason', reason) : note('errBrowserDownloadFailed'));
   }
 }
 
 /** A refusal the browser's download got; the label says what the server did. */
-function refusalLabel(state: SaveState): string {
+function refusalLabel(state: SaveState): Text {
   switch (state.error ?? '') {
     case 'SERVER_UNAUTHORIZED':
       return 'HTTP 401';
@@ -250,7 +253,7 @@ function refusalLabel(state: SaveState): string {
     case 'SERVER_BAD_CONTENT':
       return 'HTTP 404';
     default:
-      return 'it sent a web page instead of the video';
+      return note('errRefusedWebPage');
   }
 }
 
@@ -278,7 +281,7 @@ function withoutRunData(task: DownloadTask): DownloadTask {
 }
 
 /** Done subtitle entries need no blob: URL any more; unfinished ones end with `error` (an embedded-only one is done). */
-function settledSubtitles(files: readonly SubtitleOutput[], error: string): SubtitleOutput[] {
+function settledSubtitles(files: readonly SubtitleOutput[], error: Text): SubtitleOutput[] {
   return files.map((entry) => {
     const { url: _url, ...file } = entry;
     return file.saved || file.error !== undefined || !(awaitsSave(entry) || isSaving(entry)) ? file : { ...file, error };
@@ -594,8 +597,8 @@ export class DownloadCoordinator {
       const failed = await this.#deps.store.update(task.id, (current) => {
         if (current.status !== wanted) return current;
         const { processing: _processing, ...rest } = current;
-        const kept = file ? 'Press Retry to download it again.' : KEPT;
-        return { ...rest, status: 'failed', statusMessage: `Chrome could not save the file: ${errorMessage(error)}. ${kept}`, updatedAt: this.#now() };
+        const statusMessage = note('twoSentences', note('errSaveError', errorText(error)), file ? AGAIN : KEPT);
+        return { ...rest, status: 'failed', statusMessage, updatedAt: this.#now() };
       });
       if (failed?.status === 'failed') this.#deps.notifier?.failed(failed);
       return false;
@@ -657,7 +660,7 @@ export class DownloadCoordinator {
   }
 
   /** The message of a save the subfolder setting made fail, if it did (the setting rarely changes during one save). */
-  async #folderFailure(state: SaveState, then: string): Promise<string | undefined> {
+  async #folderFailure(state: SaveState, then: Text): Promise<Text | undefined> {
     const folder = await this.#deps.getSettings().then(
       (settings) => settings.downloadFolder,
       () => '',
@@ -746,13 +749,13 @@ export class DownloadCoordinator {
       const subtitle = chosen.find((candidate) => candidate.id === entry.trackId);
       let result: Pick<SubtitleOutput, 'downloadId' | 'error'>;
       try {
-        if (!subtitle) throw new Error('the track is no longer part of the task');
+        if (!subtitle) throw new TextError(note('errSubtitleTrackGone'));
         const url = entry.url ?? (task.progressive ? await this.#trackFileUrl(task.id, subtitle.url, format, subtitle.offsetSec) : undefined);
-        if (url === undefined) throw new Error('the file is gone');
+        if (url === undefined) throw new TextError(note('errSubtitleFileGone'));
         const fileName = await this.#inFolder(subtitleFileName(videoBase, subtitle, chosen, format));
         result = { downloadId: await files.save({ url, fileName }) };
       } catch (error) {
-        result = { error: `The subtitle file could not be saved: ${errorMessage(error)}.` };
+        result = { error: note('errSubtitleSaveError', errorText(error)) };
       }
       let recorded = false as boolean;
       await this.#deps.store.update(taskId, (current) => {
@@ -771,7 +774,7 @@ export class DownloadCoordinator {
 
   /** A progressive file's `<track>` file, fetched with the page's Referer/Origin and converted, as a data: URL. */
   async #trackFileUrl(taskId: string, url: string | undefined, format: SubtitleFormat, offsetSec?: number): Promise<string> {
-    if (url === undefined) throw new Error('the page gave no address for it');
+    if (url === undefined) throw new TextError(note('errSubtitleNoAddress'));
     const context = await this.#deps.store.findContext(taskId);
     const release = context !== undefined && !isEmptyRequestContext(context) ? await this.#deps.acquireContext(url, context) : undefined;
     let text: string;
@@ -779,9 +782,9 @@ export class DownloadCoordinator {
       const fetchFile = this.#deps.fetch ?? ((input: string, init: RequestInit) => fetch(input, init));
       const response = await fetchFile(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(30_000) });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (Number(response.headers.get('content-length') ?? 0) > MAX_TRACK_FILE_BYTES) throw new Error('the file is too large');
+      if (Number(response.headers.get('content-length') ?? 0) > MAX_TRACK_FILE_BYTES) throw new TextError(note('errSubtitleFileTooLarge'));
       text = await response.text();
-      if (text.length > MAX_TRACK_FILE_BYTES) throw new Error('the file is too large');
+      if (text.length > MAX_TRACK_FILE_BYTES) throw new TextError(note('errSubtitleFileTooLarge'));
     } finally {
       await release?.().catch(() => undefined);
     }
@@ -801,7 +804,7 @@ export class DownloadCoordinator {
     for (const { downloadId } of saving) {
       if (downloadId === undefined) continue;
       const state = await this.#deps.files?.find(downloadId).catch(() => undefined);
-      if (!state) outcomes.set(downloadId, { error: "The subtitle file was removed from Chrome's downloads." });
+      if (!state) outcomes.set(downloadId, { error: note('errSubtitleRemoved') });
       else if (state.state === 'in_progress') running = true;
       else if (state.state === 'complete') outcomes.set(downloadId, { saved: { path: state.path, bytes: state.bytes, savedAt: this.#now() } });
       else outcomes.set(downloadId, { error: subtitleSaveFailure(state.error) });
@@ -840,7 +843,7 @@ export class DownloadCoordinator {
    * `unsaved`.
    */
   async #finishMerged(taskId: string, downloadId: number, state: SaveState, unsaved = subtitleSaveFailure(undefined)): Promise<void> {
-    const failure = state.state === 'complete' ? '' : ((await this.#folderFailure(state, KEPT)) ?? saveFailureMessage(state.error));
+    const failure: Text = state.state === 'complete' ? '' : ((await this.#folderFailure(state, KEPT)) ?? saveFailureMessage(state.error));
     let settled: DownloadTask | undefined;
     await this.#deps.store.update(taskId, (current) => {
       if (current.status !== 'processing' || current.output.downloadId !== downloadId) return current;
@@ -945,12 +948,12 @@ export class DownloadCoordinator {
       // A recording that stored nothing records again: its page is armed and reloaded for it.
       if (isRecording(task) && stored === undefined && this.#deps.armRecording) {
         try {
-          if (recordingTabs.has(task.source.tabId)) throw new Error(RECORDING_TAB_BUSY_MESSAGE);
+          if (recordingTabs.has(task.source.tabId)) throw new TextError(RECORDING_TAB_BUSY_MESSAGE);
           reloads.push(await this.#deps.armRecording(task));
           recordingTabs.add(task.source.tabId);
         } catch (error) {
           await this.#deps.store.update(task.id, (current) =>
-            RETRYABLE_TASK_STATUSES.includes(current.status) ? { ...current, statusMessage: errorMessage(error), updatedAt: this.#now() } : current,
+            RETRYABLE_TASK_STATUSES.includes(current.status) ? { ...current, statusMessage: errorText(error), updatedAt: this.#now() } : current,
           );
           continue;
         }
@@ -1096,7 +1099,7 @@ export class DownloadCoordinator {
           ...current,
           ...(progressive ? { progressive } : {}),
           status: 'failed',
-          statusMessage: `Chrome could not start the download: ${errorMessage(error)}. Press Retry to try again.`,
+          statusMessage: note('errStartFailed', errorText(error)),
           updatedAt: this.#now(),
         };
       });
@@ -1176,7 +1179,7 @@ export class DownloadCoordinator {
       await this.#refused(task, downloadId, state);
       return;
     }
-    const folderFailure = state.state === 'complete' ? undefined : await this.#folderFailure(state, 'Press Retry to download it again.');
+    const folderFailure = state.state === 'complete' ? undefined : await this.#folderFailure(state, AGAIN);
     let settled: DownloadTask | undefined;
     await this.#deps.store.update(task.id, (current) => {
       if (current.status !== 'downloading' || current.output.downloadId !== downloadId || !current.progressive) return current;
@@ -1236,10 +1239,7 @@ export class DownloadCoordinator {
       if (withContext && current.progressive.fetch === 'browser') {
         return { ...rest, output, progressive: { ...withoutResume(current.progressive), fetch: 'extension' }, updatedAt: this.#now() };
       }
-      const message =
-        context === undefined
-          ? CONTEXT_LOST_MESSAGE
-          : `The server refused the download (${refusalLabel(state)}). The link may have expired, or the site may want the video's page: play the video again on its page, then press Retry.`;
+      const message = context === undefined ? CONTEXT_LOST_MESSAGE : note('errRefused', refusalLabel(state));
       failed = { ...rest, output, progressive: withoutResume(current.progressive), status: 'failed', statusMessage: message, updatedAt: this.#now() };
       return failed;
     });

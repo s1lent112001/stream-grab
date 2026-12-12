@@ -11,6 +11,7 @@ import {
   startRecording,
   type StartRecordingDeps,
 } from '@/core/recording/recording-arm';
+import { englishOf } from '@/shared/i18n/i18n';
 
 const PAGE = 'https://site.example/watch?v=1';
 
@@ -71,17 +72,17 @@ describe('arming a recording page (1.3.0 Phase 2c)', () => {
   });
 
   it('refuses a closed tab, a tab showing another page, and a frame without its content script', async () => {
-    await expect(armRecordingPage(task(), deps({ tabUrl: () => Promise.resolve(undefined) }).all)).rejects.toThrow(RECORDING_TAB_CLOSED_MESSAGE);
-    await expect(armRecordingPage(task(), deps({ tabUrl: () => Promise.resolve('https://site.example/other') }).all)).rejects.toThrow(RECORDING_PAGE_LEFT_MESSAGE);
+    await expect(armRecordingPage(task(), deps({ tabUrl: () => Promise.resolve(undefined) }).all)).rejects.toThrow(englishOf(RECORDING_TAB_CLOSED_MESSAGE));
+    await expect(armRecordingPage(task(), deps({ tabUrl: () => Promise.resolve('https://site.example/other') }).all)).rejects.toThrow(englishOf(RECORDING_PAGE_LEFT_MESSAGE));
     const unreachable = deps({ sendMark: () => Promise.reject(new Error('Could not establish connection. Receiving end does not exist.')) }).all;
-    await expect(armRecordingPage(task(), unreachable)).rejects.toThrow(RECORDING_RELOAD_MESSAGE);
+    await expect(armRecordingPage(task(), unreachable)).rejects.toThrow(englishOf(RECORDING_RELOAD_MESSAGE));
     const gone = deps({ sendMark: () => Promise.reject(new Error('This video is no longer on the page.')) }).all;
     await expect(armRecordingPage(task(), gone)).rejects.toThrow('This video is no longer on the page.');
   });
 
   it('arms again for Retry only a player of the top frame (frame IDs change when the page reloads)', async () => {
     const { all, events } = deps();
-    await expect(rearmRecordingPage(task(), all)).rejects.toThrow(RECORDING_FRAME_MESSAGE);
+    await expect(rearmRecordingPage(task(), all)).rejects.toThrow(englishOf(RECORDING_FRAME_MESSAGE));
     expect(events).toEqual([]);
     await rearmRecordingPage(task({ recording: { frameId: 0, videoIndex: 1 } }), all);
     expect(events).toEqual(['mark 7/0 {"taskId":"r","videoIndex":1}']);
@@ -96,9 +97,9 @@ describe('arming a recording page (1.3.0 Phase 2c)', () => {
 
   it('leaves no task behind when the page cannot be armed', async () => {
     const { all, events } = deps({ sendMark: () => Promise.reject(new Error('Receiving end does not exist.')) });
-    await expect(startRecording({ tabId: 7, frameId: 3, videoIndex: 1 }, all)).rejects.toThrow(RECORDING_RELOAD_MESSAGE);
+    await expect(startRecording({ tabId: 7, frameId: 3, videoIndex: 1 }, all)).rejects.toThrow(englishOf(RECORDING_RELOAD_MESSAGE));
     expect(events).toEqual([`record ${PAGE} Watch`, 'cancel r', 'remove r']);
-    await expect(startRecording({ tabId: 7, frameId: 3, videoIndex: 1 }, deps({ tab: () => Promise.resolve(undefined) }).all)).rejects.toThrow(RECORDING_TAB_CLOSED_MESSAGE);
+    await expect(startRecording({ tabId: 7, frameId: 3, videoIndex: 1 }, deps({ tab: () => Promise.resolve(undefined) }).all)).rejects.toThrow(englishOf(RECORDING_TAB_CLOSED_MESSAGE));
     await expect(startRecording({ tabId: -1 }, all)).rejects.toThrow('Invalid');
   });
 

@@ -1,3 +1,5 @@
+import { errorText, note, pluralNote, type Text } from '@/shared/i18n/text';
+import { TextError } from '@/shared/i18n/text-error';
 import { isPageSubtitleId, type RequestContext } from '@/core/models/detected-stream';
 import type { ProgressiveContainer } from '@/core/models/detected-stream';
 import type { EngineReport, EngineTaskSpec, FailureReason, RecordingProgress, SaveRequest, TaskProgress } from '@/core/models/download-task';
@@ -9,7 +11,7 @@ import { describeDrm } from '@/core/protocols/drm';
 import type { StreamingManifest, SubtitleTrack } from '@/core/models/streaming-manifest';
 import type { VideoVariant } from '@/core/models/video-variant';
 import type { ProtocolRegistry, StreamingProtocolAdapter } from '@/core/protocols/protocol-adapter';
-import { errorMessage, StreamGrabError } from '@/shared/utils/errors';
+import { StreamGrabError } from '@/shared/utils/errors';
 import { stableHash } from '@/shared/utils/hash';
 import { Aes128KeyCache } from './aes';
 import { runWorkerPool } from './download-queue';
@@ -106,23 +108,22 @@ export interface DownloadManagerDeps {
 }
 
 /** A failure with a message meant for the user. */
-export class TaskFailure extends Error {
+export class TaskFailure extends TextError {
   readonly reason: FailureReason | undefined;
   /** The stored segments cannot be used by a later run: delete them. */
   readonly discardData: boolean;
 
-  constructor(message: string, options: ErrorOptions & { reason?: FailureReason; discardData?: boolean } = {}) {
-    super(message, options);
+  constructor(text: Text, options: ErrorOptions & { reason?: FailureReason; discardData?: boolean } = {}) {
+    super(text, options);
     this.name = 'TaskFailure';
     this.reason = options.reason;
     this.discardData = options.discardData ?? false;
   }
 }
 
-export const EXPIRED_LINK_MESSAGE =
-  'The video link expired or access was denied. Play the video again on its page, then press Retry.';
+export const EXPIRED_LINK_MESSAGE = note('errExpiredLink');
 
-export const VIDEO_CHANGED_MESSAGE = 'The video changed on the server since the download started. Remove it and download it again.';
+export const VIDEO_CHANGED_MESSAGE = note('errVideoChanged');
 
 /** A continuation the server answered for other bytes than asked: the file starts over. */
 class ResumeMismatch extends Error {
@@ -167,16 +168,14 @@ interface Run {
 
 const DEFAULT_CHUNK_SIZE = 16 * 1024 * 1024;
 
-function describeSegmentError(error: unknown): string {
-  if (error instanceof SegmentContentError) {
-    return `${error.message} (HTTP 200). The link may have expired, or the site may want you signed in: play the video again on its page, then press Retry`;
-  }
+function describeSegmentError(error: unknown): Text {
+  if (error instanceof SegmentContentError) return note('errContentHint', error.text);
   if (error instanceof SegmentHttpError) {
-    if (error.status >= 500) return `Server error (HTTP ${error.status})`;
-    if (error.status === 429) return 'The server is rate-limiting requests (HTTP 429)';
-    return `Request failed (HTTP ${error.status})`;
+    if (error.status >= 500) return note('errHttpServer', error.status);
+    if (error.status === 429) return note('errHttpRateLimited');
+    return note('errHttpFailed', error.status);
   }
-  return errorMessage(error);
+  return errorText(error);
 }
 
 /**
@@ -394,7 +393,7 @@ export class DownloadManager {
         await storage.deleteTask(spec.taskId).catch(() => undefined);
         this.#finish(run, { status: 'cancelled' });
       } else {
-        const failure = error instanceof TaskFailure ? error : new TaskFailure(errorMessage(error), { cause: error });
+        const failure = error instanceof TaskFailure ? error : new TaskFailure(errorText(error), { cause: error });
         if (failure.discardData) {
           await storage.deleteTask(spec.taskId).catch(() => undefined);
           run.tracker.reset();
@@ -402,7 +401,7 @@ export class DownloadManager {
         // Otherwise the completed segments stay: Retry continues from them.
         this.#finish(run, {
           status: 'failed',
-          message: failure.message,
+          message: failure.text,
           ...(failure.reason !== undefined ? { reason: failure.reason } : {}),
         });
       }
@@ -513,7 +512,6 @@ export class DownloadManager {
         const kind = classifyFailure(error);
         if (kind === 'aborted') throw error;
         if (error instanceof StorageWriteError) throw await this.#storageFailure(error);
-        const where = `Segment ${position + 1} of ${run.plan.length}`;
         const givingUp = kind === 'fatal' || attempt >= this.#policy.maxAttempts;
         // A page subtitle file (0.7.2) is not in the manifest: a refresh cannot renew its link, and must not
         // risk the video (re-reading an expired manifest would fail the task).
@@ -530,12 +528,12 @@ export class DownloadManager {
           break;
         }
         if (kind === 'fatal') {
-          throw new TaskFailure(error instanceof SegmentFatalError ? error.message : `${where}: ${describeSegmentError(error)}`, {
+          throw new TaskFailure(error instanceof SegmentFatalError ? error.text : note('errSegmentProblem', position + 1, run.plan.length, describeSegmentError(error)), {
             cause: error,
           });
         }
         if (attempt >= this.#policy.maxAttempts) {
-          throw new TaskFailure(`${where} failed after ${attempt} attempts: ${describeSegmentError(error)}`, { cause: error });
+          throw new TaskFailure(pluralNote('errSegmentGaveUp', attempt, position + 1, run.plan.length, describeSegmentError(error)), { cause: error });
         }
         tracker.retried();
         this.#report(run);
@@ -585,17 +583,17 @@ export class DownloadManager {
     try {
       await this.#space.check(fresh);
     } catch (error) {
-      throw new TaskFailure(errorMessage(error), { cause: error, reason: 'disk-full' });
+      throw new TaskFailure(errorText(error), { cause: error, reason: 'disk-full' });
     }
   }
 
   /** A write error as the user's failure; a nearly full disk explains errors that do not say so themselves. */
   async #storageFailure(error: StorageWriteError): Promise<TaskFailure> {
-    if (error instanceof DiskFullError) return new TaskFailure(error.message, { cause: error, reason: 'disk-full' });
+    if (error instanceof DiskFullError) return new TaskFailure(error.text, { cause: error, reason: 'disk-full' });
     if (await this.#space.isLow().catch(() => false)) {
       return new TaskFailure(diskFullMessage(await this.#space.free()), { cause: error, reason: 'disk-full' });
     }
-    return new TaskFailure(error.message, { cause: error });
+    return new TaskFailure(error.text, { cause: error });
   }
 
   /**
@@ -695,7 +693,7 @@ export class DownloadManager {
       const result = await session.record(signal);
       if (result.refused !== undefined) throw new TaskFailure(result.refused, { discardData: true });
       if (result.segments === 0) {
-        const why = result.error !== undefined ? errorMessage(result.error) : 'Nothing was recorded.';
+        const why = result.error !== undefined ? errorText(result.error) : note('errNothingRecorded');
         throw new TaskFailure(why, { cause: result.error, discardData: true });
       }
       this.#finish(run, { status: 'downloaded' }, recordingProgress(tracker.snapshot(), session.progress));
@@ -706,12 +704,12 @@ export class DownloadManager {
         this.#finish(run, { status: 'cancelled' });
         return;
       }
-      const failure = error instanceof TaskFailure ? error : new TaskFailure(errorMessage(error), { cause: error });
+      const failure = error instanceof TaskFailure ? error : new TaskFailure(errorText(error), { cause: error });
       if (failure.discardData) {
         await storage.deleteTask(spec.taskId).catch(() => undefined);
         tracker.reset();
       }
-      this.#finish(run, { status: 'failed', message: failure.message, ...(failure.reason !== undefined ? { reason: failure.reason } : {}) });
+      this.#finish(run, { status: 'failed', message: failure.text, ...(failure.reason !== undefined ? { reason: failure.reason } : {}) });
     } finally {
       ended?.();
     }
@@ -834,7 +832,7 @@ export class DownloadManager {
             continue;
           }
           if (serverTotal !== undefined && file.size !== serverTotal) {
-            throw new SegmentTransferError(`The video file has ${file.size} of ${serverTotal} bytes`);
+            throw new SegmentTransferError(note('errFileShort', file.size, serverTotal));
           }
           break;
         } catch (error) {
@@ -860,9 +858,9 @@ export class DownloadManager {
             }
             throw expiredLink(error);
           }
-          if (kind === 'fatal') throw new TaskFailure(`The video file could not be downloaded: ${describeSegmentError(error)}`, { cause: error });
+          if (kind === 'fatal') throw new TaskFailure(note('errFileProblem', describeSegmentError(error)), { cause: error });
           if (attempt >= this.#policy.maxAttempts) {
-            throw new TaskFailure(`The video file could not be downloaded after ${attempt} attempts: ${describeSegmentError(error)}`, { cause: error });
+            throw new TaskFailure(pluralNote('errFileGaveUp', attempt, describeSegmentError(error)), { cause: error });
           }
           run.tracker.retried();
           report(true);
@@ -895,10 +893,10 @@ export class DownloadManager {
         discard = true;
         this.#finish(run, { status: 'cancelled' });
       } else {
-        const failure = error instanceof TaskFailure ? error : new TaskFailure(errorMessage(error), { cause: error });
+        const failure = error instanceof TaskFailure ? error : new TaskFailure(errorText(error), { cause: error });
         this.#finish(
           run,
-          { status: 'failed', message: failure.message, ...(failure.reason !== undefined ? { reason: failure.reason } : {}) },
+          { status: 'failed', message: failure.text, ...(failure.reason !== undefined ? { reason: failure.reason } : {}) },
           fileProgress(run.tracker.snapshot(), received, total, false),
         );
       }
@@ -936,16 +934,16 @@ export class DownloadManager {
   async #plan(spec: EngineTaskSpec, manifestUrl: string, context: RequestContext, signal: AbortSignal): Promise<Planned> {
     if (spec.protocol === 'progressive' || spec.protocol === 'player') throw new TaskFailure('Internal error: this task has no manifest.');
     const adapter = this.#deps.protocols(spec.taskId).forProtocol(spec.protocol);
-    if (!adapter) throw new TaskFailure(`${spec.protocol.toUpperCase()} is not supported.`);
+    if (!adapter) throw new TaskFailure(note('errProtocolUnsupported', spec.protocol.toUpperCase()));
     try {
       const manifest = await adapter.parseManifest(manifestUrl, { context, signal });
       if (manifest.drmSystems.length > 0) throw new TaskFailure(describeDrm(manifest.drmSystems));
-      if (manifest.isLive) throw new TaskFailure('Live streams cannot be downloaded yet.');
+      if (manifest.isLive) throw new TaskFailure(note('errLiveNotYet'));
       const variant = matchVariant(manifest.variants, spec.variant);
-      if (!variant) throw new TaskFailure('The selected quality is no longer offered. Download the video again.');
+      if (!variant) throw new TaskFailure(note('errQualityGoneDownloadAgain'));
       const segments = await this.#segments(adapter, manifest, variant, spec, signal);
       if (segments.some((segment) => segment.encryption?.method === 'SAMPLE-AES')) {
-        throw new TaskFailure('SAMPLE-AES encrypted streams are not supported yet.');
+        throw new TaskFailure(note('errSampleAes'));
       }
       const pageFiles = pageSubtitleTracks(spec, segments);
       const split = await this.#splitSingleFiles(spec.taskId, [...segments, ...pageFiles.segments], signal);
@@ -955,7 +953,7 @@ export class DownloadManager {
       if (error instanceof StreamGrabError && error.code === 'MANIFEST_UNAVAILABLE' && /HTTP (401|403|404|410)/.test(error.message)) {
         throw expiredLink(error);
       }
-      throw new TaskFailure(errorMessage(error), { cause: error });
+      throw new TaskFailure(errorText(error), { cause: error });
     }
   }
 
@@ -1062,7 +1060,7 @@ export class DownloadManager {
       if (kind === 'expired') throw expiredLink(failure);
       if (kind !== 'retryable') return undefined; // e.g. 416: no ranges for this file
       if (attempt >= this.#policy.maxAttempts) {
-        throw new TaskFailure(`Could not read the size of the video file: ${describeSegmentError(failure)}`, { cause: failure });
+        throw new TaskFailure(note('errFileSizeUnread', describeSegmentError(failure)), { cause: failure });
       }
       const retryAfter = failure instanceof SegmentHttpError ? failure.retryAfterMs : undefined;
       await sleep(backoffDelay(attempt, this.#policy, retryAfter, this.#deps.random), signal);

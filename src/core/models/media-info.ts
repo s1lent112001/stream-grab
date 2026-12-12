@@ -1,3 +1,4 @@
+import type { Text } from '@/shared/i18n/text';
 import type { ContainerFormat, TrackType } from './media-segment';
 
 /**
@@ -91,5 +92,5 @@ export interface MediaAnalysis {
   tracks: TrackAnalysis[];
   container: OutputContainer;
   /** Why `auto` chose MKV over MP4. */
-  containerReason?: string;
+  containerReason?: Text;
 }

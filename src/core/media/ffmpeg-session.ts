@@ -1,3 +1,4 @@
+import { errorText, note } from '@/shared/i18n/text';
 import type { CreateFfmpegCore, FfmpegCore, FfmpegCoreOptions } from './ffmpeg-core';
 import {
   FfmpegError,
@@ -107,7 +108,7 @@ export class FfmpegSession {
 
   /** Runs one command; the caller waits for it before starting the next. */
   async run(job: FfmpegJob, options: SessionRunOptions = {}): Promise<FfmpegRunResult> {
-    if (this.#broken !== undefined) throw new FfmpegError(`FFmpeg stopped after an earlier error: ${this.#broken}`, 'crashed');
+    if (this.#broken !== undefined) throw new FfmpegError(note('errFfmpegBroken', this.#broken), 'crashed');
     validateJob(job);
     const files = await this.#openFiles(job.outputFiles);
     try {
@@ -169,7 +170,7 @@ export class FfmpegSession {
       const exitCode = job.tool === 'ffmpeg' ? code : undefined;
       if (exitCode !== undefined && exitCode !== 0) {
         if (options.timeoutMs !== undefined && runMs >= options.timeoutMs) {
-          throw new FfmpegError('FFmpeg took too long and was stopped.', 'timeout');
+          throw new FfmpegError(note('errFfmpegTooLong'), 'timeout');
         }
         if (looksLikeMemoryFailure(stderr.join('\n'))) throw new FfmpegError(MEMORY_MESSAGE, 'memory');
         const failed = [...this.#outputs.files.values()].find((sink) => sink.failure)?.failure;
@@ -189,7 +190,7 @@ export class FfmpegSession {
     const outputs: FfmpegOutput[] = [];
     for (const name of names) {
       const sink = this.#outputs.files.get(name);
-      if (!sink) throw new FfmpegError(`FFmpeg finished without writing ${name}.`, 'crashed');
+      if (!sink) throw new FfmpegError(note('errFfmpegNoOutput', name), 'crashed');
       const prepared = files.get(name);
       if (prepared?.file && prepared.sink && sink === prepared.sink) {
         // Written out and released before it is read: a File read from an open file may not stay valid.
@@ -199,7 +200,7 @@ export class FfmpegSession {
         try {
           data = await prepared.file.read();
         } catch (error) {
-          throw new FfmpegError(`The merged file could not be read back: ${errorMessage(error)}`, 'crashed', { cause: error });
+          throw new FfmpegError(note('errMergedUnreadable', errorText(error)), 'crashed', { cause: error });
         }
         outputs.push({ name, data, file: prepared.name });
         prepared.kept = true;
@@ -267,7 +268,7 @@ export class FfmpegSession {
     if (looksLikeMemoryFailure(`${message}\n${stderr.join('\n')}`) || error instanceof RangeError) {
       return new FfmpegError(MEMORY_MESSAGE, 'memory', { cause: error });
     }
-    return new FfmpegError(`FFmpeg crashed: ${message}`, 'crashed', { cause: error });
+    return new FfmpegError(note('errFfmpegCrashed', message), 'crashed', { cause: error });
   }
 }
 
@@ -285,8 +286,8 @@ interface PreparedFile {
 
 /** An output access that failed, in the user's terms. */
 function sinkFailure(cause: SinkError): FfmpegError {
-  if (cause instanceof SinkStorageError) return new FfmpegError(`${cause.message}.`, cause.diskFull ? 'disk' : 'crashed', { cause });
-  return new FfmpegError(`${cause.message}; this output cannot be written as a stream.`, 'crashed', { cause });
+  if (cause instanceof SinkStorageError) return new FfmpegError(cause.text, cause.diskFull ? 'disk' : 'crashed', { cause });
+  return new FfmpegError(note('errNotStreamable', cause.text), 'crashed', { cause });
 }
 
 function validateJob(job: FfmpegJob): void {

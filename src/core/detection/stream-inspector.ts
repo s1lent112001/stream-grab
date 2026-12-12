@@ -1,7 +1,8 @@
+import { errorText, type Text } from '@/shared/i18n/text';
 import type { ProgressiveInfo, RequestContext } from '@/core/models/detected-stream';
 import { describeFetchFailure, type ManifestFetcher } from '@/core/network/manifest-fetcher';
 import type { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
-import { errorMessage, StreamGrabError } from '@/shared/utils/errors';
+import { StreamGrabError } from '@/shared/utils/errors';
 import { manifestInfoFrom, type ManifestInfo } from './manifest-inspector';
 
 /**
@@ -14,8 +15,8 @@ import { manifestInfoFrom, type ManifestInfo } from './manifest-inspector';
 export type InspectionOutcome =
   | { kind: 'manifest'; info: ManifestInfo; finalUrl: string }
   | { kind: 'progressive'; info: ProgressiveInfo; finalUrl: string }
-  | { kind: 'not-manifest'; reason: string }
-  | { kind: 'failed'; reason: string };
+  | { kind: 'not-manifest'; reason: Text }
+  | { kind: 'failed'; reason: Text };
 
 /** What an inspection checks: a manifest (protocol found from its body) or a progressive media file. */
 export type InspectionKind = 'manifest' | 'progressive';
@@ -53,8 +54,8 @@ export async function inspectStream(
     return { kind: 'manifest', info: manifestInfoFrom(manifest), finalUrl: result.finalUrl };
   } catch (error) {
     if (error instanceof StreamGrabError && error.code === 'MANIFEST_INVALID') {
-      return { kind: 'not-manifest', reason: error.message };
+      return { kind: 'not-manifest', reason: errorText(error) };
     }
-    return { kind: 'failed', reason: errorMessage(error) };
+    return { kind: 'failed', reason: errorText(error) };
   }
 }

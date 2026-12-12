@@ -1,6 +1,6 @@
 import type { Notifier } from '@/core/download/download-coordinator';
 import type { DownloadTask } from '@/core/models/download-task';
-import { i18nReady, t } from '@/shared/i18n/i18n';
+import { i18nReady, t, textOf } from '@/shared/i18n/i18n';
 import { formatBytes } from '@/shared/utils/bytes';
 
 const PREFIX = 'streamgrab-task:';
@@ -32,7 +32,7 @@ export function notificationContent(kind: 'completed' | 'failed', task: Download
       contextMessage: t('notifySavedHint'),
     };
   }
-  const reason = task.statusMessage ?? t('notifyFailedReason');
+  const reason = task.statusMessage === undefined ? t('notifyFailedReason') : textOf(task.statusMessage);
   return {
     title: t('notifyFailedTitle'),
     message: task.source.title,

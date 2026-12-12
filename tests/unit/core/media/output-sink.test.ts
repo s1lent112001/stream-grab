@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { note } from '@/shared/i18n/text';
 import { inputPath, outputPath } from '@/core/media/ffmpeg-job';
 import { BlobSink, FileSink, SinkAccessError, SinkStorageError } from '@/core/media/output-sink';
 import { loadNodeSession, SyncBlob, syncBlob } from '@tests/fakes/ffmpeg-node';
@@ -73,7 +74,7 @@ describe('FileSink (0.4.0)', () => {
     const sink = new FileSink(handle);
     sink.write(new Uint8Array(16), 0);
     expect(() => sink.write(bytes(1), 16)).toThrow(SinkStorageError);
-    expect(sink.failure).toMatchObject({ diskFull: true, message: 'There is not enough disk space to write the merged file' });
+    expect(sink.failure).toMatchObject({ diskFull: true, text: note('errWriteNoSpace'), message: 'There is not enough disk space to write the merged file.' });
     expect(() => sink.read(new Uint8Array(4), 0)).toThrow(SinkStorageError);
     sink.close();
     expect(handle.closed).toBe(true);

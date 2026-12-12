@@ -1,6 +1,9 @@
+import { OLD_LAYOUT_MESSAGE } from '@/core/media/media-analysis';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { englishOf } from '@/shared/i18n/i18n';
+import { note } from '@/shared/i18n/text';
 import { DownloadManager } from '@/core/download/download-manager';
 import { IndexedDbSegmentStorage, type SegmentStorage } from '@/core/download/download-storage';
 import { parseEngineReport, parseEngineTaskSpec, parseMediaTaskSpec } from '@/core/download/engine-messages';
@@ -375,7 +378,7 @@ describe('RecordingSession', () => {
       const done = recording.record(new AbortController().signal);
       bridge.port.emit({ t: 'end', cause });
       const result = await done;
-      expect(result.refused).toMatch(cause === 'drm' ? /DRM/ : /worker/);
+      expect(englishOf(result.refused ?? '')).toMatch(cause === 'drm' ? /DRM/ : /worker/);
       expect(result.segments).toBe(0);
     }
   });
@@ -389,7 +392,7 @@ describe('RecordingSession', () => {
     const at = new TextDecoder('latin1').decode(encrypted).indexOf('avc1');
     encrypted.set([...'encv'].map((char) => char.charCodeAt(0)), at);
     bridge.append(video, encrypted);
-    expect((await done).refused).toMatch(/DRM/);
+    expect(englishOf((await done).refused ?? '')).toMatch(/DRM/);
   });
 
   it('stops at its size limit, and counts quality changes and pauses', async () => {
@@ -664,7 +667,9 @@ describe('DownloadManager: recordings from the player', () => {
     downloads.sync([spec()]);
     downloads.stopRecording(['t']);
     await downloads.idle();
-    expect(outcome()?.outcome).toMatchObject({ status: 'failed', message: 'Nothing was recorded.' });
+    const result = outcome()?.outcome;
+    expect(result).toMatchObject({ status: 'failed' });
+    expect(result && 'message' in result ? englishOf(result.message) : undefined).toBe('Nothing was recorded.');
     expect(await storage.getPlan('t')).toBeUndefined();
   });
 
@@ -696,7 +701,7 @@ describe('DownloadManager: recordings from the player', () => {
     await one.downloads.idle();
     const failed = one.outcome()?.outcome;
     expect(failed?.status).toBe('failed');
-    expect(failed?.status === 'failed' ? failed.message : '').toMatch(/DRM/);
+    expect(failed?.status === 'failed' ? englishOf(failed.message) : '').toMatch(/DRM/);
 
     const cancelled = new FakeBridge();
     const two = manager(cancelled);
@@ -738,12 +743,17 @@ describe('recording values across boundaries', () => {
   });
 
   it("a merge failure of a recording says it is kept, never 'download again'", () => {
-    expect(recordingFailureMessage('FFmpeg cannot read the video track as media (bad). The server may have sent something other than video segments; press Retry to download it again.')).toBe(
-      'FFmpeg cannot read the video track as media (bad). The recording is kept: press Retry to merge it again.',
-    );
-    expect(recordingFailureMessage('FFmpeg ran out of memory. Press Retry to try again after closing other tabs; the downloaded segments are kept.')).toBe(
+    expect(
+      englishOf(recordingFailureMessage(note('twoSentences', note('errVideoTrackNotMedia', 'bad'), note('errNotMediaAction')))),
+    ).toBe('FFmpeg cannot read the video track as media (bad). The recording is kept: press Retry to merge it again.');
+    expect(englishOf(recordingFailureMessage(note('twoSentences', 'FFmpeg ran out of memory.', note('errMemoryAction'))))).toBe(
       'FFmpeg ran out of memory. Press Retry to try again after closing other tabs. The recording is kept.',
     );
+    expect(englishOf(recordingFailureMessage(OLD_LAYOUT_MESSAGE))).toBe(`${englishOf(OLD_LAYOUT_MESSAGE)} The recording is kept.`);
+    expect(englishOf(recordingFailureMessage(note('twoSentences', 'A problem.', note('errMergeRetryFails'))))).toBe(
+      'A problem. Retry would fail the same way. The recording is kept.',
+    );
+    expect(englishOf(recordingFailureMessage('Something odd.'))).toBe('Something odd. The recording is kept: press Retry to merge it again.');
   });
 });
 

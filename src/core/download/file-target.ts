@@ -1,3 +1,5 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { note } from '@/shared/i18n/text';
 import type { ProgressiveContainer } from '@/core/models/detected-stream';
 import { partialFileName, partialMetaName, type PartialFile, type PartialFileStore } from './partial-files';
 
@@ -181,7 +183,7 @@ export class DiskTarget implements FileTarget {
   async complete(type: string): Promise<Blob> {
     await this.release();
     const file = await this.#store.read(this.#dataName);
-    if (!file) throw new Error('The downloaded file is gone');
+    if (!file) throw new TextError(note('errDownloadedFileGone'));
     return file.slice(0, file.size, type);
   }
 

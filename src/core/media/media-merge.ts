@@ -1,3 +1,4 @@
+import { note } from '@/shared/i18n/text';
 import type { SegmentStorage } from '@/core/download/download-storage';
 import type { MediaAnalysis, OutputContainer, TrackLayout } from '@/core/models/media-info';
 import { containerMimeType } from './containers';
@@ -49,7 +50,7 @@ export interface MergedFile {
   embeddedSubtitles: string[];
 }
 
-const KEPT = 'Press Retry to try again; the downloaded segments are kept.';
+const KEPT = note('errMergeKept');
 
 /** The last line of FFmpeg's log that looks like a problem (for a failure message), if any. */
 function notableLine(stderr: readonly string[]): string | undefined {
@@ -75,7 +76,7 @@ export async function mergeTask(taskId: string, options: MergeTaskOptions): Prom
     // Subtitles are saved as files of their own (subtitle-files.ts).
     if (layout.trackType === 'subtitle') continue;
     const analysis = media.tracks.find((track) => track.trackId === layout.trackId);
-    if (!analysis) throw new MediaFailure(`Internal error: no analysis for track ${layout.trackId}. ${KEPT}`);
+    if (!analysis) throw new MediaFailure(note('twoSentences', `Internal error: no analysis for track ${layout.trackId}.`, KEPT));
     // Disguising picture headers dropped; timestamps that go back start a run of their own (track-data.ts).
     const { bySegment, resets } = options.prepared?.get(layout.trackId) ?? (await prepareStored(storage, taskId, layout, signal));
     const split = resets.length > 0 ? { ...layout, discontinuityIndexes: [...layout.discontinuityIndexes, ...resets] } : layout;
@@ -106,9 +107,7 @@ export async function mergeTask(taskId: string, options: MergeTaskOptions): Prom
   });
   if (plan.job.inputs.length > MAX_INPUTS) {
     // Every run is an input of its own: FFmpeg would refuse the job, and a Retry would merge the same runs again.
-    throw new MediaFailure(
-      `This video cannot be merged into one file: its timestamps start over in many segments, so it would be joined from ${plan.job.inputs.length} pieces, more than the ${MAX_INPUTS} FFmpeg can open at once. Retry would fail the same way; the downloaded segments are kept.`,
-    );
+    throw new MediaFailure(note('twoSentences', note('errMergeTooManyPieces', plan.job.inputs.length, MAX_INPUTS), note('errMergeRetryFails')));
   }
   const expected = plan.expectedSeconds;
   const job = options.outputFile !== undefined ? { ...plan.job, outputFiles: { [plan.outputName]: options.outputFile } } : plan.job;
@@ -123,8 +122,8 @@ export async function mergeTask(taskId: string, options: MergeTaskOptions): Prom
   const output = result.outputs.find((candidate) => candidate.name === plan.outputName);
   const data = output?.data;
   if (result.exitCode !== 0 || !data || data.size === 0) {
-    const reason = lastErrorLine(result.stderrTail) ?? `exit code ${String(result.exitCode)}`;
-    throw new MediaFailure(`FFmpeg could not merge the tracks (${reason}). ${KEPT}`, { withSubtitles: embedded.length > 0 });
+    const reason = lastErrorLine(result.stderrTail) ?? note('errExitCode', String(result.exitCode));
+    throw new MediaFailure(note('twoSentences', note('errMergeFailed', reason), KEPT), { withSubtitles: embedded.length > 0 });
   }
 
   options.progress({ stage: 'verifying' });
@@ -133,17 +132,17 @@ export async function mergeTask(taskId: string, options: MergeTaskOptions): Prom
   const count = (kind: 'video' | 'audio' | 'subtitle') => probe?.streams.filter((stream) => stream.kind === kind).length ?? 0;
   const { video, audio, subtitle } = plan.expectedStreams;
   if (!probe || count('video') !== video || count('audio') !== audio || count('subtitle') !== subtitle) {
-    const subtitles = subtitle > 0 ? ` and ${subtitle} subtitle` : '';
-    throw new MediaFailure(`The merged file does not contain the expected ${video} video${subtitles ? ',' : ' and'} ${audio} audio${subtitles} streams. ${KEPT}`, {
+    const missing = subtitle > 0 ? note('errMergedStreamsSubtitles', video, audio, subtitle) : note('errMergedStreams', video, audio);
+    throw new MediaFailure(note('twoSentences', missing, KEPT), {
       withSubtitles: subtitle > 0,
     });
   }
   if (expected !== undefined && expected >= 10 && probe.durationSec !== undefined && probe.durationSec < expected / 2) {
     // What FFmpeg said about it helps tell why (a part it could not read, timestamps it had to fix).
     const said = notableLine(result.stderrTail);
-    throw new MediaFailure(
-      `The merged file is much shorter than the video (${Math.round(probe.durationSec)} of ${Math.round(expected)} seconds${said ? `; FFmpeg: ${said}` : ''}). ${KEPT}`,
-    );
+    const got = Math.round(probe.durationSec);
+    const shorter = said ? note('errMergedShortSaid', got, Math.round(expected), said) : note('errMergedShort', got, Math.round(expected));
+    throw new MediaFailure(note('twoSentences', shorter, KEPT));
   }
   // Chrome needs a type to keep the file's extension: Blob parts have none, a file's comes from its name. Slicing copies nothing.
   const type = containerMimeType(media.container);

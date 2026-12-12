@@ -10,6 +10,8 @@ import {
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
 import { syntheticFiles, type SyntheticFiles } from '@tests/fixtures/media/synthetic-files';
 import { syntheticMedia } from '@tests/fixtures/media/synthetic-media';
+import { englishOf } from '@/shared/i18n/i18n';
+import type { Text } from '@/shared/i18n/text';
 
 let files: SyntheticFiles;
 let fmp4Init: Uint8Array<ArrayBuffer>;
@@ -32,6 +34,11 @@ beforeAll(async () => {
 }, 60_000);
 
 const text = (value: string) => new TextEncoder().encode(value);
+
+/** The result with its reason (a Text) rendered as English. */
+function english(result: object): Record<string, unknown> {
+  return 'reason' in result ? { ...result, reason: englishOf(result.reason as Text) } : { ...result };
+}
 
 function padded(bytes: Uint8Array, total: number): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(total);
@@ -115,26 +122,26 @@ describe('sniffMediaFile', () => {
   });
 
   it('tells segments of a stream apart from files', () => {
-    expect(sniffMediaFile(fmp4Segment, true)).toMatchObject({ kind: 'segment', reason: expect.stringContaining('segment') as string });
+    expect(english(sniffMediaFile(fmp4Segment, true))).toMatchObject({ kind: 'segment', reason: expect.stringContaining('segment') as string });
     expect(sniffMediaFile(fmp4Segment.subarray(0, 512), false)).toMatchObject({ kind: 'segment' });
     // An initialisation segment is ftyp + moov and nothing else: recognisable only when the whole file is known.
-    expect(sniffMediaFile(fmp4Init, true)).toMatchObject({ kind: 'segment', reason: expect.stringContaining('initialization') as string });
-    expect(sniffMediaFile(webmInit, true)).toMatchObject({ kind: 'segment', reason: expect.stringContaining('initialization') as string });
+    expect(english(sniffMediaFile(fmp4Init, true))).toMatchObject({ kind: 'segment', reason: expect.stringContaining('initialization') as string });
+    expect(english(sniffMediaFile(webmInit, true))).toMatchObject({ kind: 'segment', reason: expect.stringContaining('initialization') as string });
     expect(sniffMediaFile(webmCluster, true)).toMatchObject({ kind: 'segment' });
   });
 
   it('reports web pages and JSON as documents, and other data as unknown', () => {
-    expect(sniffMediaFile(text('\n  <!DOCTYPE html><html><body>Sign in</body></html>'), true)).toMatchObject({
+    expect(english(sniffMediaFile(text('\n  <!DOCTYPE html><html><body>Sign in</body></html>'), true))).toMatchObject({
       kind: 'document',
       reason: expect.stringContaining('web page') as string,
     });
-    expect(sniffMediaFile(text('{"error":"expired"}'), true)).toMatchObject({ kind: 'document', reason: expect.stringContaining('JSON') as string });
+    expect(english(sniffMediaFile(text('{"error":"expired"}'), true))).toMatchObject({ kind: 'document', reason: expect.stringContaining('JSON') as string });
     expect(sniffMediaFile(new Uint8Array([0x47, 0x40, 0x00, 0x10, 0, 0, 0, 0, 0, 0]), true)).toMatchObject({ kind: 'unknown' });
     expect(sniffMediaFile(text('#EXTM3U\n'), true)).toMatchObject({ kind: 'unknown' });
     expect(sniffMediaFile(new Uint8Array(0), true)).toMatchObject({ kind: 'unknown' });
     // EBML with DocType "matroska": an MKV file, not WebM.
     const mkv = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x8b, 0x42, 0x82, 0x88, ...text('matroska'), 0x1f, 0x43, 0xb6, 0x75]);
-    expect(sniffMediaFile(mkv, false)).toMatchObject({ kind: 'unknown', reason: expect.stringContaining('matroska') as string });
+    expect(english(sniffMediaFile(mkv, false))).toMatchObject({ kind: 'unknown', reason: expect.stringContaining('matroska') as string });
   });
 
   it('walks 64-bit box sizes and stops at malformed ones', () => {
@@ -262,21 +269,21 @@ describe('inspectProgressiveFile', () => {
     const release = vi.fn(() => Promise.resolve());
     const deps = (fetch: FetchFunction) => ({ fetch, acquireContext: () => Promise.resolve(release), timeoutMs: 50 });
 
-    expect(await inspectProgressiveFile(deps(serve({ body: text('denied'), status: 403 }).fetch), URL_MP4, {})).toEqual({
+    expect(english(await inspectProgressiveFile(deps(serve({ body: text('denied'), status: 403 }).fetch), URL_MP4, {}))).toEqual({
       kind: 'failed',
       reason: expect.stringContaining('Access denied (HTTP 403)') as string,
     });
-    expect(await inspectProgressiveFile(deps(serve({ body: text('gone'), status: 410 }).fetch), URL_MP4, {})).toEqual({
+    expect(english(await inspectProgressiveFile(deps(serve({ body: text('gone'), status: 410 }).fetch), URL_MP4, {}))).toEqual({
       kind: 'failed',
       reason: expect.stringContaining('Not found (HTTP 410)') as string,
     });
     const login = serve({ body: text('<!doctype html><title>Sign in</title>'), headers: { 'content-type': 'text/html' } });
-    expect(await inspectProgressiveFile(deps(login.fetch), URL_MP4, {})).toEqual({
+    expect(english(await inspectProgressiveFile(deps(login.fetch), URL_MP4, {}))).toEqual({
       kind: 'failed',
       reason: expect.stringContaining('web page instead of the video') as string,
     });
     const broken: FetchFunction = () => Promise.reject(new TypeError('Failed to fetch https://cdn.example/x.mp4?token=secret'));
-    const failed = await inspectProgressiveFile(deps(broken), URL_MP4, {});
+    const failed = english(await inspectProgressiveFile(deps(broken), URL_MP4, {}));
     expect(failed).toMatchObject({ kind: 'failed', reason: expect.stringContaining('Network error') as string });
     expect(JSON.stringify(failed)).not.toContain('secret');
     const hanging: FetchFunction = (_url, init) =>
@@ -285,7 +292,7 @@ describe('inspectProgressiveFile', () => {
           reject(new DOMException('aborted', 'AbortError'));
         });
       });
-    expect(await inspectProgressiveFile(deps(hanging), URL_MP4, {})).toEqual({ kind: 'failed', reason: 'The server did not respond in time.' });
+    expect(english(await inspectProgressiveFile(deps(hanging), URL_MP4, {}))).toEqual({ kind: 'failed', reason: 'The server did not respond in time.' });
     expect(release).toHaveBeenCalledTimes(5);
   });
   it('asks without the page context first, and with it only when the server refuses or answers with a page (1.4.0)', async () => {

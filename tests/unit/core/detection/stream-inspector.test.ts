@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { inspectStream } from '@/core/detection/stream-inspector';
 import { ManifestFetcher, type FetchFunction } from '@/core/network/manifest-fetcher';
+import { englishOf } from '@/shared/i18n/i18n';
+import type { Text } from '@/shared/i18n/text';
 import { DashAdapter } from '@/core/protocols/dash/dash-adapter';
 import { HlsAdapter } from '@/core/protocols/hls/hls-adapter';
 import { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
@@ -8,6 +10,11 @@ import dashDrm from '@tests/fixtures/manifests/dash/drm.mpd?raw';
 import hlsMasterFairplay from '@tests/fixtures/manifests/hls/master-fairplay.m3u8?raw';
 import hlsMaster from '@tests/fixtures/manifests/hls/master.m3u8?raw';
 import hlsLive from '@tests/fixtures/manifests/hls/media-live.m3u8?raw';
+
+/** The result with its reason (a Text) rendered as English. */
+function english(result: object): Record<string, unknown> {
+  return 'reason' in result ? { ...result, reason: englishOf(result.reason as Text) } : { ...result };
+}
 
 const MASTER = 'https://cdn.example.com/vod/movie/master.m3u8';
 const FIRST_VARIANT = 'https://cdn.example.com/vod/movie/video/1080p/prog_index.m3u8';
@@ -59,11 +66,11 @@ describe('inspectStream', () => {
 
   it('explains expired or forbidden links', async () => {
     const { deps } = setup({ 'https://a.example/x.m3u8': { body: '', status: 403 } });
-    await expect(inspectStream(deps, 'https://a.example/gone.m3u8', {})).resolves.toEqual({
+    expect(english(await inspectStream(deps, 'https://a.example/gone.m3u8', {}))).toEqual({
       kind: 'failed',
       reason: 'Not found (HTTP 404). The link may have expired.',
     });
-    await expect(inspectStream(deps, 'https://a.example/x.m3u8', {})).resolves.toMatchObject({
+    expect(english(await inspectStream(deps, 'https://a.example/x.m3u8', {}))).toMatchObject({
       kind: 'failed',
       reason: expect.stringContaining('HTTP 403') as unknown,
     });

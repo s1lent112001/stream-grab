@@ -8,6 +8,7 @@ import type { DownloadRequest } from '@/core/models/download-task';
 import { ManifestFetcher, type FetchFunction } from '@/core/network/manifest-fetcher';
 import { HlsAdapter } from '@/core/protocols/hls/hls-adapter';
 import { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
+import { englishOf } from '@/shared/i18n/i18n';
 import { DEFAULT_SETTINGS, normalizeSettings, type Settings } from '@/shared/settings/settings';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
 import hlsMasterSubtitles from '@tests/fixtures/manifests/hls/master-subtitles.m3u8?raw';
@@ -129,7 +130,7 @@ describe('subtitles in download requests and tasks (0.7.0)', () => {
       request('hls', { subtitleTrackIds: ['subtitle-9'] }),
     ]);
     expect(result.created).toEqual([]);
-    expect(result.failed.map((failure) => failure.message)).toEqual([
+    expect(result.failed.map((failure) => englishOf(failure.message))).toEqual([
       'The selected subtitles are no longer offered for this quality.',
       'The selected subtitles are no longer offered for this quality.',
     ]);

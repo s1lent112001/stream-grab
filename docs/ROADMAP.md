@@ -776,9 +776,15 @@ Phases (one session each; checks and e2e at the end of each):
   English bundled and other languages fetched, plural keys `<base>_<category>`; moved: store name
   and summary, toolbar title, notifications, the Appearance section and the Detected count.
 - **Phase 2a: popup strings.** Every popup string becomes a message. The English output stays the
-  same, so the e2e tests pass unchanged.
+  same, so the e2e tests pass unchanged. **DONE 2026-12-12** in two parts (1564cbd, 431bbd6).
 - **Phase 2b: background messages.** Codes with parameters for status messages, reasons and
-  notifications, with the fallback for tasks saved before.
+  notifications, with the fallback for tasks saved before. Split in two sessions (ARCHITECTURE
+  "Translations: text saved by the background"). Part 1: `Text`/`Note`, `TextError`, storage and
+  display, the download path (coordinator, download manager, segment errors, disk space, subtitle
+  saves, DRM). Part 2: media processing and FFmpeg, recordings, the task service's refusals,
+  detection reasons, blocked sites, errors the popup shows from requests, fetch failures,
+  download-folder reasons; manifest parse faults and internal errors stay English on purpose.
+  **DONE 2026-12-12** (both parts; reviewer findings fixed).
 - **Phase 3a: Vietnamese and the layout check.** `_locales/vi`, the per-language e2e overflow
   check, a layout pass at 480 × 520 in the light and dark themes. The user reviews the Vietnamese
   text.

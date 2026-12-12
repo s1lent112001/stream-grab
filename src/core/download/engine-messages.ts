@@ -1,3 +1,4 @@
+import { note, parseText, type Text } from '@/shared/i18n/text';
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
 import { PROGRESSIVE_CONTAINERS, TASK_PROTOCOLS, type RequestContext } from '@/core/models/detected-stream';
 import { parseRecordingOptions, parseRecordingProgress } from '@/core/recording/recording-values';
@@ -213,9 +214,9 @@ export function parseEngineReport(raw: unknown): EngineReport | null {
     if (outcome['status'] === 'downloaded') report.outcome = { status: 'downloaded' };
     else if (outcome['status'] === 'cancelled') report.outcome = { status: 'cancelled' };
     else if (outcome['status'] === 'failed') {
-      const failed: { status: 'failed'; message: string; reason?: FailureReason } = {
+      const failed: { status: 'failed'; message: Text; reason?: FailureReason } = {
         status: 'failed',
-        message: str(outcome['message'], 1000) ?? 'The download failed.',
+        message: parseText(outcome['message']) ?? note('errDownloadFailed'),
       };
       if (isOneOf(outcome['reason'], FAILURE_REASONS)) failed.reason = outcome['reason'];
       report.outcome = failed;
@@ -277,7 +278,7 @@ export function parseMediaAnalysis(raw: unknown): MediaAnalysis | null {
     tracks.push(track);
   }
   const media: MediaAnalysis = { analysedAt, tracks, container: raw['container'] };
-  const reason = str(raw['containerReason'], 500);
+  const reason = parseText(raw['containerReason']);
   if (reason !== undefined) media.containerReason = reason;
   return media;
 }
@@ -306,9 +307,9 @@ export function parseMediaReport(raw: unknown): MediaReport | null {
     if (outcome['status'] === 'cancelled') {
       report.outcome = { status: 'cancelled' };
     } else if (outcome['status'] === 'failed') {
-      const failed: { status: 'failed'; message: string; discardedData?: boolean; reason?: MediaFailureReason } = {
+      const failed: { status: 'failed'; message: Text; discardedData?: boolean; reason?: MediaFailureReason } = {
         status: 'failed',
-        message: str(outcome['message'], 1000) ?? 'Media processing failed.',
+        message: parseText(outcome['message']) ?? note('errMediaFailed'),
       };
       if (outcome['discardedData'] === true) failed.discardedData = true;
       if (isOneOf(outcome['reason'], MEDIA_FAILURE_REASONS)) failed.reason = outcome['reason'];
@@ -353,7 +354,7 @@ function parseSubtitleFileRequest(raw: unknown, extensionOrigin: string): Subtit
   const trackId = str(raw['trackId'], 64);
   if (trackId === undefined) return null;
   const embedded = raw['embedded'] === true;
-  const error = str(raw['error'], 500);
+  const error = parseText(raw['error']);
   if (error !== undefined && !embedded) return { trackId, error };
   const url = str(raw['url'], 200);
   const size = nonNegative(raw['size']);

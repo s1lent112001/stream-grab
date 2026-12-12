@@ -1,3 +1,7 @@
+import type { MessageKey } from '@/shared/i18n/i18n';
+import { note, type Note, type NoteArg } from '@/shared/i18n/text';
+import { TextError } from '@/shared/i18n/text-error';
+import type { Text } from '@/shared/i18n/text';
 import type { SegmentStorage } from '@/core/download/download-storage';
 import type { MediaFailureReason, MediaProgress } from '@/core/models/download-task';
 import type { MediaAnalysis, TrackAnalysis, TrackLayout } from '@/core/models/media-info';
@@ -10,7 +14,7 @@ import { parseProbeOutput, probeError, probeJob } from './probe';
 import { prepareTrack, type PreparedTrack } from './track-data';
 
 /** A media job failed for a reason the user can act on. */
-export class MediaFailure extends Error {
+export class MediaFailure extends TextError {
   /** The stored data cannot be used by any later run: delete it (Retry downloads again). */
   readonly discardData: boolean;
   /** Set when the user has a one-click fix for it (the Queue offers it). */
@@ -18,8 +22,8 @@ export class MediaFailure extends Error {
   /** A merge with embedded subtitles failed in a way they may have caused (0.7.0): merging without them may work. */
   readonly withSubtitles: boolean;
 
-  constructor(message: string, options: ErrorOptions & { discardData?: boolean; reason?: MediaFailureReason; withSubtitles?: boolean } = {}) {
-    super(message, options);
+  constructor(text: Text, options: ErrorOptions & { discardData?: boolean; reason?: MediaFailureReason; withSubtitles?: boolean } = {}) {
+    super(text, options);
     this.name = 'MediaFailure';
     this.discardData = options.discardData ?? false;
     this.reason = options.reason;
@@ -27,9 +31,8 @@ export class MediaFailure extends Error {
   }
 }
 
-export const NO_DATA_MESSAGE = 'The downloaded data is gone. Press Retry to download the video again.';
-export const OLD_LAYOUT_MESSAGE =
-  'This video was downloaded by an earlier version of StreamGrab. Press Retry: the segments already downloaded are reused, then the media is checked.';
+export const NO_DATA_MESSAGE = note('twoSentences', note('errNoData'), note('errRetryDownloadVideoAgain'));
+export const OLD_LAYOUT_MESSAGE = note('errOldLayout');
 
 /** What FFmpeg found, and the stored layout it was found in (the merge needs both). */
 export interface Analysed {
@@ -59,9 +62,10 @@ const EXTENSIONS: Record<ContainerFormat, string> = {
   unknown: '.bin',
 };
 
-function trackLabel(track: TrackLayout): string {
-  if (track.trackType === 'main') return 'the video track';
-  return track.name ? `the audio track "${track.name}"` : 'an audio track';
+/** A sentence about a track: the video track, a named audio track or an unnamed one. */
+function aboutTrack(track: TrackLayout, video: MessageKey, audio: MessageKey, named: MessageKey, ...args: NoteArg[]): Note {
+  if (track.trackType === 'main') return note(video, ...args);
+  return track.name ? note(named, track.name, ...args) : note(audio, ...args);
 }
 
 /**
@@ -102,7 +106,7 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
   const expected = layout.reduce((sum, track) => sum + track.segments, 0);
   const found = layout.reduce((sum, track) => sum + Math.min(track.segments, stored.get(track.trackId)?.segments ?? 0), 0);
   if (found < expected) {
-    throw new MediaFailure(`${expected - found} of ${expected} segments are missing from storage. Press Retry to download them again.`);
+    throw new MediaFailure(note('twoSentences', note('errSegmentsMissing', expected - found, expected), note('errRetryDownloadThem')));
   }
 
   const tracks: TrackAnalysis[] = [];
@@ -119,7 +123,8 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
     const data = new Blob(parts.map((part) => part.data));
     const bytes = stored.get(track.trackId)?.bytes ?? 0;
     if (data.size !== bytes) {
-      throw new MediaFailure(`The stored data of ${trackLabel(track)} is damaged. Press Retry to download the video again.`, {
+      const damaged = aboutTrack(track, 'errVideoTrackDamaged', 'errAudioTrackDamaged', 'errAudioTrackDamagedNamed');
+      throw new MediaFailure(note('twoSentences', damaged, note('errRetryDownloadVideoAgain')), {
         discardData: true,
       });
     }
@@ -148,14 +153,13 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
     const probe = parseProbeOutput(result.stdout);
     const playable = probe?.streams.filter((stream) => stream.kind === 'video' || stream.kind === 'audio') ?? [];
     if (!probe || playable.length === 0) {
-      const reason = probeError(result.stderrTail) ?? 'no audio or video found';
-      throw new MediaFailure(
-        `FFmpeg cannot read ${trackLabel(track)} as media (${reason}). The server may have sent something other than video segments; press Retry to download it again.`,
-        { discardData: true },
-      );
+      const reason = probeError(result.stderrTail) ?? note('errNoAudioVideoFound');
+      const unreadable = aboutTrack(track, 'errVideoTrackNotMedia', 'errAudioTrackNotMedia', 'errAudioTrackNotMediaNamed', reason);
+      throw new MediaFailure(note('twoSentences', unreadable, note('errNotMediaAction')), { discardData: true });
     }
     if (track.trackType === 'audio' && !playable.some((stream) => stream.kind === 'audio')) {
-      throw new MediaFailure(`${capitalise(trackLabel(track))} contains no audio. Press Retry to download it again.`, { discardData: true });
+      const silent = track.name ? note('errAudioTrackSilentNamed', track.name) : note('errAudioTrackSilent');
+      throw new MediaFailure(note('twoSentences', silent, note('errRetryDownloadAgain')), { discardData: true });
     }
     const analysis: TrackAnalysis = {
       trackId: track.trackId,
@@ -183,6 +187,3 @@ export async function analyseTask(taskId: string, options: AnalyseOptions): Prom
   return { media, layout, prepared };
 }
 
-function capitalise(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}

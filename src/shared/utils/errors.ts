@@ -1,3 +1,5 @@
+import { parseText, type Text } from '@/shared/i18n/text';
+
 export type ErrorCode =
   | 'INVALID_MESSAGE'
   | 'UNKNOWN_MESSAGE'
@@ -20,19 +22,25 @@ export interface SerializedError {
   name: string;
   message: string;
   code: ErrorCode;
+  /** The error's text for the user (1.5.0), shown in the popup's language; `message` is English. */
+  text?: Text;
 }
 
 export class StreamGrabError extends Error {
   readonly code: ErrorCode;
+  /** Text for the user in any language (`errorText`); without it, `message` is shown. */
+  readonly text: Text | undefined;
 
-  constructor(message: string, code: ErrorCode, options?: ErrorOptions) {
+  constructor(message: string, code: ErrorCode, options?: ErrorOptions & { text?: Text }) {
     super(message, options);
     this.name = 'StreamGrabError';
     this.code = code;
+    this.text = options?.text;
   }
 
   static fromSerialized(error: SerializedError): StreamGrabError {
-    return new StreamGrabError(error.message, error.code);
+    const text = parseText(error.text);
+    return new StreamGrabError(error.message, error.code, text === undefined ? undefined : { text });
   }
 }
 
@@ -43,11 +51,12 @@ export function errorMessage(error: unknown): string {
 }
 
 export function serializeError(error: unknown, fallbackCode: ErrorCode = 'UNKNOWN'): SerializedError {
-  if (error instanceof StreamGrabError) {
-    return { name: error.name, message: error.message, code: error.code };
-  }
-  if (error instanceof Error) {
-    return { name: error.name, message: error.message, code: fallbackCode };
-  }
-  return { name: 'Error', message: errorMessage(error), code: fallbackCode };
+  let serialized: SerializedError;
+  if (error instanceof StreamGrabError) serialized = { name: error.name, message: error.message, code: error.code };
+  else if (error instanceof Error) serialized = { name: error.name, message: error.message, code: fallbackCode };
+  else serialized = { name: 'Error', message: errorMessage(error), code: fallbackCode };
+  // Errors with a note (TextError and its kinds) keep it, so the popup shows it in its language.
+  const text = typeof error === 'object' && error !== null && 'text' in error ? parseText(error.text) : undefined;
+  if (text !== undefined && typeof text !== 'string') serialized.text = text;
+  return serialized;
 }

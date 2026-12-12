@@ -1,17 +1,18 @@
+import { TextError } from '@/shared/i18n/text-error';
+import { errorText, note, type Text } from '@/shared/i18n/text';
 import type { SegmentStorage } from '@/core/download/download-storage';
 import { isAbortError } from '@/core/download/retry-policy';
 import type { MediaAnalysis, TrackLayout } from '@/core/models/media-info';
 import { SUBTITLE_MIME_TYPES } from '@/core/download/subtitle-saves';
 import { formatSrt, formatWebVtt, hlsCueOffsetSec, joinCues, parseWebVtt, type ParsedVtt, type VttCue } from '@/core/subtitles/webvtt';
 import type { SubtitleFormat } from '@/shared/settings/settings';
-import { errorMessage } from '@/shared/utils/errors';
 import type { FfmpegRunner } from './ffmpeg-job';
 import { trackRuns } from './merge-plan';
 import { parseProbeOutput, probeJob } from './probe';
 import { prepareStored, prepareTrack, type PreparedTrack } from './track-data';
 
 /** A subtitle track's cues on the merged file's timeline (not cut at its end yet), or why it could not be read. */
-export type TimedSubtitle = { trackId: string; cues: VttCue[] } | { trackId: string; error: string };
+export type TimedSubtitle = { trackId: string; cues: VttCue[] } | { trackId: string; error: Text };
 
 export interface SubtitleCuesOptions {
   storage: SegmentStorage;
@@ -43,12 +44,12 @@ const MAX_TRACK_BYTES = 32 * 1024 * 1024;
 
 const EXTENSIONS: Record<string, string> = { 'mpeg-ts': '.ts', fmp4: '.mp4', webm: '.webm', 'packed-audio': '.aac' };
 
-const NOTHING_WITHIN = 'The subtitle track has no subtitles within the video.';
+const NOTHING_WITHIN = note('errSubtitleNothingWithin');
 
 /** Cues cut at the video's end (undefined: not cut); throws when none is left. */
 export function cuesWithin(cues: readonly VttCue[], durationSec: number | undefined): VttCue[] {
   const within = durationSec === undefined ? [...cues] : joinCues([{ cues, offsetSec: 0 }], durationSec);
-  if (within.length === 0) throw new Error(NOTHING_WITHIN);
+  if (within.length === 0) throw new TextError(NOTHING_WITHIN);
   return within;
 }
 
@@ -94,7 +95,7 @@ export async function buildSubtitleCues(taskId: string, options: SubtitleCuesOpt
       timed.push({ trackId: track.trackId, cues: await trackCues(taskId, track, timings, options) });
     } catch (error) {
       if (options.signal.aborted || isAbortError(error)) throw error;
-      timed.push({ trackId: track.trackId, error: errorMessage(error) });
+      timed.push({ trackId: track.trackId, error: errorText(error) });
     }
   }
   return timed;
@@ -104,7 +105,7 @@ async function trackCues(taskId: string, track: TrackLayout, timings: RunTiming[
   const parts = await options.storage.trackData(taskId, track.trackId);
   options.signal.throwIfAborted();
   const bytes = parts.reduce((sum, part) => sum + part.data.size, 0);
-  if (bytes > MAX_TRACK_BYTES) throw new Error('The subtitle track is too large to be text subtitles.');
+  if (bytes > MAX_TRACK_BYTES) throw new TextError(note('errSubtitleTooLarge'));
   const { bySegment } = await prepareTrack(track, parts, options.signal);
   const groups = trackRuns(track);
   const lists: { cues: VttCue[]; offsetSec: number }[] = [];
@@ -130,9 +131,9 @@ async function trackCues(taskId: string, track: TrackLayout, timings: RunTiming[
       lists.push({ cues: parsed.cues, offsetSec });
     }
   }
-  if (lists.length === 0 && unreadable > 0) throw new Error('The subtitle track is not WebVTT.');
+  if (lists.length === 0 && unreadable > 0) throw new TextError(note('errSubtitleTrackNotVtt'));
   const cues = joinCues(lists);
-  if (cues.length === 0) throw new Error(NOTHING_WITHIN);
+  if (cues.length === 0) throw new TextError(NOTHING_WITHIN);
   return cues;
 }
 

@@ -1,3 +1,4 @@
+import { note } from '@/shared/i18n/text';
 import { parseHttpUrl } from '@/shared/utils/url';
 
 /**
@@ -9,7 +10,7 @@ const BLOCKED_DOMAINS = ['youtube.com', 'youtu.be', 'youtube-nocookie.com', 'you
 /** Hosts blocked on their own (their parent domain is not): the old embedded player. */
 const BLOCKED_EXACT_HOSTS = ['youtube.googleapis.com'] as const;
 
-export const BLOCKED_SITE_MESSAGE = 'StreamGrab does not support this site.';
+export const BLOCKED_SITE_MESSAGE = note('errBlockedSite');
 
 /** The host is a blocked domain or one of its subdomains (`m.youtube.com`, not `notyoutube.com`). */
 export function isBlockedHost(hostname: string): boolean {

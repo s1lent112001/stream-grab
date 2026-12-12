@@ -8,6 +8,8 @@ import { ManifestFetcher, type FetchFunction } from '@/core/network/manifest-fet
 import { DashAdapter } from '@/core/protocols/dash/dash-adapter';
 import { HlsAdapter } from '@/core/protocols/hls/hls-adapter';
 import { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
+import { englishOf } from '@/shared/i18n/i18n';
+import type { Text } from '@/shared/i18n/text';
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings/settings';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
 import { makeTask } from '@tests/fakes/tasks';
@@ -15,6 +17,10 @@ import dashStatic from '@tests/fixtures/manifests/dash/static-separate-av.mpd?ra
 import hlsMaster from '@tests/fixtures/manifests/hls/master.m3u8?raw';
 import hlsSampleAes from '@tests/fixtures/manifests/hls/media-sample-aes.m3u8?raw';
 import hlsTs from '@tests/fixtures/manifests/hls/media-ts.m3u8?raw';
+
+/** The refusals of a start with their messages rendered as English. */
+const failures = (result: { failed: { streamId: string; message: Text }[] }) =>
+  result.failed.map((failure) => ({ ...failure, message: englishOf(failure.message) }));
 
 const MASTER = 'https://cdn.example.com/vod/movie/master.m3u8';
 const MPD = 'https://dash.example.com/sintel/manifest.mpd';
@@ -150,7 +156,7 @@ describe('TaskService.start', () => {
       request('hls', { audioTrackIds: [] }),
     ]);
     expect(again.created).toHaveLength(1);
-    expect(again.failed).toEqual([
+    expect(failures(again)).toEqual([
       { streamId: 'hls', message: 'This video is already in the queue with the same quality and audio.' },
       { streamId: 'hls', message: 'This video is already in the queue with the same quality and audio.' },
     ]);
@@ -174,7 +180,7 @@ describe('TaskService.start', () => {
     SITE[sampleAes] = hlsSampleAes;
     streams.set('sample', baseStream('sample', sampleAes, { media: { variants: [{ id: 'video-0', audioOnly: false, audioTrackIds: [] }], audioTracks: [] } }));
     const result = await service.start([request('sample')]);
-    expect(result.failed).toEqual([{ streamId: 'sample', message: 'SAMPLE-AES encrypted streams are not supported yet.' }]);
+    expect(failures(result)).toEqual([{ streamId: 'sample', message: 'SAMPLE-AES encrypted streams are not supported yet.' }]);
   });
 
   it('refuses streams of, for or from a blocked site (0.8.0)', async () => {
@@ -186,7 +192,7 @@ describe('TaskService.start', () => {
     streams.set('yt-media', { ...base, id: 'yt-media', url: 'https://rr1---sn-abc.googlevideo.com/master.m3u8' });
     const result = await service.start([request('yt-page'), request('yt-referer'), request('yt-media')]);
     expect(result.created).toEqual([]);
-    expect(result.failed.map((failure) => failure.message)).toEqual(Array(3).fill('StreamGrab does not support this site.'));
+    expect(failures(result).map((failure) => failure.message)).toEqual(Array(3).fill('StreamGrab does not support this site.'));
     expect(await store.list()).toEqual([]);
   });
 
@@ -231,9 +237,9 @@ describe('TaskService.start', () => {
     expect(session.data.get('taskContexts')).toMatchObject({ [mp4?.id ?? '']: { referer: 'https://site.example/watch' } });
 
     const again = await service.start([request('mp4', { variantId: 'file' })]);
-    expect(again.failed).toEqual([{ streamId: 'mp4', message: 'This video is already in the queue with the same quality and audio.' }]);
+    expect(failures(again)).toEqual([{ streamId: 'mp4', message: 'This video is already in the queue with the same quality and audio.' }]);
     const wrong = await service.start([request('webm', { variantId: 'video-0' })]);
-    expect(wrong.failed[0]?.message).toMatch(/no longer offered/);
+    expect(failures(wrong)[0]?.message).toMatch(/no longer offered/);
   });
 
   it('refuses each invalid request with a reason, without failing the others', async () => {
@@ -249,16 +255,16 @@ describe('TaskService.start', () => {
       request('expired'),
     ]);
     expect(result.created.map((entry) => entry.streamId)).toEqual(['hls']);
-    expect(result.failed).toEqual([
+    expect(failures(result)).toEqual([
       { streamId: 'gone', message: 'This video is no longer listed. Reload the page and play it again.' },
       { streamId: 'pending', message: 'This stream is still being inspected. Try again in a moment.' },
       { streamId: 'drm', message: 'Protected by Widevine DRM. DRM-protected streams are not supported.' },
       { streamId: 'live', message: 'Live streams cannot be downloaded yet.' },
       { streamId: 'hls', message: 'The selected quality is no longer offered. Reopen the list and choose again.' },
       { streamId: 'hls', message: 'The selected audio track is no longer offered for this quality.' },
-      { streamId: 'expired', message: result.failed.at(-1)?.message ?? '' },
+      { streamId: 'expired', message: failures(result).at(-1)?.message ?? '' },
     ]);
-    expect(result.failed.at(-1)?.message).toMatch(/^Access denied \(HTTP 403\)/);
+    expect(failures(result).at(-1)?.message).toMatch(/^Access denied \(HTTP 403\)/);
     expect(await store.list()).toHaveLength(1);
   });
 
@@ -334,7 +340,7 @@ describe('TaskService.record (1.3.0)', () => {
     const { service, store } = await setup();
     const results = await Promise.allSettled([service.record(recording), service.record(recording)]);
     expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
-    expect(results.find((result) => result.status === 'rejected')?.reason).toEqual(new Error('A video of this tab is already being recorded.'));
+    expect(results.find((result) => result.status === 'rejected')?.reason).toMatchObject({ message: 'A video of this tab is already being recorded.' });
     expect((await store.list()).filter((task) => task.recording)).toHaveLength(1);
   });
 });

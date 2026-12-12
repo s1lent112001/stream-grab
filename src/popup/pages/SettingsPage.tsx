@@ -15,7 +15,7 @@ import {
   type SubtitleMode,
   type Theme,
 } from '@/shared/settings/settings';
-import { currentLocaleTag, t, type MessageKey } from '@/shared/i18n/i18n';
+import { currentLocaleTag, t, textOf, type MessageKey } from '@/shared/i18n/i18n';
 import { AVAILABLE_LOCALES, LOCALE_NAMES, localeTag } from '@/shared/i18n/locales';
 import { isOneOf } from '@/shared/utils/guards';
 import { BUTTON } from '../components/buttons';
@@ -146,7 +146,7 @@ function DownloadFolderInput({ value, onSave }: { value: string; onSave: (folder
     if (draft === null) return;
     const parsed = parseDownloadFolder(draft);
     if (!parsed.ok) {
-      setProblem(parsed.reason);
+      setProblem(textOf(parsed.reason));
       return;
     }
     setProblem(null);

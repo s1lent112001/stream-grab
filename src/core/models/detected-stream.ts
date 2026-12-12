@@ -1,3 +1,5 @@
+import type { Text } from '@/shared/i18n/text';
+
 /** Protocols whose media comes in segments listed by a manifest; each has a protocol adapter. */
 export const STREAMING_PROTOCOLS = ['hls', 'dash'] as const;
 export type StreamingProtocol = (typeof STREAMING_PROTOCOLS)[number];
@@ -190,7 +192,7 @@ export interface DetectedStream {
   dedupeKey: string;
   evidence: DetectionEvidence[];
   status: DetectionStatus;
-  statusMessage?: string;
+  statusMessage?: Text;
   manifest?: ManifestSummary;
   /** Qualities, duration and audio tracks from the parsed manifest (a progressive file: its one variant). */
   media?: MediaSummary;
