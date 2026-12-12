@@ -1,0 +1,2436 @@
+{
+  "appName": {
+    "message": "StreamGrab - 동영상 다운로더"
+  },
+  "appDesc": {
+    "message": "웹사이트 동영상 다운로더: 화질을 골라 소리와 자막이 포함된 MP4 파일 하나로 저장합니다. HLS(m3u8)와 DASH를 지원합니다."
+  },
+  "actionTitle": {
+    "message": "StreamGrab"
+  },
+  "notifySavedTitle": {
+    "message": "동영상 저장됨"
+  },
+  "notifySavedHint": {
+    "message": "클릭하면 파일이 있는 폴더를 엽니다"
+  },
+  "notifyFailedTitle": {
+    "message": "다운로드 실패"
+  },
+  "notifyFailedReason": {
+    "message": "다운로드에 실패했습니다."
+  },
+  "settingsAppearance": {
+    "message": "모양"
+  },
+  "settingsTheme": {
+    "message": "테마"
+  },
+  "settingsThemeDesc": {
+    "message": "시스템은 Chrome의 모양 설정을 따릅니다."
+  },
+  "themeSystem": {
+    "message": "시스템"
+  },
+  "themeLight": {
+    "message": "밝게"
+  },
+  "themeDark": {
+    "message": "어둡게"
+  },
+  "settingsLanguage": {
+    "message": "언어"
+  },
+  "settingsLanguageDesc": {
+    "message": "Chrome 따르기는 Chrome의 표시 언어를 사용합니다."
+  },
+  "languageFollowChrome": {
+    "message": "Chrome 따르기"
+  },
+  "streamCount_other": {
+    "message": "스트림 $count$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "제목 없는 스트림"
+  },
+  "taskSaved": {
+    "message": "저장됨"
+  },
+  "taskSavedSize": {
+    "message": "저장됨 · $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "다운로드 차례를 기다리는 중"
+  },
+  "taskStarting": {
+    "message": "다운로드 시작 중…"
+  },
+  "taskResuming": {
+    "message": "이어받는 중 · $KEPT$",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "준비 중: 세그먼트 목록을 읽는 중…"
+  },
+  "taskSegmentsKept": {
+    "message": "세그먼트 $DONE$ / $TOTAL$개 이미 다운로드됨",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "세그먼트 $DONE$ / $TOTAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "세그먼트 $DONE$ / $TOTAL$개 보관됨",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "세그먼트 $DONE$ / $TOTAL$ ($REUSED$개 재사용)",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "재시도 $COUNT$회",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "$COUNT$개 재사용",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "FFmpeg 대기 중…"
+  },
+  "processReading": {
+    "message": "다운로드한 세그먼트를 읽는 중…"
+  },
+  "processLoading": {
+    "message": "FFmpeg 불러오는 중…"
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg가 동영상을 확인하는 중…"
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg가 오디오를 확인하는 중…"
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg가 '$NAME$'을(를) 확인하는 중…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg가 동영상을 확인하는 중($STEP$/$STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg가 오디오를 확인하는 중($STEP$/$STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg가 '$NAME$'을(를) 확인하는 중($STEP$/$STEPS$)…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "트랙을 파일 하나로 병합하는 중 · $PERCENT$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "병합된 파일을 확인하는 중…"
+  },
+  "processSaving": {
+    "message": "다운로드 폴더에 저장하는 중…"
+  },
+  "channelMono": {
+    "message": "모노"
+  },
+  "channelStereo": {
+    "message": "스테레오"
+  },
+  "channelCount": {
+    "message": "$COUNT$채널",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "디스크 공간 부족: $FREE$ 남음. 남은 공간이 $RESERVE$ 미만이면 다운로드가 멈춥니다.",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "다운로드한 데이터: $USED$ · $FREE$ 남음",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "확인 중…"
+  },
+  "statusReady": {
+    "message": "준비됨"
+  },
+  "statusDrm": {
+    "message": "DRM · 지원 안 됨"
+  },
+  "statusUnavailable": {
+    "message": "사용 불가"
+  },
+  "tagEncrypted": {
+    "message": "암호화됨"
+  },
+  "tagMultiQuality": {
+    "message": "여러 화질"
+  },
+  "tagLive": {
+    "message": "라이브"
+  },
+  "tagLikelyAd": {
+    "message": "광고일 수 있음"
+  },
+  "tagLikelyPreview": {
+    "message": "미리보기일 수 있음"
+  },
+  "qualityAudioOnly": {
+    "message": "오디오만"
+  },
+  "qualitySingle": {
+    "message": "단일 화질"
+  },
+  "audioTrackNames_other": {
+    "message": "오디오 트랙 $COUNT$개: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "약 $COUNT$초",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "약 $COUNT$분",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "약 $HOURS$시간",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "약 $HOURS$시간 $MINUTES$분",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "대기 중"
+  },
+  "phaseDownloading": {
+    "message": "다운로드 중"
+  },
+  "phaseProcessing": {
+    "message": "처리 중"
+  },
+  "phaseCompleted": {
+    "message": "완료됨"
+  },
+  "phaseFailed": {
+    "message": "실패"
+  },
+  "phaseCancelled": {
+    "message": "취소됨"
+  },
+  "estimatePartialNote": {
+    "message": "아직 다운로드를 시작하지 않은 트랙이 있어 그 크기가 빠져 있으므로 실제 합계는 더 큽니다."
+  },
+  "statStalled": {
+    "message": "멈춤"
+  },
+  "stageWaiting": {
+    "message": "FFmpeg 대기 중"
+  },
+  "stageReading": {
+    "message": "세그먼트 읽는 중"
+  },
+  "stageLoading": {
+    "message": "FFmpeg 불러오는 중"
+  },
+  "stageAnalysingTrack": {
+    "message": "트랙 분석 중 $STEP$/$STEPS$",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "분석 중"
+  },
+  "stageMerging": {
+    "message": "트랙 병합 중"
+  },
+  "stageVerifying": {
+    "message": "결과 확인 중"
+  },
+  "stageSaving": {
+    "message": "파일 저장 중"
+  },
+  "completedAudioTracks_other": {
+    "message": "오디오 트랙 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "동영상 옆에 $FORMAT$ 파일로 저장",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "동영상 파일에 포함"
+  },
+  "subtitlesBoth": {
+    "message": "동영상에 포함하고 동영상 옆에 $FORMAT$ 파일로도 저장",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "(강제)"
+  },
+  "subtitleWhereVideo": {
+    "message": "동영상에 포함"
+  },
+  "subtitleFileNotSaved": {
+    "message": "파일 저장 안 됨"
+  },
+  "subtitleNotSaved": {
+    "message": "저장 안 됨"
+  },
+  "subtitleSaving": {
+    "message": "저장 중…"
+  },
+  "recEndStopped": {
+    "message": "사용자가 중지했습니다."
+  },
+  "recEndEnded": {
+    "message": "동영상이 끝났습니다."
+  },
+  "recEndGone": {
+    "message": "동영상이 끝나기 전에 페이지를 닫거나 벗어났습니다. 녹화된 부분은 저장됩니다."
+  },
+  "recEndLimit": {
+    "message": "녹화 한도에 도달해 중지했습니다. 녹화된 부분은 저장됩니다."
+  },
+  "recEndError": {
+    "message": "오류로 녹화가 끝났습니다. 녹화된 부분은 저장됩니다."
+  },
+  "recEndInterrupted": {
+    "message": "녹화 중에 브라우저가 닫혔습니다. 녹화된 부분은 저장됩니다."
+  },
+  "recQualityChangeInfo": {
+    "message": "녹화 중에 플레이어의 화질이 바뀌었습니다. 자동으로 설정된 플레이어는 연결 속도나 플레이어 크기에 따라 화질을 바꿉니다. 화면 크기가 바뀌면 일부 플레이어(VLC 등)는 그 이후 부분을 잘못 표시합니다. 다음에는 녹화 전에 플레이어에서 고정 화질을 선택하세요."
+  },
+  "recWaitingReload": {
+    "message": "페이지가 새로고침되기를 기다리는 중…"
+  },
+  "recWaitingPlayer": {
+    "message": "페이지가 플레이어를 시작하기를 기다리는 중…"
+  },
+  "recLineStopping": {
+    "message": "중지하는 중 · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "$TIME$ 녹화됨 · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "녹화 중 · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "플레이어 일시중지됨"
+  },
+  "recNoteQuality_other": {
+    "message": "화질 $COUNT$회 변경됨",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "$RATE$× 속도로 재생 중",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "설정을 불러오는 중…"
+  },
+  "settingsReset": {
+    "message": "기본값으로 재설정"
+  },
+  "settingsDownloads": {
+    "message": "다운로드"
+  },
+  "settingsSubtitles": {
+    "message": "자막"
+  },
+  "settingsDetection": {
+    "message": "감지"
+  },
+  "settingsConcurrency": {
+    "message": "동시 세그먼트 요청: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "동영상당 병렬 요청 수입니다. 많다고 늘 빠르지는 않으며, 일부 서버는 과도한 요청을 제한하거나 차단합니다."
+  },
+  "settingsActiveTasks": {
+    "message": "동시 다운로드: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "세그먼트를 동시에 다운로드하는 동영상 수입니다. 병합은 항상 한 번에 동영상 하나씩 진행됩니다."
+  },
+  "settingsResolution": {
+    "message": "기본 해상도"
+  },
+  "settingsResolutionDesc": {
+    "message": "스트림에 여러 화질이 있을 때 선택됩니다. 없으면 가장 가까운 낮은 화질을 사용합니다."
+  },
+  "resolutionHighest": {
+    "message": "가장 높은 화질"
+  },
+  "resolutionLowest": {
+    "message": "가장 낮은 화질"
+  },
+  "settingsFormat": {
+    "message": "출력 형식"
+  },
+  "settingsFormatDesc": {
+    "message": "스트림은 다시 인코딩하지 않고 복사됩니다. 자동은 MP4로 저장하며, MP4에 담을 수 없으면 MKV로 저장합니다."
+  },
+  "formatAuto": {
+    "message": "자동"
+  },
+  "settingsFolder": {
+    "message": "하위 폴더에 저장"
+  },
+  "settingsFolderDesc": {
+    "message": "Chrome 다운로드 폴더 안의 폴더입니다(예: StreamGrab 또는 Videos/StreamGrab). Chrome이 첫 동영상을 저장할 때 폴더를 만듭니다."
+  },
+  "settingsFolderPlaceholder": {
+    "message": "비워 두면 다운로드 폴더 자체"
+  },
+  "settingsFolderSaving": {
+    "message": "저장 위치: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "완료된 작업을 대기열에서 제거"
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "완료된 동영상은 완료됨 탭에 계속 표시됩니다."
+  },
+  "settingsSubLanguages": {
+    "message": "자막 언어"
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "이 언어의 자막이 감지됨 탭에서 언어마다 하나씩, 이 순서대로 선택됩니다. 언어 코드 예: en, vi, pt-BR."
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "없음: 자막을 직접 선택"
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "언어 코드를 찾을 수 없습니다. en, vi, pt-BR 같은 코드를 사용하세요."
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "미리 선택: $LANGUAGES$",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "미리 선택된 자막 없음"
+  },
+  "settingsSubMode": {
+    "message": "자막 저장 방식"
+  },
+  "settingsSubModeDesc": {
+    "message": "동영상에 포함은 MP4/MKV 안에 넣습니다(HLS와 DASH만, 일반 동영상 파일은 별도 파일로 저장)."
+  },
+  "subModeFiles": {
+    "message": "파일"
+  },
+  "subModeEmbed": {
+    "message": "동영상에"
+  },
+  "subModeBoth": {
+    "message": "둘 다"
+  },
+  "settingsSubFormat": {
+    "message": "자막 파일"
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT는 대부분의 플레이어에서 재생됩니다. WebVTT는 사이트가 제공하는 형식을 유지합니다."
+  },
+  "settingsAutoDetect": {
+    "message": "동영상 자동 감지"
+  },
+  "settingsAutoDetectDesc": {
+    "message": "페이지 네트워크 트래픽에서 지원되는 미디어 스트림을 찾습니다."
+  },
+  "settingsHideJunk": {
+    "message": "광고 및 미리보기 숨기기"
+  },
+  "settingsHideJunkDesc": {
+    "message": "동영상 광고, 썸네일, 마우스오버 미리보기를 목록에서 뺍니다. 감지됨 탭에서 계속 볼 수 있습니다."
+  },
+  "commonBack": {
+    "message": "뒤로"
+  },
+  "aboutTitle": {
+    "message": "정보"
+  },
+  "aboutVersion": {
+    "message": "버전 $VERSION$ · Chrome 확장 프로그램",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Chrome 확장 프로그램"
+  },
+  "aboutTagline": {
+    "message": "스트리밍 동영상을 브라우저에서 바로 파일 하나로 저장합니다."
+  },
+  "aboutSupportTitle": {
+    "message": "StreamGrab을 무료로 유지해 주세요"
+  },
+  "aboutSupportText": {
+    "message": "광고, 유료 요금제, 추적이 없습니다. 시간을 아끼셨다면 Ko-fi에서 커피 한 잔으로 응원해 주세요."
+  },
+  "aboutSupportButton": {
+    "message": "Ko-fi에서 후원"
+  },
+  "aboutSupportNote": {
+    "message": "선택 사항. ko-fi.com이 열립니다"
+  },
+  "aboutLinkSource": {
+    "message": "소스 코드"
+  },
+  "aboutLinkIssues": {
+    "message": "문제 신고"
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "GitHub Issues 열기"
+  },
+  "aboutLinkChangelog": {
+    "message": "새로운 기능"
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "버전별 변경 사항"
+  },
+  "aboutLicense": {
+    "message": "브라우저에서 실행되며 데이터를 수집하지 않습니다. StreamGrab은 $LICENSE$ 라이선스의 자유 소프트웨어이며, 포함된 FFmpeg.wasm은 GPL-2.0-or-later입니다.",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
+    }
+  },
+  "commonCancel": {
+    "message": "취소"
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming"
+  },
+  "protoDash": {
+    "message": "MPEG-DASH"
+  },
+  "protoFile": {
+    "message": "동영상 파일"
+  },
+  "protoFileContainer": {
+    "message": "동영상 파일($CONTAINER$)",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "페이지 플레이어에서 녹화됨"
+  },
+  "protoLabelFile": {
+    "message": "파일"
+  },
+  "protoLabelRecorded": {
+    "message": "녹화됨"
+  },
+  "headerToDark": {
+    "message": "어두운 테마로 전환"
+  },
+  "headerToLight": {
+    "message": "밝은 테마로 전환"
+  },
+  "tabsLabel": {
+    "message": "섹션"
+  },
+  "tabDetected": {
+    "message": "감지됨"
+  },
+  "tabQueue": {
+    "message": "대기열"
+  },
+  "tabCompleted": {
+    "message": "완료됨"
+  },
+  "tabSettings": {
+    "message": "설정"
+  },
+  "footerFree": {
+    "message": "StreamGrab은 무료입니다."
+  },
+  "recToggle": {
+    "message": "페이지에서 녹화"
+  },
+  "recToggleHint": {
+    "message": "라이브 스트림 및 동영상을 숨기는 플레이어"
+  },
+  "recIntro": {
+    "message": "플레이어가 받는 내용을 MP4로 저장합니다. 페이지를 새로고침한 뒤 녹화가 시작됩니다. 탭을 열어 두고 동영상을 재생한 채로, 소리를 켜거나 창이 보이게 두세요."
+  },
+  "recLooking": {
+    "message": "페이지에서 동영상을 찾는 중…"
+  },
+  "recNone": {
+    "message": "이 페이지에서 아직 동영상 플레이어를 찾지 못했습니다. 동영상을 재생한 뒤 다시 여세요."
+  },
+  "recSpeed": {
+    "message": "속도"
+  },
+  "recSpeedAria": {
+    "message": "녹화 속도"
+  },
+  "recSpeedNormal": {
+    "message": "보통(1×)"
+  },
+  "recSpeedFaster": {
+    "message": "빠르게($RATE$×)",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "라이브 스트림 제외"
+  },
+  "recVideoDefault": {
+    "message": "이 페이지의 동영상"
+  },
+  "recVideoInFrame": {
+    "message": "프레임 안"
+  },
+  "recRecordAria": {
+    "message": "$TITLE$ 녹화",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "녹화"
+  },
+  "selAll": {
+    "message": "다운로드 가능한 동영상 모두 선택"
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$/$TOTAL$",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "선택됨"
+  },
+  "selOnPage": {
+    "message": "이 페이지에 있음"
+  },
+  "selClear": {
+    "message": "목록 지우기"
+  },
+  "selQueuing": {
+    "message": "추가 중…"
+  },
+  "selDownloadN": {
+    "message": "선택 항목 다운로드($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "선택 항목 다운로드"
+  },
+  "cardNoAudio": {
+    "message": "오디오 트랙 없음"
+  },
+  "cardOptionsAudio": {
+    "message": "오디오: $AUDIO$",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · 자막 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "자막: $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "옵션"
+  },
+  "cardOptionsTitleAll": {
+    "message": "오디오 트랙, 자막 및 파일 이름"
+  },
+  "cardOptionsTitleAudio": {
+    "message": "오디오 트랙 및 파일 이름"
+  },
+  "cardOptionsTitleSubs": {
+    "message": "자막 및 파일 이름"
+  },
+  "cardOptionsTitleFile": {
+    "message": "파일 이름"
+  },
+  "cardSelectTitle": {
+    "message": "다운로드할 항목으로 선택"
+  },
+  "cardSelectAria": {
+    "message": "$TITLE$ 선택",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "$TITLE$ 제거",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "목록에서 제거"
+  },
+  "cardQualityAria": {
+    "message": "$TITLE$의 화질",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "사용 가능: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "$TITLE$ 다운로드",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "다운로드"
+  },
+  "cardLiveNote": {
+    "message": "라이브 스트림: 라이브 스트림 다운로드는 아직 지원되지 않습니다."
+  },
+  "optAudio": {
+    "message": "오디오"
+  },
+  "optSubtitles": {
+    "message": "자막"
+  },
+  "optFile": {
+    "message": "파일"
+  },
+  "optDetails": {
+    "message": "세부정보"
+  },
+  "optDefault": {
+    "message": "(기본)"
+  },
+  "availInspecting": {
+    "message": "이 스트림을 아직 확인하는 중…"
+  },
+  "availDrm": {
+    "message": "DRM으로 보호된 스트림은 다운로드할 수 없습니다."
+  },
+  "availUnavailable": {
+    "message": "이 스트림은 사용할 수 없습니다."
+  },
+  "availLive": {
+    "message": "라이브 스트림은 아직 다운로드할 수 없습니다."
+  },
+  "availNoDetails": {
+    "message": "이 스트림의 정보가 없습니다. 페이지를 새로고침하고 다시 재생하세요."
+  },
+  "detectedNoTab": {
+    "message": "활성 탭 없음"
+  },
+  "detectedReadError": {
+    "message": "감지 목록을 읽을 수 없음"
+  },
+  "detectedAutoOff": {
+    "message": "자동 감지가 꺼져 있습니다. 새 스트림이 감지되지 않습니다."
+  },
+  "detectedTurnOn": {
+    "message": "켜기"
+  },
+  "detectedQueued_other": {
+    "message": "다운로드 $COUNT$개를 대기열에 추가했습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "$COUNT$개를 대기열에 추가하지 못했습니다. 아래 이유를 확인하세요.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "대기열 보기"
+  },
+  "detectedBlockedTitle": {
+    "message": "지원되지 않는 사이트입니다"
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab은 이 사이트를 지원하지 않습니다. 이 사이트의 동영상은 감지되거나 다운로드되지 않습니다."
+  },
+  "detectedEmptyTitle": {
+    "message": "이 페이지에서 아직 감지된 스트림이 없습니다"
+  },
+  "detectedEmptyBody": {
+    "message": "동영상을 재생하세요. 페이지가 지원되는 스트림을 불러오면 바로 여기에 표시됩니다."
+  },
+  "detectedNothingTitle": {
+    "message": "여기서는 감지할 것이 없습니다"
+  },
+  "detectedNothingBody": {
+    "message": "스트림은 http 및 https 페이지에서만 감지할 수 있습니다."
+  },
+  "detectedOnlyJunk": {
+    "message": "이 페이지에는 아직 동영상으로 보이는 것이 없고 광고나 미리보기만 있습니다. 원하는 동영상을 재생하세요."
+  },
+  "detectedHidden_other": {
+    "message": "광고나 미리보기로 보여 $COUNT$개 숨김",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "$NAME$(으)로 저장됨",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "자막:"
+  },
+  "completedFileMissing": {
+    "message": "파일 없음"
+  },
+  "completedFileMissingTip": {
+    "message": "Chrome이 저장한 위치에 파일이 더 이상 없습니다(이동, 이름 변경 또는 삭제됨)."
+  },
+  "completedShowAria": {
+    "message": "폴더에서 $FILE$ 보기",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "폴더에서 보기"
+  },
+  "completedMoreAria": {
+    "message": "$TITLE$ 추가 작업",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "목록에서 제거"
+  },
+  "completedRemoveItemTip": {
+    "message": "항목만 제거하며 파일은 그대로 남습니다"
+  },
+  "completedEmptyTitle": {
+    "message": "완료된 다운로드 없음"
+  },
+  "completedEmptyBody": {
+    "message": "동영상이 병합되어 다운로드 폴더에 저장되면 여기에 표시됩니다."
+  },
+  "completedCount_other": {
+    "message": "동영상 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "저장된 파일의 전체 크기"
+  },
+  "completedRemoveMissing": {
+    "message": "없는 파일 제거($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "파일이 이동, 이름 변경 또는 삭제된 항목을 제거합니다"
+  },
+  "completedRemoveAll": {
+    "message": "모두 제거"
+  },
+  "completedRemoveAllTip": {
+    "message": "이 목록의 모든 항목을 제거하며 파일은 그대로 남습니다"
+  },
+  "completedConfirmTitle": {
+    "message": "완료된 다운로드를 모두 제거할까요?"
+  },
+  "completedConfirmBody_other": {
+    "message": "항목 $COUNT$개가 모두 이 목록에서 제거됩니다. 저장된 파일은 다운로드 폴더에 그대로 남습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$: 의미 보기",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "취소"
+  },
+  "actionStop": {
+    "message": "중지"
+  },
+  "actionRetry": {
+    "message": "다시 시도"
+  },
+  "actionSaveMkv": {
+    "message": "MKV로 저장"
+  },
+  "actionRemove": {
+    "message": "제거"
+  },
+  "actionClear": {
+    "message": "지우기"
+  },
+  "actionAria": {
+    "message": "$TITLE$ $ACTION$",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "남은 시간"
+  },
+  "queueSpeed": {
+    "message": "속도"
+  },
+  "queueReusedTip": {
+    "message": "이전 실행에서 $REUSED$",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "$SIZE$ 남음",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "$TITLE$ 다운로드 진행률",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "$TITLE$ 처리 진행률",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "전체 다운로드 진행률"
+  },
+  "queueDownloadedSegments": {
+    "message": "다운로드됨 · 세그먼트 $SEGMENTS$개 · $SIZE$",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "녹화 중"
+  },
+  "queueStoppingBadge": {
+    "message": "중지하는 중"
+  },
+  "recKeepOpen": {
+    "message": "탭을 열어 두고 동영상을 재생한 채로, 소리를 켜거나 창이 보이게 두세요."
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\n파일: $FILE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "동영상 $COUNT$개 다운로드 중",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "준비 중"
+  },
+  "queueFinished": {
+    "message": "완료"
+  },
+  "queueClearAll": {
+    "message": "모두 지우기"
+  },
+  "queueFailedHeading": {
+    "message": "실패 또는 취소됨"
+  },
+  "queueRetryAll": {
+    "message": "실패 항목 모두 다시 시도($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "오류 닫기"
+  },
+  "queueEmptyTitle": {
+    "message": "다운로드 없음"
+  },
+  "queueEmptyBody": {
+    "message": "감지됨 탭에서 동영상을 선택하고 다운로드를 누르세요."
+  },
+  "errExpiredLink": {
+    "message": "동영상 링크가 만료되었거나 액세스가 거부되었습니다. 해당 페이지에서 동영상을 다시 재생한 뒤 다시 시도를 누르세요."
+  },
+  "errVideoChanged": {
+    "message": "다운로드를 시작한 후 서버의 동영상이 바뀌었습니다. 제거한 뒤 다시 다운로드하세요."
+  },
+  "errServerSentPage": {
+    "message": "서버가 동영상 데이터 대신 웹페이지를 보냈습니다"
+  },
+  "errServerSentJson": {
+    "message": "서버가 동영상 데이터 대신 JSON 문서를 보냈습니다"
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$(HTTP 200). 링크가 만료되었거나 사이트에 로그인해야 할 수 있습니다. 해당 페이지에서 동영상을 다시 재생한 뒤 다시 시도를 누르세요",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "서버 오류(HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "서버가 요청 수를 제한하고 있습니다(HTTP 429)"
+  },
+  "errHttpFailed": {
+    "message": "요청 실패(HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "세그먼트 $POSITION$/$TOTAL$: $PROBLEM$",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "세그먼트 $POSITION$/$TOTAL$이(가) $COUNT$회 시도 후 실패: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "녹화된 내용이 없습니다."
+  },
+  "errFileProblem": {
+    "message": "동영상 파일을 다운로드할 수 없습니다: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "$COUNT$회 시도했지만 동영상 파일을 다운로드할 수 없습니다: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "동영상 파일 크기를 읽을 수 없습니다: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "동영상 파일이 $TOTAL$바이트 중 $RECEIVED$바이트뿐입니다",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "$PROTOCOL$은(는) 지원되지 않습니다.",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "라이브 스트림은 아직 다운로드할 수 없습니다."
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "선택한 화질을 더 이상 제공하지 않습니다. 동영상을 다시 다운로드하세요."
+  },
+  "errSampleAes": {
+    "message": "SAMPLE-AES로 암호화된 스트림은 아직 지원되지 않습니다."
+  },
+  "errDrm": {
+    "message": "$SYSTEMS$ DRM으로 보호되어 있습니다. DRM으로 보호된 스트림은 지원되지 않습니다.",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "잘못된 16진수 값"
+  },
+  "errAesKeyLength": {
+    "message": "AES-128 키 길이가 16바이트가 아닌 $BYTES$바이트입니다",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "AES-128 IV는 16바이트여야 합니다"
+  },
+  "errDecryptFailed": {
+    "message": "세그먼트를 복호화할 수 없습니다(잘못된 키 또는 손상된 데이터)"
+  },
+  "errEmptyBody": {
+    "message": "응답 본문이 비어 있음"
+  },
+  "errEncryptionUnsupported": {
+    "message": "$METHOD$로 암호화된 세그먼트는 지원되지 않습니다",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "암호화된 세그먼트가 너무 커서 메모리에서 복호화할 수 없습니다"
+  },
+  "errEmptySegment": {
+    "message": "서버가 빈 세그먼트를 보냈습니다"
+  },
+  "errSegmentTruncated": {
+    "message": "세그먼트 잘림: $EXPECTED$바이트 중 $RECEIVED$바이트",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "너무 오랫동안 데이터를 받지 못했습니다"
+  },
+  "errNetwork": {
+    "message": "네트워크 오류"
+  },
+  "errDiskFullHint": {
+    "message": "디스크 공간을 확보한 뒤 다시 시도를 누르세요. 멈춘 곳부터 다운로드를 이어 갑니다."
+  },
+  "errDiskFull": {
+    "message": "다운로드를 저장할 디스크 공간이 부족합니다. $HINT$",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "계속할 디스크 공간이 부족합니다($FREE$ 남음). $HINT$",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "세그먼트를 저장할 수 없습니다: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "알 수 없는 DRM으로 보호되어 있습니다. DRM으로 보호된 스트림은 지원되지 않습니다."
+  },
+  "errDownloadFailed": {
+    "message": "다운로드에 실패했습니다."
+  },
+  "errMediaFailed": {
+    "message": "미디어 처리에 실패했습니다."
+  },
+  "twoSentences": {
+    "message": "$FIRST$ $SECOND$",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "다운로드되었습니다. FFmpeg가 트랙을 파일 하나로 병합하기를 기다리는 중입니다."
+  },
+  "errKeptSegments": {
+    "message": "다운로드한 세그먼트는 보관됩니다. 다시 시도를 누르면 다시 병합해 저장합니다."
+  },
+  "errRetryDownloadAgain": {
+    "message": "다시 시도를 눌러 다시 다운로드하세요."
+  },
+  "errRetryContinues": {
+    "message": "다시 시도를 누르세요. Chrome이 멈춘 곳부터 이어 갑니다."
+  },
+  "errNoSpaceSave": {
+    "message": "파일을 저장할 디스크 공간이 부족합니다. 공간을 확보한 뒤 다시 시도를 누르세요."
+  },
+  "errFileTooLargeFat32": {
+    "message": "파일이 다운로드 드라이브에 비해 너무 큽니다(FAT32 드라이브는 파일당 최대 4GB)."
+  },
+  "errNameTooLong": {
+    "message": "파일 이름이 다운로드 폴더에 비해 너무 깁니다."
+  },
+  "errAccessDenied": {
+    "message": "Chrome에 다운로드 폴더 쓰기 권한이 없습니다."
+  },
+  "errBlocked": {
+    "message": "Chrome 또는 시스템이 파일을 차단했습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "Chrome 다운로드에서 저장이 취소되었습니다."
+  },
+  "errChromeClosedSaving": {
+    "message": "파일을 저장하는 중에 Chrome이 닫혔습니다."
+  },
+  "errSaveFailed": {
+    "message": "Chrome이 파일을 저장할 수 없습니다."
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome이 파일을 저장할 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome이 파일을 저장할 수 없습니다: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "Chrome이 다운로드의 '$FOLDER$' 폴더에 파일을 저장할 수 없습니다(같은 이름의 파일이 있을 수 있음). 설정에서 폴더를 바꾸세요.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "다운로드의 '$FOLDER$' 폴더 안 파일의 전체 경로가 너무 깁니다. 설정에서 더 짧은 폴더를 선택하세요.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "다운로드를 시작한 후 브라우저(또는 확장 프로그램)가 다시 시작되어 동영상에 해당 페이지가 다시 필요합니다. 해당 페이지에서 동영상을 재생한 뒤 다시 시도를 누르세요. 멈춘 곳부터 다운로드를 이어 갑니다."
+  },
+  "errFileRemoved": {
+    "message": "Chrome 다운로드에서 다운로드가 제거되었습니다. 다시 시도를 눌러 동영상을 다시 다운로드하세요."
+  },
+  "errConnectionLost": {
+    "message": "서버 연결이 끊겼습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "서버가 파일을 보낼 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "서버가 다운로드를 이어 갈 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "Chrome에서 다운로드가 취소되었습니다. 다운로드 목록에서 취소했거나 다운로드 중에 Chrome이 닫혔습니다."
+  },
+  "errChromeClosedDownloading": {
+    "message": "다운로드 중에 Chrome이 닫혔습니다."
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome이 파일을 다운로드할 수 없습니다."
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome이 파일을 다운로드할 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome이 다운로드를 시작할 수 없습니다: $PROBLEM$. 다시 시도를 눌러 다시 시도하세요.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "서버가 다운로드를 거부했습니다($LABEL$). 링크가 만료되었거나 사이트에서 동영상 페이지가 필요할 수 있습니다. 해당 페이지에서 동영상을 다시 재생한 뒤 다시 시도를 누르세요.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "동영상 대신 웹페이지를 보냄"
+  },
+  "errSubtitleMissing": {
+    "message": "다운로드한 데이터에 자막 트랙이 없습니다."
+  },
+  "errSubtitleLost": {
+    "message": "브라우저나 확장 프로그램이 다시 시작될 때 자막 파일이 사라졌습니다. 동영상을 다시 다운로드하면 받을 수 있습니다."
+  },
+  "errSubtitleSaveError": {
+    "message": "자막 파일을 저장할 수 없습니다: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "트랙이 더 이상 작업에 포함되어 있지 않음"
+  },
+  "errSubtitleFileGone": {
+    "message": "파일이 없음"
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "Chrome 다운로드에서 자막 파일 저장이 취소되었습니다."
+  },
+  "errSubtitleNoSpace": {
+    "message": "자막 파일을 저장할 디스크 공간이 부족합니다."
+  },
+  "errSubtitleChromeClosed": {
+    "message": "자막 파일을 저장하는 중에 Chrome이 닫혔습니다."
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome이 자막 파일을 저장할 수 없습니다."
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome이 자막 파일을 저장할 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "자막 파일이 WebVTT가 아닙니다"
+  },
+  "errSubtitleEmpty": {
+    "message": "자막 파일에 자막이 없습니다"
+  },
+  "errNoData": {
+    "message": "다운로드한 데이터가 없습니다."
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "다시 시도를 눌러 동영상을 다시 다운로드하세요."
+  },
+  "errOldLayout": {
+    "message": "이 동영상은 이전 버전의 StreamGrab으로 다운로드되었습니다. 다시 시도를 누르면 이미 다운로드한 세그먼트를 재사용한 뒤 미디어를 확인합니다."
+  },
+  "errSegmentsMissing": {
+    "message": "저장소에 세그먼트 $TOTAL$개 중 $MISSING$개가 없습니다.",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "다시 시도를 눌러 다시 다운로드하세요."
+  },
+  "errVideoTrackDamaged": {
+    "message": "저장된 동영상 트랙 데이터가 손상되었습니다."
+  },
+  "errAudioTrackDamaged": {
+    "message": "저장된 오디오 트랙 데이터가 손상되었습니다."
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "저장된 오디오 트랙 '$NAME$'의 데이터가 손상되었습니다.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg가 동영상 트랙을 미디어로 읽을 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg가 오디오 트랙을 미디어로 읽을 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg가 오디오 트랙 '$NAME$'을(를) 미디어로 읽을 수 없습니다($REASON$).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "오디오나 동영상을 찾을 수 없음"
+  },
+  "errNotMediaAction": {
+    "message": "서버가 동영상 세그먼트가 아닌 다른 것을 보냈을 수 있습니다. 다시 시도를 눌러 다시 다운로드하세요."
+  },
+  "errAudioTrackSilent": {
+    "message": "오디오 트랙에 소리가 없습니다."
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "오디오 트랙 '$NAME$'에 소리가 없습니다.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$은(는) 다시 인코딩하지 않으면 MP4에 담을 수 없으며, 다시 인코딩은 지원되지 않습니다. MKV로 저장을 눌러 다운로드한 동영상을 MKV 파일로 보관하세요(설정의 출력 형식이 MP4로 되어 있음).",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$은(는) 다시 인코딩하지 않으면 MP4에 담을 수 없습니다.",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "다시 시도를 눌러 다시 시도하세요. 다운로드한 세그먼트는 보관됩니다."
+  },
+  "errMergeTooManyPieces": {
+    "message": "이 동영상은 파일 하나로 병합할 수 없습니다. 여러 세그먼트에서 타임스탬프가 처음부터 다시 시작되어 $PIECES$개 조각을 이어야 하는데, 이는 FFmpeg가 한 번에 열 수 있는 $MAX$개보다 많습니다.",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "다시 시도해도 같은 이유로 실패합니다. 다운로드한 세그먼트는 보관됩니다."
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg가 트랙을 병합할 수 없습니다($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "병합된 파일에 예상한 동영상 스트림 $VIDEO$개와 오디오 스트림 $AUDIO$개가 없습니다.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "병합된 파일에 예상한 동영상 스트림 $VIDEO$개, 오디오 스트림 $AUDIO$개, 자막 스트림 $SUBTITLE$개가 없습니다.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "병합된 파일이 동영상보다 훨씬 짧습니다($EXPECTED$초 중 $GOT$초).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "병합된 파일이 동영상보다 훨씬 짧습니다($EXPECTED$초 중 $GOT$초, FFmpeg: $SAID$).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "이 동영상을 병합할 디스크 공간이 부족합니다. 병합된 파일과 저장본에 약 $NEEDED$이(가) 필요하지만 $FREE$만 남아 있습니다.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "이 동영상을 병합할 디스크 공간이 부족합니다. 병합된 파일과 저장본, Chrome이 아직 저장 중인 동영상 사본에 약 $NEEDED$이(가) 필요하지만 $FREE$만 남아 있습니다.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "디스크 공간을 확보한 뒤 다시 시도를 누르세요. 다운로드한 세그먼트는 보관됩니다."
+  },
+  "errMediaFailedReason": {
+    "message": "미디어 처리 실패: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "다시 시도를 눌러 다시 시도하세요."
+  },
+  "errMemoryAction": {
+    "message": "다른 탭을 닫은 뒤 다시 시도를 누르세요. 다운로드한 세그먼트는 보관됩니다."
+  },
+  "errRecordingKeptRetry": {
+    "message": "녹화는 보관됩니다. 다시 시도를 눌러 다시 병합하세요."
+  },
+  "errRecordingRetryKept": {
+    "message": "다시 시도를 눌러 다시 시도하세요. 녹화는 보관됩니다."
+  },
+  "errRecordingMemoryAction": {
+    "message": "다른 탭을 닫은 뒤 다시 시도를 누르세요. 녹화는 보관됩니다."
+  },
+  "errRecordingDiskAction": {
+    "message": "디스크 공간을 확보한 뒤 다시 시도를 누르세요. 녹화는 보관됩니다."
+  },
+  "errRecordingRetryFails": {
+    "message": "다시 시도해도 같은 이유로 실패합니다. 녹화는 보관됩니다."
+  },
+  "errFfmpegMemory": {
+    "message": "FFmpeg의 메모리가 부족합니다. 브라우저가 최대 2GB만 할당하는데, 이 동영상에는 부족합니다."
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg가 더 이상 진행되지 않아 중지되었습니다."
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg를 불러오는 데 너무 오래 걸렸습니다."
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg가 너무 오래 걸려 중지되었습니다."
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg가 예기치 않게 중지되었습니다."
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg가 예기치 않게 중지되었습니다: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "미디어 작업자를 시작할 수 없습니다."
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "미디어 작업자를 시작할 수 없습니다: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg가 읽을 수 없는 결과를 보냈습니다."
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg가 이전 오류로 중지되었습니다: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg가 $NAME$을(를) 쓰지 않고 끝났습니다.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "병합된 파일을 다시 읽을 수 없습니다: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "FFmpeg 비정상 종료: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "FFmpeg를 불러올 수 없습니다: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "FFmpeg 실패: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg가 이미 기록된 출력의 $POSITION$바이트 위치로 되돌아갔습니다",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$. 이 출력은 스트림 방식으로 쓸 수 없습니다.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "병합된 파일을 쓸 디스크 공간이 부족합니다."
+  },
+  "errWriteFailed": {
+    "message": "병합된 파일 쓰기 실패: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "자막 트랙에 동영상 길이 안의 자막이 없습니다."
+  },
+  "errSubtitleTooLarge": {
+    "message": "자막 트랙이 텍스트 자막이라기엔 너무 큽니다."
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "자막 트랙이 WebVTT가 아닙니다."
+  },
+  "errExitCode": {
+    "message": "종료 코드 $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "이 녹화의 탭이 닫혔습니다. 페이지를 다시 열고 거기서 녹화하세요."
+  },
+  "errRecordingPageLeft": {
+    "message": "이 녹화의 탭에 지금 다른 페이지가 표시되어 있습니다. 페이지를 다시 열고 거기서 녹화하세요."
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab이 아직 이 페이지에 접근할 수 없습니다. 페이지를 새로고침한 뒤 다시 녹화하세요."
+  },
+  "errRecordingFrame": {
+    "message": "이 동영상은 페이지의 프레임 안에서 재생되는데, 페이지를 새로고침하면서 프레임이 바뀌었습니다. 팝업에서 다시 녹화하세요."
+  },
+  "errRecordingTabBusy": {
+    "message": "이 탭의 동영상을 이미 녹화하고 있습니다. 그 녹화가 끝나면 다시 시도하세요."
+  },
+  "errRecordingNotStarted": {
+    "message": "녹화를 시작할 수 없습니다."
+  },
+  "errRecordingWorker": {
+    "message": "이 페이지의 플레이어는 녹화할 수 없습니다(worker에서 실행됨)."
+  },
+  "errRecordingDrm": {
+    "message": "이 동영상은 보호되어 있어(DRM) 녹화할 수 없습니다."
+  },
+  "errRecordingNoStart": {
+    "message": "페이지 플레이어가 동영상을 보내기 시작하지 않았습니다. 새로고침하는 동안 페이지를 열어 두고 앞에 두세요."
+  },
+  "errRecordingStopped": {
+    "message": "페이지가 동영상 전송을 멈췄습니다."
+  },
+  "errRecordingDamaged": {
+    "message": "페이지가 손상된 동영상 데이터를 보냈습니다."
+  },
+  "errRecordingInvalid": {
+    "message": "잘못된 녹화 요청입니다."
+  },
+  "errRecordingVideoGone": {
+    "message": "이 동영상이 더 이상 페이지에 없습니다."
+  },
+  "errRecordingStorageBlocked": {
+    "message": "이 페이지는 StreamGrab이 플레이어를 녹화하도록 허용하지 않습니다(저장소가 차단됨)."
+  },
+  "errSubtitleRemoved": {
+    "message": "Chrome 다운로드에서 자막 파일이 제거되었습니다."
+  },
+  "errFetchAccessDenied": {
+    "message": "액세스 거부됨(HTTP $STATUS$). 링크가 만료되었거나 서버에 페이지의 세션이 필요할 수 있습니다.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "찾을 수 없음(HTTP $STATUS$). 링크가 만료되었을 수 있습니다.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "서버 오류(HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "요청 실패(HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "서버가 제시간에 응답하지 않았습니다."
+  },
+  "errFetchNetwork": {
+    "message": "네트워크 오류: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "응답이 너무 커서 매니페스트일 수 없습니다."
+  },
+  "errFileIsPage": {
+    "message": "서버가 동영상 대신 웹페이지를 보냈습니다. 링크가 만료되었거나 사이트에 로그인해야 할 수 있습니다. 해당 페이지에서 동영상을 다시 재생하세요."
+  },
+  "errFileIsJson": {
+    "message": "서버가 동영상 대신 JSON 문서를 보냈습니다. 링크가 만료되었거나 사이트에 로그인해야 할 수 있습니다. 해당 페이지에서 동영상을 다시 재생하세요."
+  },
+  "errNotMp4OrWebm": {
+    "message": "MP4 파일도 WebM 파일도 아닙니다."
+  },
+  "errMatroskaNotWebm": {
+    "message": "WebM이 아닌 Matroska 파일입니다(DocType $DOCTYPE$).",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "동영상 파일이 아닌 스트림의 초기화 세그먼트입니다."
+  },
+  "errMediaSegment": {
+    "message": "전체 동영상 파일이 아닌 스트림의 세그먼트입니다."
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab은 이 사이트를 지원하지 않습니다."
+  },
+  "errSubtitlesGone": {
+    "message": "선택한 자막을 이 화질에서는 더 이상 제공하지 않습니다."
+  },
+  "errRecordWebPagesOnly": {
+    "message": "웹페이지의 동영상만 녹화할 수 있습니다."
+  },
+  "errRecordingTabBusyShort": {
+    "message": "이 탭의 동영상을 이미 녹화하고 있습니다."
+  },
+  "errVideoNotListed": {
+    "message": "이 동영상이 더 이상 목록에 없습니다. 페이지를 새로고침하고 다시 재생하세요."
+  },
+  "errStillInspecting": {
+    "message": "이 스트림을 아직 확인하는 중입니다. 잠시 후 다시 시도하세요."
+  },
+  "errDrmUnsupported": {
+    "message": "DRM으로 보호된 스트림은 지원되지 않습니다."
+  },
+  "errStreamUnavailable": {
+    "message": "이 스트림은 사용할 수 없습니다."
+  },
+  "errAudioGone": {
+    "message": "선택한 오디오 트랙을 이 화질에서는 더 이상 제공하지 않습니다."
+  },
+  "errAlreadyQueued": {
+    "message": "이 동영상은 같은 화질과 오디오로 이미 대기열에 있습니다."
+  },
+  "errVideoUnavailable": {
+    "message": "이 동영상은 사용할 수 없습니다."
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "선택한 화질을 더 이상 제공하지 않습니다. 목록을 다시 열고 다시 선택하세요."
+  },
+  "errEncryptionMethod": {
+    "message": "암호화 방식 $METHOD$은(는) 지원되지 않습니다",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "세그먼트 $POSITION$이(가) 지원되지 않는 키 URI 스킴을 사용합니다",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "전체 경로가 아닌 다운로드 안의 폴더를 입력하세요(예: StreamGrab 또는 Videos/StreamGrab)."
+  },
+  "folderNoParent": {
+    "message": "'..'은 사용할 수 없습니다. 폴더는 다운로드 안에 있어야 합니다."
+  },
+  "folderTooLong": {
+    "message": "최대 $MAX$자까지 사용하세요. 더 긴 경로는 Windows에서 실패합니다.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "페이지가 주소를 제공하지 않음"
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "파일이 너무 큼"
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "파일이 너무 커서 저장할 수 없음(1.5MB 초과)"
+  },
+  "errDownloadedFileGone": {
+    "message": "다운로드한 파일이 없습니다"
+  },
+  "errRecordingKept": {
+    "message": "녹화는 보관됩니다."
+  },
+  "percentValue": {
+    "message": "$VALUE$%",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", "
+  }
+}

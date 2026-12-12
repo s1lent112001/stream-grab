@@ -196,6 +196,15 @@ describe('Settings: language (1.5.0)', () => {
       ['auto', 'Follow Chrome', ''],
       ['en', 'English', 'en'],
       ['vi', 'Tiếng Việt', 'vi'],
+      ['es', 'Español', 'es'],
+      ['pt_BR', 'Português (Brasil)', 'pt-BR'],
+      ['fr', 'Français', 'fr'],
+      ['de', 'Deutsch', 'de'],
+      ['ru', 'Русский', 'ru'],
+      ['id', 'Bahasa Indonesia', 'id'],
+      ['ja', '日本語', 'ja'],
+      ['ko', '한국어', 'ko'],
+      ['zh_CN', '中文（简体）', 'zh-CN'],
     ]);
     expect(view.container.querySelector('#language-label')?.textContent).toBe('Language');
     await act(async () => {

@@ -9,10 +9,10 @@ export type LocaleCode = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: LocaleCode = 'en';
 
 /**
- * Languages that ship a messages.json, in the order the Language setting lists them. A language
- * joins this list in the phase that adds its file (the locale-files test checks that both agree).
+ * Languages that ship a messages.json, in the order the Language setting lists them: all of them
+ * since 1.5.0 Phase 3b (the locale-files test checks that the folders and this list agree).
  */
-export const AVAILABLE_LOCALES: readonly LocaleCode[] = ['en', 'vi'];
+export const AVAILABLE_LOCALES: readonly LocaleCode[] = LOCALES;
 
 /** Each language named in itself: the Language setting shows these, never translated. */
 export const LOCALE_NAMES: Readonly<Record<LocaleCode, string>> = {

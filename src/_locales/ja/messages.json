@@ -1,0 +1,2436 @@
+{
+  "appName": {
+    "message": "StreamGrab - 動画ダウンローダー"
+  },
+  "appDesc": {
+    "message": "Webサイトの動画をダウンロード。画質を選び、音声と字幕付きの MP4 ファイル1つで保存。HLS（m3u8）と DASH に対応。"
+  },
+  "actionTitle": {
+    "message": "StreamGrab"
+  },
+  "notifySavedTitle": {
+    "message": "動画を保存しました"
+  },
+  "notifySavedHint": {
+    "message": "クリックしてフォルダに表示"
+  },
+  "notifyFailedTitle": {
+    "message": "ダウンロードに失敗しました"
+  },
+  "notifyFailedReason": {
+    "message": "ダウンロードに失敗しました。"
+  },
+  "settingsAppearance": {
+    "message": "外観"
+  },
+  "settingsTheme": {
+    "message": "テーマ"
+  },
+  "settingsThemeDesc": {
+    "message": "「システム」は Chrome の外観設定に従います。"
+  },
+  "themeSystem": {
+    "message": "システム"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeDark": {
+    "message": "ダーク"
+  },
+  "settingsLanguage": {
+    "message": "言語"
+  },
+  "settingsLanguageDesc": {
+    "message": "「Chrome に従う」は Chrome の表示言語を使います。"
+  },
+  "languageFollowChrome": {
+    "message": "Chrome に従う"
+  },
+  "streamCount_other": {
+    "message": "$COUNT$ 件のストリーム",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "無題のストリーム"
+  },
+  "taskSaved": {
+    "message": "保存済み"
+  },
+  "taskSavedSize": {
+    "message": "保存済み · $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "空きを待っています"
+  },
+  "taskStarting": {
+    "message": "ダウンロードを開始しています…"
+  },
+  "taskResuming": {
+    "message": "再開中 · $KEPT$",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "準備中: セグメント一覧を読み込んでいます…"
+  },
+  "taskSegmentsKept": {
+    "message": "$DONE$ / $TOTAL$ セグメントはダウンロード済み",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "$DONE$ / $TOTAL$ セグメント",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "$DONE$ / $TOTAL$ セグメントを保持",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "$DONE$ / $TOTAL$ セグメント（$REUSED$ 件を再利用）",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "再試行 $COUNT$ 回",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "$COUNT$ 件を再利用",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "FFmpeg を待っています…"
+  },
+  "processReading": {
+    "message": "ダウンロードしたセグメントを読み込んでいます…"
+  },
+  "processLoading": {
+    "message": "FFmpeg を読み込んでいます…"
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg が映像を確認しています…"
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg が音声を確認しています…"
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg が「$NAME$」を確認しています…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg が映像を確認しています（$STEP$/$STEPS$）…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg が音声を確認しています（$STEP$/$STEPS$）…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg が「$NAME$」を確認しています（$STEP$/$STEPS$）…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "トラックを1つのファイルに結合中 · $PERCENT$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "結合したファイルを確認しています…"
+  },
+  "processSaving": {
+    "message": "ダウンロード フォルダに保存しています…"
+  },
+  "channelMono": {
+    "message": "モノラル"
+  },
+  "channelStereo": {
+    "message": "ステレオ"
+  },
+  "channelCount": {
+    "message": "$COUNT$ch",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "ディスクの空き容量が不足しています（空き $FREE$）。残りが $RESERVE$ 未満の間はダウンロードを停止します。",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "ダウンロード済みデータ: $USED$ · 空き $FREE$",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "確認中…"
+  },
+  "statusReady": {
+    "message": "準備完了"
+  },
+  "statusDrm": {
+    "message": "DRM · 非対応"
+  },
+  "statusUnavailable": {
+    "message": "利用不可"
+  },
+  "tagEncrypted": {
+    "message": "暗号化"
+  },
+  "tagMultiQuality": {
+    "message": "複数画質"
+  },
+  "tagLive": {
+    "message": "ライブ"
+  },
+  "tagLikelyAd": {
+    "message": "広告の可能性"
+  },
+  "tagLikelyPreview": {
+    "message": "プレビューの可能性"
+  },
+  "qualityAudioOnly": {
+    "message": "音声のみ"
+  },
+  "qualitySingle": {
+    "message": "単一画質"
+  },
+  "audioTrackNames_other": {
+    "message": "音声トラック $COUNT$ 件: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "約 $COUNT$ 秒",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "約 $COUNT$ 分",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "約 $HOURS$ 時間",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "約 $HOURS$ 時間 $MINUTES$ 分",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "待機中"
+  },
+  "phaseDownloading": {
+    "message": "ダウンロード中"
+  },
+  "phaseProcessing": {
+    "message": "処理中"
+  },
+  "phaseCompleted": {
+    "message": "完了"
+  },
+  "phaseFailed": {
+    "message": "失敗"
+  },
+  "phaseCancelled": {
+    "message": "キャンセル済み"
+  },
+  "estimatePartialNote": {
+    "message": "まだダウンロードが始まっていないトラックがあります。そのサイズは含まれていないため、合計はこれより大きくなります。"
+  },
+  "statStalled": {
+    "message": "停滞中"
+  },
+  "stageWaiting": {
+    "message": "FFmpeg を待機中"
+  },
+  "stageReading": {
+    "message": "セグメントを読み込み中"
+  },
+  "stageLoading": {
+    "message": "FFmpeg を読み込み中"
+  },
+  "stageAnalysingTrack": {
+    "message": "トラックを分析中（$STEP$/$STEPS$）",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "分析中"
+  },
+  "stageMerging": {
+    "message": "トラックを結合中"
+  },
+  "stageVerifying": {
+    "message": "出力を確認中"
+  },
+  "stageSaving": {
+    "message": "ファイルを保存中"
+  },
+  "completedAudioTracks_other": {
+    "message": "音声トラック $COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "動画と同じ場所に $FORMAT$ ファイルとして保存",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "動画ファイルに追加"
+  },
+  "subtitlesBoth": {
+    "message": "動画に追加し、同じ場所に $FORMAT$ ファイルとしても保存",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "（強制）"
+  },
+  "subtitleWhereVideo": {
+    "message": "動画内"
+  },
+  "subtitleFileNotSaved": {
+    "message": "ファイル未保存"
+  },
+  "subtitleNotSaved": {
+    "message": "未保存"
+  },
+  "subtitleSaving": {
+    "message": "保存中…"
+  },
+  "recEndStopped": {
+    "message": "ユーザーが停止しました。"
+  },
+  "recEndEnded": {
+    "message": "動画が終了しました。"
+  },
+  "recEndGone": {
+    "message": "動画の終了前にページが閉じられたか移動しました。録画済みの部分は保存されています。"
+  },
+  "recEndLimit": {
+    "message": "録画の上限で停止しました。録画済みの部分は保存されています。"
+  },
+  "recEndError": {
+    "message": "録画がエラーで終了しました。録画済みの部分は保存されています。"
+  },
+  "recEndInterrupted": {
+    "message": "録画中にブラウザが閉じられました。録画済みの部分は保存されています。"
+  },
+  "recQualityChangeInfo": {
+    "message": "録画中にプレーヤーの画質が変わりました。「自動」のプレーヤーは、回線速度やプレーヤーのサイズに応じて画質を切り替えます。映像サイズが変わると、一部のプレーヤー（VLC など）ではそれ以降の部分が正しく表示されません。次回は録画前にプレーヤーで画質を固定してください。"
+  },
+  "recWaitingReload": {
+    "message": "ページの再読み込みを待っています…"
+  },
+  "recWaitingPlayer": {
+    "message": "ページのプレーヤーの開始を待っています…"
+  },
+  "recLineStopping": {
+    "message": "停止中 · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "録画 $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "録画中 · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "プレーヤー一時停止中"
+  },
+  "recNoteQuality_other": {
+    "message": "画質が $COUNT$ 回変更",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "$RATE$× で再生中",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "設定を読み込んでいます…"
+  },
+  "settingsReset": {
+    "message": "既定値に戻す"
+  },
+  "settingsDownloads": {
+    "message": "ダウンロード"
+  },
+  "settingsSubtitles": {
+    "message": "字幕"
+  },
+  "settingsDetection": {
+    "message": "検出"
+  },
+  "settingsConcurrency": {
+    "message": "セグメントの同時リクエスト数: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "動画1件あたりの並列リクエスト数です。多いほど速いとは限らず、過剰なアクセスを制限・拒否するサーバーもあります。"
+  },
+  "settingsActiveTasks": {
+    "message": "同時ダウンロード数: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "同時にセグメントをダウンロードする動画の数です。結合は常に1件ずつ行われます。"
+  },
+  "settingsResolution": {
+    "message": "既定の解像度"
+  },
+  "settingsResolutionDesc": {
+    "message": "複数の画質がある場合に選択されます。ない場合はすぐ下の画質になります。"
+  },
+  "resolutionHighest": {
+    "message": "最高画質"
+  },
+  "resolutionLowest": {
+    "message": "最低画質"
+  },
+  "settingsFormat": {
+    "message": "出力形式"
+  },
+  "settingsFormatDesc": {
+    "message": "ストリームは再エンコードせずにコピーされます。「自動」は MP4 で保存し、MP4 に格納できない場合は MKV で保存します。"
+  },
+  "formatAuto": {
+    "message": "自動"
+  },
+  "settingsFolder": {
+    "message": "サブフォルダに保存"
+  },
+  "settingsFolderDesc": {
+    "message": "Chrome のダウンロード フォルダ内のフォルダです（例: StreamGrab、Videos/StreamGrab）。最初の動画を保存するときに Chrome が作成します。"
+  },
+  "settingsFolderPlaceholder": {
+    "message": "空欄: ダウンロード フォルダ直下"
+  },
+  "settingsFolderSaving": {
+    "message": "保存先: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "完了したタスクをキューから削除"
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "完了した動画は「完了」タブに残ります。"
+  },
+  "settingsSubLanguages": {
+    "message": "字幕の言語"
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "これらの言語の字幕が「検出」タブで、言語ごとに1つ、この順序で選択されます。言語コードは en、vi、pt-BR などです。"
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "なし: 字幕を自分で選択"
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "言語コードが見つかりません。en、vi、pt-BR などのコードを使ってください。"
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "自動選択: $LANGUAGES$",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "自動選択する字幕はありません"
+  },
+  "settingsSubMode": {
+    "message": "字幕の保存先"
+  },
+  "settingsSubModeDesc": {
+    "message": "「動画内」は MP4/MKV の中に入れます（HLS と DASH のみ。動画ファイルの直接ダウンロードではファイルになります）。"
+  },
+  "subModeFiles": {
+    "message": "ファイル"
+  },
+  "subModeEmbed": {
+    "message": "動画内"
+  },
+  "subModeBoth": {
+    "message": "両方"
+  },
+  "settingsSubFormat": {
+    "message": "字幕ファイル"
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT はほとんどのプレーヤーで再生できます。WebVTT はサイトが配信する形式のままです。"
+  },
+  "settingsAutoDetect": {
+    "message": "動画を自動検出"
+  },
+  "settingsAutoDetectDesc": {
+    "message": "ページの通信を監視して、対応するメディア ストリームを探します。"
+  },
+  "settingsHideJunk": {
+    "message": "広告とプレビューを非表示"
+  },
+  "settingsHideJunkDesc": {
+    "message": "動画広告、サムネイル、ホバー プレビューを除外します。「検出」タブから表示することもできます。"
+  },
+  "commonBack": {
+    "message": "戻る"
+  },
+  "aboutTitle": {
+    "message": "概要"
+  },
+  "aboutVersion": {
+    "message": "バージョン $VERSION$ · Chrome 拡張機能",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Chrome 拡張機能"
+  },
+  "aboutTagline": {
+    "message": "ストリーミング動画を、ブラウザだけで1つのファイルに保存します。"
+  },
+  "aboutSupportTitle": {
+    "message": "StreamGrab を無料のままに"
+  },
+  "aboutSupportText": {
+    "message": "広告なし、有料プランなし、トラッキングなし。役に立ったら、Ko-fi でコーヒーを1杯おごっていただけると開発の支えになります。"
+  },
+  "aboutSupportButton": {
+    "message": "Ko-fi で支援"
+  },
+  "aboutSupportNote": {
+    "message": "任意です。ko-fi.com を開きます"
+  },
+  "aboutLinkSource": {
+    "message": "ソースコード"
+  },
+  "aboutLinkIssues": {
+    "message": "問題を報告"
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "GitHub Issues を開きます"
+  },
+  "aboutLinkChangelog": {
+    "message": "新機能"
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "各バージョンの変更点"
+  },
+  "aboutLicense": {
+    "message": "ブラウザ内で動作し、データを収集しません。StreamGrab は $LICENSE$ のフリーソフトウェアです。同梱の FFmpeg.wasm は GPL-2.0-or-later です。",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
+    }
+  },
+  "commonCancel": {
+    "message": "キャンセル"
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming"
+  },
+  "protoDash": {
+    "message": "MPEG-DASH"
+  },
+  "protoFile": {
+    "message": "動画ファイル"
+  },
+  "protoFileContainer": {
+    "message": "動画ファイル（$CONTAINER$）",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "ページのプレーヤーから録画"
+  },
+  "protoLabelFile": {
+    "message": "ファイル"
+  },
+  "protoLabelRecorded": {
+    "message": "録画"
+  },
+  "headerToDark": {
+    "message": "ダークテーマに切り替え"
+  },
+  "headerToLight": {
+    "message": "ライトテーマに切り替え"
+  },
+  "tabsLabel": {
+    "message": "セクション"
+  },
+  "tabDetected": {
+    "message": "検出"
+  },
+  "tabQueue": {
+    "message": "キュー"
+  },
+  "tabCompleted": {
+    "message": "完了"
+  },
+  "tabSettings": {
+    "message": "設定"
+  },
+  "footerFree": {
+    "message": "StreamGrab は無料です。"
+  },
+  "recToggle": {
+    "message": "ページから録画"
+  },
+  "recToggleHint": {
+    "message": "ライブ配信や動画を隠すプレーヤー向け"
+  },
+  "recIntro": {
+    "message": "プレーヤーが受信したデータを MP4 で保存します。ページが再読み込みされてから録画が始まります。タブを開いたまま動画を再生し続け、音を出すかウィンドウを表示しておいてください。"
+  },
+  "recLooking": {
+    "message": "ページ内の動画を探しています…"
+  },
+  "recNone": {
+    "message": "このページにはまだ動画プレーヤーがありません。動画を再生してから、もう一度開いてください。"
+  },
+  "recSpeed": {
+    "message": "速度"
+  },
+  "recSpeedAria": {
+    "message": "録画速度"
+  },
+  "recSpeedNormal": {
+    "message": "標準（1×）"
+  },
+  "recSpeedFaster": {
+    "message": "高速（$RATE$×）",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "ライブ配信には不可"
+  },
+  "recVideoDefault": {
+    "message": "このページの動画"
+  },
+  "recVideoInFrame": {
+    "message": "フレーム内"
+  },
+  "recRecordAria": {
+    "message": "$TITLE$ を録画",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "録画"
+  },
+  "selAll": {
+    "message": "ダウンロード可能な動画をすべて選択"
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$ / $TOTAL$",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "件を選択"
+  },
+  "selOnPage": {
+    "message": "（このページ）"
+  },
+  "selClear": {
+    "message": "リストを消去"
+  },
+  "selQueuing": {
+    "message": "追加中…"
+  },
+  "selDownloadN": {
+    "message": "選択項目をダウンロード（$COUNT$）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "選択項目をダウンロード"
+  },
+  "cardNoAudio": {
+    "message": "音声トラックなし"
+  },
+  "cardOptionsAudio": {
+    "message": "音声: $AUDIO$",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · 字幕 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "字幕: $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "オプション"
+  },
+  "cardOptionsTitleAll": {
+    "message": "音声トラック、字幕、ファイル名"
+  },
+  "cardOptionsTitleAudio": {
+    "message": "音声トラックとファイル名"
+  },
+  "cardOptionsTitleSubs": {
+    "message": "字幕とファイル名"
+  },
+  "cardOptionsTitleFile": {
+    "message": "ファイル名"
+  },
+  "cardSelectTitle": {
+    "message": "ダウンロード対象に選択"
+  },
+  "cardSelectAria": {
+    "message": "$TITLE$ を選択",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "$TITLE$ を削除",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "リストから削除"
+  },
+  "cardQualityAria": {
+    "message": "$TITLE$ の画質",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "利用可能: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "$TITLE$ をダウンロード",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "ダウンロード"
+  },
+  "cardLiveNote": {
+    "message": "ライブ配信: ライブ配信のダウンロードにはまだ対応していません。"
+  },
+  "optAudio": {
+    "message": "音声"
+  },
+  "optSubtitles": {
+    "message": "字幕"
+  },
+  "optFile": {
+    "message": "ファイル"
+  },
+  "optDetails": {
+    "message": "詳細"
+  },
+  "optDefault": {
+    "message": "（既定）"
+  },
+  "availInspecting": {
+    "message": "このストリームを確認中です…"
+  },
+  "availDrm": {
+    "message": "DRM で保護されたストリームはダウンロードできません。"
+  },
+  "availUnavailable": {
+    "message": "このストリームは利用できません。"
+  },
+  "availLive": {
+    "message": "ライブ配信はまだダウンロードできません。"
+  },
+  "availNoDetails": {
+    "message": "このストリームの詳細がありません。ページを再読み込みして、もう一度再生してください。"
+  },
+  "detectedNoTab": {
+    "message": "アクティブなタブがありません"
+  },
+  "detectedReadError": {
+    "message": "検出結果を読み込めませんでした"
+  },
+  "detectedAutoOff": {
+    "message": "自動検出がオフです。新しいストリームは検出されません。"
+  },
+  "detectedTurnOn": {
+    "message": "オンにする"
+  },
+  "detectedQueued_other": {
+    "message": "$COUNT$ 件のダウンロードをキューに追加しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "$COUNT$ 件をキューに追加できませんでした。理由は下に表示されています。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "キューを表示"
+  },
+  "detectedBlockedTitle": {
+    "message": "このサイトには対応していません"
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab はこのサイトに対応していません。このサイトの動画は検出もダウンロードもされません。"
+  },
+  "detectedEmptyTitle": {
+    "message": "このページではまだストリームが検出されていません"
+  },
+  "detectedEmptyBody": {
+    "message": "動画を再生してください。ページが読み込むと、対応するストリームがここに表示されます。"
+  },
+  "detectedNothingTitle": {
+    "message": "ここでは検出するものがありません"
+  },
+  "detectedNothingBody": {
+    "message": "ストリームは http と https のページでのみ検出できます。"
+  },
+  "detectedOnlyJunk": {
+    "message": "このページにはまだ動画らしきものがなく、広告かプレビューだけです。目的の動画を再生してください。"
+  },
+  "detectedHidden_other": {
+    "message": "$COUNT$ 件を広告またはプレビューとして非表示",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "保存名: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "字幕:"
+  },
+  "completedFileMissing": {
+    "message": "ファイルなし"
+  },
+  "completedFileMissingTip": {
+    "message": "ファイルが Chrome の保存場所にありません（移動、名前の変更、または削除されました）。"
+  },
+  "completedShowAria": {
+    "message": "$FILE$ をフォルダに表示",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "フォルダに表示"
+  },
+  "completedMoreAria": {
+    "message": "$TITLE$ のその他の操作",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "リストから削除"
+  },
+  "completedRemoveItemTip": {
+    "message": "項目を削除します。ファイルはそのまま残ります"
+  },
+  "completedEmptyTitle": {
+    "message": "完了したダウンロードはありません"
+  },
+  "completedEmptyBody": {
+    "message": "動画は結合されてダウンロード フォルダに保存されると、ここに表示されます。"
+  },
+  "completedCount_other": {
+    "message": "動画 $COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "保存したファイルの合計サイズ"
+  },
+  "completedRemoveMissing": {
+    "message": "見つからない項目を削除（$COUNT$）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "ファイルが移動、名前の変更、または削除された項目を削除します"
+  },
+  "completedRemoveAll": {
+    "message": "すべて削除"
+  },
+  "completedRemoveAllTip": {
+    "message": "このリストからすべての項目を削除します。ファイルはそのまま残ります"
+  },
+  "completedConfirmTitle": {
+    "message": "完了したダウンロードをすべて削除しますか？"
+  },
+  "completedConfirmBody_other": {
+    "message": "$COUNT$ 件の項目がこのリストから削除されます。保存したファイルはダウンロード フォルダに残ります。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$: 意味を表示",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "キャンセル"
+  },
+  "actionStop": {
+    "message": "停止"
+  },
+  "actionRetry": {
+    "message": "再試行"
+  },
+  "actionSaveMkv": {
+    "message": "MKV で保存"
+  },
+  "actionRemove": {
+    "message": "削除"
+  },
+  "actionClear": {
+    "message": "消去"
+  },
+  "actionAria": {
+    "message": "$TITLE$ を$ACTION$",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "残り"
+  },
+  "queueSpeed": {
+    "message": "速度"
+  },
+  "queueReusedTip": {
+    "message": "前回の実行から $REUSED$",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "残り $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "$TITLE$ のダウンロード進行状況",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "$TITLE$ の処理の進行状況",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "全体のダウンロード進行状況"
+  },
+  "queueDownloadedSegments": {
+    "message": "ダウンロード済み · $SEGMENTS$ セグメント · $SIZE$",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "録画中"
+  },
+  "queueStoppingBadge": {
+    "message": "停止中"
+  },
+  "recKeepOpen": {
+    "message": "タブを開いたまま動画を再生し続け、音を出すかウィンドウを表示しておいてください。"
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\nファイル: $FILE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "$COUNT$ 件の動画をダウンロード中",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "準備中"
+  },
+  "queueFinished": {
+    "message": "完了"
+  },
+  "queueClearAll": {
+    "message": "すべて消去"
+  },
+  "queueFailedHeading": {
+    "message": "失敗またはキャンセル"
+  },
+  "queueRetryAll": {
+    "message": "失敗をすべて再試行（$COUNT$）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "エラーを閉じる"
+  },
+  "queueEmptyTitle": {
+    "message": "ダウンロードはありません"
+  },
+  "queueEmptyBody": {
+    "message": "「検出」タブで動画を選び、「ダウンロード」を押してください。"
+  },
+  "errExpiredLink": {
+    "message": "動画のリンクの期限が切れたか、アクセスが拒否されました。元のページで動画を再生し直してから、「再試行」を押してください。"
+  },
+  "errVideoChanged": {
+    "message": "ダウンロード開始後にサーバー上の動画が変更されました。削除してから、もう一度ダウンロードしてください。"
+  },
+  "errServerSentPage": {
+    "message": "サーバーが動画データの代わりに Web ページを送信しました"
+  },
+  "errServerSentJson": {
+    "message": "サーバーが動画データの代わりに JSON ドキュメントを送信しました"
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$（HTTP 200）。リンクの期限切れか、サイトへのログインが必要な可能性があります。元のページで動画を再生し直してから、「再試行」を押してください",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "サーバー エラー（HTTP $STATUS$）",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "サーバーがリクエスト数を制限しています（HTTP 429）"
+  },
+  "errHttpFailed": {
+    "message": "リクエストに失敗しました（HTTP $STATUS$）",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "セグメント $POSITION$/$TOTAL$: $PROBLEM$",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "セグメント $POSITION$/$TOTAL$ は $COUNT$ 回試行しても失敗しました: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "何も録画されませんでした。"
+  },
+  "errFileProblem": {
+    "message": "動画ファイルをダウンロードできませんでした: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "$COUNT$ 回試行しても動画ファイルをダウンロードできませんでした: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "動画ファイルのサイズを取得できませんでした: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "動画ファイルは $TOTAL$ バイト中 $RECEIVED$ バイトしかありません",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "$PROTOCOL$ には対応していません。",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "ライブ配信はまだダウンロードできません。"
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "選択した画質は提供されなくなりました。もう一度動画をダウンロードしてください。"
+  },
+  "errSampleAes": {
+    "message": "SAMPLE-AES で暗号化されたストリームにはまだ対応していません。"
+  },
+  "errDrm": {
+    "message": "$SYSTEMS$ DRM で保護されています。DRM で保護されたストリームには対応していません。",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "16 進数の値が不正です"
+  },
+  "errAesKeyLength": {
+    "message": "AES-128 キーの長さが 16 バイトではなく $BYTES$ バイトです",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "AES-128 の IV は 16 バイトである必要があります"
+  },
+  "errDecryptFailed": {
+    "message": "セグメントを復号できませんでした（キーが違うか、データが破損しています）"
+  },
+  "errEmptyBody": {
+    "message": "応答の本文が空です"
+  },
+  "errEncryptionUnsupported": {
+    "message": "$METHOD$ で暗号化されたセグメントには対応していません",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "暗号化されたセグメントが大きすぎて、メモリ内で復号できません"
+  },
+  "errEmptySegment": {
+    "message": "サーバーが空のセグメントを送信しました"
+  },
+  "errSegmentTruncated": {
+    "message": "セグメントが途切れています: $EXPECTED$ バイト中 $RECEIVED$ バイト",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "長時間データを受信していません"
+  },
+  "errNetwork": {
+    "message": "ネットワーク エラー"
+  },
+  "errDiskFullHint": {
+    "message": "ディスクの空き容量を増やしてから「再試行」を押してください。停止した所からダウンロードが続きます。"
+  },
+  "errDiskFull": {
+    "message": "ダウンロードを保存するディスク容量が足りません。$HINT$",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "続行するためのディスク容量が足りません（空き $FREE$）。$HINT$",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "セグメントを保存できませんでした: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "不明な DRM で保護されています。DRM で保護されたストリームには対応していません。"
+  },
+  "errDownloadFailed": {
+    "message": "ダウンロードに失敗しました。"
+  },
+  "errMediaFailed": {
+    "message": "メディアの処理に失敗しました。"
+  },
+  "twoSentences": {
+    "message": "$FIRST$$SECOND$",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "ダウンロード完了。FFmpeg がトラックを1つのファイルに結合するのを待っています。"
+  },
+  "errKeptSegments": {
+    "message": "ダウンロードしたセグメントは保持されています。「再試行」を押すと、もう一度結合して保存します。"
+  },
+  "errRetryDownloadAgain": {
+    "message": "「再試行」を押すと、もう一度ダウンロードします。"
+  },
+  "errRetryContinues": {
+    "message": "「再試行」を押してください。Chrome が停止した所から続けます。"
+  },
+  "errNoSpaceSave": {
+    "message": "ファイルを保存するディスク容量が足りません。空き容量を増やしてから「再試行」を押してください。"
+  },
+  "errFileTooLargeFat32": {
+    "message": "ダウンロード先のドライブにはファイルが大きすぎます（FAT32 ドライブの上限は1ファイル 4 GB です）。"
+  },
+  "errNameTooLong": {
+    "message": "ダウンロード フォルダに対してファイル名が長すぎます。"
+  },
+  "errAccessDenied": {
+    "message": "Chrome にダウンロード フォルダへの書き込み権限がありません。"
+  },
+  "errBlocked": {
+    "message": "Chrome またはシステムがファイルをブロックしました（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "Chrome のダウンロードで保存がキャンセルされました。"
+  },
+  "errChromeClosedSaving": {
+    "message": "ファイルの保存中に Chrome が閉じられました。"
+  },
+  "errSaveFailed": {
+    "message": "Chrome がファイルを保存できませんでした。"
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome がファイルを保存できませんでした（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome がファイルを保存できませんでした: $PROBLEM$。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "ダウンロード内のフォルダ「$FOLDER$」にファイルを保存できませんでした（同じ名前のファイルが邪魔をしている可能性があります）。設定でフォルダを変更してください。",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "ダウンロード内のフォルダ「$FOLDER$」でのファイルのフルパスが長すぎます。設定で短いフォルダ名を選んでください。",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "このダウンロードの開始後にブラウザ（または拡張機能）が再起動したため、動画の元のページが再び必要です。ページで動画を再生してから「再試行」を押してください。停止した所からダウンロードが続きます。"
+  },
+  "errFileRemoved": {
+    "message": "ダウンロードが Chrome のダウンロードから削除されました。「再試行」を押すと、動画をもう一度ダウンロードします。"
+  },
+  "errConnectionLost": {
+    "message": "サーバーとの接続が切れました（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "サーバーがファイルを送信できませんでした（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "サーバーがダウンロードを続行できませんでした（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "Chrome でダウンロードがキャンセルされました（ダウンロード一覧からの操作、またはダウンロード中に Chrome が閉じられたため）。"
+  },
+  "errChromeClosedDownloading": {
+    "message": "ダウンロード中に Chrome が閉じられました。"
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome がファイルをダウンロードできませんでした。"
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome がファイルをダウンロードできませんでした（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome がダウンロードを開始できませんでした: $PROBLEM$。「再試行」を押してやり直してください。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "サーバーがダウンロードを拒否しました（$LABEL$）。リンクの期限切れか、動画のページが必要な可能性があります。元のページで動画を再生し直してから、「再試行」を押してください。",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "動画の代わりに Web ページが送信されました"
+  },
+  "errSubtitleMissing": {
+    "message": "ダウンロードしたデータに字幕トラックが含まれていませんでした。"
+  },
+  "errSubtitleLost": {
+    "message": "ブラウザまたは拡張機能の再起動で字幕ファイルが失われました。取得するには動画をもう一度ダウンロードしてください。"
+  },
+  "errSubtitleSaveError": {
+    "message": "字幕ファイルを保存できませんでした: $PROBLEM$。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "トラックがタスクに含まれなくなりました"
+  },
+  "errSubtitleFileGone": {
+    "message": "ファイルがありません"
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "Chrome のダウンロードで字幕ファイルの保存がキャンセルされました。"
+  },
+  "errSubtitleNoSpace": {
+    "message": "字幕ファイルを保存するディスク容量が足りません。"
+  },
+  "errSubtitleChromeClosed": {
+    "message": "字幕ファイルの保存中に Chrome が閉じられました。"
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome が字幕ファイルを保存できませんでした。"
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome が字幕ファイルを保存できませんでした（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "字幕ファイルが WebVTT ではありません"
+  },
+  "errSubtitleEmpty": {
+    "message": "字幕ファイルに字幕がありません"
+  },
+  "errNoData": {
+    "message": "ダウンロードしたデータがありません。"
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "「再試行」を押すと、動画をもう一度ダウンロードします。"
+  },
+  "errOldLayout": {
+    "message": "この動画は以前のバージョンの StreamGrab でダウンロードされました。「再試行」を押してください。ダウンロード済みのセグメントを再利用し、メディアを確認します。"
+  },
+  "errSegmentsMissing": {
+    "message": "$TOTAL$ セグメント中 $MISSING$ 件がストレージにありません。",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "「再試行」を押すと、もう一度ダウンロードします。"
+  },
+  "errVideoTrackDamaged": {
+    "message": "保存された映像トラックのデータが破損しています。"
+  },
+  "errAudioTrackDamaged": {
+    "message": "保存された音声トラックのデータが破損しています。"
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "保存された音声トラック「$NAME$」のデータが破損しています。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg は映像トラックをメディアとして読み込めません（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg は音声トラックをメディアとして読み込めません（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg は音声トラック「$NAME$」をメディアとして読み込めません（$REASON$）。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "音声も映像も見つかりません"
+  },
+  "errNotMediaAction": {
+    "message": "サーバーが動画セグメント以外のものを送信した可能性があります。「再試行」を押すと、もう一度ダウンロードします。"
+  },
+  "errAudioTrackSilent": {
+    "message": "音声トラックに音声が含まれていません。"
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "音声トラック「$NAME$」に音声が含まれていません。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$ は再エンコードしないと MP4 に格納できず、再エンコードには対応していません。「MKV で保存」を押すと、ダウンロードした動画を MKV ファイルとして保存します（設定の「出力形式」が MP4 になっています）。",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$ は再エンコードしないと MP4 に格納できません。",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "「再試行」を押してやり直してください。ダウンロードしたセグメントは保持されています。"
+  },
+  "errMergeTooManyPieces": {
+    "message": "この動画は1つのファイルに結合できません。多くのセグメントでタイムスタンプが最初に戻るため、$PIECES$ 個の部分から結合することになり、FFmpeg が一度に開ける上限 $MAX$ を超えます。",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "再試行しても同じように失敗します。ダウンロードしたセグメントは保持されています。"
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg がトラックを結合できませんでした（$REASON$）。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "結合したファイルに、想定した映像 $VIDEO$ 本と音声 $AUDIO$ 本のストリームが含まれていません。",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "結合したファイルに、想定した映像 $VIDEO$ 本、音声 $AUDIO$ 本、字幕 $SUBTITLE$ 本のストリームが含まれていません。",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "結合したファイルが動画よりかなり短くなっています（$EXPECTED$ 秒中 $GOT$ 秒）。",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "結合したファイルが動画よりかなり短くなっています（$EXPECTED$ 秒中 $GOT$ 秒。FFmpeg: $SAID$）。",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "この動画を結合するディスク容量が足りません。結合ファイルとその保存コピーに約 $NEEDED$ 必要ですが、空きは $FREE$ です。",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "この動画を結合するディスク容量が足りません。結合ファイルとその保存コピー、および Chrome が保存中の動画のコピーに約 $NEEDED$ 必要ですが、空きは $FREE$ です。",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "ディスクの空き容量を増やしてから「再試行」を押してください。ダウンロードしたセグメントは保持されています。"
+  },
+  "errMediaFailedReason": {
+    "message": "メディアの処理に失敗しました: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "「再試行」を押してやり直してください。"
+  },
+  "errMemoryAction": {
+    "message": "他のタブを閉じてから「再試行」を押してください。ダウンロードしたセグメントは保持されています。"
+  },
+  "errRecordingKeptRetry": {
+    "message": "録画は保持されています。「再試行」を押すと、もう一度結合します。"
+  },
+  "errRecordingRetryKept": {
+    "message": "「再試行」を押してやり直してください。録画は保持されています。"
+  },
+  "errRecordingMemoryAction": {
+    "message": "他のタブを閉じてから「再試行」を押してください。録画は保持されています。"
+  },
+  "errRecordingDiskAction": {
+    "message": "ディスクの空き容量を増やしてから「再試行」を押してください。録画は保持されています。"
+  },
+  "errRecordingRetryFails": {
+    "message": "再試行しても同じように失敗します。録画は保持されています。"
+  },
+  "errFfmpegMemory": {
+    "message": "FFmpeg のメモリが不足しました。ブラウザが割り当てる上限は 2 GB で、この動画は収まりません。"
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg の処理が進まなくなったため停止しました。"
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg の読み込みに時間がかかりすぎました。"
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg の処理に時間がかかりすぎたため停止しました。"
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg が予期せず停止しました。"
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg が予期せず停止しました: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "メディア ワーカーを起動できませんでした。"
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "メディア ワーカーを起動できませんでした: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg から読み取れない結果が返されました。"
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg は以前のエラーの後に停止しました: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg は $NAME$ を書き出さずに終了しました。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "結合したファイルを読み戻せませんでした: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "FFmpeg がクラッシュしました: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "FFmpeg を読み込めませんでした: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "FFmpeg が失敗しました: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg が、書き出し済みの出力のバイト $POSITION$ に戻りました",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$。この出力はストリームとして書き出せません。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "結合したファイルを書き出すディスク容量が足りません。"
+  },
+  "errWriteFailed": {
+    "message": "結合したファイルの書き出しに失敗しました: $PROBLEM$。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "字幕トラックには、動画の範囲内の字幕がありません。"
+  },
+  "errSubtitleTooLarge": {
+    "message": "字幕トラックが大きすぎるため、テキスト字幕ではありません。"
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "字幕トラックが WebVTT ではありません。"
+  },
+  "errExitCode": {
+    "message": "終了コード $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "この録画のタブは閉じられています。ページをもう一度開き、そこから録画してください。"
+  },
+  "errRecordingPageLeft": {
+    "message": "この録画のタブは別のページを表示しています。ページをもう一度開き、そこから録画してください。"
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab はまだこのページにアクセスできません。ページを再読み込みしてから、もう一度録画してください。"
+  },
+  "errRecordingFrame": {
+    "message": "この動画はページのフレーム内で再生されていて、再読み込みでそのフレームが変わりました。ポップアップからもう一度録画してください。"
+  },
+  "errRecordingTabBusy": {
+    "message": "このタブの動画はすでに録画中です。その録画が終わったら再試行してください。"
+  },
+  "errRecordingNotStarted": {
+    "message": "録画を開始できませんでした。"
+  },
+  "errRecordingWorker": {
+    "message": "このページのプレーヤーは録画できません（ワーカー内で動作しています）。"
+  },
+  "errRecordingDrm": {
+    "message": "この動画は保護されているため（DRM）、録画できません。"
+  },
+  "errRecordingNoStart": {
+    "message": "ページのプレーヤーが動画の送信を開始しませんでした。再読み込みの間、ページを開いて前面に表示しておいてください。"
+  },
+  "errRecordingStopped": {
+    "message": "ページが動画の送信を停止しました。"
+  },
+  "errRecordingDamaged": {
+    "message": "ページから破損した動画データが送信されました。"
+  },
+  "errRecordingInvalid": {
+    "message": "録画リクエストが無効です。"
+  },
+  "errRecordingVideoGone": {
+    "message": "この動画はページ上にありません。"
+  },
+  "errRecordingStorageBlocked": {
+    "message": "このページでは StreamGrab がプレーヤーを録画できません（ストレージがブロックされています）。"
+  },
+  "errSubtitleRemoved": {
+    "message": "字幕ファイルが Chrome のダウンロードから削除されました。"
+  },
+  "errFetchAccessDenied": {
+    "message": "アクセスが拒否されました（HTTP $STATUS$）。リンクの期限切れか、サーバーがページのセッションを必要としている可能性があります。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "見つかりません（HTTP $STATUS$）。リンクの期限が切れている可能性があります。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "サーバー エラー（HTTP $STATUS$）。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "リクエストに失敗しました（HTTP $STATUS$）。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "サーバーが時間内に応答しませんでした。"
+  },
+  "errFetchNetwork": {
+    "message": "ネットワーク エラー: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "応答が大きすぎるため、マニフェストではありません。"
+  },
+  "errFileIsPage": {
+    "message": "サーバーが動画の代わりに Web ページを送信しました。リンクの期限切れか、サイトへのログインが必要な可能性があります。元のページで動画を再生し直してください。"
+  },
+  "errFileIsJson": {
+    "message": "サーバーが動画の代わりに JSON ドキュメントを送信しました。リンクの期限切れか、サイトへのログインが必要な可能性があります。元のページで動画を再生し直してください。"
+  },
+  "errNotMp4OrWebm": {
+    "message": "MP4 ファイルでも WebM ファイルでもありません。"
+  },
+  "errMatroskaNotWebm": {
+    "message": "WebM ではなく Matroska ファイルです（DocType $DOCTYPE$）。",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "動画ファイルではなく、ストリームの初期化セグメントです。"
+  },
+  "errMediaSegment": {
+    "message": "動画ファイル全体ではなく、ストリームのセグメントです。"
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab はこのサイトに対応していません。"
+  },
+  "errSubtitlesGone": {
+    "message": "選択した字幕は、この画質では提供されなくなりました。"
+  },
+  "errRecordWebPagesOnly": {
+    "message": "録画できるのは Web ページ上の動画だけです。"
+  },
+  "errRecordingTabBusyShort": {
+    "message": "このタブの動画はすでに録画中です。"
+  },
+  "errVideoNotListed": {
+    "message": "この動画は一覧にありません。ページを再読み込みして、もう一度再生してください。"
+  },
+  "errStillInspecting": {
+    "message": "このストリームはまだ確認中です。しばらくしてからもう一度お試しください。"
+  },
+  "errDrmUnsupported": {
+    "message": "DRM で保護されたストリームには対応していません。"
+  },
+  "errStreamUnavailable": {
+    "message": "このストリームは利用できません。"
+  },
+  "errAudioGone": {
+    "message": "選択した音声トラックは、この画質では提供されなくなりました。"
+  },
+  "errAlreadyQueued": {
+    "message": "この動画は同じ画質と音声ですでにキューにあります。"
+  },
+  "errVideoUnavailable": {
+    "message": "この動画は利用できません。"
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "選択した画質は提供されなくなりました。一覧を開き直して、もう一度選んでください。"
+  },
+  "errEncryptionMethod": {
+    "message": "暗号化方式 $METHOD$ には対応していません",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "セグメント $POSITION$ は対応していないキー URI スキームを使用しています",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "フルパスではなく、ダウンロード内のフォルダを入力してください（例: StreamGrab、Videos/StreamGrab）。"
+  },
+  "folderNoParent": {
+    "message": "「..」は使用できません。フォルダはダウンロード内にある必要があります。"
+  },
+  "folderTooLong": {
+    "message": "$MAX$ 文字以内にしてください。長いパスは Windows で失敗します。",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "ページがアドレスを提供していません"
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "ファイルが大きすぎます"
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "ファイルが大きすぎて保存できません（1.5 MB 超）"
+  },
+  "errDownloadedFileGone": {
+    "message": "ダウンロードしたファイルがありません"
+  },
+  "errRecordingKept": {
+    "message": "録画は保持されています。"
+  },
+  "percentValue": {
+    "message": "$VALUE$%",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": "、"
+  }
+}

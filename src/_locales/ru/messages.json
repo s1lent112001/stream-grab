@@ -1,0 +1,2901 @@
+{
+  "appName": {
+    "message": "StreamGrab - Загрузчик видео"
+  },
+  "appDesc": {
+    "message": "Скачивайте видео с сайтов: выберите качество и сохраните один файл MP4 со звуком и субтитрами. Поддержка HLS (m3u8) и DASH."
+  },
+  "actionTitle": {
+    "message": "StreamGrab"
+  },
+  "notifySavedTitle": {
+    "message": "Видео сохранено"
+  },
+  "notifySavedHint": {
+    "message": "Нажмите, чтобы открыть папку с файлом"
+  },
+  "notifyFailedTitle": {
+    "message": "Ошибка скачивания"
+  },
+  "notifyFailedReason": {
+    "message": "Не удалось скачать."
+  },
+  "settingsAppearance": {
+    "message": "Оформление"
+  },
+  "settingsTheme": {
+    "message": "Тема"
+  },
+  "settingsThemeDesc": {
+    "message": "«Системная» следует настройке оформления Chrome."
+  },
+  "themeSystem": {
+    "message": "Системная"
+  },
+  "themeLight": {
+    "message": "Светлая"
+  },
+  "themeDark": {
+    "message": "Тёмная"
+  },
+  "settingsLanguage": {
+    "message": "Язык"
+  },
+  "settingsLanguageDesc": {
+    "message": "«Как в Chrome» — язык интерфейса Chrome."
+  },
+  "languageFollowChrome": {
+    "message": "Как в Chrome"
+  },
+  "streamCount_one": {
+    "message": "$count$ поток",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "streamCount_few": {
+    "message": "$count$ потока",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamCount_many": {
+    "message": "$count$ потоков",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamCount_other": {
+    "message": "$count$ потока",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "Поток без названия"
+  },
+  "taskSaved": {
+    "message": "Сохранено"
+  },
+  "taskSavedSize": {
+    "message": "Сохранено · $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "Ожидание свободного места в очереди"
+  },
+  "taskStarting": {
+    "message": "Начинается скачивание…"
+  },
+  "taskResuming": {
+    "message": "Продолжение · $KEPT$",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "Подготовка: чтение списка сегментов…"
+  },
+  "taskSegmentsKept": {
+    "message": "Уже скачано сегментов: $DONE$ / $TOTAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "Сегменты: $DONE$ / $TOTAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "Сохранено сегментов: $DONE$ / $TOTAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "Сегменты: $DONE$ / $TOTAL$ (повторно: $REUSED$)",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_one": {
+    "message": "$COUNT$ повтор",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "retryCount_few": {
+    "message": "$COUNT$ повтора",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "retryCount_many": {
+    "message": "$COUNT$ повторов",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "$COUNT$ повтора",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "повторно: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "Ожидание FFmpeg…"
+  },
+  "processReading": {
+    "message": "Чтение скачанных сегментов…"
+  },
+  "processLoading": {
+    "message": "Загрузка FFmpeg…"
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg проверяет видео…"
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg проверяет звук…"
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg проверяет «$NAME$»…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg проверяет видео ($STEP$ из $STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg проверяет звук ($STEP$ из $STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg проверяет «$NAME$» ($STEP$ из $STEPS$)…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "Объединение дорожек в один файл · $PERCENT$ %",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "Проверка объединённого файла…"
+  },
+  "processSaving": {
+    "message": "Сохранение в папку «Загрузки»…"
+  },
+  "channelMono": {
+    "message": "Моно"
+  },
+  "channelStereo": {
+    "message": "Стерео"
+  },
+  "channelCount": {
+    "message": "$COUNT$ кан.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "Мало места на диске: свободно $FREE$. Скачивание стоит, пока свободно меньше $RESERVE$.",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "Скачанные данные: $USED$ · свободно $FREE$",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "Проверка…"
+  },
+  "statusReady": {
+    "message": "Готово"
+  },
+  "statusDrm": {
+    "message": "DRM · не поддерж."
+  },
+  "statusUnavailable": {
+    "message": "Недоступно"
+  },
+  "tagEncrypted": {
+    "message": "Шифрование"
+  },
+  "tagMultiQuality": {
+    "message": "Разное качество"
+  },
+  "tagLive": {
+    "message": "Эфир"
+  },
+  "tagLikelyAd": {
+    "message": "Похоже на рекламу"
+  },
+  "tagLikelyPreview": {
+    "message": "Похоже на превью"
+  },
+  "qualityAudioOnly": {
+    "message": "Только звук"
+  },
+  "qualitySingle": {
+    "message": "Одно качество"
+  },
+  "audioTrackNames_one": {
+    "message": "$COUNT$ аудиодорожка: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "audioTrackNames_few": {
+    "message": "$COUNT$ аудиодорожки: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "audioTrackNames_many": {
+    "message": "$COUNT$ аудиодорожек: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "audioTrackNames_other": {
+    "message": "$COUNT$ аудиодорожки: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_one": {
+    "message": "~$COUNT$ секунда",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "etaSeconds_few": {
+    "message": "~$COUNT$ секунды",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaSeconds_many": {
+    "message": "~$COUNT$ секунд",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "~$COUNT$ секунды",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "~$COUNT$ мин",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "~$HOURS$ ч",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "~$HOURS$ ч $MINUTES$ мин",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "В ожидании"
+  },
+  "phaseDownloading": {
+    "message": "Скачивание"
+  },
+  "phaseProcessing": {
+    "message": "Обработка"
+  },
+  "phaseCompleted": {
+    "message": "Готово"
+  },
+  "phaseFailed": {
+    "message": "Ошибка"
+  },
+  "phaseCancelled": {
+    "message": "Отменено"
+  },
+  "estimatePartialNote": {
+    "message": "Одна дорожка ещё не начала скачиваться: её размер не учтён, поэтому итог будет больше."
+  },
+  "statStalled": {
+    "message": "Застой"
+  },
+  "stageWaiting": {
+    "message": "Ожидание FFmpeg"
+  },
+  "stageReading": {
+    "message": "Чтение сегментов"
+  },
+  "stageLoading": {
+    "message": "Загрузка FFmpeg"
+  },
+  "stageAnalysingTrack": {
+    "message": "Анализ дорожки $STEP$ из $STEPS$",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "Анализ"
+  },
+  "stageMerging": {
+    "message": "Объединение дорожек"
+  },
+  "stageVerifying": {
+    "message": "Проверка файла"
+  },
+  "stageSaving": {
+    "message": "Сохранение файла"
+  },
+  "completedAudioTracks_one": {
+    "message": "$COUNT$ аудиодорожка",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "completedAudioTracks_few": {
+    "message": "$COUNT$ аудиодорожки",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedAudioTracks_many": {
+    "message": "$COUNT$ аудиодорожек",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedAudioTracks_other": {
+    "message": "$COUNT$ аудиодорожки",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "Сохраняются файлами $FORMAT$ рядом с видео",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "Добавляются в файл видео"
+  },
+  "subtitlesBoth": {
+    "message": "Добавляются в видео и сохраняются файлами $FORMAT$ рядом с ним",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "(форсированные)"
+  },
+  "subtitleWhereVideo": {
+    "message": "в видео"
+  },
+  "subtitleFileNotSaved": {
+    "message": "файл не сохранён"
+  },
+  "subtitleNotSaved": {
+    "message": "не сохранено"
+  },
+  "subtitleSaving": {
+    "message": "сохранение…"
+  },
+  "recEndStopped": {
+    "message": "Остановлено вами."
+  },
+  "recEndEnded": {
+    "message": "Видео закончилось."
+  },
+  "recEndGone": {
+    "message": "Страницу закрыли или покинули до конца видео; записанное сохранено."
+  },
+  "recEndLimit": {
+    "message": "Достигнут предел записи; записанное сохранено."
+  },
+  "recEndError": {
+    "message": "Запись завершилась с ошибкой; записанное сохранено."
+  },
+  "recEndInterrupted": {
+    "message": "Браузер закрылся во время записи; записанное сохранено."
+  },
+  "recQualityChangeInfo": {
+    "message": "Плеер сменил качество во время записи. В режиме «Авто» плеер меняет качество при изменении скорости соединения или размера плеера. Если изменился размер картинки, некоторые плееры (например, VLC) неправильно показывают часть после этого. В следующий раз выберите в плеере фиксированное качество перед записью."
+  },
+  "recWaitingReload": {
+    "message": "Ожидание перезагрузки страницы…"
+  },
+  "recWaitingPlayer": {
+    "message": "Ожидание запуска плеера на странице…"
+  },
+  "recLineStopping": {
+    "message": "Остановка · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "Записано $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "Запись · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "Плеер на паузе"
+  },
+  "recNoteQuality_one": {
+    "message": "Качество изменилось"
+  },
+  "recNoteQuality_few": {
+    "message": "Качество менялось $COUNT$ раза",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteQuality_many": {
+    "message": "Качество менялось $COUNT$ раз",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteQuality_other": {
+    "message": "Качество менялось $COUNT$ раза",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "Скорость $RATE$×",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "Загрузка настроек…"
+  },
+  "settingsReset": {
+    "message": "Сбросить настройки"
+  },
+  "settingsDownloads": {
+    "message": "Скачивание"
+  },
+  "settingsSubtitles": {
+    "message": "Субтитры"
+  },
+  "settingsDetection": {
+    "message": "Поиск видео"
+  },
+  "settingsConcurrency": {
+    "message": "Одновременных запросов сегментов: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "Параллельные запросы на одно видео. Больше — не всегда быстрее: некоторые серверы замедляют или блокируют слишком активных клиентов."
+  },
+  "settingsActiveTasks": {
+    "message": "Одновременных скачиваний: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "Сколько видео скачивают сегменты одновременно. Объединение всегда идёт по одному видео."
+  },
+  "settingsResolution": {
+    "message": "Разрешение по умолчанию"
+  },
+  "settingsResolutionDesc": {
+    "message": "Выбирается, если у потока несколько вариантов качества. Иначе берётся ближайшее более низкое."
+  },
+  "resolutionHighest": {
+    "message": "Наивысшее доступное"
+  },
+  "resolutionLowest": {
+    "message": "Наименьшее доступное"
+  },
+  "settingsFormat": {
+    "message": "Формат файла"
+  },
+  "settingsFormatDesc": {
+    "message": "Потоки копируются без перекодирования. «Авто» сохраняет MP4 или MKV, если потоки не помещаются в MP4."
+  },
+  "formatAuto": {
+    "message": "Авто"
+  },
+  "settingsFolder": {
+    "message": "Сохранять в подпапку"
+  },
+  "settingsFolderDesc": {
+    "message": "Папка внутри папки скачивания Chrome, например StreamGrab или Videos/StreamGrab. Chrome создаст её при сохранении первого видео."
+  },
+  "settingsFolderPlaceholder": {
+    "message": "Пусто: сама папка скачивания"
+  },
+  "settingsFolderSaving": {
+    "message": "Сохранение в: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "Убирать завершённые задачи из очереди"
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "Готовые видео остаются на вкладке «Готово»."
+  },
+  "settingsSubLanguages": {
+    "message": "Языки субтитров"
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "Субтитры на этих языках отмечаются на вкладке «Найдено», по одним на язык, в этом порядке. Коды языков, например en, vi или pt-BR."
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "Нет: выбирайте субтитры сами"
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "Код языка не найден. Используйте коды, например en, vi или pt-BR."
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "Будут выбраны: $LANGUAGES$",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "Субтитры не выбираются заранее"
+  },
+  "settingsSubMode": {
+    "message": "Куда сохранять субтитры"
+  },
+  "settingsSubModeDesc": {
+    "message": "«В видео» встраивает их в MP4/MKV (HLS и DASH; для прямых файлов видео — отдельные файлы)."
+  },
+  "subModeFiles": {
+    "message": "Файлы"
+  },
+  "subModeEmbed": {
+    "message": "В видео"
+  },
+  "subModeBoth": {
+    "message": "Оба"
+  },
+  "settingsSubFormat": {
+    "message": "Файлы субтитров"
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT воспроизводится в большинстве плееров. WebVTT сохраняет формат сайта."
+  },
+  "settingsAutoDetect": {
+    "message": "Находить видео автоматически"
+  },
+  "settingsAutoDetectDesc": {
+    "message": "Отслеживать сетевой трафик страниц в поисках поддерживаемых потоков."
+  },
+  "settingsHideJunk": {
+    "message": "Скрывать рекламу и превью"
+  },
+  "settingsHideJunkDesc": {
+    "message": "Не показывать рекламные видео, миниатюры и превью при наведении. Вкладка «Найдено» всё равно может их показать."
+  },
+  "commonBack": {
+    "message": "Назад"
+  },
+  "aboutTitle": {
+    "message": "О расширении"
+  },
+  "aboutVersion": {
+    "message": "Версия $VERSION$ · Расширение Chrome",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Расширение Chrome"
+  },
+  "aboutTagline": {
+    "message": "Сохраняет потоковое видео одним файлом прямо в браузере."
+  },
+  "aboutSupportTitle": {
+    "message": "Поддержите StreamGrab"
+  },
+  "aboutSupportText": {
+    "message": "Без рекламы, платных версий и слежки. Если расширение сэкономило вам время, чашка кофе на Ko-fi поможет ему развиваться."
+  },
+  "aboutSupportButton": {
+    "message": "Поддержать на Ko-fi"
+  },
+  "aboutSupportNote": {
+    "message": "Необязательно. Откроет ko-fi.com"
+  },
+  "aboutLinkSource": {
+    "message": "Исходный код"
+  },
+  "aboutLinkIssues": {
+    "message": "Сообщить о проблеме"
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "Откроет GitHub Issues"
+  },
+  "aboutLinkChangelog": {
+    "message": "Что нового"
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "Изменения в каждой версии"
+  },
+  "aboutLicense": {
+    "message": "Работает в вашем браузере и не собирает данные. StreamGrab — свободное ПО под лицензией $LICENSE$; встроенный FFmpeg.wasm распространяется под GPL-2.0-or-later.",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
+    }
+  },
+  "commonCancel": {
+    "message": "Отмена"
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming"
+  },
+  "protoDash": {
+    "message": "MPEG-DASH"
+  },
+  "protoFile": {
+    "message": "Файл видео"
+  },
+  "protoFileContainer": {
+    "message": "Файл видео ($CONTAINER$)",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "Записано из плеера страницы"
+  },
+  "protoLabelFile": {
+    "message": "Файл"
+  },
+  "protoLabelRecorded": {
+    "message": "Запись"
+  },
+  "headerToDark": {
+    "message": "Включить тёмную тему"
+  },
+  "headerToLight": {
+    "message": "Включить светлую тему"
+  },
+  "tabsLabel": {
+    "message": "Разделы"
+  },
+  "tabDetected": {
+    "message": "Найдено"
+  },
+  "tabQueue": {
+    "message": "Очередь"
+  },
+  "tabCompleted": {
+    "message": "Готово"
+  },
+  "tabSettings": {
+    "message": "Настройки"
+  },
+  "footerFree": {
+    "message": "StreamGrab бесплатен."
+  },
+  "recToggle": {
+    "message": "Запись со страницы"
+  },
+  "recToggleHint": {
+    "message": "прямые эфиры и плееры, скрывающие видео"
+  },
+  "recIntro": {
+    "message": "Сохраняет то, что получает плеер, в MP4. Страница перезагрузится, затем начнётся запись; не закрывайте вкладку и не останавливайте видео, оставьте звук включённым или окно видимым."
+  },
+  "recLooking": {
+    "message": "Поиск видео на странице…"
+  },
+  "recNone": {
+    "message": "На странице пока нет видеоплеера. Запустите видео и откройте это снова."
+  },
+  "recSpeed": {
+    "message": "Скорость"
+  },
+  "recSpeedAria": {
+    "message": "Скорость записи"
+  },
+  "recSpeedNormal": {
+    "message": "Обычная (1×)"
+  },
+  "recSpeedFaster": {
+    "message": "Быстрее ($RATE$×)",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "Не для эфиров"
+  },
+  "recVideoDefault": {
+    "message": "Видео на этой странице"
+  },
+  "recVideoInFrame": {
+    "message": "Во фрейме"
+  },
+  "recRecordAria": {
+    "message": "Записать $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "Записать"
+  },
+  "selAll": {
+    "message": "Выбрать все доступные видео"
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$ из $TOTAL$",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "выбрано"
+  },
+  "selOnPage": {
+    "message": "на этой странице"
+  },
+  "selClear": {
+    "message": "Очистить"
+  },
+  "selQueuing": {
+    "message": "Добавление…"
+  },
+  "selDownloadN": {
+    "message": "Скачать выбранные ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "Скачать выбранные"
+  },
+  "cardNoAudio": {
+    "message": "Без аудиодорожки"
+  },
+  "cardOptionsAudio": {
+    "message": "Звук: $AUDIO$",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_one": {
+    "message": "$AUDIO$ · $COUNT$ суб.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_few": {
+    "message": "$AUDIO$ · $COUNT$ суб.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_many": {
+    "message": "$AUDIO$ · $COUNT$ суб.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · $COUNT$ суб.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "Субтитры: $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "Параметры"
+  },
+  "cardOptionsTitleAll": {
+    "message": "Аудиодорожки, субтитры и имя файла"
+  },
+  "cardOptionsTitleAudio": {
+    "message": "Аудиодорожки и имя файла"
+  },
+  "cardOptionsTitleSubs": {
+    "message": "Субтитры и имя файла"
+  },
+  "cardOptionsTitleFile": {
+    "message": "Имя файла"
+  },
+  "cardSelectTitle": {
+    "message": "Выбрать для скачивания"
+  },
+  "cardSelectAria": {
+    "message": "Выбрать $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "Удалить $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "Убрать из списка"
+  },
+  "cardQualityAria": {
+    "message": "Качество: $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "Доступно: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "Скачать $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "Скачать"
+  },
+  "cardLiveNote": {
+    "message": "Прямой эфир: скачивание эфиров пока не поддерживается."
+  },
+  "optAudio": {
+    "message": "Звук"
+  },
+  "optSubtitles": {
+    "message": "Субтитры"
+  },
+  "optFile": {
+    "message": "Файл"
+  },
+  "optDetails": {
+    "message": "Детали"
+  },
+  "optDefault": {
+    "message": "(по умолчанию)"
+  },
+  "availInspecting": {
+    "message": "Поток ещё проверяется…"
+  },
+  "availDrm": {
+    "message": "Потоки с защитой DRM скачать нельзя."
+  },
+  "availUnavailable": {
+    "message": "Этот поток недоступен."
+  },
+  "availLive": {
+    "message": "Прямые эфиры пока нельзя скачать."
+  },
+  "availNoDetails": {
+    "message": "Нет данных об этом потоке. Перезагрузите страницу и снова запустите видео."
+  },
+  "detectedNoTab": {
+    "message": "Нет активной вкладки"
+  },
+  "detectedReadError": {
+    "message": "Не удалось прочитать найденное"
+  },
+  "detectedAutoOff": {
+    "message": "Автопоиск выключен. Новые потоки не обнаруживаются."
+  },
+  "detectedTurnOn": {
+    "message": "Включить"
+  },
+  "detectedQueued_one": {
+    "message": "$COUNT$ скачивание добавлено в очередь.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedQueued_few": {
+    "message": "$COUNT$ скачивания добавлено в очередь.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedQueued_many": {
+    "message": "$COUNT$ скачиваний добавлено в очередь.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedQueued_other": {
+    "message": "$COUNT$ скачивания добавлено в очередь.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_one": {
+    "message": "Не добавлено в очередь: $COUNT$; причина указана ниже.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedNotQueued_few": {
+    "message": "Не добавлено в очередь: $COUNT$; причины указаны ниже.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedNotQueued_many": {
+    "message": "Не добавлено в очередь: $COUNT$; причины указаны ниже.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "Не добавлено в очередь: $COUNT$; причины указаны ниже.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "Открыть очередь"
+  },
+  "detectedBlockedTitle": {
+    "message": "Этот сайт не поддерживается"
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab не поддерживает этот сайт. Видео на нём не находятся и не скачиваются."
+  },
+  "detectedEmptyTitle": {
+    "message": "На странице пока не найдено потоков"
+  },
+  "detectedEmptyBody": {
+    "message": "Запустите видео. Поддерживаемые потоки появятся здесь, как только страница их загрузит."
+  },
+  "detectedNothingTitle": {
+    "message": "Здесь нечего искать"
+  },
+  "detectedNothingBody": {
+    "message": "Потоки можно найти только на страницах http и https."
+  },
+  "detectedOnlyJunk": {
+    "message": "На странице пока нет ничего похожего на видео, только реклама или превью. Запустите нужное видео."
+  },
+  "detectedHidden_one": {
+    "message": "Скрыто: $COUNT$ — похоже на рекламу или превью",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedHidden_few": {
+    "message": "Скрыто: $COUNT$ — похоже на рекламу или превью",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedHidden_many": {
+    "message": "Скрыто: $COUNT$ — похоже на рекламу или превью",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedHidden_other": {
+    "message": "Скрыто: $COUNT$ — похоже на рекламу или превью",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "Сохранено как $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "Субтитры:"
+  },
+  "completedFileMissing": {
+    "message": "Файла нет"
+  },
+  "completedFileMissingTip": {
+    "message": "Файла больше нет там, где его сохранил Chrome (перемещён, переименован или удалён)."
+  },
+  "completedShowAria": {
+    "message": "Показать $FILE$ в папке",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "Показать в папке"
+  },
+  "completedMoreAria": {
+    "message": "Другие действия для $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "Убрать из списка"
+  },
+  "completedRemoveItemTip": {
+    "message": "Убирает элемент; файл остаётся на месте"
+  },
+  "completedEmptyTitle": {
+    "message": "Нет завершённых скачиваний"
+  },
+  "completedEmptyBody": {
+    "message": "Видео появятся здесь после объединения и сохранения в папку «Загрузки»."
+  },
+  "completedCount_one": {
+    "message": "$COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "completedCount_few": {
+    "message": "$COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedCount_many": {
+    "message": "$COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedCount_other": {
+    "message": "$COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "Общий размер сохранённых файлов"
+  },
+  "completedRemoveMissing": {
+    "message": "Убрать пропавшие ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "Убирает элементы, файлы которых перемещены, переименованы или удалены"
+  },
+  "completedRemoveAll": {
+    "message": "Убрать все"
+  },
+  "completedRemoveAllTip": {
+    "message": "Убирает все элементы из списка; файлы остаются на месте"
+  },
+  "completedConfirmTitle": {
+    "message": "Убрать все завершённые скачивания?"
+  },
+  "completedConfirmBody_one": {
+    "message": "Список будет очищен. Сохранённые файлы останутся в папке «Загрузки»."
+  },
+  "completedConfirmBody_few": {
+    "message": "Все элементы ($COUNT$) будут убраны из списка. Сохранённые файлы останутся в папке «Загрузки».",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedConfirmBody_many": {
+    "message": "Все элементы ($COUNT$) будут убраны из списка. Сохранённые файлы останутся в папке «Загрузки».",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedConfirmBody_other": {
+    "message": "Все элементы ($COUNT$) будут убраны из списка. Сохранённые файлы останутся в папке «Загрузки».",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$: что это значит",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "Отмена"
+  },
+  "actionStop": {
+    "message": "Стоп"
+  },
+  "actionRetry": {
+    "message": "Повторить"
+  },
+  "actionSaveMkv": {
+    "message": "Сохранить в MKV"
+  },
+  "actionRemove": {
+    "message": "Удалить"
+  },
+  "actionClear": {
+    "message": "Убрать"
+  },
+  "actionAria": {
+    "message": "$ACTION$ $TITLE$",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "Осталось"
+  },
+  "queueSpeed": {
+    "message": "Скорость"
+  },
+  "queueReusedTip": {
+    "message": "$REUSED$ из прошлой попытки",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "Осталось $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "Ход скачивания: $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "Ход обработки: $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "Общий ход скачивания"
+  },
+  "queueDownloadedSegments": {
+    "message": "Скачано · сегментов: $SEGMENTS$ · $SIZE$",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "Запись"
+  },
+  "queueStoppingBadge": {
+    "message": "Остановка"
+  },
+  "recKeepOpen": {
+    "message": "Не закрывайте вкладку и не останавливайте видео, оставьте звук включённым или окно видимым."
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\nФайл: $FILE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_one": {
+    "message": "Скачивается $COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "queueSummary_few": {
+    "message": "Скачиваются $COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueSummary_many": {
+    "message": "Скачивается $COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "Скачивается $COUNT$ видео",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "подготовка"
+  },
+  "queueFinished": {
+    "message": "Завершено"
+  },
+  "queueClearAll": {
+    "message": "Убрать все"
+  },
+  "queueFailedHeading": {
+    "message": "Ошибки и отмены"
+  },
+  "queueRetryAll": {
+    "message": "Повторить все ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "Закрыть ошибку"
+  },
+  "queueEmptyTitle": {
+    "message": "Нет скачиваний"
+  },
+  "queueEmptyBody": {
+    "message": "Выберите видео на вкладке «Найдено» и нажмите «Скачать»."
+  },
+  "errExpiredLink": {
+    "message": "Ссылка на видео устарела или доступ запрещён. Снова запустите видео на его странице и нажмите «Повторить»."
+  },
+  "errVideoChanged": {
+    "message": "Видео на сервере изменилось после начала скачивания. Удалите его и скачайте заново."
+  },
+  "errServerSentPage": {
+    "message": "Сервер прислал веб-страницу вместо видеоданных"
+  },
+  "errServerSentJson": {
+    "message": "Сервер прислал документ JSON вместо видеоданных"
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$ (HTTP 200). Ссылка могла устареть, или сайт требует входа: снова запустите видео на его странице и нажмите «Повторить»",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "Ошибка сервера (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "Сервер ограничивает частоту запросов (HTTP 429)"
+  },
+  "errHttpFailed": {
+    "message": "Ошибка запроса (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "Сегмент $POSITION$ из $TOTAL$: $PROBLEM$",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_one": {
+    "message": "Сегмент $POSITION$ из $TOTAL$ не скачан после $COUNT$ попытки: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errSegmentGaveUp_few": {
+    "message": "Сегмент $POSITION$ из $TOTAL$ не скачан после $COUNT$ попыток: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errSegmentGaveUp_many": {
+    "message": "Сегмент $POSITION$ из $TOTAL$ не скачан после $COUNT$ попыток: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "Сегмент $POSITION$ из $TOTAL$ не скачан после $COUNT$ попытки: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "Ничего не записано."
+  },
+  "errFileProblem": {
+    "message": "Не удалось скачать файл видео: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_one": {
+    "message": "Не удалось скачать файл видео после $COUNT$ попытки: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileGaveUp_few": {
+    "message": "Не удалось скачать файл видео после $COUNT$ попыток: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileGaveUp_many": {
+    "message": "Не удалось скачать файл видео после $COUNT$ попыток: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "Не удалось скачать файл видео после $COUNT$ попытки: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "Не удалось узнать размер файла видео: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "В файле видео $RECEIVED$ из $TOTAL$ байт",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "$PROTOCOL$ не поддерживается.",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "Прямые эфиры пока нельзя скачать."
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "Выбранное качество больше не предлагается. Скачайте видео заново."
+  },
+  "errSampleAes": {
+    "message": "Потоки с шифрованием SAMPLE-AES пока не поддерживаются."
+  },
+  "errDrm": {
+    "message": "Защищено DRM $SYSTEMS$. Потоки с защитой DRM не поддерживаются.",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "Неверное шестнадцатеричное значение"
+  },
+  "errAesKeyLength": {
+    "message": "Длина ключа AES-128 — $BYTES$ байт вместо 16",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "IV для AES-128 должен быть длиной 16 байт"
+  },
+  "errDecryptFailed": {
+    "message": "Не удалось расшифровать сегмент (неверный ключ или повреждённые данные)"
+  },
+  "errEmptyBody": {
+    "message": "Пустой ответ"
+  },
+  "errEncryptionUnsupported": {
+    "message": "Сегменты с шифрованием $METHOD$ не поддерживаются",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "Зашифрованный сегмент слишком велик для расшифровки в памяти"
+  },
+  "errEmptySegment": {
+    "message": "Сервер прислал пустой сегмент"
+  },
+  "errSegmentTruncated": {
+    "message": "Сегмент обрезан: $RECEIVED$ из $EXPECTED$ байт",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "Данные слишком долго не поступают"
+  },
+  "errNetwork": {
+    "message": "Ошибка сети"
+  },
+  "errDiskFullHint": {
+    "message": "Освободите место на диске и нажмите «Повторить»: скачивание продолжится с места остановки."
+  },
+  "errDiskFull": {
+    "message": "Недостаточно места на диске для скачанных данных. $HINT$",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "Недостаточно места на диске для продолжения (свободно $FREE$). $HINT$",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "Не удалось сохранить сегмент: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "Защищено неизвестной DRM. Потоки с защитой DRM не поддерживаются."
+  },
+  "errDownloadFailed": {
+    "message": "Не удалось скачать."
+  },
+  "errMediaFailed": {
+    "message": "Ошибка обработки медиа."
+  },
+  "twoSentences": {
+    "message": "$FIRST$ $SECOND$",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "Скачано. Ожидание FFmpeg для объединения дорожек в один файл."
+  },
+  "errKeptSegments": {
+    "message": "Скачанные сегменты сохранены: нажмите «Повторить», чтобы снова объединить и сохранить."
+  },
+  "errRetryDownloadAgain": {
+    "message": "Нажмите «Повторить», чтобы скачать заново."
+  },
+  "errRetryContinues": {
+    "message": "Нажмите «Повторить»: Chrome продолжит с места остановки."
+  },
+  "errNoSpaceSave": {
+    "message": "Недостаточно места на диске для сохранения файла. Освободите место и нажмите «Повторить»."
+  },
+  "errFileTooLargeFat32": {
+    "message": "Файл слишком велик для диска с папкой «Загрузки» (на диске FAT32 файл не больше 4 ГБ)."
+  },
+  "errNameTooLong": {
+    "message": "Имя файла слишком длинное для папки «Загрузки»."
+  },
+  "errAccessDenied": {
+    "message": "Chrome не может записывать в папку «Загрузки»."
+  },
+  "errBlocked": {
+    "message": "Chrome или система заблокировали файл ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "Сохранение отменено в скачанных файлах Chrome."
+  },
+  "errChromeClosedSaving": {
+    "message": "Chrome закрылся во время сохранения файла."
+  },
+  "errSaveFailed": {
+    "message": "Chrome не смог сохранить файл."
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome не смог сохранить файл ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome не смог сохранить файл: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "Chrome не смог сохранить файл в папку «$FOLDER$» в «Загрузках» (возможно, мешает файл с таким именем). Измените папку в настройках.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "Полный путь к файлу в папке «$FOLDER$» в «Загрузках» слишком длинный. Выберите папку покороче в настройках.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "Браузер (или расширение) перезапустился после начала скачивания, и видео снова нужна его страница: запустите видео на его странице и нажмите «Повторить». Скачивание продолжится с места остановки."
+  },
+  "errFileRemoved": {
+    "message": "Скачивание удалено из списка Chrome. Нажмите «Повторить», чтобы скачать видео заново."
+  },
+  "errConnectionLost": {
+    "message": "Соединение с сервером потеряно ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "Сервер не смог отправить файл ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "Сервер не может продолжить скачивание ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "Скачивание отменено в Chrome: в списке скачанных файлов или из-за закрытия Chrome во время скачивания."
+  },
+  "errChromeClosedDownloading": {
+    "message": "Chrome закрылся во время скачивания."
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome не смог скачать файл."
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome не смог скачать файл ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome не смог начать скачивание: $PROBLEM$. Нажмите «Повторить», чтобы попробовать снова.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "Сервер отказал в скачивании ($LABEL$). Ссылка могла устареть, или сайту нужна страница видео: снова запустите видео на его странице и нажмите «Повторить».",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "он прислал веб-страницу вместо видео"
+  },
+  "errSubtitleMissing": {
+    "message": "Дорожки субтитров не было среди скачанных данных."
+  },
+  "errSubtitleLost": {
+    "message": "Файл субтитров потерян при перезапуске браузера или расширения. Скачайте видео заново, чтобы получить его."
+  },
+  "errSubtitleSaveError": {
+    "message": "Не удалось сохранить файл субтитров: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "дорожка больше не входит в задачу"
+  },
+  "errSubtitleFileGone": {
+    "message": "файла больше нет"
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "Сохранение файла субтитров отменено в скачанных файлах Chrome."
+  },
+  "errSubtitleNoSpace": {
+    "message": "Недостаточно места на диске для файла субтитров."
+  },
+  "errSubtitleChromeClosed": {
+    "message": "Chrome закрылся во время сохранения файла субтитров."
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome не смог сохранить файл субтитров."
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome не смог сохранить файл субтитров ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "Файл субтитров не в формате WebVTT"
+  },
+  "errSubtitleEmpty": {
+    "message": "В файле субтитров нет субтитров"
+  },
+  "errNoData": {
+    "message": "Скачанных данных больше нет."
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "Нажмите «Повторить», чтобы скачать видео заново."
+  },
+  "errOldLayout": {
+    "message": "Это видео скачано более старой версией StreamGrab. Нажмите «Повторить»: уже скачанные сегменты будут использованы, затем медиа будет проверено."
+  },
+  "errSegmentsMissing": {
+    "message": "В хранилище не хватает сегментов: $MISSING$ из $TOTAL$.",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "Нажмите «Повторить», чтобы скачать их заново."
+  },
+  "errVideoTrackDamaged": {
+    "message": "Сохранённые данные видеодорожки повреждены."
+  },
+  "errAudioTrackDamaged": {
+    "message": "Сохранённые данные аудиодорожки повреждены."
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "Сохранённые данные аудиодорожки «$NAME$» повреждены.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg не может прочитать видеодорожку как медиа ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg не может прочитать аудиодорожку как медиа ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg не может прочитать аудиодорожку «$NAME$» как медиа ($REASON$).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "звук и видео не найдены"
+  },
+  "errNotMediaAction": {
+    "message": "Возможно, сервер прислал не сегменты видео; нажмите «Повторить», чтобы скачать заново."
+  },
+  "errAudioTrackSilent": {
+    "message": "В аудиодорожке нет звука."
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "В аудиодорожке «$NAME$» нет звука.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$ нельзя поместить в MP4 без перекодирования, а перекодирование не поддерживается. Нажмите «Сохранить в MKV», чтобы сохранить скачанное видео в файл MKV (в настройках «Формат файла» задан MP4).",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$ нельзя поместить в MP4 без перекодирования.",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "Нажмите «Повторить», чтобы попробовать снова; скачанные сегменты сохранены."
+  },
+  "errMergeTooManyPieces": {
+    "message": "Это видео нельзя объединить в один файл: его метки времени сбрасываются во многих сегментах, поэтому пришлось бы соединять $PIECES$ частей, а FFmpeg может открыть одновременно не больше $MAX$.",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "Повтор завершится так же; скачанные сегменты сохранены."
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg не смог объединить дорожки ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "В объединённом файле нет ожидаемых потоков: видео — $VIDEO$, звук — $AUDIO$.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "В объединённом файле нет ожидаемых потоков: видео — $VIDEO$, звук — $AUDIO$, субтитры — $SUBTITLE$.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "Объединённый файл намного короче видео ($GOT$ из $EXPECTED$ с).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "Объединённый файл намного короче видео ($GOT$ из $EXPECTED$ с; FFmpeg: $SAID$).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "Недостаточно места на диске для объединения: нужно около $NEEDED$ для объединённого файла и его сохранённой копии, свободно $FREE$.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "Недостаточно места на диске для объединения: нужно около $NEEDED$ для объединённого файла, его сохранённой копии и копии видео, которое Chrome ещё сохраняет, свободно $FREE$.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "Освободите место на диске и нажмите «Повторить»; скачанные сегменты сохранены."
+  },
+  "errMediaFailedReason": {
+    "message": "Ошибка обработки медиа: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "Нажмите «Повторить», чтобы попробовать снова."
+  },
+  "errMemoryAction": {
+    "message": "Закройте другие вкладки и нажмите «Повторить»; скачанные сегменты сохранены."
+  },
+  "errRecordingKeptRetry": {
+    "message": "Запись сохранена: нажмите «Повторить», чтобы объединить её снова."
+  },
+  "errRecordingRetryKept": {
+    "message": "Нажмите «Повторить», чтобы попробовать снова. Запись сохранена."
+  },
+  "errRecordingMemoryAction": {
+    "message": "Закройте другие вкладки и нажмите «Повторить». Запись сохранена."
+  },
+  "errRecordingDiskAction": {
+    "message": "Освободите место на диске и нажмите «Повторить». Запись сохранена."
+  },
+  "errRecordingRetryFails": {
+    "message": "Повтор завершится так же. Запись сохранена."
+  },
+  "errFfmpegMemory": {
+    "message": "FFmpeg не хватило памяти. Браузер даёт ему не больше 2 ГБ, а этому видео нужно больше."
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg перестал продвигаться и был остановлен."
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg загружался слишком долго."
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg работал слишком долго и был остановлен."
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg неожиданно остановился."
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg неожиданно остановился: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "Не удалось запустить обработчик медиа."
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "Не удалось запустить обработчик медиа: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg вернул нечитаемый результат."
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg остановился после предыдущей ошибки: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg завершил работу, не записав $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "Не удалось прочитать объединённый файл: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "Сбой FFmpeg: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "Не удалось загрузить FFmpeg: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "Ошибка FFmpeg: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg вернулся к байту $POSITION$ выходных данных, который уже был записан",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$; эти данные нельзя записать потоком.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "Недостаточно места на диске для записи объединённого файла."
+  },
+  "errWriteFailed": {
+    "message": "Не удалось записать объединённый файл: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "В дорожке субтитров нет субтитров в пределах видео."
+  },
+  "errSubtitleTooLarge": {
+    "message": "Дорожка субтитров слишком велика для текстовых субтитров."
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "Дорожка субтитров не в формате WebVTT."
+  },
+  "errExitCode": {
+    "message": "код выхода $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "Вкладка этой записи закрыта. Откройте страницу снова и запишите оттуда."
+  },
+  "errRecordingPageLeft": {
+    "message": "Во вкладке этой записи теперь другая страница. Откройте страницу снова и запишите оттуда."
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab пока не может получить доступ к странице. Перезагрузите её и начните запись снова."
+  },
+  "errRecordingFrame": {
+    "message": "Видео играет во фрейме страницы, который изменился после перезагрузки. Начните запись снова из окна расширения."
+  },
+  "errRecordingTabBusy": {
+    "message": "Видео в этой вкладке уже записывается. Нажмите «Повторить», когда та запись закончится."
+  },
+  "errRecordingNotStarted": {
+    "message": "Не удалось начать запись."
+  },
+  "errRecordingWorker": {
+    "message": "Плеер этой страницы нельзя записать (он работает в worker)."
+  },
+  "errRecordingDrm": {
+    "message": "Видео защищено (DRM): его нельзя записать."
+  },
+  "errRecordingNoStart": {
+    "message": "Плеер страницы не начал передавать видео. Держите страницу открытой и на переднем плане, пока она перезагружается."
+  },
+  "errRecordingStopped": {
+    "message": "Страница перестала передавать видео."
+  },
+  "errRecordingDamaged": {
+    "message": "Страница передала повреждённые видеоданные."
+  },
+  "errRecordingInvalid": {
+    "message": "Неверный запрос на запись."
+  },
+  "errRecordingVideoGone": {
+    "message": "Этого видео больше нет на странице."
+  },
+  "errRecordingStorageBlocked": {
+    "message": "Страница не позволяет StreamGrab записать её плеер (хранилище заблокировано)."
+  },
+  "errSubtitleRemoved": {
+    "message": "Файл субтитров удалён из списка скачанных файлов Chrome."
+  },
+  "errFetchAccessDenied": {
+    "message": "Доступ запрещён (HTTP $STATUS$). Ссылка могла устареть, или серверу нужен сеанс страницы.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "Не найдено (HTTP $STATUS$). Ссылка могла устареть.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "Ошибка сервера (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "Ошибка запроса (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "Сервер не ответил вовремя."
+  },
+  "errFetchNetwork": {
+    "message": "Ошибка сети: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "Ответ слишком велик для манифеста."
+  },
+  "errFileIsPage": {
+    "message": "Сервер прислал веб-страницу вместо видео. Ссылка могла устареть, или сайт требует входа: снова запустите видео на его странице."
+  },
+  "errFileIsJson": {
+    "message": "Сервер прислал документ JSON вместо видео. Ссылка могла устареть, или сайт требует входа: снова запустите видео на его странице."
+  },
+  "errNotMp4OrWebm": {
+    "message": "Это не файл MP4 и не WebM."
+  },
+  "errMatroskaNotWebm": {
+    "message": "Файл Matroska (DocType $DOCTYPE$), а не WebM.",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "Сегмент инициализации потока, а не файл видео."
+  },
+  "errMediaSegment": {
+    "message": "Сегмент потока, а не целый файл видео."
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab не поддерживает этот сайт."
+  },
+  "errSubtitlesGone": {
+    "message": "Выбранные субтитры больше не предлагаются для этого качества."
+  },
+  "errRecordWebPagesOnly": {
+    "message": "Записывать можно только видео на веб-страницах."
+  },
+  "errRecordingTabBusyShort": {
+    "message": "Видео в этой вкладке уже записывается."
+  },
+  "errVideoNotListed": {
+    "message": "Этого видео больше нет в списке. Перезагрузите страницу и снова запустите видео."
+  },
+  "errStillInspecting": {
+    "message": "Поток ещё проверяется. Попробуйте чуть позже."
+  },
+  "errDrmUnsupported": {
+    "message": "Потоки с защитой DRM не поддерживаются."
+  },
+  "errStreamUnavailable": {
+    "message": "Этот поток недоступен."
+  },
+  "errAudioGone": {
+    "message": "Выбранная аудиодорожка больше не предлагается для этого качества."
+  },
+  "errAlreadyQueued": {
+    "message": "Это видео уже в очереди с тем же качеством и звуком."
+  },
+  "errVideoUnavailable": {
+    "message": "Это видео недоступно."
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "Выбранное качество больше не предлагается. Откройте список снова и выберите заново."
+  },
+  "errEncryptionMethod": {
+    "message": "Метод шифрования $METHOD$ не поддерживается",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "Сегмент $POSITION$ использует неподдерживаемую схему URI ключа",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "Укажите папку внутри «Загрузок», например StreamGrab или Videos/StreamGrab, а не полный путь."
+  },
+  "folderNoParent": {
+    "message": "«..» использовать нельзя: папка должна быть внутри «Загрузок»."
+  },
+  "folderTooLong": {
+    "message": "Не больше $MAX$ символов: более длинные пути не работают в Windows.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "страница не дала его адрес"
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "файл слишком большой"
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "файл слишком большой для сохранения (больше 1,5 МБ)"
+  },
+  "errDownloadedFileGone": {
+    "message": "Скачанного файла больше нет"
+  },
+  "errRecordingKept": {
+    "message": "Запись сохранена."
+  },
+  "percentValue": {
+    "message": "$VALUE$ %",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", "
+  }
+}

@@ -20,8 +20,11 @@ interface StreamOptionsProps {
   className?: string;
 }
 
-/** Cột nhãn 56 px: "Audio", "Subtitles", "File", "Details". */
-const fieldLabel = 'w-14 shrink-0 text-muted';
+/**
+ * Label column, 64 px in every language so the rows line up: "Audio", "Subtitles", "File",
+ * "Details", and the longest translation ("Subtítulos"); a longer word is hyphenated.
+ */
+const fieldLabel = 'w-16 shrink-0 hyphens-auto text-muted';
 
 /** Audio tracks, subtitles and file name of one video (quality and Download stay on the card). */
 export function StreamOptions({ id, stream, choice, onChange, extension, subtitles, codecs, className = '' }: StreamOptionsProps) {

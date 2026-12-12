@@ -2471,7 +2471,14 @@ Text made in the service worker or the engine and shown later in the popup (a ta
 
 - **Files.** `_locales/vi/messages.json` holds `message` and `placeholders` only (descriptions stay
   in English). A language with one plural form has only the `_other` keys. `AVAILABLE_LOCALES` is
-  `['en', 'vi']`.
+  every language of `LOCALES` since Phase 3b.
+- **The other nine (Phase 3b).** `es`, `pt_BR`, `fr`, `de`, `ru`, `id`, `ja`, `ko`, `zh_CN`, drafted
+  by Claude from the English messages and their descriptions, checked by the locale-files test
+  (same keys and placeholders, the plural forms of each language: `one`/`other`, Russian
+  `one`/`few`/`many`/`other`, `other` alone in Indonesian, Japanese, Korean and Chinese) and by the
+  overflow check below. Japanese and Chinese join two sentences with no space (`twoSentences`);
+  French, German and Russian write "45,3 %". Cyrillic and CJK text uses the system font (the bundled
+  font covers Latin and Vietnamese only).
 - **Numbers and lists.** Sizes, decimals and lists follow the language in effect: `formatSize`
   ("5.0 MB" / "5,0 MB"), `formatDecimal`, `formatPercent` (message `percentValue`, so a language may
   write "45,3 %"), `joinNames` (message `listSeparator`: ", ", or "、" in Japanese and Chinese).

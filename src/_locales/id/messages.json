@@ -1,0 +1,2436 @@
+{
+  "appName": {
+    "message": "StreamGrab - Pengunduh Video"
+  },
+  "appDesc": {
+    "message": "Pengunduh video untuk situs web: pilih kualitas, simpan satu file MP4 dengan suara dan subtitle. Mendukung HLS (m3u8) dan DASH."
+  },
+  "actionTitle": {
+    "message": "StreamGrab"
+  },
+  "notifySavedTitle": {
+    "message": "Video tersimpan"
+  },
+  "notifySavedHint": {
+    "message": "Klik untuk membukanya di folder"
+  },
+  "notifyFailedTitle": {
+    "message": "Unduhan gagal"
+  },
+  "notifyFailedReason": {
+    "message": "Unduhan gagal."
+  },
+  "settingsAppearance": {
+    "message": "Tampilan"
+  },
+  "settingsTheme": {
+    "message": "Tema"
+  },
+  "settingsThemeDesc": {
+    "message": "Sistem mengikuti setelan tampilan Chrome."
+  },
+  "themeSystem": {
+    "message": "Sistem"
+  },
+  "themeLight": {
+    "message": "Terang"
+  },
+  "themeDark": {
+    "message": "Gelap"
+  },
+  "settingsLanguage": {
+    "message": "Bahasa"
+  },
+  "settingsLanguageDesc": {
+    "message": "Ikuti Chrome memakai bahasa tampilan Chrome."
+  },
+  "languageFollowChrome": {
+    "message": "Ikuti Chrome"
+  },
+  "streamCount_other": {
+    "message": "$COUNT$ stream",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "Stream tanpa judul"
+  },
+  "taskSaved": {
+    "message": "Tersimpan"
+  },
+  "taskSavedSize": {
+    "message": "Tersimpan · $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "Menunggu slot unduhan kosong"
+  },
+  "taskStarting": {
+    "message": "Memulai unduhan…"
+  },
+  "taskResuming": {
+    "message": "Melanjutkan · $KEPT$",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "Menyiapkan: membaca daftar segmen…"
+  },
+  "taskSegmentsKept": {
+    "message": "$DONE$ / $TOTAL$ segmen sudah diunduh",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "$DONE$ / $TOTAL$ segmen",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "$DONE$ / $TOTAL$ segmen disimpan",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "$DONE$ / $TOTAL$ segmen ($REUSED$ dipakai ulang)",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "$COUNT$ percobaan ulang",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "$COUNT$ dipakai ulang",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "Menunggu FFmpeg…"
+  },
+  "processReading": {
+    "message": "Membaca segmen yang diunduh…"
+  },
+  "processLoading": {
+    "message": "Memuat FFmpeg…"
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg memeriksa video…"
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg memeriksa audio…"
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg memeriksa “$NAME$”…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg memeriksa video ($STEP$ dari $STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg memeriksa audio ($STEP$ dari $STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg memeriksa “$NAME$” ($STEP$ dari $STEPS$)…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "Menggabungkan trek ke satu file · $PERCENT$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "Memeriksa file gabungan…"
+  },
+  "processSaving": {
+    "message": "Menyimpan ke folder Downloads…"
+  },
+  "channelMono": {
+    "message": "Mono"
+  },
+  "channelStereo": {
+    "message": "Stereo"
+  },
+  "channelCount": {
+    "message": "$COUNT$ ch",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "Ruang disk hampir habis: sisa $FREE$. Unduhan berhenti jika sisa kurang dari $RESERVE$.",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "Data unduhan: $USED$ · sisa $FREE$",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "Memeriksa…"
+  },
+  "statusReady": {
+    "message": "Siap"
+  },
+  "statusDrm": {
+    "message": "DRM · tak didukung"
+  },
+  "statusUnavailable": {
+    "message": "Tak tersedia"
+  },
+  "tagEncrypted": {
+    "message": "Terenkripsi"
+  },
+  "tagMultiQuality": {
+    "message": "Multi-kualitas"
+  },
+  "tagLive": {
+    "message": "Live"
+  },
+  "tagLikelyAd": {
+    "message": "Mungkin iklan"
+  },
+  "tagLikelyPreview": {
+    "message": "Mungkin pratinjau"
+  },
+  "qualityAudioOnly": {
+    "message": "Hanya audio"
+  },
+  "qualitySingle": {
+    "message": "Satu kualitas"
+  },
+  "audioTrackNames_other": {
+    "message": "$COUNT$ trek audio: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "~$COUNT$ detik",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "~$COUNT$ mnt",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "~$HOURS$ j",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "~$HOURS$ j $MINUTES$ mnt",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "Menunggu"
+  },
+  "phaseDownloading": {
+    "message": "Mengunduh"
+  },
+  "phaseProcessing": {
+    "message": "Memproses"
+  },
+  "phaseCompleted": {
+    "message": "Selesai"
+  },
+  "phaseFailed": {
+    "message": "Gagal"
+  },
+  "phaseCancelled": {
+    "message": "Dibatalkan"
+  },
+  "estimatePartialNote": {
+    "message": "Satu trek belum mulai diunduh: ukurannya belum dihitung, jadi totalnya akan lebih besar."
+  },
+  "statStalled": {
+    "message": "Macet"
+  },
+  "stageWaiting": {
+    "message": "Menunggu FFmpeg"
+  },
+  "stageReading": {
+    "message": "Membaca segmen"
+  },
+  "stageLoading": {
+    "message": "Memuat FFmpeg"
+  },
+  "stageAnalysingTrack": {
+    "message": "Menganalisis trek $STEP$/$STEPS$",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "Menganalisis"
+  },
+  "stageMerging": {
+    "message": "Menggabungkan trek"
+  },
+  "stageVerifying": {
+    "message": "Memeriksa hasil"
+  },
+  "stageSaving": {
+    "message": "Menyimpan file"
+  },
+  "completedAudioTracks_other": {
+    "message": "$COUNT$ trek audio",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "Disimpan sebagai file $FORMAT$ di samping video",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "Ditambahkan ke file video"
+  },
+  "subtitlesBoth": {
+    "message": "Ditambahkan ke video dan disimpan sebagai file $FORMAT$ di sampingnya",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "(paksa)"
+  },
+  "subtitleWhereVideo": {
+    "message": "dalam video"
+  },
+  "subtitleFileNotSaved": {
+    "message": "file tak tersimpan"
+  },
+  "subtitleNotSaved": {
+    "message": "tak tersimpan"
+  },
+  "subtitleSaving": {
+    "message": "menyimpan…"
+  },
+  "recEndStopped": {
+    "message": "Dihentikan oleh Anda."
+  },
+  "recEndEnded": {
+    "message": "Video sudah selesai."
+  },
+  "recEndGone": {
+    "message": "Halaman ditutup atau ditinggalkan sebelum video selesai; hasil rekaman tetap disimpan."
+  },
+  "recEndLimit": {
+    "message": "Berhenti di batas rekaman; hasil rekaman tetap disimpan."
+  },
+  "recEndError": {
+    "message": "Rekaman berakhir karena error; hasil rekaman tetap disimpan."
+  },
+  "recEndInterrupted": {
+    "message": "Browser tertutup saat merekam; hasil rekaman tetap disimpan."
+  },
+  "recQualityChangeInfo": {
+    "message": "Pemutar mengganti kualitas saat merekam. Pemutar dengan mode Otomatis mengganti kualitas saat kecepatan koneksi atau ukuran pemutar berubah. Jika ukuran gambar berubah, beberapa pemutar (seperti VLC) menampilkan bagian setelahnya dengan salah. Lain kali, pilih kualitas tetap di pemutar sebelum merekam."
+  },
+  "recWaitingReload": {
+    "message": "Menunggu halaman dimuat ulang…"
+  },
+  "recWaitingPlayer": {
+    "message": "Menunggu halaman memulai pemutar…"
+  },
+  "recLineStopping": {
+    "message": "Menghentikan · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "Terekam $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "Merekam · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "Pemutar dijeda"
+  },
+  "recNoteQuality_other": {
+    "message": "Kualitas berganti $COUNT$ kali",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "Diputar $RATE$×",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "Memuat setelan…"
+  },
+  "settingsReset": {
+    "message": "Kembalikan ke default"
+  },
+  "settingsDownloads": {
+    "message": "Unduhan"
+  },
+  "settingsSubtitles": {
+    "message": "Subtitle"
+  },
+  "settingsDetection": {
+    "message": "Deteksi"
+  },
+  "settingsConcurrency": {
+    "message": "Permintaan segmen serentak: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "Permintaan paralel per video. Lebih banyak belum tentu lebih cepat; beberapa server membatasi atau memblokir klien yang agresif."
+  },
+  "settingsActiveTasks": {
+    "message": "Unduhan bersamaan: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "Video yang mengunduh segmen bersamaan. Penggabungan selalu satu video per waktu."
+  },
+  "settingsResolution": {
+    "message": "Resolusi default"
+  },
+  "settingsResolutionDesc": {
+    "message": "Dipilih jika stream punya beberapa kualitas. Jika tak ada, dipilih yang terdekat di bawahnya."
+  },
+  "resolutionHighest": {
+    "message": "Tertinggi yang ada"
+  },
+  "resolutionLowest": {
+    "message": "Terendah yang ada"
+  },
+  "settingsFormat": {
+    "message": "Format output"
+  },
+  "settingsFormatDesc": {
+    "message": "Stream disalin tanpa encoding ulang. Otomatis menyimpan MP4, atau MKV jika stream tak bisa disimpan dalam MP4."
+  },
+  "formatAuto": {
+    "message": "Otomatis"
+  },
+  "settingsFolder": {
+    "message": "Simpan di subfolder"
+  },
+  "settingsFolderDesc": {
+    "message": "Folder di dalam folder unduhan Chrome, seperti StreamGrab atau Videos/StreamGrab. Chrome membuatnya saat menyimpan video pertama di sana."
+  },
+  "settingsFolderPlaceholder": {
+    "message": "Kosong: folder unduhan itu sendiri"
+  },
+  "settingsFolderSaving": {
+    "message": "Disimpan ke: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "Hapus tugas selesai dari antrean"
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "Video yang selesai tetap ada di tab Selesai."
+  },
+  "settingsSubLanguages": {
+    "message": "Bahasa subtitle"
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "Subtitle dalam bahasa ini dicentang di tab Terdeteksi, satu per bahasa, sesuai urutan ini. Kode bahasa seperti en, vi atau pt-BR."
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "Tidak ada: pilih subtitle sendiri"
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "Kode bahasa tidak ditemukan. Gunakan kode seperti en, vi atau pt-BR."
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "Dipilih otomatis: $LANGUAGES$",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "Tidak ada subtitle yang dipilih"
+  },
+  "settingsSubMode": {
+    "message": "Tujuan subtitle"
+  },
+  "settingsSubModeDesc": {
+    "message": "Dalam video menaruhnya di dalam MP4/MKV (HLS dan DASH; file video langsung mendapat file)."
+  },
+  "subModeFiles": {
+    "message": "File"
+  },
+  "subModeEmbed": {
+    "message": "Dalam video"
+  },
+  "subModeBoth": {
+    "message": "Keduanya"
+  },
+  "settingsSubFormat": {
+    "message": "File subtitle"
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT bisa diputar di sebagian besar pemutar. WebVTT mempertahankan format dari situs."
+  },
+  "settingsAutoDetect": {
+    "message": "Deteksi video otomatis"
+  },
+  "settingsAutoDetectDesc": {
+    "message": "Pantau lalu lintas jaringan halaman untuk stream media yang didukung."
+  },
+  "settingsHideJunk": {
+    "message": "Sembunyikan iklan dan pratinjau"
+  },
+  "settingsHideJunkDesc": {
+    "message": "Abaikan iklan video, thumbnail, dan pratinjau hover. Tab Terdeteksi tetap bisa menampilkannya."
+  },
+  "commonBack": {
+    "message": "Kembali"
+  },
+  "aboutTitle": {
+    "message": "Tentang"
+  },
+  "aboutVersion": {
+    "message": "Versi $VERSION$ · Ekstensi Chrome",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Ekstensi Chrome"
+  },
+  "aboutTagline": {
+    "message": "Menyimpan video streaming sebagai satu file, langsung di browser Anda."
+  },
+  "aboutSupportTitle": {
+    "message": "Jaga StreamGrab tetap gratis"
+  },
+  "aboutSupportText": {
+    "message": "Tanpa iklan, tanpa versi berbayar, tanpa pelacakan. Jika ini menghemat waktu Anda, secangkir kopi di Ko-fi membantu."
+  },
+  "aboutSupportButton": {
+    "message": "Dukung di Ko-fi"
+  },
+  "aboutSupportNote": {
+    "message": "Opsional. Membuka ko-fi.com"
+  },
+  "aboutLinkSource": {
+    "message": "Kode sumber"
+  },
+  "aboutLinkIssues": {
+    "message": "Laporkan masalah"
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "Membuka GitHub Issues"
+  },
+  "aboutLinkChangelog": {
+    "message": "Yang baru"
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "Perubahan di tiap versi"
+  },
+  "aboutLicense": {
+    "message": "Berjalan di browser Anda dan tidak mengumpulkan data. StreamGrab adalah perangkat lunak bebas di bawah $LICENSE$; FFmpeg.wasm yang disertakan berlisensi GPL-2.0-or-later.",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
+    }
+  },
+  "commonCancel": {
+    "message": "Batal"
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming"
+  },
+  "protoDash": {
+    "message": "MPEG-DASH"
+  },
+  "protoFile": {
+    "message": "File video"
+  },
+  "protoFileContainer": {
+    "message": "File video ($CONTAINER$)",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "Direkam dari pemutar halaman"
+  },
+  "protoLabelFile": {
+    "message": "File"
+  },
+  "protoLabelRecorded": {
+    "message": "Rekaman"
+  },
+  "headerToDark": {
+    "message": "Beralih ke tema gelap"
+  },
+  "headerToLight": {
+    "message": "Beralih ke tema terang"
+  },
+  "tabsLabel": {
+    "message": "Bagian"
+  },
+  "tabDetected": {
+    "message": "Terdeteksi"
+  },
+  "tabQueue": {
+    "message": "Antrean"
+  },
+  "tabCompleted": {
+    "message": "Selesai"
+  },
+  "tabSettings": {
+    "message": "Setelan"
+  },
+  "footerFree": {
+    "message": "StreamGrab gratis."
+  },
+  "recToggle": {
+    "message": "Rekam dari halaman"
+  },
+  "recToggleHint": {
+    "message": "siaran live dan pemutar yang menyembunyikan videonya"
+  },
+  "recIntro": {
+    "message": "Menyimpan apa yang diterima pemutar, sebagai MP4. Halaman dimuat ulang, lalu perekaman dimulai; biarkan tab terbuka dan video diputar, dengan suara menyala atau jendela terlihat."
+  },
+  "recLooking": {
+    "message": "Mencari video di halaman…"
+  },
+  "recNone": {
+    "message": "Belum ada pemutar video di halaman ini. Putar videonya, lalu buka ini lagi."
+  },
+  "recSpeed": {
+    "message": "Kecepatan"
+  },
+  "recSpeedAria": {
+    "message": "Kecepatan perekaman"
+  },
+  "recSpeedNormal": {
+    "message": "Normal (1×)"
+  },
+  "recSpeedFaster": {
+    "message": "Lebih cepat ($RATE$×)",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "Bukan untuk siaran live"
+  },
+  "recVideoDefault": {
+    "message": "Video di halaman ini"
+  },
+  "recVideoInFrame": {
+    "message": "Dalam frame"
+  },
+  "recRecordAria": {
+    "message": "Rekam $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "Rekam"
+  },
+  "selAll": {
+    "message": "Pilih semua video yang bisa diunduh"
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$ dari $TOTAL$",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "dipilih"
+  },
+  "selOnPage": {
+    "message": "di halaman ini"
+  },
+  "selClear": {
+    "message": "Kosongkan"
+  },
+  "selQueuing": {
+    "message": "Mengantre…"
+  },
+  "selDownloadN": {
+    "message": "Unduh yang dipilih ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "Unduh yang dipilih"
+  },
+  "cardNoAudio": {
+    "message": "Tanpa trek audio"
+  },
+  "cardOptionsAudio": {
+    "message": "Audio: $AUDIO$",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · $COUNT$ sub",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "Subtitle: $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "Opsi"
+  },
+  "cardOptionsTitleAll": {
+    "message": "Trek audio, subtitle, dan nama file"
+  },
+  "cardOptionsTitleAudio": {
+    "message": "Trek audio dan nama file"
+  },
+  "cardOptionsTitleSubs": {
+    "message": "Subtitle dan nama file"
+  },
+  "cardOptionsTitleFile": {
+    "message": "Nama file"
+  },
+  "cardSelectTitle": {
+    "message": "Pilih untuk diunduh"
+  },
+  "cardSelectAria": {
+    "message": "Pilih $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "Hapus $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "Hapus dari daftar"
+  },
+  "cardQualityAria": {
+    "message": "Kualitas $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "Tersedia: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "Unduh $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "Unduh"
+  },
+  "cardLiveNote": {
+    "message": "Siaran live: mengunduh siaran live belum didukung."
+  },
+  "optAudio": {
+    "message": "Audio"
+  },
+  "optSubtitles": {
+    "message": "Subtitle"
+  },
+  "optFile": {
+    "message": "File"
+  },
+  "optDetails": {
+    "message": "Detail"
+  },
+  "optDefault": {
+    "message": "(default)"
+  },
+  "availInspecting": {
+    "message": "Stream ini masih diperiksa…"
+  },
+  "availDrm": {
+    "message": "Stream yang dilindungi DRM tidak bisa diunduh."
+  },
+  "availUnavailable": {
+    "message": "Stream ini tidak tersedia."
+  },
+  "availLive": {
+    "message": "Siaran live belum bisa diunduh."
+  },
+  "availNoDetails": {
+    "message": "Tidak ada detail untuk stream ini. Muat ulang halaman dan putar lagi."
+  },
+  "detectedNoTab": {
+    "message": "Tidak ada tab aktif"
+  },
+  "detectedReadError": {
+    "message": "Tidak dapat membaca deteksi"
+  },
+  "detectedAutoOff": {
+    "message": "Deteksi otomatis nonaktif. Stream baru tidak terdeteksi."
+  },
+  "detectedTurnOn": {
+    "message": "Aktifkan"
+  },
+  "detectedQueued_other": {
+    "message": "$COUNT$ unduhan masuk antrean.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "$COUNT$ tidak bisa diantrekan; lihat alasannya di bawah.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "Lihat antrean"
+  },
+  "detectedBlockedTitle": {
+    "message": "Situs ini tidak didukung"
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab tidak mendukung situs ini. Videonya tidak dideteksi atau diunduh."
+  },
+  "detectedEmptyTitle": {
+    "message": "Belum ada stream terdeteksi di halaman ini"
+  },
+  "detectedEmptyBody": {
+    "message": "Putar sebuah video. Stream yang didukung muncul di sini begitu halaman memuatnya."
+  },
+  "detectedNothingTitle": {
+    "message": "Tidak ada yang bisa dideteksi"
+  },
+  "detectedNothingBody": {
+    "message": "Stream hanya bisa dideteksi di halaman http dan https."
+  },
+  "detectedOnlyJunk": {
+    "message": "Belum ada yang tampak seperti video di halaman ini, hanya iklan atau pratinjau. Putar video yang Anda inginkan."
+  },
+  "detectedHidden_other": {
+    "message": "$COUNT$ disembunyikan karena mungkin iklan atau pratinjau",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "Disimpan sebagai $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "Subtitle:"
+  },
+  "completedFileMissing": {
+    "message": "File hilang"
+  },
+  "completedFileMissingTip": {
+    "message": "File tidak lagi ada di tempat Chrome menyimpannya (dipindah, diganti nama, atau dihapus)."
+  },
+  "completedShowAria": {
+    "message": "Tampilkan $FILE$ di foldernya",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "Buka folder"
+  },
+  "completedMoreAria": {
+    "message": "Tindakan lain untuk $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "Hapus dari daftar"
+  },
+  "completedRemoveItemTip": {
+    "message": "Menghapus entri; file tetap di tempatnya"
+  },
+  "completedEmptyTitle": {
+    "message": "Belum ada unduhan selesai"
+  },
+  "completedEmptyBody": {
+    "message": "Video muncul di sini setelah digabungkan dan disimpan ke folder Downloads."
+  },
+  "completedCount_other": {
+    "message": "$COUNT$ video",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "Ukuran total file yang tersimpan"
+  },
+  "completedRemoveMissing": {
+    "message": "Hapus yang hilang ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "Menghapus entri yang filenya dipindah, diganti nama, atau dihapus"
+  },
+  "completedRemoveAll": {
+    "message": "Hapus semua"
+  },
+  "completedRemoveAllTip": {
+    "message": "Menghapus semua entri dari daftar ini; file tetap di tempatnya"
+  },
+  "completedConfirmTitle": {
+    "message": "Hapus semua unduhan selesai?"
+  },
+  "completedConfirmBody_other": {
+    "message": "Semua $COUNT$ entri dihapus dari daftar ini. File yang tersimpan tetap ada di folder Downloads.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$: apa artinya",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "Batal"
+  },
+  "actionStop": {
+    "message": "Hentikan"
+  },
+  "actionRetry": {
+    "message": "Coba lagi"
+  },
+  "actionSaveMkv": {
+    "message": "Simpan sebagai MKV"
+  },
+  "actionRemove": {
+    "message": "Hapus"
+  },
+  "actionClear": {
+    "message": "Bersihkan"
+  },
+  "actionAria": {
+    "message": "$ACTION$ $TITLE$",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "Sisa"
+  },
+  "queueSpeed": {
+    "message": "Kecepatan"
+  },
+  "queueReusedTip": {
+    "message": "$REUSED$ dari percobaan sebelumnya",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "Sisa $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "Progres unduhan $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "Progres pemrosesan $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "Progres unduhan keseluruhan"
+  },
+  "queueDownloadedSegments": {
+    "message": "Terunduh · $SEGMENTS$ segmen · $SIZE$",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "Merekam"
+  },
+  "queueStoppingBadge": {
+    "message": "Menghentikan"
+  },
+  "recKeepOpen": {
+    "message": "Biarkan tab terbuka dan video diputar, dengan suara menyala atau jendela terlihat."
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\nFile: $FILE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "Mengunduh $COUNT$ video",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "menyiapkan"
+  },
+  "queueFinished": {
+    "message": "Selesai"
+  },
+  "queueClearAll": {
+    "message": "Bersihkan semua"
+  },
+  "queueFailedHeading": {
+    "message": "Gagal atau dibatalkan"
+  },
+  "queueRetryAll": {
+    "message": "Coba lagi yang gagal ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "Tutup error"
+  },
+  "queueEmptyTitle": {
+    "message": "Tidak ada unduhan"
+  },
+  "queueEmptyBody": {
+    "message": "Pilih video di tab Terdeteksi lalu tekan Unduh."
+  },
+  "errExpiredLink": {
+    "message": "Tautan video kedaluwarsa atau akses ditolak. Putar lagi video di halamannya, lalu tekan Coba lagi."
+  },
+  "errVideoChanged": {
+    "message": "Video di server berubah sejak unduhan dimulai. Hapus lalu unduh ulang."
+  },
+  "errServerSentPage": {
+    "message": "Server mengirim halaman web, bukan data video"
+  },
+  "errServerSentJson": {
+    "message": "Server mengirim dokumen JSON, bukan data video"
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$ (HTTP 200). Tautan mungkin kedaluwarsa, atau situs meminta Anda login: putar lagi video di halamannya, lalu tekan Coba lagi",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "Error server (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "Server membatasi jumlah permintaan (HTTP 429)"
+  },
+  "errHttpFailed": {
+    "message": "Permintaan gagal (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "Segmen $POSITION$ dari $TOTAL$: $PROBLEM$",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "Segmen $POSITION$ dari $TOTAL$ gagal setelah $COUNT$ percobaan: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "Tidak ada yang terekam."
+  },
+  "errFileProblem": {
+    "message": "File video tidak dapat diunduh: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "File video tidak dapat diunduh setelah $COUNT$ percobaan: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "Tidak dapat membaca ukuran file video: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "File video berisi $RECEIVED$ dari $TOTAL$ byte",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "$PROTOCOL$ tidak didukung.",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "Siaran live belum bisa diunduh."
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "Kualitas yang dipilih tidak lagi tersedia. Unduh ulang videonya."
+  },
+  "errSampleAes": {
+    "message": "Stream terenkripsi SAMPLE-AES belum didukung."
+  },
+  "errDrm": {
+    "message": "Dilindungi DRM $SYSTEMS$. Stream yang dilindungi DRM tidak didukung.",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "Nilai heksadesimal tidak valid"
+  },
+  "errAesKeyLength": {
+    "message": "Kunci AES-128 panjangnya $BYTES$ byte, bukan 16",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "IV AES-128 harus sepanjang 16 byte"
+  },
+  "errDecryptFailed": {
+    "message": "Tidak dapat mendekripsi segmen (kunci salah atau data rusak)"
+  },
+  "errEmptyBody": {
+    "message": "Isi respons kosong"
+  },
+  "errEncryptionUnsupported": {
+    "message": "Segmen terenkripsi $METHOD$ tidak didukung",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "Segmen terenkripsi terlalu besar untuk didekripsi di memori"
+  },
+  "errEmptySegment": {
+    "message": "Server mengirim segmen kosong"
+  },
+  "errSegmentTruncated": {
+    "message": "Segmen terpotong: $RECEIVED$ dari $EXPECTED$ byte",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "Terlalu lama tidak ada data yang diterima"
+  },
+  "errNetwork": {
+    "message": "Error jaringan"
+  },
+  "errDiskFullHint": {
+    "message": "Kosongkan ruang disk, lalu tekan Coba lagi: unduhan berlanjut dari titik terakhir."
+  },
+  "errDiskFull": {
+    "message": "Ruang disk tidak cukup untuk menyimpan unduhan. $HINT$",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "Ruang disk tidak cukup untuk melanjutkan (sisa $FREE$). $HINT$",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "Tidak dapat menyimpan segmen: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "Dilindungi DRM yang tidak dikenal. Stream yang dilindungi DRM tidak didukung."
+  },
+  "errDownloadFailed": {
+    "message": "Unduhan gagal."
+  },
+  "errMediaFailed": {
+    "message": "Pemrosesan media gagal."
+  },
+  "twoSentences": {
+    "message": "$FIRST$ $SECOND$",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "Terunduh. Menunggu FFmpeg menggabungkan trek ke satu file."
+  },
+  "errKeptSegments": {
+    "message": "Segmen yang diunduh tetap disimpan: tekan Coba lagi untuk menggabungkan dan menyimpan ulang."
+  },
+  "errRetryDownloadAgain": {
+    "message": "Tekan Coba lagi untuk mengunduh ulang."
+  },
+  "errRetryContinues": {
+    "message": "Tekan Coba lagi: Chrome melanjutkan dari titik terakhir."
+  },
+  "errNoSpaceSave": {
+    "message": "Ruang disk tidak cukup untuk menyimpan file. Kosongkan ruang, lalu tekan Coba lagi."
+  },
+  "errFileTooLargeFat32": {
+    "message": "File terlalu besar untuk drive Downloads (drive FAT32 maksimal 4 GB per file)."
+  },
+  "errNameTooLong": {
+    "message": "Nama file terlalu panjang untuk folder Downloads."
+  },
+  "errAccessDenied": {
+    "message": "Chrome tidak diizinkan menulis ke folder Downloads."
+  },
+  "errBlocked": {
+    "message": "Chrome atau sistem memblokir file ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "Penyimpanan dibatalkan di daftar unduhan Chrome."
+  },
+  "errChromeClosedSaving": {
+    "message": "Chrome tertutup saat menyimpan file."
+  },
+  "errSaveFailed": {
+    "message": "Chrome tidak dapat menyimpan file."
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome tidak dapat menyimpan file ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome tidak dapat menyimpan file: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "Chrome tidak dapat menyimpan file di folder “$FOLDER$” dalam Downloads (mungkin ada file bernama sama). Ubah folder di Setelan.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "Path lengkap file di folder “$FOLDER$” dalam Downloads terlalu panjang. Pilih folder yang lebih pendek di Setelan.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "Browser (atau ekstensi) dimulai ulang sejak unduhan ini dimulai, dan video kini butuh halamannya lagi: putar video di halamannya, lalu tekan Coba lagi. Unduhan berlanjut dari titik terakhir."
+  },
+  "errFileRemoved": {
+    "message": "Unduhan dihapus dari daftar unduhan Chrome. Tekan Coba lagi untuk mengunduh ulang video."
+  },
+  "errConnectionLost": {
+    "message": "Koneksi ke server terputus ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "Server tidak dapat mengirim file ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "Server tidak dapat melanjutkan unduhan ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "Unduhan dibatalkan di Chrome: di daftar unduhannya, atau karena Chrome ditutup saat mengunduh."
+  },
+  "errChromeClosedDownloading": {
+    "message": "Chrome tertutup saat mengunduh."
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome tidak dapat mengunduh file."
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome tidak dapat mengunduh file ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome tidak dapat memulai unduhan: $PROBLEM$. Tekan Coba lagi.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "Server menolak unduhan ($LABEL$). Tautan mungkin kedaluwarsa, atau situs meminta halaman videonya: putar lagi video di halamannya, lalu tekan Coba lagi.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "server mengirim halaman web, bukan video"
+  },
+  "errSubtitleMissing": {
+    "message": "Trek subtitle tidak ada di data yang diunduh."
+  },
+  "errSubtitleLost": {
+    "message": "File subtitle hilang saat browser atau ekstensi dimulai ulang. Unduh ulang video untuk mendapatkannya."
+  },
+  "errSubtitleSaveError": {
+    "message": "File subtitle tidak dapat disimpan: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "trek tidak lagi bagian dari tugas"
+  },
+  "errSubtitleFileGone": {
+    "message": "file sudah hilang"
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "Penyimpanan file subtitle dibatalkan di daftar unduhan Chrome."
+  },
+  "errSubtitleNoSpace": {
+    "message": "Ruang disk tidak cukup untuk menyimpan file subtitle."
+  },
+  "errSubtitleChromeClosed": {
+    "message": "Chrome tertutup saat menyimpan file subtitle."
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome tidak dapat menyimpan file subtitle."
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome tidak dapat menyimpan file subtitle ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "File subtitle bukan WebVTT"
+  },
+  "errSubtitleEmpty": {
+    "message": "File subtitle tidak berisi subtitle"
+  },
+  "errNoData": {
+    "message": "Data yang diunduh sudah hilang."
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "Tekan Coba lagi untuk mengunduh ulang video."
+  },
+  "errOldLayout": {
+    "message": "Video ini diunduh oleh versi StreamGrab sebelumnya. Tekan Coba lagi: segmen yang sudah diunduh dipakai ulang, lalu medianya diperiksa."
+  },
+  "errSegmentsMissing": {
+    "message": "$MISSING$ dari $TOTAL$ segmen hilang dari penyimpanan.",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "Tekan Coba lagi untuk mengunduhnya ulang."
+  },
+  "errVideoTrackDamaged": {
+    "message": "Data tersimpan dari trek video rusak."
+  },
+  "errAudioTrackDamaged": {
+    "message": "Data tersimpan dari salah satu trek audio rusak."
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "Data tersimpan dari trek audio “$NAME$” rusak.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg tidak dapat membaca trek video sebagai media ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg tidak dapat membaca salah satu trek audio sebagai media ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg tidak dapat membaca trek audio “$NAME$” sebagai media ($REASON$).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "tidak ada audio atau video"
+  },
+  "errNotMediaAction": {
+    "message": "Server mungkin mengirim sesuatu selain segmen video; tekan Coba lagi untuk mengunduh ulang."
+  },
+  "errAudioTrackSilent": {
+    "message": "Salah satu trek audio tidak berisi audio."
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "Trek audio “$NAME$” tidak berisi audio.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$ tidak bisa disimpan dalam MP4 tanpa encoding ulang, dan encoding ulang tidak didukung. Tekan Simpan sebagai MKV untuk menyimpan video dalam file MKV (Format output diatur ke MP4 di Setelan).",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$ tidak bisa disimpan dalam MP4 tanpa encoding ulang.",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "Tekan Coba lagi untuk mencoba lagi; segmen yang diunduh tetap disimpan."
+  },
+  "errMergeTooManyPieces": {
+    "message": "Video ini tidak bisa digabungkan ke satu file: timestamp-nya mulai ulang di banyak segmen, jadi harus disambung dari $PIECES$ bagian, lebih dari $MAX$ yang bisa dibuka FFmpeg sekaligus.",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "Coba lagi akan gagal dengan cara yang sama; segmen yang diunduh tetap disimpan."
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg tidak dapat menggabungkan trek ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "File gabungan tidak berisi $VIDEO$ stream video dan $AUDIO$ stream audio yang diharapkan.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "File gabungan tidak berisi $VIDEO$ stream video, $AUDIO$ stream audio, dan $SUBTITLE$ stream subtitle yang diharapkan.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "File gabungan jauh lebih pendek dari videonya ($GOT$ dari $EXPECTED$ detik).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "File gabungan jauh lebih pendek dari videonya ($GOT$ dari $EXPECTED$ detik; FFmpeg: $SAID$).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "Ruang disk tidak cukup untuk menggabungkan video ini: perlu sekitar $NEEDED$ untuk file gabungan dan salinan tersimpannya, sisa $FREE$.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "Ruang disk tidak cukup untuk menggabungkan video ini: perlu sekitar $NEEDED$ untuk file gabungan dan salinan tersimpannya, serta untuk salinan video yang masih disimpan Chrome, sisa $FREE$.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "Kosongkan ruang disk, lalu tekan Coba lagi; segmen yang diunduh tetap disimpan."
+  },
+  "errMediaFailedReason": {
+    "message": "Pemrosesan media gagal: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "Tekan Coba lagi untuk mencoba lagi."
+  },
+  "errMemoryAction": {
+    "message": "Tutup tab lain, lalu tekan Coba lagi; segmen yang diunduh tetap disimpan."
+  },
+  "errRecordingKeptRetry": {
+    "message": "Rekaman tetap disimpan: tekan Coba lagi untuk menggabungkannya ulang."
+  },
+  "errRecordingRetryKept": {
+    "message": "Tekan Coba lagi untuk mencoba lagi. Rekaman tetap disimpan."
+  },
+  "errRecordingMemoryAction": {
+    "message": "Tutup tab lain, lalu tekan Coba lagi. Rekaman tetap disimpan."
+  },
+  "errRecordingDiskAction": {
+    "message": "Kosongkan ruang disk, lalu tekan Coba lagi. Rekaman tetap disimpan."
+  },
+  "errRecordingRetryFails": {
+    "message": "Coba lagi akan gagal dengan cara yang sama. Rekaman tetap disimpan."
+  },
+  "errFfmpegMemory": {
+    "message": "Memori FFmpeg habis. Browser memberinya maksimal 2 GB, dan video ini tidak muat."
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg tidak ada kemajuan dan dihentikan."
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg terlalu lama dimuat."
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg terlalu lama dan dihentikan."
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg berhenti tiba-tiba."
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg berhenti tiba-tiba: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "Worker media tidak dapat dimulai."
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "Worker media tidak dapat dimulai: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg mengirim hasil yang tidak dapat dibaca."
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg berhenti setelah error sebelumnya: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg selesai tanpa menulis $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "File gabungan tidak dapat dibaca kembali: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "FFmpeg crash: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "FFmpeg tidak dapat dimuat: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "FFmpeg gagal: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg kembali ke byte $POSITION$ dari output-nya, yang sudah ditulis",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$; output ini tidak bisa ditulis sebagai stream.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "Ruang disk tidak cukup untuk menulis file gabungan."
+  },
+  "errWriteFailed": {
+    "message": "Gagal menulis file gabungan: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "Trek subtitle tidak berisi subtitle dalam rentang video."
+  },
+  "errSubtitleTooLarge": {
+    "message": "Trek subtitle terlalu besar untuk subtitle teks."
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "Trek subtitle bukan WebVTT."
+  },
+  "errExitCode": {
+    "message": "kode keluar $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "Tab rekaman ini sudah ditutup. Buka lagi halamannya dan rekam dari sana."
+  },
+  "errRecordingPageLeft": {
+    "message": "Tab rekaman ini kini menampilkan halaman lain. Buka lagi halamannya dan rekam dari sana."
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab belum dapat menjangkau halaman ini. Muat ulang halaman, lalu rekam lagi."
+  },
+  "errRecordingFrame": {
+    "message": "Video ini diputar dalam frame halaman, yang berubah saat halaman dimuat ulang. Rekam lagi dari popup."
+  },
+  "errRecordingTabBusy": {
+    "message": "Video di tab ini sedang direkam. Coba lagi setelah rekaman itu selesai."
+  },
+  "errRecordingNotStarted": {
+    "message": "Perekaman tidak dapat dimulai."
+  },
+  "errRecordingWorker": {
+    "message": "Pemutar halaman ini tidak bisa direkam (berjalan di worker)."
+  },
+  "errRecordingDrm": {
+    "message": "Video ini dilindungi (DRM): tidak bisa direkam."
+  },
+  "errRecordingNoStart": {
+    "message": "Pemutar halaman tidak mulai mengirim video. Biarkan halaman terbuka dan di depan saat dimuat ulang."
+  },
+  "errRecordingStopped": {
+    "message": "Halaman berhenti mengirim video."
+  },
+  "errRecordingDamaged": {
+    "message": "Halaman mengirim data video yang rusak."
+  },
+  "errRecordingInvalid": {
+    "message": "Permintaan perekaman tidak valid."
+  },
+  "errRecordingVideoGone": {
+    "message": "Video ini tidak lagi ada di halaman."
+  },
+  "errRecordingStorageBlocked": {
+    "message": "Halaman ini tidak mengizinkan StreamGrab merekam pemutarnya (penyimpanannya diblokir)."
+  },
+  "errSubtitleRemoved": {
+    "message": "File subtitle dihapus dari daftar unduhan Chrome."
+  },
+  "errFetchAccessDenied": {
+    "message": "Akses ditolak (HTTP $STATUS$). Tautan mungkin kedaluwarsa, atau server memerlukan sesi halaman.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "Tidak ditemukan (HTTP $STATUS$). Tautan mungkin kedaluwarsa.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "Error server (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "Permintaan gagal (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "Server tidak merespons tepat waktu."
+  },
+  "errFetchNetwork": {
+    "message": "Error jaringan: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "Respons terlalu besar untuk sebuah manifest."
+  },
+  "errFileIsPage": {
+    "message": "Server mengirim halaman web, bukan video. Tautan mungkin kedaluwarsa, atau situs meminta Anda login: putar lagi video di halamannya."
+  },
+  "errFileIsJson": {
+    "message": "Server mengirim dokumen JSON, bukan video. Tautan mungkin kedaluwarsa, atau situs meminta Anda login: putar lagi video di halamannya."
+  },
+  "errNotMp4OrWebm": {
+    "message": "Bukan file MP4 maupun WebM."
+  },
+  "errMatroskaNotWebm": {
+    "message": "File Matroska (DocType $DOCTYPE$), bukan WebM.",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "Segmen inisialisasi dari sebuah stream, bukan file video."
+  },
+  "errMediaSegment": {
+    "message": "Segmen dari sebuah stream, bukan file video utuh."
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab tidak mendukung situs ini."
+  },
+  "errSubtitlesGone": {
+    "message": "Subtitle yang dipilih tidak lagi tersedia untuk kualitas ini."
+  },
+  "errRecordWebPagesOnly": {
+    "message": "Hanya video di halaman web yang bisa direkam."
+  },
+  "errRecordingTabBusyShort": {
+    "message": "Video di tab ini sedang direkam."
+  },
+  "errVideoNotListed": {
+    "message": "Video ini tidak lagi ada di daftar. Muat ulang halaman dan putar lagi."
+  },
+  "errStillInspecting": {
+    "message": "Stream ini masih diperiksa. Coba lagi sebentar lagi."
+  },
+  "errDrmUnsupported": {
+    "message": "Stream yang dilindungi DRM tidak didukung."
+  },
+  "errStreamUnavailable": {
+    "message": "Stream ini tidak tersedia."
+  },
+  "errAudioGone": {
+    "message": "Trek audio yang dipilih tidak lagi tersedia untuk kualitas ini."
+  },
+  "errAlreadyQueued": {
+    "message": "Video ini sudah ada di antrean dengan kualitas dan audio yang sama."
+  },
+  "errVideoUnavailable": {
+    "message": "Video ini tidak tersedia."
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "Kualitas yang dipilih tidak lagi tersedia. Buka lagi daftarnya dan pilih ulang."
+  },
+  "errEncryptionMethod": {
+    "message": "Metode enkripsi $METHOD$ tidak didukung",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "Segmen $POSITION$ memakai skema URI kunci yang tidak didukung",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "Masukkan folder di dalam Downloads, seperti StreamGrab atau Videos/StreamGrab, bukan path lengkap."
+  },
+  "folderNoParent": {
+    "message": "“..” tidak diizinkan: folder harus berada di dalam Downloads."
+  },
+  "folderTooLong": {
+    "message": "Maksimal $MAX$ karakter: path yang lebih panjang gagal di Windows.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "halaman tidak memberi alamatnya"
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "file terlalu besar"
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "file terlalu besar untuk disimpan (lebih dari 1,5 MB)"
+  },
+  "errDownloadedFileGone": {
+    "message": "File yang diunduh sudah hilang"
+  },
+  "errRecordingKept": {
+    "message": "Rekaman tetap disimpan."
+  },
+  "percentValue": {
+    "message": "$VALUE$%",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", "
+  }
+}

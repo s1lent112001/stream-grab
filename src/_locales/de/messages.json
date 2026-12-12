@@ -1,0 +1,2583 @@
+{
+  "appName": {
+    "message": "StreamGrab - Video-Downloader"
+  },
+  "appDesc": {
+    "message": "Video-Downloader für Websites: Qualität wählen und eine MP4-Datei mit Ton und Untertiteln speichern. Für HLS (m3u8) und DASH."
+  },
+  "actionTitle": {
+    "message": "StreamGrab"
+  },
+  "notifySavedTitle": {
+    "message": "Video gespeichert"
+  },
+  "notifySavedHint": {
+    "message": "Klicken, um es im Ordner anzuzeigen"
+  },
+  "notifyFailedTitle": {
+    "message": "Download fehlgeschlagen"
+  },
+  "notifyFailedReason": {
+    "message": "Der Download ist fehlgeschlagen."
+  },
+  "settingsAppearance": {
+    "message": "Darstellung"
+  },
+  "settingsTheme": {
+    "message": "Design"
+  },
+  "settingsThemeDesc": {
+    "message": "System folgt der Darstellung von Chrome."
+  },
+  "themeSystem": {
+    "message": "System"
+  },
+  "themeLight": {
+    "message": "Hell"
+  },
+  "themeDark": {
+    "message": "Dunkel"
+  },
+  "settingsLanguage": {
+    "message": "Sprache"
+  },
+  "settingsLanguageDesc": {
+    "message": "Wie Chrome nutzt die Sprache, in der Chrome angezeigt wird."
+  },
+  "languageFollowChrome": {
+    "message": "Wie Chrome"
+  },
+  "streamCount_one": {
+    "message": "$COUNT$ Stream",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "streamCount_other": {
+    "message": "$COUNT$ Streams",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "Stream ohne Titel"
+  },
+  "taskSaved": {
+    "message": "Gespeichert"
+  },
+  "taskSavedSize": {
+    "message": "Gespeichert · $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "Wartet auf einen freien Download-Platz"
+  },
+  "taskStarting": {
+    "message": "Download startet…"
+  },
+  "taskResuming": {
+    "message": "Wird fortgesetzt · $KEPT$",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "Vorbereitung: Segmentliste wird gelesen…"
+  },
+  "taskSegmentsKept": {
+    "message": "$DONE$ / $TOTAL$ Segmente schon geladen",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "$DONE$ / $TOTAL$ Segmente",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "$DONE$ / $TOTAL$ Segmente behalten",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "$DONE$ / $TOTAL$ Segmente ($REUSED$ wiederverwendet)",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_one": {
+    "message": "$COUNT$ Wiederholung",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "$COUNT$ Wiederholungen",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "$COUNT$ wiederverwendet",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "Wartet auf FFmpeg…"
+  },
+  "processReading": {
+    "message": "Geladene Segmente werden gelesen…"
+  },
+  "processLoading": {
+    "message": "FFmpeg wird geladen…"
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg prüft das Video…"
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg prüft den Ton…"
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg prüft „$NAME$“…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg prüft das Video ($STEP$ von $STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg prüft den Ton ($STEP$ von $STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg prüft „$NAME$“ ($STEP$ von $STEPS$)…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "Spuren werden zu einer Datei zusammengeführt · $PERCENT$ %",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "Zusammengeführte Datei wird geprüft…"
+  },
+  "processSaving": {
+    "message": "Wird im Download-Ordner gespeichert…"
+  },
+  "channelMono": {
+    "message": "Mono"
+  },
+  "channelStereo": {
+    "message": "Stereo"
+  },
+  "channelCount": {
+    "message": "$COUNT$ Kan.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "Wenig Speicherplatz: $FREE$ frei. Downloads stoppen, solange weniger als $RESERVE$ frei ist.",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "Geladene Daten: $USED$ · $FREE$ frei",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "Wird geprüft…"
+  },
+  "statusReady": {
+    "message": "Bereit"
+  },
+  "statusDrm": {
+    "message": "DRM · nicht unterstützt"
+  },
+  "statusUnavailable": {
+    "message": "Nicht verfügbar"
+  },
+  "tagEncrypted": {
+    "message": "Verschlüsselt"
+  },
+  "tagMultiQuality": {
+    "message": "Mehrere Qualitäten"
+  },
+  "tagLive": {
+    "message": "Live"
+  },
+  "tagLikelyAd": {
+    "message": "Wohl Werbung"
+  },
+  "tagLikelyPreview": {
+    "message": "Wohl Vorschau"
+  },
+  "qualityAudioOnly": {
+    "message": "Nur Ton"
+  },
+  "qualitySingle": {
+    "message": "Eine Qualität"
+  },
+  "audioTrackNames_one": {
+    "message": "$COUNT$ Tonspur: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "audioTrackNames_other": {
+    "message": "$COUNT$ Tonspuren: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_one": {
+    "message": "~$COUNT$ Sekunde",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "~$COUNT$ Sekunden",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "~$COUNT$ Min.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "~$HOURS$ Std.",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "~$HOURS$ Std. $MINUTES$ Min.",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "Wartend"
+  },
+  "phaseDownloading": {
+    "message": "Lädt"
+  },
+  "phaseProcessing": {
+    "message": "Verarbeitung"
+  },
+  "phaseCompleted": {
+    "message": "Fertig"
+  },
+  "phaseFailed": {
+    "message": "Fehler"
+  },
+  "phaseCancelled": {
+    "message": "Abgebrochen"
+  },
+  "estimatePartialNote": {
+    "message": "Eine Spur wird noch nicht geladen: Ihre Größe fehlt, die Gesamtgröße wird also höher."
+  },
+  "statStalled": {
+    "message": "Stockt"
+  },
+  "stageWaiting": {
+    "message": "Wartet auf FFmpeg"
+  },
+  "stageReading": {
+    "message": "Segmente lesen"
+  },
+  "stageLoading": {
+    "message": "FFmpeg laden"
+  },
+  "stageAnalysingTrack": {
+    "message": "Spur $STEP$ von $STEPS$ prüfen",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "Analyse"
+  },
+  "stageMerging": {
+    "message": "Spuren zusammenführen"
+  },
+  "stageVerifying": {
+    "message": "Ausgabe prüfen"
+  },
+  "stageSaving": {
+    "message": "Datei speichern"
+  },
+  "completedAudioTracks_one": {
+    "message": "$COUNT$ Tonspur",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "completedAudioTracks_other": {
+    "message": "$COUNT$ Tonspuren",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "Als $FORMAT$-Dateien neben dem Video gespeichert",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "In die Videodatei eingefügt"
+  },
+  "subtitlesBoth": {
+    "message": "Ins Video eingefügt und als $FORMAT$-Dateien daneben gespeichert",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "(erzwungen)"
+  },
+  "subtitleWhereVideo": {
+    "message": "im Video"
+  },
+  "subtitleFileNotSaved": {
+    "message": "Datei nicht gespeichert"
+  },
+  "subtitleNotSaved": {
+    "message": "nicht gespeichert"
+  },
+  "subtitleSaving": {
+    "message": "wird gespeichert…"
+  },
+  "recEndStopped": {
+    "message": "Von Ihnen gestoppt."
+  },
+  "recEndEnded": {
+    "message": "Das Video ist zu Ende."
+  },
+  "recEndGone": {
+    "message": "Die Seite wurde vor dem Ende des Videos geschlossen oder verlassen; das Aufgenommene ist gespeichert."
+  },
+  "recEndLimit": {
+    "message": "Am Aufnahmelimit gestoppt; das Aufgenommene ist gespeichert."
+  },
+  "recEndError": {
+    "message": "Die Aufnahme endete mit einem Fehler; das Aufgenommene ist gespeichert."
+  },
+  "recEndInterrupted": {
+    "message": "Der Browser wurde während der Aufnahme geschlossen; das Aufgenommene ist gespeichert."
+  },
+  "recQualityChangeInfo": {
+    "message": "Der Player hat während der Aufnahme die Qualität gewechselt. Auf Auto wechselt ein Player die Qualität, wenn sich die Verbindung oder die Playergröße ändert. Hat sich die Bildgröße geändert, zeigen manche Player (etwa VLC) den Teil danach falsch an. Wählen Sie vor der nächsten Aufnahme eine feste Qualität im Player."
+  },
+  "recWaitingReload": {
+    "message": "Warten, bis die Seite neu lädt…"
+  },
+  "recWaitingPlayer": {
+    "message": "Warten, bis die Seite den Player startet…"
+  },
+  "recLineStopping": {
+    "message": "Wird gestoppt · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "Aufgenommen: $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "Aufnahme · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "Player pausiert"
+  },
+  "recNoteQuality_one": {
+    "message": "Qualität gewechselt"
+  },
+  "recNoteQuality_other": {
+    "message": "Qualität $COUNT$-mal gewechselt",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "Läuft mit $RATE$×",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "Einstellungen werden geladen…"
+  },
+  "settingsReset": {
+    "message": "Auf Standard zurücksetzen"
+  },
+  "settingsDownloads": {
+    "message": "Downloads"
+  },
+  "settingsSubtitles": {
+    "message": "Untertitel"
+  },
+  "settingsDetection": {
+    "message": "Erkennung"
+  },
+  "settingsConcurrency": {
+    "message": "Gleichzeitige Segment-Anfragen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "Parallele Anfragen pro Video. Mehr ist nicht immer schneller; manche Server bremsen oder sperren aggressive Clients."
+  },
+  "settingsActiveTasks": {
+    "message": "Gleichzeitige Downloads: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "Videos, die gleichzeitig Segmente laden. Zusammengeführt wird immer ein Video nach dem anderen."
+  },
+  "settingsResolution": {
+    "message": "Standardauflösung"
+  },
+  "settingsResolutionDesc": {
+    "message": "Gewählt, wenn ein Stream mehrere Qualitäten bietet. Sonst die nächstniedrigere."
+  },
+  "resolutionHighest": {
+    "message": "Höchste verfügbare"
+  },
+  "resolutionLowest": {
+    "message": "Niedrigste verfügbare"
+  },
+  "settingsFormat": {
+    "message": "Ausgabeformat"
+  },
+  "settingsFormatDesc": {
+    "message": "Streams werden ohne Neukodierung kopiert. Auto speichert MP4 oder MKV, wenn die Streams nicht in MP4 passen."
+  },
+  "formatAuto": {
+    "message": "Auto"
+  },
+  "settingsFolder": {
+    "message": "In Unterordner speichern"
+  },
+  "settingsFolderDesc": {
+    "message": "Ein Ordner im Download-Ordner von Chrome, etwa StreamGrab oder Videos/StreamGrab. Chrome legt ihn beim ersten gespeicherten Video an."
+  },
+  "settingsFolderPlaceholder": {
+    "message": "Leer: der Download-Ordner selbst"
+  },
+  "settingsFolderSaving": {
+    "message": "Speichern in: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "Fertige Aufgaben aus der Warteschlange entfernen"
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "Fertige Videos bleiben unter Fertig aufgelistet."
+  },
+  "settingsSubLanguages": {
+    "message": "Untertitelsprachen"
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "Untertitel in diesen Sprachen werden im Tab Gefunden angehakt, einer pro Sprache, in dieser Reihenfolge. Sprachcodes wie en, vi oder pt-BR."
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "Keine: Untertitel selbst wählen"
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "Kein Sprachcode gefunden. Nutzen Sie Codes wie en, vi oder pt-BR."
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "Vorausgewählt: $LANGUAGES$",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "Keine Untertitel vorausgewählt"
+  },
+  "settingsSubMode": {
+    "message": "Ziel der Untertitel"
+  },
+  "settingsSubModeDesc": {
+    "message": "Im Video fügt sie in die MP4/MKV ein (HLS und DASH; direkte Videodateien erhalten Dateien)."
+  },
+  "subModeFiles": {
+    "message": "Dateien"
+  },
+  "subModeEmbed": {
+    "message": "Im Video"
+  },
+  "subModeBoth": {
+    "message": "Beides"
+  },
+  "settingsSubFormat": {
+    "message": "Untertiteldateien"
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT läuft in den meisten Playern. WebVTT behält das Format der Website."
+  },
+  "settingsAutoDetect": {
+    "message": "Videos automatisch erkennen"
+  },
+  "settingsAutoDetectDesc": {
+    "message": "Netzwerkverkehr der Seite auf unterstützte Medienstreams prüfen."
+  },
+  "settingsHideJunk": {
+    "message": "Werbung und Vorschauen ausblenden"
+  },
+  "settingsHideJunkDesc": {
+    "message": "Videowerbung, Miniaturen und Hover-Vorschauen weglassen. Der Tab Gefunden kann sie trotzdem zeigen."
+  },
+  "commonBack": {
+    "message": "Zurück"
+  },
+  "aboutTitle": {
+    "message": "Über"
+  },
+  "aboutVersion": {
+    "message": "Version $VERSION$ · Chrome-Erweiterung",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Chrome-Erweiterung"
+  },
+  "aboutTagline": {
+    "message": "Speichert Streaming-Videos als eine Datei, direkt im Browser."
+  },
+  "aboutSupportTitle": {
+    "message": "StreamGrab kostenlos halten"
+  },
+  "aboutSupportText": {
+    "message": "Keine Werbung, kein Bezahl-Abo, kein Tracking. Hat es Ihnen Zeit gespart, hilft ein Kaffee auf Ko-fi weiter."
+  },
+  "aboutSupportButton": {
+    "message": "Auf Ko-fi unterstützen"
+  },
+  "aboutSupportNote": {
+    "message": "Freiwillig. Öffnet ko-fi.com"
+  },
+  "aboutLinkSource": {
+    "message": "Quellcode"
+  },
+  "aboutLinkIssues": {
+    "message": "Problem melden"
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "Öffnet GitHub Issues"
+  },
+  "aboutLinkChangelog": {
+    "message": "Neuigkeiten"
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "Änderungen jeder Version"
+  },
+  "aboutLicense": {
+    "message": "Läuft im Browser und sammelt keine Daten. StreamGrab ist freie Software unter der $LICENSE$; das enthaltene FFmpeg.wasm steht unter GPL-2.0-or-later.",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
+    }
+  },
+  "commonCancel": {
+    "message": "Abbrechen"
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming"
+  },
+  "protoDash": {
+    "message": "MPEG-DASH"
+  },
+  "protoFile": {
+    "message": "Videodatei"
+  },
+  "protoFileContainer": {
+    "message": "Videodatei ($CONTAINER$)",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "Vom Player der Seite aufgenommen"
+  },
+  "protoLabelFile": {
+    "message": "Datei"
+  },
+  "protoLabelRecorded": {
+    "message": "Aufnahme"
+  },
+  "headerToDark": {
+    "message": "Zum dunklen Design wechseln"
+  },
+  "headerToLight": {
+    "message": "Zum hellen Design wechseln"
+  },
+  "tabsLabel": {
+    "message": "Bereiche"
+  },
+  "tabDetected": {
+    "message": "Gefunden"
+  },
+  "tabQueue": {
+    "message": "Warteschlange"
+  },
+  "tabCompleted": {
+    "message": "Fertig"
+  },
+  "tabSettings": {
+    "message": "Einstellungen"
+  },
+  "footerFree": {
+    "message": "StreamGrab ist kostenlos."
+  },
+  "recToggle": {
+    "message": "Von der Seite aufnehmen"
+  },
+  "recToggleHint": {
+    "message": "Livestreams und Player, die ihr Video verbergen"
+  },
+  "recIntro": {
+    "message": "Speichert, was der Player empfängt, als MP4. Die Seite lädt neu, dann startet die Aufnahme; lassen Sie den Tab offen und das Video laufen, mit Ton an oder sichtbarem Fenster."
+  },
+  "recLooking": {
+    "message": "Suche nach Videos auf der Seite…"
+  },
+  "recNone": {
+    "message": "Noch kein Videoplayer auf dieser Seite. Starten Sie das Video und öffnen Sie dies erneut."
+  },
+  "recSpeed": {
+    "message": "Tempo"
+  },
+  "recSpeedAria": {
+    "message": "Aufnahmetempo"
+  },
+  "recSpeedNormal": {
+    "message": "Normal (1×)"
+  },
+  "recSpeedFaster": {
+    "message": "Schneller ($RATE$×)",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "Nicht für Livestreams"
+  },
+  "recVideoDefault": {
+    "message": "Video auf dieser Seite"
+  },
+  "recVideoInFrame": {
+    "message": "In einem Frame"
+  },
+  "recRecordAria": {
+    "message": "$TITLE$ aufnehmen",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "Aufnehmen"
+  },
+  "selAll": {
+    "message": "Alle ladbaren Videos auswählen"
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$ von $TOTAL$",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "ausgewählt"
+  },
+  "selOnPage": {
+    "message": "auf dieser Seite"
+  },
+  "selClear": {
+    "message": "Liste leeren"
+  },
+  "selQueuing": {
+    "message": "Wird eingereiht…"
+  },
+  "selDownloadN": {
+    "message": "Auswahl laden ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "Auswahl laden"
+  },
+  "cardNoAudio": {
+    "message": "Keine Tonspur"
+  },
+  "cardOptionsAudio": {
+    "message": "Ton: $AUDIO$",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_one": {
+    "message": "$AUDIO$ · $COUNT$ UT",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · $COUNT$ UT",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "Untertitel: $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "Optionen"
+  },
+  "cardOptionsTitleAll": {
+    "message": "Tonspuren, Untertitel und Dateiname"
+  },
+  "cardOptionsTitleAudio": {
+    "message": "Tonspuren und Dateiname"
+  },
+  "cardOptionsTitleSubs": {
+    "message": "Untertitel und Dateiname"
+  },
+  "cardOptionsTitleFile": {
+    "message": "Dateiname"
+  },
+  "cardSelectTitle": {
+    "message": "Zum Download auswählen"
+  },
+  "cardSelectAria": {
+    "message": "$TITLE$ auswählen",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "$TITLE$ entfernen",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "Aus Liste entfernen"
+  },
+  "cardQualityAria": {
+    "message": "Qualität von $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "Verfügbar: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "$TITLE$ herunterladen",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "Download"
+  },
+  "cardLiveNote": {
+    "message": "Livestream: Livestreams lassen sich noch nicht herunterladen."
+  },
+  "optAudio": {
+    "message": "Ton"
+  },
+  "optSubtitles": {
+    "message": "Untertitel"
+  },
+  "optFile": {
+    "message": "Datei"
+  },
+  "optDetails": {
+    "message": "Details"
+  },
+  "optDefault": {
+    "message": "(Standard)"
+  },
+  "availInspecting": {
+    "message": "Dieser Stream wird noch geprüft…"
+  },
+  "availDrm": {
+    "message": "DRM-geschützte Streams lassen sich nicht herunterladen."
+  },
+  "availUnavailable": {
+    "message": "Dieser Stream ist nicht verfügbar."
+  },
+  "availLive": {
+    "message": "Livestreams lassen sich noch nicht herunterladen."
+  },
+  "availNoDetails": {
+    "message": "Keine Details zu diesem Stream. Laden Sie die Seite neu und spielen Sie ihn erneut ab."
+  },
+  "detectedNoTab": {
+    "message": "Kein aktiver Tab"
+  },
+  "detectedReadError": {
+    "message": "Funde konnten nicht gelesen werden"
+  },
+  "detectedAutoOff": {
+    "message": "Automatische Erkennung ist aus. Neue Streams werden nicht erkannt."
+  },
+  "detectedTurnOn": {
+    "message": "Einschalten"
+  },
+  "detectedQueued_one": {
+    "message": "$COUNT$ Download eingereiht.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedQueued_other": {
+    "message": "$COUNT$ Downloads eingereiht.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_one": {
+    "message": "$COUNT$ nicht eingereiht; Grund siehe unten.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "$COUNT$ nicht eingereiht; Gründe siehe unten.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "Zur Warteschlange"
+  },
+  "detectedBlockedTitle": {
+    "message": "Diese Website wird nicht unterstützt"
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab unterstützt diese Website nicht. Videos darauf werden weder erkannt noch geladen."
+  },
+  "detectedEmptyTitle": {
+    "message": "Noch keine Streams auf dieser Seite"
+  },
+  "detectedEmptyBody": {
+    "message": "Spielen Sie ein Video ab. Unterstützte Streams erscheinen hier, sobald die Seite sie lädt."
+  },
+  "detectedNothingTitle": {
+    "message": "Hier gibt es nichts zu finden"
+  },
+  "detectedNothingBody": {
+    "message": "Streams werden nur auf http- und https-Seiten erkannt."
+  },
+  "detectedOnlyJunk": {
+    "message": "Noch sieht nichts auf dieser Seite wie ein Video aus, nur Werbung oder Vorschauen. Spielen Sie das gewünschte Video ab."
+  },
+  "detectedHidden_one": {
+    "message": "$COUNT$ ausgeblendet, wohl Werbung oder Vorschau",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "detectedHidden_other": {
+    "message": "$COUNT$ ausgeblendet, wohl Werbung oder Vorschauen",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "Gespeichert als $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "Untertitel:"
+  },
+  "completedFileMissing": {
+    "message": "Datei fehlt"
+  },
+  "completedFileMissingTip": {
+    "message": "Die Datei ist nicht mehr dort, wo Chrome sie gespeichert hat (verschoben, umbenannt oder gelöscht)."
+  },
+  "completedShowAria": {
+    "message": "$FILE$ im Ordner anzeigen",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "Im Ordner anzeigen"
+  },
+  "completedMoreAria": {
+    "message": "Weitere Aktionen für $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "Aus Liste entfernen"
+  },
+  "completedRemoveItemTip": {
+    "message": "Entfernt den Eintrag; die Datei bleibt, wo sie ist"
+  },
+  "completedEmptyTitle": {
+    "message": "Keine fertigen Downloads"
+  },
+  "completedEmptyBody": {
+    "message": "Videos erscheinen hier, sobald sie zusammengeführt und im Download-Ordner gespeichert sind."
+  },
+  "completedCount_one": {
+    "message": "$COUNT$ Video",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "completedCount_other": {
+    "message": "$COUNT$ Videos",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "Gesamtgröße der gespeicherten Dateien"
+  },
+  "completedRemoveMissing": {
+    "message": "Fehlende entfernen ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "Entfernt die Einträge, deren Datei verschoben, umbenannt oder gelöscht wurde"
+  },
+  "completedRemoveAll": {
+    "message": "Alle entfernen"
+  },
+  "completedRemoveAllTip": {
+    "message": "Entfernt alle Einträge aus dieser Liste; die Dateien bleiben, wo sie sind"
+  },
+  "completedConfirmTitle": {
+    "message": "Alle fertigen Downloads entfernen?"
+  },
+  "completedConfirmBody_one": {
+    "message": "Der Eintrag wird aus dieser Liste entfernt. Die gespeicherten Dateien bleiben im Download-Ordner."
+  },
+  "completedConfirmBody_other": {
+    "message": "Alle $COUNT$ Einträge werden aus dieser Liste entfernt. Die gespeicherten Dateien bleiben im Download-Ordner.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$: was das bedeutet",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "Abbrechen"
+  },
+  "actionStop": {
+    "message": "Stoppen"
+  },
+  "actionRetry": {
+    "message": "Wiederholen"
+  },
+  "actionSaveMkv": {
+    "message": "Als MKV speichern"
+  },
+  "actionRemove": {
+    "message": "Entfernen"
+  },
+  "actionClear": {
+    "message": "Ausblenden"
+  },
+  "actionAria": {
+    "message": "$ACTION$: $TITLE$",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "Rest"
+  },
+  "queueSpeed": {
+    "message": "Tempo"
+  },
+  "queueReusedTip": {
+    "message": "$REUSED$ aus einem früheren Versuch",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "Noch $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "Download-Fortschritt von $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "Verarbeitungsfortschritt von $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "Gesamtfortschritt der Downloads"
+  },
+  "queueDownloadedSegments": {
+    "message": "Geladen · $SEGMENTS$ Segmente · $SIZE$",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "Aufnahme"
+  },
+  "queueStoppingBadge": {
+    "message": "Stoppt"
+  },
+  "recKeepOpen": {
+    "message": "Lassen Sie den Tab offen und das Video laufen, mit Ton an oder sichtbarem Fenster."
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\nDatei: $FILE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_one": {
+    "message": "$COUNT$ Video wird geladen",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "$COUNT$ Videos werden geladen",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "Vorbereitung"
+  },
+  "queueFinished": {
+    "message": "Fertig"
+  },
+  "queueClearAll": {
+    "message": "Alle ausblenden"
+  },
+  "queueFailedHeading": {
+    "message": "Fehlgeschlagen oder abgebrochen"
+  },
+  "queueRetryAll": {
+    "message": "Alle wiederholen ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "Fehler schließen"
+  },
+  "queueEmptyTitle": {
+    "message": "Keine Downloads"
+  },
+  "queueEmptyBody": {
+    "message": "Wählen Sie Videos im Tab Gefunden und klicken Sie auf Download."
+  },
+  "errExpiredLink": {
+    "message": "Der Videolink ist abgelaufen oder der Zugriff wurde verweigert. Spielen Sie das Video auf seiner Seite erneut ab und klicken Sie dann auf Wiederholen."
+  },
+  "errVideoChanged": {
+    "message": "Das Video hat sich seit Beginn des Downloads auf dem Server geändert. Entfernen Sie es und laden Sie es erneut herunter."
+  },
+  "errServerSentPage": {
+    "message": "Der Server hat eine Webseite statt Videodaten gesendet"
+  },
+  "errServerSentJson": {
+    "message": "Der Server hat ein JSON-Dokument statt Videodaten gesendet"
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$ (HTTP 200). Der Link ist evtl. abgelaufen oder die Website verlangt eine Anmeldung: Spielen Sie das Video auf seiner Seite erneut ab und klicken Sie dann auf Wiederholen",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "Serverfehler (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "Der Server begrenzt die Anfragen (HTTP 429)"
+  },
+  "errHttpFailed": {
+    "message": "Anfrage fehlgeschlagen (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "Segment $POSITION$ von $TOTAL$: $PROBLEM$",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_one": {
+    "message": "Segment $POSITION$ von $TOTAL$ nach $COUNT$ Versuch fehlgeschlagen: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "Segment $POSITION$ von $TOTAL$ nach $COUNT$ Versuchen fehlgeschlagen: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "Es wurde nichts aufgenommen."
+  },
+  "errFileProblem": {
+    "message": "Die Videodatei konnte nicht geladen werden: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_one": {
+    "message": "Die Videodatei konnte nach $COUNT$ Versuch nicht geladen werden: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "Die Videodatei konnte nach $COUNT$ Versuchen nicht geladen werden: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "Größe der Videodatei nicht lesbar: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "Die Videodatei hat $RECEIVED$ von $TOTAL$ Byte",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "$PROTOCOL$ wird nicht unterstützt.",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "Livestreams lassen sich noch nicht herunterladen."
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "Die gewählte Qualität wird nicht mehr angeboten. Laden Sie das Video erneut herunter."
+  },
+  "errSampleAes": {
+    "message": "Mit SAMPLE-AES verschlüsselte Streams werden noch nicht unterstützt."
+  },
+  "errDrm": {
+    "message": "Geschützt durch $SYSTEMS$ DRM. DRM-geschützte Streams werden nicht unterstützt.",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "Ungültiger Hexadezimalwert"
+  },
+  "errAesKeyLength": {
+    "message": "Der AES-128-Schlüssel ist $BYTES$ Byte lang statt 16",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "Der AES-128-IV muss 16 Byte lang sein"
+  },
+  "errDecryptFailed": {
+    "message": "Segment nicht entschlüsselbar (falscher Schlüssel oder beschädigte Daten)"
+  },
+  "errEmptyBody": {
+    "message": "Leere Antwort"
+  },
+  "errEncryptionUnsupported": {
+    "message": "Mit $METHOD$ verschlüsselte Segmente werden nicht unterstützt",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "Verschlüsseltes Segment zu groß zum Entschlüsseln im Speicher"
+  },
+  "errEmptySegment": {
+    "message": "Der Server hat ein leeres Segment gesendet"
+  },
+  "errSegmentTruncated": {
+    "message": "Segment abgeschnitten: $RECEIVED$ von $EXPECTED$ Byte",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "Zu lange keine Daten empfangen"
+  },
+  "errNetwork": {
+    "message": "Netzwerkfehler"
+  },
+  "errDiskFullHint": {
+    "message": "Geben Sie Speicherplatz frei und klicken Sie auf Wiederholen: Der Download macht dort weiter, wo er stoppte."
+  },
+  "errDiskFull": {
+    "message": "Nicht genug Speicherplatz für den Download. $HINT$",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "Nicht genug Speicherplatz zum Fortfahren ($FREE$ frei). $HINT$",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "Segment konnte nicht gespeichert werden: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "Durch ein unbekanntes DRM geschützt. DRM-geschützte Streams werden nicht unterstützt."
+  },
+  "errDownloadFailed": {
+    "message": "Der Download ist fehlgeschlagen."
+  },
+  "errMediaFailed": {
+    "message": "Medienverarbeitung fehlgeschlagen."
+  },
+  "twoSentences": {
+    "message": "$FIRST$ $SECOND$",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "Geladen. Wartet, bis FFmpeg die Spuren zu einer Datei zusammenführt."
+  },
+  "errKeptSegments": {
+    "message": "Die geladenen Segmente bleiben erhalten: Klicken Sie auf Wiederholen, um erneut zusammenzuführen und zu speichern."
+  },
+  "errRetryDownloadAgain": {
+    "message": "Klicken Sie auf Wiederholen, um es erneut zu laden."
+  },
+  "errRetryContinues": {
+    "message": "Klicken Sie auf Wiederholen: Chrome macht dort weiter, wo es stoppte."
+  },
+  "errNoSpaceSave": {
+    "message": "Nicht genug Speicherplatz zum Speichern der Datei. Geben Sie Platz frei und klicken Sie auf Wiederholen."
+  },
+  "errFileTooLargeFat32": {
+    "message": "Die Datei ist zu groß für das Download-Laufwerk (FAT32 erlaubt höchstens 4 GB pro Datei)."
+  },
+  "errNameTooLong": {
+    "message": "Der Dateiname ist zu lang für den Download-Ordner."
+  },
+  "errAccessDenied": {
+    "message": "Chrome darf nicht in den Download-Ordner schreiben."
+  },
+  "errBlocked": {
+    "message": "Chrome oder das System hat die Datei blockiert ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "Das Speichern wurde in den Chrome-Downloads abgebrochen."
+  },
+  "errChromeClosedSaving": {
+    "message": "Chrome wurde beim Speichern der Datei geschlossen."
+  },
+  "errSaveFailed": {
+    "message": "Chrome konnte die Datei nicht speichern."
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome konnte die Datei nicht speichern ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome konnte die Datei nicht speichern: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "Chrome konnte die Datei nicht im Ordner „$FOLDER$“ der Downloads speichern (evtl. steht eine Datei dieses Namens im Weg). Ändern Sie den Ordner in den Einstellungen.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "Der vollständige Pfad der Datei im Ordner „$FOLDER$“ der Downloads ist zu lang. Wählen Sie in den Einstellungen einen kürzeren Ordner.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "Der Browser (oder die Erweiterung) wurde seit Beginn dieses Downloads neu gestartet, und das Video braucht wieder seine Seite: Spielen Sie es auf seiner Seite ab und klicken Sie dann auf Wiederholen. Der Download macht dort weiter, wo er stoppte."
+  },
+  "errFileRemoved": {
+    "message": "Der Download wurde aus den Chrome-Downloads entfernt. Klicken Sie auf Wiederholen, um das Video erneut zu laden."
+  },
+  "errConnectionLost": {
+    "message": "Die Verbindung zum Server wurde unterbrochen ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "Der Server konnte die Datei nicht senden ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "Der Server konnte den Download nicht fortsetzen ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "Der Download wurde in Chrome abgebrochen: in der Download-Liste oder weil Chrome währenddessen geschlossen wurde."
+  },
+  "errChromeClosedDownloading": {
+    "message": "Chrome wurde während des Downloads geschlossen."
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome konnte die Datei nicht herunterladen."
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome konnte die Datei nicht herunterladen ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome konnte den Download nicht starten: $PROBLEM$. Klicken Sie auf Wiederholen, um es erneut zu versuchen.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "Der Server hat den Download abgelehnt ($LABEL$). Der Link ist evtl. abgelaufen oder die Website verlangt die Seite des Videos: Spielen Sie das Video auf seiner Seite erneut ab und klicken Sie dann auf Wiederholen.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "er hat eine Webseite statt des Videos gesendet"
+  },
+  "errSubtitleMissing": {
+    "message": "Die Untertitelspur war nicht in den geladenen Daten."
+  },
+  "errSubtitleLost": {
+    "message": "Die Untertiteldatei ging beim Neustart des Browsers oder der Erweiterung verloren. Laden Sie das Video erneut herunter, um sie zu erhalten."
+  },
+  "errSubtitleSaveError": {
+    "message": "Die Untertiteldatei konnte nicht gespeichert werden: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "die Spur gehört nicht mehr zur Aufgabe"
+  },
+  "errSubtitleFileGone": {
+    "message": "die Datei ist weg"
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "Das Speichern der Untertiteldatei wurde in den Chrome-Downloads abgebrochen."
+  },
+  "errSubtitleNoSpace": {
+    "message": "Nicht genug Speicherplatz für die Untertiteldatei."
+  },
+  "errSubtitleChromeClosed": {
+    "message": "Chrome wurde beim Speichern der Untertiteldatei geschlossen."
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome konnte die Untertiteldatei nicht speichern."
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome konnte die Untertiteldatei nicht speichern ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "Die Untertiteldatei ist kein WebVTT"
+  },
+  "errSubtitleEmpty": {
+    "message": "Die Untertiteldatei enthält keine Untertitel"
+  },
+  "errNoData": {
+    "message": "Die geladenen Daten sind weg."
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "Klicken Sie auf Wiederholen, um das Video erneut zu laden."
+  },
+  "errOldLayout": {
+    "message": "Dieses Video wurde von einer älteren Version von StreamGrab geladen. Klicken Sie auf Wiederholen: Die schon geladenen Segmente werden wiederverwendet, dann werden die Medien geprüft."
+  },
+  "errSegmentsMissing": {
+    "message": "$MISSING$ von $TOTAL$ Segmenten fehlen im Speicher.",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "Klicken Sie auf Wiederholen, um sie erneut zu laden."
+  },
+  "errVideoTrackDamaged": {
+    "message": "Die gespeicherten Daten der Videospur sind beschädigt."
+  },
+  "errAudioTrackDamaged": {
+    "message": "Die gespeicherten Daten einer Tonspur sind beschädigt."
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "Die gespeicherten Daten der Tonspur „$NAME$“ sind beschädigt.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg kann die Videospur nicht als Medien lesen ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg kann eine Tonspur nicht als Medien lesen ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg kann die Tonspur „$NAME$“ nicht als Medien lesen ($REASON$).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "kein Ton oder Video gefunden"
+  },
+  "errNotMediaAction": {
+    "message": "Der Server hat evtl. etwas anderes als Videosegmente gesendet; klicken Sie auf Wiederholen, um es erneut zu laden."
+  },
+  "errAudioTrackSilent": {
+    "message": "Eine Tonspur enthält keinen Ton."
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "Die Tonspur „$NAME$“ enthält keinen Ton.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$ passt ohne Neukodierung nicht in MP4, und Neukodierung wird nicht unterstützt. Klicken Sie auf Als MKV speichern, um das geladene Video in einer MKV-Datei zu behalten (Ausgabeformat ist in den Einstellungen auf MP4 gesetzt).",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$ passt ohne Neukodierung nicht in MP4.",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "Klicken Sie auf Wiederholen, um es erneut zu versuchen; die geladenen Segmente bleiben erhalten."
+  },
+  "errMergeTooManyPieces": {
+    "message": "Dieses Video lässt sich nicht zu einer Datei zusammenführen: Seine Zeitstempel beginnen in vielen Segmenten neu, es bestünde also aus $PIECES$ Teilen, mehr als die $MAX$, die FFmpeg auf einmal öffnen kann.",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "Wiederholen würde genauso scheitern; die geladenen Segmente bleiben erhalten."
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg konnte die Spuren nicht zusammenführen ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "Die zusammengeführte Datei enthält nicht die erwarteten $VIDEO$ Video- und $AUDIO$ Tonstreams.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "Die zusammengeführte Datei enthält nicht die erwarteten $VIDEO$ Video-, $AUDIO$ Ton- und $SUBTITLE$ Untertitelstreams.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "Die zusammengeführte Datei ist viel kürzer als das Video ($GOT$ von $EXPECTED$ Sekunden).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "Die zusammengeführte Datei ist viel kürzer als das Video ($GOT$ von $EXPECTED$ Sekunden; FFmpeg: $SAID$).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "Nicht genug Speicherplatz zum Zusammenführen: etwa $NEEDED$ nötig für die zusammengeführte Datei und ihre gespeicherte Kopie, $FREE$ frei.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "Nicht genug Speicherplatz zum Zusammenführen: etwa $NEEDED$ nötig für die zusammengeführte Datei, ihre gespeicherte Kopie und die Kopie des Videos, das Chrome noch speichert, $FREE$ frei.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "Geben Sie Speicherplatz frei und klicken Sie auf Wiederholen; die geladenen Segmente bleiben erhalten."
+  },
+  "errMediaFailedReason": {
+    "message": "Medienverarbeitung fehlgeschlagen: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "Klicken Sie auf Wiederholen."
+  },
+  "errMemoryAction": {
+    "message": "Schließen Sie andere Tabs und klicken Sie auf Wiederholen; die geladenen Segmente bleiben erhalten."
+  },
+  "errRecordingKeptRetry": {
+    "message": "Die Aufnahme bleibt erhalten: Klicken Sie auf Wiederholen, um sie erneut zusammenzuführen."
+  },
+  "errRecordingRetryKept": {
+    "message": "Klicken Sie auf Wiederholen, um es erneut zu versuchen. Die Aufnahme bleibt erhalten."
+  },
+  "errRecordingMemoryAction": {
+    "message": "Schließen Sie andere Tabs und klicken Sie auf Wiederholen. Die Aufnahme bleibt erhalten."
+  },
+  "errRecordingDiskAction": {
+    "message": "Geben Sie Speicherplatz frei und klicken Sie auf Wiederholen. Die Aufnahme bleibt erhalten."
+  },
+  "errRecordingRetryFails": {
+    "message": "Wiederholen würde genauso scheitern. Die Aufnahme bleibt erhalten."
+  },
+  "errFfmpegMemory": {
+    "message": "FFmpeg hat keinen Speicher mehr. Der Browser gibt ihm höchstens 2 GB, und dieses Video passt nicht hinein."
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg kam nicht mehr voran und wurde gestoppt."
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg hat zu lange zum Laden gebraucht."
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg hat zu lange gebraucht und wurde gestoppt."
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg wurde unerwartet beendet."
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg wurde unerwartet beendet: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "Der Medien-Worker konnte nicht starten."
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "Der Medien-Worker konnte nicht starten: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg hat ein unlesbares Ergebnis gesendet."
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg wurde nach einem früheren Fehler beendet: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg wurde beendet, ohne $NAME$ zu schreiben.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "Die zusammengeführte Datei konnte nicht zurückgelesen werden: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "FFmpeg ist abgestürzt: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "FFmpeg konnte nicht geladen werden: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "FFmpeg ist fehlgeschlagen: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg ist zu Byte $POSITION$ seiner Ausgabe zurückgesprungen, das schon geschrieben war",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$; diese Ausgabe lässt sich nicht als Stream schreiben.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "Nicht genug Speicherplatz, um die zusammengeführte Datei zu schreiben."
+  },
+  "errWriteFailed": {
+    "message": "Schreiben der zusammengeführten Datei fehlgeschlagen: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "Die Untertitelspur hat keine Untertitel innerhalb des Videos."
+  },
+  "errSubtitleTooLarge": {
+    "message": "Die Untertitelspur ist zu groß für Text-Untertitel."
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "Die Untertitelspur ist kein WebVTT."
+  },
+  "errExitCode": {
+    "message": "Exit-Code $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "Der Tab dieser Aufnahme ist geschlossen. Öffnen Sie die Seite erneut und nehmen Sie dort auf."
+  },
+  "errRecordingPageLeft": {
+    "message": "Der Tab dieser Aufnahme zeigt jetzt eine andere Seite. Öffnen Sie die Seite erneut und nehmen Sie dort auf."
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab erreicht diese Seite noch nicht. Laden Sie die Seite neu und nehmen Sie erneut auf."
+  },
+  "errRecordingFrame": {
+    "message": "Dieses Video läuft in einem Frame der Seite, der sich beim Neuladen geändert hat. Nehmen Sie es erneut über das Popup auf."
+  },
+  "errRecordingTabBusy": {
+    "message": "Ein Video dieses Tabs wird bereits aufgenommen. Wiederholen Sie es, wenn diese Aufnahme endet."
+  },
+  "errRecordingNotStarted": {
+    "message": "Die Aufnahme konnte nicht gestartet werden."
+  },
+  "errRecordingWorker": {
+    "message": "Der Player dieser Seite lässt sich nicht aufnehmen (er läuft in einem Worker)."
+  },
+  "errRecordingDrm": {
+    "message": "Dieses Video ist geschützt (DRM): Es lässt sich nicht aufnehmen."
+  },
+  "errRecordingNoStart": {
+    "message": "Der Player der Seite hat das Video nicht gesendet. Lassen Sie die Seite beim Neuladen offen und im Vordergrund."
+  },
+  "errRecordingStopped": {
+    "message": "Die Seite sendet das Video nicht mehr."
+  },
+  "errRecordingDamaged": {
+    "message": "Die Seite hat beschädigte Videodaten gesendet."
+  },
+  "errRecordingInvalid": {
+    "message": "Ungültige Aufnahmeanfrage."
+  },
+  "errRecordingVideoGone": {
+    "message": "Dieses Video ist nicht mehr auf der Seite."
+  },
+  "errRecordingStorageBlocked": {
+    "message": "Diese Seite lässt StreamGrab ihren Player nicht aufnehmen (ihr Speicher ist blockiert)."
+  },
+  "errSubtitleRemoved": {
+    "message": "Die Untertiteldatei wurde aus den Chrome-Downloads entfernt."
+  },
+  "errFetchAccessDenied": {
+    "message": "Zugriff verweigert (HTTP $STATUS$). Der Link ist evtl. abgelaufen oder der Server braucht die Sitzung der Seite.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "Nicht gefunden (HTTP $STATUS$). Der Link ist evtl. abgelaufen.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "Serverfehler (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "Anfrage fehlgeschlagen (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "Der Server hat nicht rechtzeitig geantwortet."
+  },
+  "errFetchNetwork": {
+    "message": "Netzwerkfehler: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "Die Antwort ist zu groß für ein Manifest."
+  },
+  "errFileIsPage": {
+    "message": "Der Server hat eine Webseite statt des Videos gesendet. Der Link ist evtl. abgelaufen oder die Website verlangt eine Anmeldung: Spielen Sie das Video auf seiner Seite erneut ab."
+  },
+  "errFileIsJson": {
+    "message": "Der Server hat ein JSON-Dokument statt des Videos gesendet. Der Link ist evtl. abgelaufen oder die Website verlangt eine Anmeldung: Spielen Sie das Video auf seiner Seite erneut ab."
+  },
+  "errNotMp4OrWebm": {
+    "message": "Weder eine MP4- noch eine WebM-Datei."
+  },
+  "errMatroskaNotWebm": {
+    "message": "Eine Matroska-Datei (DocType $DOCTYPE$), kein WebM.",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "Ein Initialisierungssegment eines Streams, keine Videodatei."
+  },
+  "errMediaSegment": {
+    "message": "Ein Segment eines Streams, keine ganze Videodatei."
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab unterstützt diese Website nicht."
+  },
+  "errSubtitlesGone": {
+    "message": "Die gewählten Untertitel werden für diese Qualität nicht mehr angeboten."
+  },
+  "errRecordWebPagesOnly": {
+    "message": "Nur Videos auf Webseiten lassen sich aufnehmen."
+  },
+  "errRecordingTabBusyShort": {
+    "message": "Ein Video dieses Tabs wird bereits aufgenommen."
+  },
+  "errVideoNotListed": {
+    "message": "Dieses Video ist nicht mehr aufgelistet. Laden Sie die Seite neu und spielen Sie es erneut ab."
+  },
+  "errStillInspecting": {
+    "message": "Dieser Stream wird noch geprüft. Versuchen Sie es gleich noch einmal."
+  },
+  "errDrmUnsupported": {
+    "message": "DRM-geschützte Streams werden nicht unterstützt."
+  },
+  "errStreamUnavailable": {
+    "message": "Dieser Stream ist nicht verfügbar."
+  },
+  "errAudioGone": {
+    "message": "Die gewählte Tonspur wird für diese Qualität nicht mehr angeboten."
+  },
+  "errAlreadyQueued": {
+    "message": "Dieses Video ist bereits mit derselben Qualität und Tonspur in der Warteschlange."
+  },
+  "errVideoUnavailable": {
+    "message": "Dieses Video ist nicht verfügbar."
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "Die gewählte Qualität wird nicht mehr angeboten. Öffnen Sie die Liste erneut und wählen Sie neu."
+  },
+  "errEncryptionMethod": {
+    "message": "Verschlüsselungsmethode $METHOD$ wird nicht unterstützt",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "Segment $POSITION$ nutzt ein nicht unterstütztes Schlüssel-URI-Schema",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "Geben Sie einen Ordner in Downloads ein, etwa StreamGrab oder Videos/StreamGrab, keinen vollständigen Pfad."
+  },
+  "folderNoParent": {
+    "message": "„..“ ist nicht erlaubt: Der Ordner muss in Downloads liegen."
+  },
+  "folderTooLong": {
+    "message": "Höchstens $MAX$ Zeichen: Längere Pfade scheitern unter Windows.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "die Seite hat keine Adresse dafür angegeben"
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "die Datei ist zu groß"
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "die Datei ist zu groß zum Speichern (über 1,5 MB)"
+  },
+  "errDownloadedFileGone": {
+    "message": "Die geladene Datei ist weg"
+  },
+  "errRecordingKept": {
+    "message": "Die Aufnahme bleibt erhalten."
+  },
+  "percentValue": {
+    "message": "$VALUE$ %",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", "
+  }
+}

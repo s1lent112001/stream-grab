@@ -793,7 +793,9 @@ Phases (one session each; checks and e2e at the end of each):
   check runs per language in e2e.
 - **Phase 3b: the other nine languages.** `_locales/es`, `pt_BR`, `fr`, `de`, `ru`, `id`, `ja`,
   `ko`, `zh_CN`; the overflow check for each; layout fixes that work in every language (wrapping,
-  shorter `description` limits), never per-language CSS.
+  shorter `description` limits), never per-language CSS. **DONE 2026-12-12** (ARCHITECTURE
+  "Translations: Vietnamese and room for each language"): drafted by Claude, no review first, like
+  Vietnamese.
 - **Phase 4: rating tab.** Counter, tab, page, About links, its messages in all eleven languages,
   tests (the arrow keys with 4 and with 5 tabs; the claw animation still lands on the Queue
   count), DESIGN.md.

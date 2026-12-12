@@ -1,0 +1,2436 @@
+{
+  "appName": {
+    "message": "StreamGrab - 视频下载器"
+  },
+  "appDesc": {
+    "message": "网站视频下载器：选择画质，保存为一个带声音和字幕的 MP4 文件。支持 HLS (m3u8) 和 DASH。"
+  },
+  "actionTitle": {
+    "message": "StreamGrab"
+  },
+  "notifySavedTitle": {
+    "message": "视频已保存"
+  },
+  "notifySavedHint": {
+    "message": "点击可在文件夹中显示"
+  },
+  "notifyFailedTitle": {
+    "message": "下载失败"
+  },
+  "notifyFailedReason": {
+    "message": "下载失败。"
+  },
+  "settingsAppearance": {
+    "message": "外观"
+  },
+  "settingsTheme": {
+    "message": "主题"
+  },
+  "settingsThemeDesc": {
+    "message": "“系统”会跟随 Chrome 的外观设置。"
+  },
+  "themeSystem": {
+    "message": "系统"
+  },
+  "themeLight": {
+    "message": "浅色"
+  },
+  "themeDark": {
+    "message": "深色"
+  },
+  "settingsLanguage": {
+    "message": "语言"
+  },
+  "settingsLanguageDesc": {
+    "message": "“跟随 Chrome”会使用 Chrome 的显示语言。"
+  },
+  "languageFollowChrome": {
+    "message": "跟随 Chrome"
+  },
+  "streamCount_other": {
+    "message": "$COUNT$ 个视频流",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "未命名视频流"
+  },
+  "taskSaved": {
+    "message": "已保存"
+  },
+  "taskSavedSize": {
+    "message": "已保存 · $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "正在等待空闲的下载位置"
+  },
+  "taskStarting": {
+    "message": "正在开始下载…"
+  },
+  "taskResuming": {
+    "message": "正在继续 · $KEPT$",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "准备中：正在读取分段列表…"
+  },
+  "taskSegmentsKept": {
+    "message": "已下载 $DONE$ / $TOTAL$ 个分段",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "$DONE$ / $TOTAL$ 个分段",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "已保留 $DONE$ / $TOTAL$ 个分段",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "$DONE$ / $TOTAL$ 个分段（复用 $REUSED$ 个）",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "重试 $COUNT$ 次",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "复用 $COUNT$ 个",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "正在等待 FFmpeg…"
+  },
+  "processReading": {
+    "message": "正在读取已下载的分段…"
+  },
+  "processLoading": {
+    "message": "正在加载 FFmpeg…"
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg 正在检查视频…"
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg 正在检查音频…"
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg 正在检查“$NAME$”…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg 正在检查视频（第 $STEP$ 个，共 $STEPS$ 个）…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg 正在检查音频（第 $STEP$ 个，共 $STEPS$ 个）…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg 正在检查“$NAME$”（第 $STEP$ 个，共 $STEPS$ 个）…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "正在将轨道合并为一个文件 · $PERCENT$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "正在检查合并后的文件…"
+  },
+  "processSaving": {
+    "message": "正在保存到“下载”文件夹…"
+  },
+  "channelMono": {
+    "message": "单声道"
+  },
+  "channelStereo": {
+    "message": "立体声"
+  },
+  "channelCount": {
+    "message": "$COUNT$ 声道",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "磁盘空间不足：剩余 $FREE$。剩余空间少于 $RESERVE$ 时下载会暂停。",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "已下载数据：$USED$ · 可用 $FREE$",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "正在分析…"
+  },
+  "statusReady": {
+    "message": "就绪"
+  },
+  "statusDrm": {
+    "message": "DRM · 不支持"
+  },
+  "statusUnavailable": {
+    "message": "不可用"
+  },
+  "tagEncrypted": {
+    "message": "已加密"
+  },
+  "tagMultiQuality": {
+    "message": "多种画质"
+  },
+  "tagLive": {
+    "message": "直播"
+  },
+  "tagLikelyAd": {
+    "message": "可能是广告"
+  },
+  "tagLikelyPreview": {
+    "message": "可能是预览"
+  },
+  "qualityAudioOnly": {
+    "message": "仅音频"
+  },
+  "qualitySingle": {
+    "message": "单一画质"
+  },
+  "audioTrackNames_other": {
+    "message": "$COUNT$ 条音轨：$NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "约 $COUNT$ 秒",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "约 $COUNT$ 分钟",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "约 $HOURS$ 小时",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "约 $HOURS$ 小时 $MINUTES$ 分",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "等待中"
+  },
+  "phaseDownloading": {
+    "message": "下载中"
+  },
+  "phaseProcessing": {
+    "message": "处理中"
+  },
+  "phaseCompleted": {
+    "message": "已完成"
+  },
+  "phaseFailed": {
+    "message": "失败"
+  },
+  "phaseCancelled": {
+    "message": "已取消"
+  },
+  "estimatePartialNote": {
+    "message": "有一条轨道尚未开始下载：其大小未计入，因此总大小会更大。"
+  },
+  "statStalled": {
+    "message": "已停滞"
+  },
+  "stageWaiting": {
+    "message": "正在等待 FFmpeg"
+  },
+  "stageReading": {
+    "message": "正在读取分段"
+  },
+  "stageLoading": {
+    "message": "正在加载 FFmpeg"
+  },
+  "stageAnalysingTrack": {
+    "message": "正在分析轨道 $STEP$/$STEPS$",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "正在分析"
+  },
+  "stageMerging": {
+    "message": "正在合并轨道"
+  },
+  "stageVerifying": {
+    "message": "正在验证输出"
+  },
+  "stageSaving": {
+    "message": "正在保存文件"
+  },
+  "completedAudioTracks_other": {
+    "message": "$COUNT$ 条音轨",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "在视频旁另存为 $FORMAT$ 文件",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "已加入视频文件"
+  },
+  "subtitlesBoth": {
+    "message": "加入视频，并在视频旁另存为 $FORMAT$ 文件",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "（强制）"
+  },
+  "subtitleWhereVideo": {
+    "message": "在视频中"
+  },
+  "subtitleFileNotSaved": {
+    "message": "文件未保存"
+  },
+  "subtitleNotSaved": {
+    "message": "未保存"
+  },
+  "subtitleSaving": {
+    "message": "正在保存…"
+  },
+  "recEndStopped": {
+    "message": "由您停止。"
+  },
+  "recEndEnded": {
+    "message": "视频已播放完毕。"
+  },
+  "recEndGone": {
+    "message": "视频结束前页面已关闭或离开；已录制的部分已保存。"
+  },
+  "recEndLimit": {
+    "message": "已达到录制上限而停止；已录制的部分已保存。"
+  },
+  "recEndError": {
+    "message": "录制因出错而结束；已录制的部分已保存。"
+  },
+  "recEndInterrupted": {
+    "message": "录制期间浏览器已关闭；已录制的部分已保存。"
+  },
+  "recQualityChangeInfo": {
+    "message": "录制期间播放器切换了画质。设为“自动”的播放器会随网速或播放器尺寸的变化切换画质。如果画面尺寸发生变化，某些播放器（如 VLC）会错误显示变化之后的部分。下次录制前，请先在播放器中选择固定画质。"
+  },
+  "recWaitingReload": {
+    "message": "正在等待页面重新加载…"
+  },
+  "recWaitingPlayer": {
+    "message": "正在等待页面启动播放器…"
+  },
+  "recLineStopping": {
+    "message": "正在停止 · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "已录制 $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "正在录制 · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "播放器已暂停"
+  },
+  "recNoteQuality_other": {
+    "message": "画质已变化 $COUNT$ 次",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "以 $RATE$× 速度播放",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "正在加载设置…"
+  },
+  "settingsReset": {
+    "message": "恢复默认设置"
+  },
+  "settingsDownloads": {
+    "message": "下载"
+  },
+  "settingsSubtitles": {
+    "message": "字幕"
+  },
+  "settingsDetection": {
+    "message": "检测"
+  },
+  "settingsConcurrency": {
+    "message": "并发分段请求数：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "每个视频的并行请求数。并非越多越快；有些服务器会限速或屏蔽请求过于频繁的客户端。"
+  },
+  "settingsActiveTasks": {
+    "message": "同时下载数：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "同时下载分段的视频数。合并始终一次只处理一个视频。"
+  },
+  "settingsResolution": {
+    "message": "默认分辨率"
+  },
+  "settingsResolutionDesc": {
+    "message": "视频流提供多种画质时选用。若无此画质，则选最接近的较低画质。"
+  },
+  "resolutionHighest": {
+    "message": "最高可用"
+  },
+  "resolutionLowest": {
+    "message": "最低可用"
+  },
+  "settingsFormat": {
+    "message": "输出格式"
+  },
+  "settingsFormatDesc": {
+    "message": "视频流直接复制，不重新编码。“自动”保存为 MP4；若无法存为 MP4，则保存为 MKV。"
+  },
+  "formatAuto": {
+    "message": "自动"
+  },
+  "settingsFolder": {
+    "message": "保存到子文件夹"
+  },
+  "settingsFolderDesc": {
+    "message": "Chrome 下载文件夹中的一个文件夹，如 StreamGrab 或 Videos/StreamGrab。Chrome 在保存第一个视频时会创建它。"
+  },
+  "settingsFolderPlaceholder": {
+    "message": "留空：直接使用下载文件夹"
+  },
+  "settingsFolderSaving": {
+    "message": "保存到：$PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "从队列中移除已完成的任务"
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "已完成的视频仍会列在“已完成”中。"
+  },
+  "settingsSubLanguages": {
+    "message": "字幕语言"
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "这些语言的字幕会在“已检测”标签页中自动勾选，每种语言一条，按此顺序。语言代码如 en、vi 或 pt-BR。"
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "无：自行选择字幕"
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "未找到语言代码。请使用 en、vi 或 pt-BR 等代码。"
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "预选：$LANGUAGES$",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "未预选字幕"
+  },
+  "settingsSubMode": {
+    "message": "字幕保存位置"
+  },
+  "settingsSubModeDesc": {
+    "message": "“在视频中”会将字幕放入 MP4/MKV（HLS 和 DASH；直接视频文件则保存为文件）。"
+  },
+  "subModeFiles": {
+    "message": "文件"
+  },
+  "subModeEmbed": {
+    "message": "在视频中"
+  },
+  "subModeBoth": {
+    "message": "两者"
+  },
+  "settingsSubFormat": {
+    "message": "字幕文件"
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT 可在大多数播放器中播放。WebVTT 保留网站提供的格式。"
+  },
+  "settingsAutoDetect": {
+    "message": "自动检测视频"
+  },
+  "settingsAutoDetectDesc": {
+    "message": "监控页面网络流量，查找受支持的媒体流。"
+  },
+  "settingsHideJunk": {
+    "message": "隐藏广告和预览"
+  },
+  "settingsHideJunkDesc": {
+    "message": "不显示视频广告、缩略图和悬停预览。“已检测”标签页仍可显示它们。"
+  },
+  "commonBack": {
+    "message": "返回"
+  },
+  "aboutTitle": {
+    "message": "关于"
+  },
+  "aboutVersion": {
+    "message": "版本 $VERSION$ · Chrome 扩展程序",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Chrome 扩展程序"
+  },
+  "aboutTagline": {
+    "message": "直接在浏览器中将流媒体视频保存为一个文件。"
+  },
+  "aboutSupportTitle": {
+    "message": "让 StreamGrab 保持免费"
+  },
+  "aboutSupportText": {
+    "message": "无广告、无付费版、无跟踪。如果它为您节省了时间，在 Ko-fi 上请杯咖啡就能帮助它继续发展。"
+  },
+  "aboutSupportButton": {
+    "message": "在 Ko-fi 上支持"
+  },
+  "aboutSupportNote": {
+    "message": "自愿。将打开 ko-fi.com"
+  },
+  "aboutLinkSource": {
+    "message": "源代码"
+  },
+  "aboutLinkIssues": {
+    "message": "报告问题"
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "打开 GitHub Issues"
+  },
+  "aboutLinkChangelog": {
+    "message": "新功能"
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "各版本的更改"
+  },
+  "aboutLicense": {
+    "message": "在您的浏览器中运行，不收集任何数据。StreamGrab 是采用 $LICENSE$ 许可的自由软件；内置的 FFmpeg.wasm 采用 GPL-2.0-or-later 许可。",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
+    }
+  },
+  "commonCancel": {
+    "message": "取消"
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming"
+  },
+  "protoDash": {
+    "message": "MPEG-DASH"
+  },
+  "protoFile": {
+    "message": "视频文件"
+  },
+  "protoFileContainer": {
+    "message": "视频文件 ($CONTAINER$)",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "从页面播放器录制"
+  },
+  "protoLabelFile": {
+    "message": "文件"
+  },
+  "protoLabelRecorded": {
+    "message": "录制"
+  },
+  "headerToDark": {
+    "message": "切换到深色主题"
+  },
+  "headerToLight": {
+    "message": "切换到浅色主题"
+  },
+  "tabsLabel": {
+    "message": "版块"
+  },
+  "tabDetected": {
+    "message": "已检测"
+  },
+  "tabQueue": {
+    "message": "队列"
+  },
+  "tabCompleted": {
+    "message": "已完成"
+  },
+  "tabSettings": {
+    "message": "设置"
+  },
+  "footerFree": {
+    "message": "StreamGrab 是免费的。"
+  },
+  "recToggle": {
+    "message": "从页面录制"
+  },
+  "recToggleHint": {
+    "message": "适用于直播和隐藏视频的播放器"
+  },
+  "recIntro": {
+    "message": "将播放器接收到的内容保存为 MP4。页面会重新加载，然后开始录制；请保持标签页打开、视频播放，并开启声音或让窗口可见。"
+  },
+  "recLooking": {
+    "message": "正在查找页面上的视频…"
+  },
+  "recNone": {
+    "message": "此页面上尚未找到视频播放器。请先播放视频，然后再次打开此处。"
+  },
+  "recSpeed": {
+    "message": "速度"
+  },
+  "recSpeedAria": {
+    "message": "录制速度"
+  },
+  "recSpeedNormal": {
+    "message": "正常 (1×)"
+  },
+  "recSpeedFaster": {
+    "message": "加快 ($RATE$×)",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "不适用于直播"
+  },
+  "recVideoDefault": {
+    "message": "此页面上的视频"
+  },
+  "recVideoInFrame": {
+    "message": "在框架中"
+  },
+  "recRecordAria": {
+    "message": "录制 $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "录制"
+  },
+  "selAll": {
+    "message": "选择所有可下载的视频"
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$ / $TOTAL$",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "已选"
+  },
+  "selOnPage": {
+    "message": "位于本页"
+  },
+  "selClear": {
+    "message": "清空列表"
+  },
+  "selQueuing": {
+    "message": "正在加入队列…"
+  },
+  "selDownloadN": {
+    "message": "下载所选项 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "下载所选项"
+  },
+  "cardNoAudio": {
+    "message": "无音轨"
+  },
+  "cardOptionsAudio": {
+    "message": "音频：$AUDIO$",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · $COUNT$ 条字幕",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "字幕：$NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "选项"
+  },
+  "cardOptionsTitleAll": {
+    "message": "音轨、字幕和文件名"
+  },
+  "cardOptionsTitleAudio": {
+    "message": "音轨和文件名"
+  },
+  "cardOptionsTitleSubs": {
+    "message": "字幕和文件名"
+  },
+  "cardOptionsTitleFile": {
+    "message": "文件名"
+  },
+  "cardSelectTitle": {
+    "message": "选择以下载"
+  },
+  "cardSelectAria": {
+    "message": "选择 $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "移除 $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "从列表中移除"
+  },
+  "cardQualityAria": {
+    "message": "$TITLE$ 的画质",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "可用：$LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "下载 $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "下载"
+  },
+  "cardLiveNote": {
+    "message": "直播：暂不支持下载直播。"
+  },
+  "optAudio": {
+    "message": "音频"
+  },
+  "optSubtitles": {
+    "message": "字幕"
+  },
+  "optFile": {
+    "message": "文件"
+  },
+  "optDetails": {
+    "message": "详情"
+  },
+  "optDefault": {
+    "message": "（默认）"
+  },
+  "availInspecting": {
+    "message": "仍在分析此视频流…"
+  },
+  "availDrm": {
+    "message": "无法下载受 DRM 保护的视频流。"
+  },
+  "availUnavailable": {
+    "message": "此视频流不可用。"
+  },
+  "availLive": {
+    "message": "暂时无法下载直播。"
+  },
+  "availNoDetails": {
+    "message": "没有此视频流的详情。请重新加载页面并再次播放。"
+  },
+  "detectedNoTab": {
+    "message": "没有活动标签页"
+  },
+  "detectedReadError": {
+    "message": "无法读取检测结果"
+  },
+  "detectedAutoOff": {
+    "message": "自动检测已关闭。不会检测新的视频流。"
+  },
+  "detectedTurnOn": {
+    "message": "开启"
+  },
+  "detectedQueued_other": {
+    "message": "已将 $COUNT$ 个下载加入队列。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "$COUNT$ 个无法加入队列；原因见下方。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "查看队列"
+  },
+  "detectedBlockedTitle": {
+    "message": "不支持此网站"
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab 不支持此网站。不会检测或下载其中的视频。"
+  },
+  "detectedEmptyTitle": {
+    "message": "此页面上尚未检测到视频流"
+  },
+  "detectedEmptyBody": {
+    "message": "请开始播放视频。页面加载受支持的视频流后，它们会立即显示在这里。"
+  },
+  "detectedNothingTitle": {
+    "message": "此处没有可检测的内容"
+  },
+  "detectedNothingBody": {
+    "message": "只能在 http 和 https 页面上检测视频流。"
+  },
+  "detectedOnlyJunk": {
+    "message": "此页面上暂时没有像是视频的内容，只有广告或预览。请播放您想要的视频。"
+  },
+  "detectedHidden_other": {
+    "message": "$COUNT$ 个疑似广告或预览已隐藏",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "已另存为 $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "字幕："
+  },
+  "completedFileMissing": {
+    "message": "文件丢失"
+  },
+  "completedFileMissingTip": {
+    "message": "文件已不在 Chrome 保存它的位置（已移动、重命名或删除）。"
+  },
+  "completedShowAria": {
+    "message": "在文件夹中显示 $FILE$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "在文件夹中显示"
+  },
+  "completedMoreAria": {
+    "message": "$TITLE$ 的更多操作",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "从列表中移除"
+  },
+  "completedRemoveItemTip": {
+    "message": "移除此条目；文件保留在原位置"
+  },
+  "completedEmptyTitle": {
+    "message": "没有已完成的下载"
+  },
+  "completedEmptyBody": {
+    "message": "视频合并并保存到“下载”文件夹后会显示在这里。"
+  },
+  "completedCount_other": {
+    "message": "$COUNT$ 个视频",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "已保存文件的总大小"
+  },
+  "completedRemoveMissing": {
+    "message": "移除丢失项 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "移除文件已被移动、重命名或删除的条目"
+  },
+  "completedRemoveAll": {
+    "message": "全部移除"
+  },
+  "completedRemoveAllTip": {
+    "message": "移除此列表中的所有条目；文件保留在原位置"
+  },
+  "completedConfirmTitle": {
+    "message": "要移除所有已完成的下载吗？"
+  },
+  "completedConfirmBody_other": {
+    "message": "将从此列表中移除全部 $COUNT$ 个条目。已保存的文件仍保留在“下载”文件夹中。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$：这是什么意思",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "取消"
+  },
+  "actionStop": {
+    "message": "停止"
+  },
+  "actionRetry": {
+    "message": "重试"
+  },
+  "actionSaveMkv": {
+    "message": "另存为 MKV"
+  },
+  "actionRemove": {
+    "message": "移除"
+  },
+  "actionClear": {
+    "message": "清除"
+  },
+  "actionAria": {
+    "message": "$ACTION$ $TITLE$",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "剩余时间"
+  },
+  "queueSpeed": {
+    "message": "速度"
+  },
+  "queueReusedTip": {
+    "message": "$REUSED$，来自之前的下载",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "剩余 $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "$TITLE$ 的下载进度",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "$TITLE$ 的处理进度",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "总下载进度"
+  },
+  "queueDownloadedSegments": {
+    "message": "已下载 · $SEGMENTS$ 个分段 · $SIZE$",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "录制中"
+  },
+  "queueStoppingBadge": {
+    "message": "正在停止"
+  },
+  "recKeepOpen": {
+    "message": "请保持标签页打开、视频播放，并开启声音或让窗口可见。"
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\n文件：$FILE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "正在下载 $COUNT$ 个视频",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "准备中"
+  },
+  "queueFinished": {
+    "message": "已结束"
+  },
+  "queueClearAll": {
+    "message": "全部清除"
+  },
+  "queueFailedHeading": {
+    "message": "失败或已取消"
+  },
+  "queueRetryAll": {
+    "message": "重试所有失败项 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "关闭错误"
+  },
+  "queueEmptyTitle": {
+    "message": "没有下载"
+  },
+  "queueEmptyBody": {
+    "message": "在“已检测”标签页中选择视频，然后点击“下载”。"
+  },
+  "errExpiredLink": {
+    "message": "视频链接已过期或访问被拒绝。请在视频所在页面重新播放，然后点击“重试”。"
+  },
+  "errVideoChanged": {
+    "message": "开始下载后，服务器上的视频已发生变化。请将其移除并重新下载。"
+  },
+  "errServerSentPage": {
+    "message": "服务器发送的是网页而不是视频数据"
+  },
+  "errServerSentJson": {
+    "message": "服务器发送的是 JSON 文档而不是视频数据"
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$ (HTTP 200)。链接可能已过期，或网站可能要求您登录：请在视频所在页面重新播放，然后点击“重试”",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "服务器错误 (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "服务器正在限制请求频率 (HTTP 429)"
+  },
+  "errHttpFailed": {
+    "message": "请求失败 (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "分段 $POSITION$/$TOTAL$：$PROBLEM$",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "分段 $POSITION$/$TOTAL$ 尝试 $COUNT$ 次后失败：$PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "未录制到任何内容。"
+  },
+  "errFileProblem": {
+    "message": "无法下载视频文件：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "尝试 $COUNT$ 次后仍无法下载视频文件：$PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "无法读取视频文件的大小：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "视频文件只有 $RECEIVED$ / $TOTAL$ 字节",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "不支持 $PROTOCOL$。",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "暂时无法下载直播。"
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "所选画质已不再提供。请重新下载该视频。"
+  },
+  "errSampleAes": {
+    "message": "暂不支持 SAMPLE-AES 加密的视频流。"
+  },
+  "errDrm": {
+    "message": "受 $SYSTEMS$ DRM 保护。不支持受 DRM 保护的视频流。",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "十六进制值格式错误"
+  },
+  "errAesKeyLength": {
+    "message": "AES-128 密钥长度为 $BYTES$ 字节，而不是 16 字节",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "AES-128 IV 必须为 16 字节"
+  },
+  "errDecryptFailed": {
+    "message": "无法解密分段（密钥错误或数据损坏）"
+  },
+  "errEmptyBody": {
+    "message": "响应内容为空"
+  },
+  "errEncryptionUnsupported": {
+    "message": "不支持 $METHOD$ 加密的分段",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "加密分段过大，无法在内存中解密"
+  },
+  "errEmptySegment": {
+    "message": "服务器发送了空分段"
+  },
+  "errSegmentTruncated": {
+    "message": "分段不完整：$RECEIVED$ / $EXPECTED$ 字节",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "长时间未收到数据"
+  },
+  "errNetwork": {
+    "message": "网络错误"
+  },
+  "errDiskFullHint": {
+    "message": "请释放磁盘空间，然后点击“重试”：下载会从中断处继续。"
+  },
+  "errDiskFull": {
+    "message": "磁盘空间不足，无法存储下载内容。$HINT$",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "磁盘空间不足，无法继续（可用 $FREE$）。$HINT$",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "无法存储分段：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "受未知 DRM 保护。不支持受 DRM 保护的视频流。"
+  },
+  "errDownloadFailed": {
+    "message": "下载失败。"
+  },
+  "errMediaFailed": {
+    "message": "媒体处理失败。"
+  },
+  "twoSentences": {
+    "message": "$FIRST$$SECOND$",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "已下载。正在等待 FFmpeg 将轨道合并为一个文件。"
+  },
+  "errKeptSegments": {
+    "message": "已下载的分段已保留：点击“重试”可重新合并并保存。"
+  },
+  "errRetryDownloadAgain": {
+    "message": "点击“重试”可重新下载。"
+  },
+  "errRetryContinues": {
+    "message": "点击“重试”：Chrome 会从中断处继续。"
+  },
+  "errNoSpaceSave": {
+    "message": "磁盘空间不足，无法保存文件。请释放空间，然后点击“重试”。"
+  },
+  "errFileTooLargeFat32": {
+    "message": "文件过大，无法存入“下载”所在的驱动器（FAT32 驱动器的单个文件最大为 4 GB）。"
+  },
+  "errNameTooLong": {
+    "message": "文件名过长，无法存入“下载”文件夹。"
+  },
+  "errAccessDenied": {
+    "message": "Chrome 可能无权写入“下载”文件夹。"
+  },
+  "errBlocked": {
+    "message": "Chrome 或系统阻止了该文件 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "已在 Chrome 的下载内容中取消保存。"
+  },
+  "errChromeClosedSaving": {
+    "message": "保存文件时 Chrome 已关闭。"
+  },
+  "errSaveFailed": {
+    "message": "Chrome 无法保存文件。"
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome 无法保存文件 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome 无法保存文件：$PROBLEM$。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "Chrome 无法将文件保存到“下载”中的“$FOLDER$”文件夹（可能有同名文件阻碍）。请在“设置”中更改文件夹。",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "文件在“下载”中“$FOLDER$”文件夹内的完整路径过长。请在“设置”中选择更短的文件夹。",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "此下载开始后浏览器（或扩展程序）已重启，现在需要重新打开视频所在的页面：请在页面上播放视频，然后点击“重试”。下载会从中断处继续。"
+  },
+  "errFileRemoved": {
+    "message": "该下载已从 Chrome 的下载内容中移除。点击“重试”可重新下载视频。"
+  },
+  "errConnectionLost": {
+    "message": "与服务器的连接已断开 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "服务器无法发送文件 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "服务器无法继续下载 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "下载已在 Chrome 中取消：在其下载列表中被取消，或下载期间 Chrome 已关闭。"
+  },
+  "errChromeClosedDownloading": {
+    "message": "下载期间 Chrome 已关闭。"
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome 无法下载该文件。"
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome 无法下载该文件 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome 无法开始下载：$PROBLEM$。点击“重试”可再试一次。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "服务器拒绝了下载 ($LABEL$)。链接可能已过期，或网站需要视频所在的页面：请在页面上重新播放视频，然后点击“重试”。",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "它发送的是网页而不是视频"
+  },
+  "errSubtitleMissing": {
+    "message": "已下载的数据中没有该字幕轨道。"
+  },
+  "errSubtitleLost": {
+    "message": "浏览器或扩展程序重启时字幕文件丢失。请重新下载视频以获取字幕。"
+  },
+  "errSubtitleSaveError": {
+    "message": "无法保存字幕文件：$PROBLEM$。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "该轨道已不在此任务中"
+  },
+  "errSubtitleFileGone": {
+    "message": "文件已不存在"
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "已在 Chrome 的下载内容中取消保存字幕文件。"
+  },
+  "errSubtitleNoSpace": {
+    "message": "磁盘空间不足，无法保存字幕文件。"
+  },
+  "errSubtitleChromeClosed": {
+    "message": "保存字幕文件时 Chrome 已关闭。"
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome 无法保存字幕文件。"
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome 无法保存字幕文件 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "字幕文件不是 WebVTT"
+  },
+  "errSubtitleEmpty": {
+    "message": "字幕文件中没有字幕"
+  },
+  "errNoData": {
+    "message": "已下载的数据已不存在。"
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "点击“重试”可重新下载视频。"
+  },
+  "errOldLayout": {
+    "message": "此视频由旧版 StreamGrab 下载。请点击“重试”：将复用已下载的分段，然后检查媒体。"
+  },
+  "errSegmentsMissing": {
+    "message": "存储中缺少 $MISSING$ / $TOTAL$ 个分段。",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "点击“重试”可重新下载这些分段。"
+  },
+  "errVideoTrackDamaged": {
+    "message": "视频轨道的存储数据已损坏。"
+  },
+  "errAudioTrackDamaged": {
+    "message": "某条音轨的存储数据已损坏。"
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "音轨“$NAME$”的存储数据已损坏。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg 无法将视频轨道读取为媒体 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg 无法将某条音轨读取为媒体 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg 无法将音轨“$NAME$”读取为媒体 ($REASON$)。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "未找到音频或视频"
+  },
+  "errNotMediaAction": {
+    "message": "服务器发送的可能不是视频分段；点击“重试”可重新下载。"
+  },
+  "errAudioTrackSilent": {
+    "message": "某条音轨中没有声音。"
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "音轨“$NAME$”中没有声音。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$ 不重新编码就无法存入 MP4，而本扩展不支持重新编码。点击“另存为 MKV”可将已下载的视频保存为 MKV 文件（“设置”中的“输出格式”为 MP4）。",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$ 不重新编码就无法存入 MP4。",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "点击“重试”可再试一次；已下载的分段已保留。"
+  },
+  "errMergeTooManyPieces": {
+    "message": "此视频无法合并为一个文件：其时间戳在许多分段中重新开始，因此需要由 $PIECES$ 个片段拼接，超过了 FFmpeg 一次可打开的 $MAX$ 个。",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "重试也会以同样方式失败；已下载的分段已保留。"
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg 无法合并轨道 ($REASON$)。",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "合并后的文件不包含预期的 $VIDEO$ 个视频流和 $AUDIO$ 个音频流。",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "合并后的文件不包含预期的 $VIDEO$ 个视频流、$AUDIO$ 个音频流和 $SUBTITLE$ 个字幕流。",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "合并后的文件比视频短得多（$GOT$ / $EXPECTED$ 秒）。",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "合并后的文件比视频短得多（$GOT$ / $EXPECTED$ 秒；FFmpeg：$SAID$）。",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "磁盘空间不足，无法合并此视频：合并后的文件及其保存副本约需 $NEEDED$，当前可用 $FREE$。",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "磁盘空间不足，无法合并此视频：合并后的文件及其保存副本，加上 Chrome 仍在保存的视频副本，约需 $NEEDED$，当前可用 $FREE$。",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "请释放磁盘空间，然后点击“重试”；已下载的分段已保留。"
+  },
+  "errMediaFailedReason": {
+    "message": "媒体处理失败：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "点击“重试”可再试一次。"
+  },
+  "errMemoryAction": {
+    "message": "请关闭其他标签页后点击“重试”；已下载的分段已保留。"
+  },
+  "errRecordingKeptRetry": {
+    "message": "录制内容已保留：点击“重试”可重新合并。"
+  },
+  "errRecordingRetryKept": {
+    "message": "点击“重试”可再试一次。录制内容已保留。"
+  },
+  "errRecordingMemoryAction": {
+    "message": "请关闭其他标签页后点击“重试”。录制内容已保留。"
+  },
+  "errRecordingDiskAction": {
+    "message": "请释放磁盘空间，然后点击“重试”。录制内容已保留。"
+  },
+  "errRecordingRetryFails": {
+    "message": "重试也会以同样方式失败。录制内容已保留。"
+  },
+  "errFfmpegMemory": {
+    "message": "FFmpeg 内存不足。浏览器最多为其提供 2 GB 内存，不足以处理此视频。"
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg 停止响应，已被终止。"
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg 加载时间过长。"
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg 运行时间过长，已被终止。"
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg 意外停止。"
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg 意外停止：$DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "媒体处理进程无法启动。"
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "媒体处理进程无法启动：$DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg 返回的结果无法读取。"
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg 因之前的错误而停止：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg 已结束，但未写入 $NAME$。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "无法读回合并后的文件：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "FFmpeg 崩溃：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "无法加载 FFmpeg：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "FFmpeg 失败：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg 回到了其输出中已写出的第 $POSITION$ 字节",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$；此输出无法以流方式写入。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "磁盘空间不足，无法写入合并后的文件。"
+  },
+  "errWriteFailed": {
+    "message": "写入合并后的文件失败：$PROBLEM$。",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "该字幕轨道在视频时长内没有字幕。"
+  },
+  "errSubtitleTooLarge": {
+    "message": "该字幕轨道过大，不像是文本字幕。"
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "该字幕轨道不是 WebVTT。"
+  },
+  "errExitCode": {
+    "message": "退出代码 $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "此录制所在的标签页已关闭。请重新打开该页面，并从那里录制。"
+  },
+  "errRecordingPageLeft": {
+    "message": "此录制所在的标签页现在显示的是其他页面。请重新打开该页面，并从那里录制。"
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab 暂时无法访问此页面。请重新加载页面，然后再次录制。"
+  },
+  "errRecordingFrame": {
+    "message": "此视频在页面的框架中播放，该框架在页面重新加载后已改变。请从弹出窗口重新录制。"
+  },
+  "errRecordingTabBusy": {
+    "message": "此标签页中已有视频正在录制。请在该录制结束后重试。"
+  },
+  "errRecordingNotStarted": {
+    "message": "无法开始录制。"
+  },
+  "errRecordingWorker": {
+    "message": "无法录制此页面的播放器（它在 worker 中运行）。"
+  },
+  "errRecordingDrm": {
+    "message": "此视频受保护 (DRM)：无法录制。"
+  },
+  "errRecordingNoStart": {
+    "message": "页面播放器没有开始发送视频。页面重新加载时，请保持页面打开并位于前台。"
+  },
+  "errRecordingStopped": {
+    "message": "页面已停止发送视频。"
+  },
+  "errRecordingDamaged": {
+    "message": "页面发送了损坏的视频数据。"
+  },
+  "errRecordingInvalid": {
+    "message": "无效的录制请求。"
+  },
+  "errRecordingVideoGone": {
+    "message": "此视频已不在页面上。"
+  },
+  "errRecordingStorageBlocked": {
+    "message": "此页面不允许 StreamGrab 录制其播放器（其存储被阻止）。"
+  },
+  "errSubtitleRemoved": {
+    "message": "字幕文件已从 Chrome 的下载内容中移除。"
+  },
+  "errFetchAccessDenied": {
+    "message": "访问被拒绝 (HTTP $STATUS$)。链接可能已过期，或服务器需要页面的会话。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "未找到 (HTTP $STATUS$)。链接可能已过期。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "服务器错误 (HTTP $STATUS$)。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "请求失败 (HTTP $STATUS$)。",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "服务器未及时响应。"
+  },
+  "errFetchNetwork": {
+    "message": "网络错误：$PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "响应过大，不像是播放列表文件。"
+  },
+  "errFileIsPage": {
+    "message": "服务器发送的是网页而不是视频。链接可能已过期，或网站可能要求您登录：请在视频所在页面重新播放。"
+  },
+  "errFileIsJson": {
+    "message": "服务器发送的是 JSON 文档而不是视频。链接可能已过期，或网站可能要求您登录：请在视频所在页面重新播放。"
+  },
+  "errNotMp4OrWebm": {
+    "message": "既不是 MP4 文件，也不是 WebM 文件。"
+  },
+  "errMatroskaNotWebm": {
+    "message": "这是 Matroska 文件 (DocType $DOCTYPE$)，不是 WebM。",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "这是视频流的初始化分段，不是视频文件。"
+  },
+  "errMediaSegment": {
+    "message": "这是视频流的一个分段，不是完整的视频文件。"
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab 不支持此网站。"
+  },
+  "errSubtitlesGone": {
+    "message": "此画质已不再提供所选字幕。"
+  },
+  "errRecordWebPagesOnly": {
+    "message": "只能录制网页上的视频。"
+  },
+  "errRecordingTabBusyShort": {
+    "message": "此标签页中已有视频正在录制。"
+  },
+  "errVideoNotListed": {
+    "message": "此视频已不在列表中。请重新加载页面并再次播放。"
+  },
+  "errStillInspecting": {
+    "message": "仍在分析此视频流。请稍后再试。"
+  },
+  "errDrmUnsupported": {
+    "message": "不支持受 DRM 保护的视频流。"
+  },
+  "errStreamUnavailable": {
+    "message": "此视频流不可用。"
+  },
+  "errAudioGone": {
+    "message": "此画质已不再提供所选音轨。"
+  },
+  "errAlreadyQueued": {
+    "message": "此视频已以相同的画质和音频在队列中。"
+  },
+  "errVideoUnavailable": {
+    "message": "此视频不可用。"
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "所选画质已不再提供。请重新打开列表并再次选择。"
+  },
+  "errEncryptionMethod": {
+    "message": "不支持加密方法 $METHOD$",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "分段 $POSITION$ 使用了不受支持的密钥 URI 协议",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "请输入“下载”中的文件夹，如 StreamGrab 或 Videos/StreamGrab，而不是完整路径。"
+  },
+  "folderNoParent": {
+    "message": "不允许使用“..”：文件夹必须位于“下载”中。"
+  },
+  "folderTooLong": {
+    "message": "最多使用 $MAX$ 个字符：路径过长在 Windows 上会失败。",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "页面未提供其地址"
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "文件过大"
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "文件过大，无法保存（超过 1.5 MB）"
+  },
+  "errDownloadedFileGone": {
+    "message": "已下载的文件已不存在"
+  },
+  "errRecordingKept": {
+    "message": "录制内容已保留。"
+  },
+  "percentValue": {
+    "message": "$VALUE$%",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": "、"
+  }
+}

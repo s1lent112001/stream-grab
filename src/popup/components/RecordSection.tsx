@@ -95,8 +95,13 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
         className="mx-3 flex w-[calc(100%-1.5rem)] cursor-pointer items-center gap-2 rounded-field px-2 py-2 text-left text-meta text-muted transition-colors duration-120 ease-out hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
       >
         <Icon name="chevron" className={`size-[13px] shrink-0 transition-transform duration-150 motion-reduce:transition-none ${open ? '' : '-rotate-90'}`} />
-        <span className="flex-1">
-          <span className="font-semibold text-ink">{t('recToggle')}</span> · {t('recToggleHint')}
+        {/* One line in every language: a hint too long for the row ends in an ellipsis (full text on hover). */}
+        <span className="flex min-w-0 flex-1 whitespace-nowrap">
+          <span className="shrink-0 font-semibold text-ink">{t('recToggle')}</span>
+          <span className="shrink-0 whitespace-pre"> · </span>
+          <span className="min-w-0 truncate" title={t('recToggleHint')}>
+            {t('recToggleHint')}
+          </span>
         </span>
       </button>
       <div id="record-panel" hidden={!open} className="max-h-40 overflow-y-auto px-4 pt-1">
