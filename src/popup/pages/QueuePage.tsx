@@ -1,7 +1,7 @@
 import { memo, useCallback, useState, type ReactNode } from 'react';
 import { DEFAULT_RESERVE_BYTES } from '@/core/download/storage-space';
 import type { DownloadTask, TaskStatus } from '@/core/models/download-task';
-import { describeError, t, textOf, tn, type MessageKey } from '@/shared/i18n/i18n';
+import { describeError, formatPercent, t, textOf, tn, type MessageKey } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
 import { hostnameOf } from '@/shared/utils/url';
 import { Badge, ProtocolBadge } from '../components/Badge';
@@ -142,7 +142,7 @@ function DownloadBody({ task, stats, actions }: { task: DownloadTask; stats: Dow
         <ProgressBar percent={stats.percent} kind={stats.stalled ? 'stalled' : 'download'} label={t('queueDownloadAria', task.source.title)} />
       </div>
       <div className="mt-1.5 flex items-center gap-2.5 text-control tabular-nums">
-        <span className="text-percent text-ink">{stats.percent.toFixed(1)}%</span>
+        <span className="text-percent text-ink">{formatPercent(stats.percent)}</span>
         <span className="min-w-0 flex-1 truncate" title={stats.note}>
           <Stat label={t('queueEta')}>{stats.eta ?? '—'}</Stat>
           <span className="text-muted"> · </span>
@@ -330,7 +330,7 @@ function Summary({ tasks }: { tasks: DownloadTask[] }) {
         <span className="font-bold text-ink">
           {tn('queueSummary', running)}
         </span>
-        <span className="text-muted"> · {percent === undefined ? t('queuePreparing') : `${percent.toFixed(1)}%`}</span>
+        <span className="text-muted"> · {percent === undefined ? t('queuePreparing') : formatPercent(percent)}</span>
       </p>
       <ProgressBar percent={percent ?? 0} label={t('queueOverallAria')} className="min-w-18 flex-1 bg-bg" />
       <span className="shrink-0 text-muted">{formatSpeed(bytesPerSecond)}</span>

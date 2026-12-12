@@ -1,7 +1,6 @@
 import type { Notifier } from '@/core/download/download-coordinator';
 import type { DownloadTask } from '@/core/models/download-task';
-import { i18nReady, t, textOf } from '@/shared/i18n/i18n';
-import { formatBytes } from '@/shared/utils/bytes';
+import { formatSize, i18nReady, t, textOf } from '@/shared/i18n/i18n';
 
 const PREFIX = 'streamgrab-task:';
 
@@ -28,7 +27,7 @@ export function notificationContent(kind: 'completed' | 'failed', task: Download
     const saved = task.output.saved;
     return {
       title: t('notifySavedTitle'),
-      message: saved ? `${fileNameOf(saved.path)} · ${formatBytes(saved.bytes)}` : task.source.title,
+      message: saved ? `${fileNameOf(saved.path)} · ${formatSize(saved.bytes)}` : task.source.title,
       contextMessage: t('notifySavedHint'),
     };
   }

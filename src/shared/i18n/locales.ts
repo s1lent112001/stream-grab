@@ -12,7 +12,7 @@ export const DEFAULT_LOCALE: LocaleCode = 'en';
  * Languages that ship a messages.json, in the order the Language setting lists them. A language
  * joins this list in the phase that adds its file (the locale-files test checks that both agree).
  */
-export const AVAILABLE_LOCALES: readonly LocaleCode[] = ['en'];
+export const AVAILABLE_LOCALES: readonly LocaleCode[] = ['en', 'vi'];
 
 /** Each language named in itself: the Language setting shows these, never translated. */
 export const LOCALE_NAMES: Readonly<Record<LocaleCode, string>> = {

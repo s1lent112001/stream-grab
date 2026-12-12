@@ -195,6 +195,7 @@ describe('Settings: language (1.5.0)', () => {
     expect([...select.options].map((option) => [option.value, option.textContent, option.lang])).toEqual([
       ['auto', 'Follow Chrome', ''],
       ['en', 'English', 'en'],
+      ['vi', 'Tiếng Việt', 'vi'],
     ]);
     expect(view.container.querySelector('#language-label')?.textContent).toBe('Language');
     await act(async () => {

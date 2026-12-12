@@ -1,7 +1,8 @@
 import english from '@/_locales/en/messages.json';
 import { formatMessage, parseMessageFile, type MessageEntry, type MessageFile } from './catalog';
 import { AVAILABLE_LOCALES, DEFAULT_LOCALE, localeTag, resolveLocale, type Language, type LocaleCode } from './locales';
-import { errorText, type Text } from './text';
+import { formatBytes } from '@/shared/utils/bytes';
+import { errorText, type NoteArg, type Text } from './text';
 
 /**
  * Messages of the extension's own pages and notifications (1.5.0).
@@ -28,11 +29,21 @@ interface LocaleState {
   messages: MessageFile;
   plurals: Intl.PluralRules;
   numbers: Intl.NumberFormat;
+  /** One decimal, no grouping: "45.3" / "45,3". */
+  decimals: Intl.NumberFormat;
+  lists: Intl.ListFormat;
 }
 
 function stateOf(code: LocaleCode, messages: MessageFile): LocaleState {
   const tag = localeTag(code);
-  return { code, messages, plurals: new Intl.PluralRules(tag), numbers: new Intl.NumberFormat(tag) };
+  return {
+    code,
+    messages,
+    plurals: new Intl.PluralRules(tag),
+    numbers: new Intl.NumberFormat(tag),
+    decimals: new Intl.NumberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }),
+    lists: new Intl.ListFormat(tag, { type: 'conjunction' }),
+  };
 }
 
 const ENGLISH_STATE = stateOf(DEFAULT_LOCALE, ENGLISH);
@@ -86,6 +97,31 @@ export function tn(key: PluralKey, count: number, ...substitutions: Substitution
   return format(entry, key, [state.numbers.format(count), ...substitutions]);
 }
 
+/** A number written the language's way, decimals as it has them: 1.5 → "1,5" in Vietnamese. */
+export function formatNumber(value: number): string {
+  return state.numbers.format(value);
+}
+
+/** A number with one decimal, written the language's way: 45.3 → "45,3" in Vietnamese. */
+export function formatDecimal(value: number): string {
+  return state.decimals.format(value);
+}
+
+/** A percentage with one decimal: "45.3%". */
+export function formatPercent(value: number): string {
+  return t('percentValue', formatDecimal(value));
+}
+
+/** A file size with the language's decimal mark: "1.5 GB" / "1,5 GB". */
+export function formatSize(bytes: number): string {
+  return formatBytes(bytes, (value) => state.decimals.format(value));
+}
+
+/** Names shown one after the other ("English, Français"): joined by the language's separator. */
+export function joinNames(names: readonly string[]): string {
+  return names.join(t('listSeparator'));
+}
+
 function format(entry: MessageEntry | undefined, key: string, substitutions: readonly Substitution[]): string {
   return entry ? formatMessage(entry, substitutions.map(String)) : key;
 }
@@ -107,7 +143,7 @@ export function englishOf(text: Text): string {
 
 function render(text: Text, locale: LocaleState): string {
   if (typeof text === 'string') return text;
-  const args = (text.args ?? []).map((arg) => (typeof arg === 'object' ? render(arg, locale) : arg));
+  const args = (text.args ?? []).map((arg) => renderArg(arg, locale));
   if (text.count === undefined) return format(locale.messages[text.key] ?? ENGLISH[text.key], text.key, args);
   const entry =
     locale.messages[`${text.key}_${locale.plurals.select(text.count)}`] ??
@@ -115,6 +151,13 @@ function render(text: Text, locale: LocaleState): string {
     ENGLISH[`${text.key}_${ENGLISH_STATE.plurals.select(text.count)}`] ??
     ENGLISH[`${text.key}_other`];
   return format(entry, text.key, [locale.numbers.format(text.count), ...args]);
+}
+
+function renderArg(arg: NoteArg, locale: LocaleState): string | number {
+  if (typeof arg !== 'object') return arg;
+  if ('size' in arg) return formatBytes(arg.size, (value) => locale.decimals.format(value));
+  if ('list' in arg) return locale.lists.format(arg.list);
+  return render(arg, locale);
 }
 
 /** Calls `listener` after each switch of language. Returns an unsubscribe function. */

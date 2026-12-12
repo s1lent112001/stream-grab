@@ -12,6 +12,7 @@ import { probeJob, parseProbeOutput } from '@/core/media/probe';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { DownloadTask } from '@/core/models/download-task';
 import { englishOf } from '@/shared/i18n/i18n';
+import { AVAILABLE_LOCALES } from '@/shared/i18n/locales';
 import { STORAGE_KEYS } from '@/shared/constants';
 import { PREVIEW_PORT } from '@/shared/messaging/protocol';
 import { formatBytes } from '@/shared/utils/bytes';
@@ -1686,5 +1687,166 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     });
     await page.close();
     await ext.close();
+  });
+
+  /**
+   * Room for each language (1.5.0 Phase 3a): the real popup in that language, every tab, the folded
+   * parts of Detected open. A text that is cut off or runs out of its box is reported: an element
+   * wider than its box (`scrollWidth` > `clientWidth`) or, when it clips, taller, unless it is meant
+   * to truncate (an ellipsis, a line clamp) or to scroll.
+   */
+  it.for(AVAILABLE_LOCALES)('fits every tab of the popup in %s at 480 × 520, no text cut off or overflowing (1.5.0)', async (code, { skip }) => {
+    skip(chromeMajor < POPUP_WINDOW_CHROME, `the popup window needs Chrome ${POPUP_WINDOW_CHROME}+`);
+    const ext = await extensionPage();
+    const setSetting = (name: 'language' | 'theme', value: string) =>
+      ext.evaluate(
+        async (key, field, chosen) => {
+          const stored = ((await chrome.storage.local.get(key))[key] ?? {}) as Record<string, unknown>;
+          await chrome.storage.local.set({ [key]: { ...stored, [field]: chosen } });
+        },
+        STORAGE_KEYS.settings,
+        name,
+        value,
+      );
+    await setSetting('language', code);
+    const demo = await browser.newPage();
+    let popup: Page | undefined;
+    const problems: string[] = [];
+    try {
+      const demoUrl = `${site.origin}/download?subtitles`;
+      await demo.goto(demoUrl);
+      const { tabId, streams } = await detected(ext, demoUrl, ['/download/subtitled/subtitled.m3u8']);
+      const stream = streams[0] as DetectedStream;
+      // Rows in Completed and Queue: a saved video with its subtitles, and one cancelled.
+      const saved = await send<{ created: { taskId: string }[] }>(ext, 'downloads/start', { requests: [request(tabId, stream)] });
+      const savedId = saved.created[0]?.taskId;
+      await waitFor('the subtitled video saved', async () => {
+        const found = (await tasks(ext)).find((task) => task.id === savedId);
+        if (found?.status === 'failed') throw new Error(`failed: ${englishOf(found.statusMessage ?? '')}`);
+        return found?.status === 'completed' ? found : undefined;
+      });
+      const again = await send<{ created: { taskId: string }[] }>(ext, 'downloads/start', { requests: [{ ...request(tabId, stream), fileName: `cancelled-${code}` }] });
+      await send(ext, 'downloads/cancel', { taskIds: again.created.map((created) => created.taskId) });
+
+      await demo.bringToFront();
+      const known = new Set(browser.targets());
+      const worker = await (await serviceWorker()).worker();
+      await worker?.evaluate(() => chrome.action.openPopup());
+      const popupTarget = await browser.waitForTarget((target) => !known.has(target) && target.url().includes('/popup/index.html'), { timeout: 10_000 });
+      const page = await popupTarget.asPage();
+      popup = page;
+      await page.waitForSelector('[role="tab"]');
+      expect(await page.evaluate(() => document.documentElement.lang)).toBe(code.replace('_', '-'));
+
+      const measure = () =>
+        page.evaluate(() => {
+          const describe = (element: Element, sizes: string) => {
+            const name = `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ''}`;
+            return `${name} "${(element.textContent ?? '').trim().slice(0, 60)}" ${sizes}`;
+          };
+          // Who holds each text: the nearest box around it (inline spans only colour or bolden it).
+          const owners = new Set<HTMLElement>();
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (!node.textContent?.trim()) continue;
+            let owner = node.parentElement;
+            while (owner && ['inline', 'contents'].includes(getComputedStyle(owner).display)) owner = owner.parentElement;
+            if (owner) owners.add(owner);
+          }
+          const found: string[] = [];
+          for (const element of owners) {
+            // Hidden, screen-reader only, or meant to cut the text short.
+            if (element.closest('[hidden], .sr-only, option, select, script, style')) continue;
+            const style = getComputedStyle(element);
+            if (style.display === 'none' || style.visibility === 'hidden' || element.getClientRects().length === 0) continue;
+            if (style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none') continue;
+            const scrolls = (value: string) => value === 'auto' || value === 'scroll';
+            const wide = !scrolls(style.overflowX) && element.scrollWidth > element.clientWidth + 1;
+            const clipsY = style.overflowY === 'hidden' || style.overflowY === 'clip';
+            const tall = clipsY && element.scrollHeight > element.clientHeight + 1;
+            if (wide || tall) found.push(describe(element, `${String(element.scrollWidth)}/${String(element.clientWidth)} × ${String(element.scrollHeight)}/${String(element.clientHeight)}`));
+          }
+          // Tabs, buttons and option pills hold one line: a second line breaks the row they sit in.
+          for (const element of document.querySelectorAll<HTMLElement>('button, [role="tab"], label:has(> input[type="radio"])')) {
+            if (element.closest('[hidden], .sr-only') || element.getClientRects().length === 0 || !element.textContent?.trim()) continue;
+            // Lines of its text only: an icon beside the text sits on its own baseline.
+            const lines = new Set<number>();
+            const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+              if (!node.textContent?.trim() || node.parentElement?.closest('.sr-only')) continue;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              for (const rect of range.getClientRects()) if (rect.width > 0) lines.add(Math.round(rect.top + rect.height / 2));
+            }
+            if (lines.size > 1) found.push(describe(element, `on ${String(lines.size)} lines`));
+          }
+          // A drop-down cuts its chosen option's text: measure that text against the room it has.
+          const canvas = document.createElement('canvas').getContext('2d');
+          for (const select of document.querySelectorAll('select')) {
+            if (!canvas || select.getClientRects().length === 0) continue;
+            const style = getComputedStyle(select);
+            canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            const text = select.selectedOptions[0]?.textContent ?? '';
+            const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+            const need = canvas.measureText(text).width;
+            if (need > room + 1) found.push(`select#${select.id} "${text}" ${need.toFixed(0)}/${room.toFixed(0)}`);
+          }
+          return found;
+        });
+
+      const tabCount = await page.$$eval('[role="tab"]', (tabs) => tabs.length);
+      // Nothing makes the popup itself wider than its window.
+      const width = await page.evaluate(() => ({ window: window.innerWidth, page: document.documentElement.scrollWidth, body: document.body.getBoundingClientRect().width }));
+      expect(width.page).toBeLessThanOrEqual(width.window);
+      for (let index = 0; index < tabCount; index++) {
+        const name = await page.$$eval('[role="tab"]', (tabs, at) => {
+          const tab = tabs[at] as HTMLElement;
+          tab.click();
+          return tab.textContent ?? '';
+        }, index);
+        await new Promise((done) => setTimeout(done, 300));
+        if (index === 0) {
+          // Detected: the options of each stream and the recording section, open.
+          await page.$$eval('main button[aria-expanded="false"]', (buttons) => {
+            for (const button of buttons) (button).click();
+          });
+          await new Promise((done) => setTimeout(done, 300));
+        }
+        // Each once: the header and tab bar are measured on every tab.
+        for (const problem of await measure()) if (!problems.some((seen) => seen.endsWith(`: ${problem}`))) problems.push(`${name}: ${problem}`);
+        if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) problems.push(`${name}: the popup is wider than its window`);
+      }
+      // STREAMGRAB_SHOTS=<folder>: a picture of every tab in the light and the dark theme, for a look.
+      const shots = process.env['STREAMGRAB_SHOTS'];
+      if (shots) {
+        mkdirSync(shots, { recursive: true });
+        for (const theme of ['light', 'dark']) {
+          await setSetting('theme', theme);
+          for (let index = 0; index < tabCount; index++) {
+            await page.$$eval('[role="tab"]', (tabs, at) => {
+              (tabs[at] as HTMLElement).click();
+            }, index);
+            await new Promise((done) => setTimeout(done, 400));
+            await page.screenshot({ path: join(shots, `${code}-${theme}-${String(index)}.png`) });
+            // And the end of a tab that scrolls.
+            const scrolled = await page.evaluate(() => {
+              const main = document.querySelector('main');
+              if (!main || main.scrollHeight <= main.clientHeight) return false;
+              main.scrollTop = main.scrollHeight;
+              return true;
+            });
+            if (scrolled) await page.screenshot({ path: join(shots, `${code}-${theme}-${String(index)}-end.png`) });
+          }
+        }
+      }
+    } finally {
+      // Whatever the result, the next tests run in Chrome's language and theme again.
+      await setSetting('language', 'auto');
+      if (process.env['STREAMGRAB_SHOTS']) await setSetting('theme', 'system');
+      await popup?.close();
+      await demo.close();
+      await ext.close();
+    }
+    expect(problems).toEqual([]);
   });
 });

@@ -20,7 +20,20 @@ export interface Note {
   args?: NoteArg[];
 }
 
-export type NoteArg = string | number | Note;
+/**
+ * A size in bytes, written when the text is shown: "1.5 GB" in English, "1,5 GB" in Vietnamese
+ * (Phase 3a). The background saves the number, not a formatted string.
+ */
+export interface SizeArg {
+  size: number;
+}
+
+/** Names joined the language's way when the text is shown: "Opus and VP9", "Opus và VP9". */
+export interface ListArg {
+  list: string[];
+}
+
+export type NoteArg = string | number | Note | SizeArg | ListArg;
 
 /** A sentence for the user: a message to look up, or text to show as it is. */
 export type Text = string | Note;
@@ -35,9 +48,20 @@ export function pluralNote(key: PluralKey, count: number, ...args: NoteArg[]): N
   return args.length > 0 ? { key, count, args } : { key, count };
 }
 
+/** A size argument: `note('errDiskFullFree', sizeArg(free), hint)`. */
+export function sizeArg(bytes: number): SizeArg {
+  return { size: bytes };
+}
+
+/** A list argument: `note('reasonMkv', listArg(['Opus', 'VP9']))`. */
+export function listArg(items: readonly string[]): ListArg {
+  return { list: [...items] };
+}
+
 const MAX_DEPTH = 4;
 const MAX_ARGS = 9;
 const MAX_STRING = 2000;
+const MAX_LIST = 20;
 const KEY = /^[A-Za-z][A-Za-z0-9_]{0,99}$/;
 
 /** Text read from storage or a message, in the expected shape; anything else is undefined. */
@@ -64,7 +88,11 @@ function parseNote(raw: unknown, depth: number): Note | undefined {
     for (const arg of args) {
       if (typeof arg === 'string') parsed.push(arg.slice(0, MAX_STRING));
       else if (typeof arg === 'number' && Number.isFinite(arg)) parsed.push(arg);
-      else {
+      else if (isRecord(arg) && typeof arg['size'] === 'number' && Number.isFinite(arg['size'])) parsed.push({ size: arg['size'] });
+      else if (isRecord(arg) && Array.isArray(arg['list']) && arg['list'].every((item) => typeof item === 'string')) {
+        // A longer list is cut, not refused: the rest of the text still shows.
+        parsed.push({ list: arg['list'].slice(0, MAX_LIST).map((item) => item.slice(0, MAX_STRING)) });
+      } else {
         const inner = parseNote(arg, depth + 1);
         if (!inner) return undefined;
         parsed.push(inner);

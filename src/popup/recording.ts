@@ -1,6 +1,6 @@
 import type { DownloadTask } from '@/core/models/download-task';
 import type { RecordingEndReason } from '@/core/recording/recording-journal';
-import { t, tn, type MessageKey } from '@/shared/i18n/i18n';
+import { formatNumber, t, tn, type MessageKey } from '@/shared/i18n/i18n';
 import { formatBytes, formatDuration } from './format';
 
 /** A task recorded from the page's player (1.3.0), not downloaded from the network. */
@@ -58,7 +58,7 @@ export function recordingNotes(task: DownloadTask): RecordingNote[] {
   if (recording.qualityChanges) {
     notes.push({ text: tn('recNoteQuality', recording.qualityChanges), warn: true, info: qualityChangeText() });
   }
-  if (recording.rate && recording.rate !== 1) notes.push({ text: t('recNoteRate', recording.rate), warn: false });
+  if (recording.rate && recording.rate !== 1) notes.push({ text: t('recNoteRate', formatNumber(recording.rate)), warn: false });
   return notes;
 }
 

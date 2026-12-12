@@ -1,5 +1,4 @@
-import { note, type Note } from '@/shared/i18n/text';
-import { formatBytes } from '@/shared/utils/bytes';
+import { note, sizeArg, type Note } from '@/shared/i18n/text';
 import { DiskFullError, StorageWriteError } from './retry-policy';
 
 /**
@@ -27,7 +26,7 @@ export const DEFAULT_RESERVE_BYTES = 256 * 1024 * 1024;
 
 export function diskFullMessage(freeBytes?: number): Note {
   const hint = note('errDiskFullHint');
-  return freeBytes === undefined ? note('errDiskFull', hint) : note('errDiskFullFree', formatBytes(freeBytes), hint);
+  return freeBytes === undefined ? note('errDiskFull', hint) : note('errDiskFullFree', sizeArg(freeBytes), hint);
 }
 
 /** Free bytes from an estimate; undefined when the browser does not say. */

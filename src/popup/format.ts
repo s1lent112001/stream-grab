@@ -7,9 +7,10 @@ import type { DetectedStream, EncryptionKind, MediaProtocol, VariantSummary } fr
 import type { DownloadTask, MediaProgress, TaskProgress, TaskStatus } from '@/core/models/download-task';
 import type { MediaAnalysis, MediaStreamInfo } from '@/core/models/media-info';
 import { codecDisplayName } from '@/core/protocols/codecs';
-import { currentLocaleTag, t, textOf, tn } from '@/shared/i18n/i18n';
+import { currentLocaleTag, formatPercent, joinNames, t, textOf, tn } from '@/shared/i18n/i18n';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
-import { formatBytes } from '@/shared/utils/bytes';
+// Sizes in the popup use the decimal mark of the language in effect.
+import { formatSize as formatBytes } from '@/shared/i18n/i18n';
 import { fileNameOf, hostnameOf } from '@/shared/utils/url';
 
 export { formatBitrate, formatBytes };
@@ -71,7 +72,7 @@ export function taskProgressLine(task: DownloadTask): string | undefined {
   let segments = t('taskSegments', progress.segmentsDone, progress.segmentsTotal);
   if (task.status === 'failed' && progress.segmentsDone > 0) segments = t('taskSegmentsKeptFailed', progress.segmentsDone, progress.segmentsTotal);
   else if (progress.resumedSegments) segments = t('taskSegmentsReused', progress.segmentsDone, progress.segmentsTotal, progress.resumedSegments);
-  const parts = [`${progress.percent.toFixed(1)}%`, ...(file ? [] : [segments]), formatBytes(progress.bytes)];
+  const parts = [formatPercent(progress.percent), ...(file ? [] : [segments]), formatBytes(progress.bytes)];
   if (task.status === 'downloading') parts.push(formatSpeed(progress.bytesPerSecond));
   if (progress.retries > 0) parts.push(tn('retryCount', progress.retries));
   return parts.join(' · ');
@@ -555,11 +556,11 @@ export function completedSubtitles(task: DownloadTask): CompletedSubtitle[] {
     const places = [entry.embedded ? t('subtitleWhereVideo') : '', entry.saved ? `.${extension ?? task.output.subtitleFormat ?? 'srt'}` : ''].filter(Boolean);
     if (entry.error !== undefined) {
       places.push(places.length > 0 ? t('subtitleFileNotSaved') : t('subtitleNotSaved'));
-      return [{ name, where: places.join(', '), error: textOf(entry.error) }];
+      return [{ name, where: joinNames(places), error: textOf(entry.error) }];
     }
     // A file still to come: a progressive file's subtitles are saved after the task completes.
     if (!entry.saved && (!entry.embedded || entry.url !== undefined || entry.downloadId !== undefined)) places.push(t('subtitleSaving'));
-    return places.length > 0 ? [{ name, where: places.join(', ') }] : [];
+    return places.length > 0 ? [{ name, where: joinNames(places) }] : [];
   });
 }
 

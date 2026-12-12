@@ -3056,5 +3056,19 @@
   "errRecordingKept": {
     "message": "The recording is kept.",
     "description": "Queue: follows a reason why merging a recording failed that already says what to do."
+  },
+  "percentValue": {
+    "message": "$VALUE$%",
+    "description": "A percentage with one decimal, such as 45.3%. Write it the way your language writes percentages (for example with a space before %).",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", ",
+    "description": "Goes between names shown one after the other, such as audio languages: English, Français. Usually a comma and a space; Japanese and Chinese use 、."
   }
 }

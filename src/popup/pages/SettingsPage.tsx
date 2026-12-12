@@ -210,7 +210,7 @@ function languageNames(tags: readonly string[]): string {
         return tag;
       }
     })
-    .join(', ');
+    .join(t('listSeparator'));
 }
 
 /**
@@ -482,7 +482,7 @@ export function SettingsPage() {
                 onChange={(subtitleMode) => {
                   update({ subtitleMode });
                 }}
-                className="w-48"
+                className="min-w-48"
               />
             }
           />
@@ -503,7 +503,7 @@ export function SettingsPage() {
                 onChange={(subtitleFormat) => {
                   update({ subtitleFormat });
                 }}
-                className="w-48"
+                className="min-w-48"
               />
             }
           />
@@ -562,7 +562,7 @@ export function SettingsPage() {
                 onChange={(theme) => {
                   update({ theme });
                 }}
-                className="w-48"
+                className="min-w-48"
               />
             }
           />

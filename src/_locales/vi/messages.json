@@ -1,0 +1,2436 @@
+{
+  "appName": {
+    "message": "StreamGrab - Tải video"
+  },
+  "appDesc": {
+    "message": "Tải video từ trang web: chọn chất lượng và lưu một tệp MP4 có âm thanh và phụ đề. Hỗ trợ HLS (m3u8) và DASH."
+  },
+  "actionTitle": {
+    "message": "StreamGrab"
+  },
+  "notifySavedTitle": {
+    "message": "Đã lưu video"
+  },
+  "notifySavedHint": {
+    "message": "Nhấn để mở thư mục chứa tệp"
+  },
+  "notifyFailedTitle": {
+    "message": "Tải xuống thất bại"
+  },
+  "notifyFailedReason": {
+    "message": "Tải xuống thất bại."
+  },
+  "settingsAppearance": {
+    "message": "Giao diện"
+  },
+  "settingsTheme": {
+    "message": "Chủ đề"
+  },
+  "settingsThemeDesc": {
+    "message": "Hệ thống: theo giao diện sáng hoặc tối của Chrome."
+  },
+  "themeSystem": {
+    "message": "Hệ thống"
+  },
+  "themeLight": {
+    "message": "Sáng"
+  },
+  "themeDark": {
+    "message": "Tối"
+  },
+  "settingsLanguage": {
+    "message": "Ngôn ngữ"
+  },
+  "settingsLanguageDesc": {
+    "message": "Theo Chrome: dùng ngôn ngữ hiển thị của Chrome."
+  },
+  "languageFollowChrome": {
+    "message": "Theo Chrome"
+  },
+  "streamCount_other": {
+    "message": "$count$ luồng",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "streamUntitled": {
+    "message": "Luồng không tên"
+  },
+  "taskSaved": {
+    "message": "Đã lưu"
+  },
+  "taskSavedSize": {
+    "message": "Đã lưu · $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "181 MB"
+      }
+    }
+  },
+  "taskWaitingSlot": {
+    "message": "Đang chờ đến lượt tải xuống"
+  },
+  "taskStarting": {
+    "message": "Đang bắt đầu tải xuống…"
+  },
+  "taskResuming": {
+    "message": "Đang tiếp tục · $KEPT$",
+    "placeholders": {
+      "kept": {
+        "content": "$1",
+        "example": "74 / 368 segments already downloaded"
+      }
+    }
+  },
+  "taskPreparing": {
+    "message": "Đang chuẩn bị: đọc danh sách đoạn…"
+  },
+  "taskSegmentsKept": {
+    "message": "Đã có sẵn $DONE$ / $TOTAL$ đoạn",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegments": {
+    "message": "$DONE$ / $TOTAL$ đoạn",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsKeptFailed": {
+    "message": "Giữ lại $DONE$ / $TOTAL$ đoạn",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      }
+    }
+  },
+  "taskSegmentsReused": {
+    "message": "$DONE$ / $TOTAL$ đoạn ($REUSED$ dùng lại)",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "74"
+      },
+      "total": {
+        "content": "$2",
+        "example": "368"
+      },
+      "reused": {
+        "content": "$3",
+        "example": "40"
+      }
+    }
+  },
+  "retryCount_other": {
+    "message": "$COUNT$ lần thử lại",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reusedCount": {
+    "message": "$COUNT$ dùng lại",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "40"
+      }
+    }
+  },
+  "processWaiting": {
+    "message": "Đang chờ FFmpeg…"
+  },
+  "processReading": {
+    "message": "Đang đọc các đoạn đã tải…"
+  },
+  "processLoading": {
+    "message": "Đang khởi động FFmpeg…"
+  },
+  "processCheckVideo": {
+    "message": "FFmpeg đang kiểm tra video…"
+  },
+  "processCheckAudio": {
+    "message": "FFmpeg đang kiểm tra âm thanh…"
+  },
+  "processCheckNamed": {
+    "message": "FFmpeg đang kiểm tra “$NAME$”…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "processCheckVideoStep": {
+    "message": "FFmpeg đang kiểm tra video ($STEP$/$STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "1"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckAudioStep": {
+    "message": "FFmpeg đang kiểm tra âm thanh ($STEP$/$STEPS$)…",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "processCheckNamedStep": {
+    "message": "FFmpeg đang kiểm tra “$NAME$” ($STEP$/$STEPS$)…",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "step": {
+        "content": "$2",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$3",
+        "example": "2"
+      }
+    }
+  },
+  "processMerging": {
+    "message": "Đang ghép các track thành một tệp · $PERCENT$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "52"
+      }
+    }
+  },
+  "processVerifying": {
+    "message": "Đang kiểm tra tệp đã ghép…"
+  },
+  "processSaving": {
+    "message": "Đang lưu vào thư mục Tải xuống…"
+  },
+  "channelMono": {
+    "message": "Mono"
+  },
+  "channelStereo": {
+    "message": "Stereo"
+  },
+  "channelCount": {
+    "message": "$COUNT$ kênh",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "storageLow": {
+    "message": "Sắp hết dung lượng: còn trống $FREE$. Tải xuống tạm dừng khi còn dưới $RESERVE$.",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "3.2 GB"
+      },
+      "reserve": {
+        "content": "$2",
+        "example": "2.0 GB"
+      }
+    }
+  },
+  "storageUsage": {
+    "message": "Dữ liệu đã tải: $USED$ · còn trống $FREE$",
+    "placeholders": {
+      "used": {
+        "content": "$1",
+        "example": "1.5 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "100 GB"
+      }
+    }
+  },
+  "statusInspecting": {
+    "message": "Đang kiểm tra…"
+  },
+  "statusReady": {
+    "message": "Sẵn sàng"
+  },
+  "statusDrm": {
+    "message": "DRM · không hỗ trợ"
+  },
+  "statusUnavailable": {
+    "message": "Không khả dụng"
+  },
+  "tagEncrypted": {
+    "message": "Mã hóa"
+  },
+  "tagMultiQuality": {
+    "message": "Nhiều chất lượng"
+  },
+  "tagLive": {
+    "message": "Trực tiếp"
+  },
+  "tagLikelyAd": {
+    "message": "Có thể là quảng cáo"
+  },
+  "tagLikelyPreview": {
+    "message": "Có thể là bản xem trước"
+  },
+  "qualityAudioOnly": {
+    "message": "Chỉ âm thanh"
+  },
+  "qualitySingle": {
+    "message": "Một chất lượng"
+  },
+  "audioTrackNames_other": {
+    "message": "$COUNT$ track âm thanh: $NAMES$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "names": {
+        "content": "$2",
+        "example": "English / Français / Español"
+      }
+    }
+  },
+  "etaSeconds_other": {
+    "message": "~$COUNT$ giây",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "19"
+      }
+    }
+  },
+  "etaMinutes": {
+    "message": "~$COUNT$ phút",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "etaHours": {
+    "message": "~$HOURS$ giờ",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "etaHoursMinutes": {
+    "message": "~$HOURS$ giờ $MINUTES$ phút",
+    "placeholders": {
+      "hours": {
+        "content": "$1",
+        "example": "1"
+      },
+      "minutes": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "phasePending": {
+    "message": "Đang chờ"
+  },
+  "phaseDownloading": {
+    "message": "Đang tải"
+  },
+  "phaseProcessing": {
+    "message": "Đang xử lý"
+  },
+  "phaseCompleted": {
+    "message": "Hoàn tất"
+  },
+  "phaseFailed": {
+    "message": "Thất bại"
+  },
+  "phaseCancelled": {
+    "message": "Đã hủy"
+  },
+  "estimatePartialNote": {
+    "message": "Có track chưa bắt đầu tải: kích thước của nó chưa được tính, nên tổng sẽ lớn hơn."
+  },
+  "statStalled": {
+    "message": "Bị treo"
+  },
+  "stageWaiting": {
+    "message": "Chờ FFmpeg"
+  },
+  "stageReading": {
+    "message": "Đọc các đoạn"
+  },
+  "stageLoading": {
+    "message": "Khởi động FFmpeg"
+  },
+  "stageAnalysingTrack": {
+    "message": "Phân tích track $STEP$/$STEPS$",
+    "placeholders": {
+      "step": {
+        "content": "$1",
+        "example": "2"
+      },
+      "steps": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "stageAnalysing": {
+    "message": "Phân tích"
+  },
+  "stageMerging": {
+    "message": "Ghép các track"
+  },
+  "stageVerifying": {
+    "message": "Kiểm tra tệp"
+  },
+  "stageSaving": {
+    "message": "Lưu tệp"
+  },
+  "completedAudioTracks_other": {
+    "message": "$COUNT$ track âm thanh",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "subtitlesSaved": {
+    "message": "Lưu thành tệp $FORMAT$ cạnh video",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitlesEmbedded": {
+    "message": "Gắn vào tệp video"
+  },
+  "subtitlesBoth": {
+    "message": "Gắn vào video và lưu thành tệp $FORMAT$ cạnh video",
+    "placeholders": {
+      "format": {
+        "content": "$1",
+        "example": "SRT"
+      }
+    }
+  },
+  "subtitleForced": {
+    "message": "(bắt buộc)"
+  },
+  "subtitleWhereVideo": {
+    "message": "trong video"
+  },
+  "subtitleFileNotSaved": {
+    "message": "chưa lưu được tệp"
+  },
+  "subtitleNotSaved": {
+    "message": "chưa lưu"
+  },
+  "subtitleSaving": {
+    "message": "đang lưu…"
+  },
+  "recEndStopped": {
+    "message": "Bạn đã dừng."
+  },
+  "recEndEnded": {
+    "message": "Video đã phát hết."
+  },
+  "recEndGone": {
+    "message": "Trang đã đóng hoặc chuyển đi trước khi video hết; phần đã ghi được lưu lại."
+  },
+  "recEndLimit": {
+    "message": "Dừng ở giới hạn ghi; phần đã ghi được lưu lại."
+  },
+  "recEndError": {
+    "message": "Bản ghi kết thúc do lỗi; phần đã ghi được lưu lại."
+  },
+  "recEndInterrupted": {
+    "message": "Trình duyệt đã đóng trong lúc ghi; phần đã ghi được lưu lại."
+  },
+  "recQualityChangeInfo": {
+    "message": "Trình phát đã đổi chất lượng trong lúc ghi. Trình phát để Tự động sẽ đổi chất lượng theo tốc độ mạng hoặc kích thước trình phát. Nếu kích thước hình thay đổi, một số trình phát (như VLC) hiển thị sai phần sau đó. Lần sau, hãy chọn một chất lượng cố định trong trình phát trước khi ghi."
+  },
+  "recWaitingReload": {
+    "message": "Đang chờ tải lại trang…"
+  },
+  "recWaitingPlayer": {
+    "message": "Đang chờ trang khởi động trình phát…"
+  },
+  "recLineStopping": {
+    "message": "Đang dừng · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecorded": {
+    "message": "Đã ghi $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recLineRecording": {
+    "message": "Đang ghi · $TIME$ · $SIZE$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "12:34"
+      },
+      "size": {
+        "content": "$2",
+        "example": "220 MB"
+      }
+    }
+  },
+  "recNotePaused": {
+    "message": "Trình phát đang tạm dừng"
+  },
+  "recNoteQuality_other": {
+    "message": "Đổi chất lượng $COUNT$ lần",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recNoteRate": {
+    "message": "Đang phát ở $RATE$×",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "1.5"
+      }
+    }
+  },
+  "settingsLoading": {
+    "message": "Đang tải cài đặt…"
+  },
+  "settingsReset": {
+    "message": "Khôi phục mặc định"
+  },
+  "settingsDownloads": {
+    "message": "Tải xuống"
+  },
+  "settingsSubtitles": {
+    "message": "Phụ đề"
+  },
+  "settingsDetection": {
+    "message": "Phát hiện"
+  },
+  "settingsConcurrency": {
+    "message": "Số yêu cầu đoạn cùng lúc: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      }
+    }
+  },
+  "settingsConcurrencyDesc": {
+    "message": "Số yêu cầu song song cho mỗi video. Nhiều hơn chưa chắc đã nhanh hơn; một số máy chủ giới hạn hoặc chặn ứng dụng gửi quá nhiều yêu cầu."
+  },
+  "settingsActiveTasks": {
+    "message": "Số video tải cùng lúc: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "settingsActiveTasksDesc": {
+    "message": "Số video tải các đoạn cùng lúc. Việc ghép luôn chạy từng video một."
+  },
+  "settingsResolution": {
+    "message": "Độ phân giải mặc định"
+  },
+  "settingsResolutionDesc": {
+    "message": "Được chọn khi luồng có nhiều chất lượng. Nếu không có, dùng mức thấp hơn gần nhất."
+  },
+  "resolutionHighest": {
+    "message": "Cao nhất hiện có"
+  },
+  "resolutionLowest": {
+    "message": "Thấp nhất hiện có"
+  },
+  "settingsFormat": {
+    "message": "Định dạng đầu ra"
+  },
+  "settingsFormatDesc": {
+    "message": "Luồng được sao chép, không mã hóa lại. Tự động lưu MP4, hoặc MKV khi luồng không chứa được trong MP4."
+  },
+  "formatAuto": {
+    "message": "Tự động"
+  },
+  "settingsFolder": {
+    "message": "Lưu vào thư mục con"
+  },
+  "settingsFolderDesc": {
+    "message": "Một thư mục bên trong thư mục tải xuống của Chrome, như StreamGrab hoặc Videos/StreamGrab. Chrome tạo thư mục khi lưu video đầu tiên vào đó."
+  },
+  "settingsFolderPlaceholder": {
+    "message": "Để trống: chính thư mục tải xuống"
+  },
+  "settingsFolderSaving": {
+    "message": "Lưu vào: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "Downloads/StreamGrab"
+      }
+    }
+  },
+  "settingsAutoRemove": {
+    "message": "Xóa tác vụ đã xong khỏi hàng đợi"
+  },
+  "settingsAutoRemoveDesc": {
+    "message": "Video đã xong vẫn có trong thẻ Hoàn tất."
+  },
+  "settingsSubLanguages": {
+    "message": "Ngôn ngữ phụ đề"
+  },
+  "settingsSubLanguagesDesc": {
+    "message": "Phụ đề các ngôn ngữ này được tự chọn trong thẻ Phát hiện, mỗi ngôn ngữ một phụ đề, theo thứ tự này. Mã ngôn ngữ như en, vi hoặc pt-BR."
+  },
+  "settingsSubLanguagesPlaceholder": {
+    "message": "Không có: tự chọn phụ đề"
+  },
+  "settingsSubLanguagesProblem": {
+    "message": "Không tìm thấy mã ngôn ngữ. Dùng mã như en, vi hoặc pt-BR."
+  },
+  "settingsSubLanguagesPreselects": {
+    "message": "Chọn sẵn: $LANGUAGES$",
+    "placeholders": {
+      "languages": {
+        "content": "$1",
+        "example": "English, Vietnamese"
+      }
+    }
+  },
+  "settingsSubLanguagesNone": {
+    "message": "Không chọn sẵn phụ đề"
+  },
+  "settingsSubMode": {
+    "message": "Nơi lưu phụ đề"
+  },
+  "settingsSubModeDesc": {
+    "message": "Trong video: gắn vào MP4/MKV (HLS và DASH; tệp video trực tiếp nhận tệp riêng)."
+  },
+  "subModeFiles": {
+    "message": "Tệp"
+  },
+  "subModeEmbed": {
+    "message": "Trong video"
+  },
+  "subModeBoth": {
+    "message": "Cả hai"
+  },
+  "settingsSubFormat": {
+    "message": "Tệp phụ đề"
+  },
+  "settingsSubFormatDesc": {
+    "message": "SRT phát được trên hầu hết trình phát. WebVTT giữ định dạng của trang."
+  },
+  "settingsAutoDetect": {
+    "message": "Tự động phát hiện video"
+  },
+  "settingsAutoDetectDesc": {
+    "message": "Theo dõi lưu lượng mạng của trang để tìm luồng media được hỗ trợ."
+  },
+  "settingsHideJunk": {
+    "message": "Ẩn quảng cáo và bản xem trước"
+  },
+  "settingsHideJunkDesc": {
+    "message": "Bỏ qua video quảng cáo, ảnh thu nhỏ và bản xem trước khi rê chuột. Thẻ Phát hiện vẫn có thể hiện chúng."
+  },
+  "commonBack": {
+    "message": "Quay lại"
+  },
+  "aboutTitle": {
+    "message": "Giới thiệu"
+  },
+  "aboutVersion": {
+    "message": "Phiên bản $VERSION$ · Tiện ích Chrome",
+    "placeholders": {
+      "version": {
+        "content": "$1",
+        "example": "1.5.0"
+      }
+    }
+  },
+  "aboutChromeExtension": {
+    "message": "Tiện ích Chrome"
+  },
+  "aboutTagline": {
+    "message": "Lưu video phát trực tuyến thành một tệp, ngay trong trình duyệt."
+  },
+  "aboutSupportTitle": {
+    "message": "Giúp StreamGrab luôn miễn phí"
+  },
+  "aboutSupportText": {
+    "message": "Không quảng cáo, không bản trả phí, không theo dõi. Nếu nó giúp bạn tiết kiệm thời gian, một ly cà phê trên Ko-fi sẽ giúp dự án tiếp tục."
+  },
+  "aboutSupportButton": {
+    "message": "Ủng hộ trên Ko-fi"
+  },
+  "aboutSupportNote": {
+    "message": "Không bắt buộc. Mở ko-fi.com"
+  },
+  "aboutLinkSource": {
+    "message": "Mã nguồn"
+  },
+  "aboutLinkIssues": {
+    "message": "Báo lỗi"
+  },
+  "aboutLinkIssuesDetail": {
+    "message": "Mở GitHub Issues"
+  },
+  "aboutLinkChangelog": {
+    "message": "Có gì mới"
+  },
+  "aboutLinkChangelogDetail": {
+    "message": "Thay đổi trong từng phiên bản"
+  },
+  "aboutLicense": {
+    "message": "Chạy trong trình duyệt của bạn và không thu thập dữ liệu. StreamGrab là phần mềm tự do theo giấy phép $LICENSE$; FFmpeg.wasm đi kèm dùng GPL-2.0-or-later.",
+    "placeholders": {
+      "license": {
+        "content": "$1",
+        "example": "GPL-3.0-or-later"
+      }
+    }
+  },
+  "commonCancel": {
+    "message": "Hủy"
+  },
+  "protoHls": {
+    "message": "HTTP Live Streaming"
+  },
+  "protoDash": {
+    "message": "MPEG-DASH"
+  },
+  "protoFile": {
+    "message": "Tệp video"
+  },
+  "protoFileContainer": {
+    "message": "Tệp video ($CONTAINER$)",
+    "placeholders": {
+      "container": {
+        "content": "$1",
+        "example": "MP4"
+      }
+    }
+  },
+  "protoPlayer": {
+    "message": "Ghi từ trình phát của trang"
+  },
+  "protoLabelFile": {
+    "message": "Tệp"
+  },
+  "protoLabelRecorded": {
+    "message": "Đã ghi"
+  },
+  "headerToDark": {
+    "message": "Chuyển sang giao diện tối"
+  },
+  "headerToLight": {
+    "message": "Chuyển sang giao diện sáng"
+  },
+  "tabsLabel": {
+    "message": "Các mục"
+  },
+  "tabDetected": {
+    "message": "Phát hiện"
+  },
+  "tabQueue": {
+    "message": "Hàng đợi"
+  },
+  "tabCompleted": {
+    "message": "Hoàn tất"
+  },
+  "tabSettings": {
+    "message": "Cài đặt"
+  },
+  "footerFree": {
+    "message": "StreamGrab miễn phí."
+  },
+  "recToggle": {
+    "message": "Ghi từ trang"
+  },
+  "recToggleHint": {
+    "message": "luồng trực tiếp và trình phát ẩn video"
+  },
+  "recIntro": {
+    "message": "Lưu những gì trình phát nhận được, thành MP4. Trang sẽ tải lại rồi bắt đầu ghi; hãy giữ thẻ mở và video đang phát, có bật âm thanh hoặc cửa sổ đang hiển thị."
+  },
+  "recLooking": {
+    "message": "Đang tìm video trên trang…"
+  },
+  "recNone": {
+    "message": "Chưa thấy trình phát video nào trên trang này. Hãy bật video rồi mở lại mục này."
+  },
+  "recSpeed": {
+    "message": "Tốc độ"
+  },
+  "recSpeedAria": {
+    "message": "Tốc độ ghi"
+  },
+  "recSpeedNormal": {
+    "message": "Bình thường (1×)"
+  },
+  "recSpeedFaster": {
+    "message": "Nhanh hơn ($RATE$×)",
+    "placeholders": {
+      "rate": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "recNotLive": {
+    "message": "Không áp dụng cho trực tiếp"
+  },
+  "recVideoDefault": {
+    "message": "Video trên trang này"
+  },
+  "recVideoInFrame": {
+    "message": "Trong khung"
+  },
+  "recRecordAria": {
+    "message": "Ghi $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Video on this page"
+      }
+    }
+  },
+  "recRecordButton": {
+    "message": "Ghi"
+  },
+  "selAll": {
+    "message": "Chọn tất cả video tải được"
+  },
+  "selOfTotal": {
+    "message": "$SELECTED$ / $TOTAL$",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5"
+      }
+    }
+  },
+  "selSelected": {
+    "message": "đã chọn"
+  },
+  "selOnPage": {
+    "message": "trên trang này"
+  },
+  "selClear": {
+    "message": "Xóa danh sách"
+  },
+  "selQueuing": {
+    "message": "Đang thêm…"
+  },
+  "selDownloadN": {
+    "message": "Tải mục đã chọn ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "selDownload": {
+    "message": "Tải mục đã chọn"
+  },
+  "cardNoAudio": {
+    "message": "Không có âm thanh"
+  },
+  "cardOptionsAudio": {
+    "message": "Âm thanh: $AUDIO$",
+    "placeholders": {
+      "audio": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsAudioSubs_other": {
+    "message": "$AUDIO$ · $COUNT$ phụ đề",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "English"
+      }
+    }
+  },
+  "cardOptionsSubtitles": {
+    "message": "Phụ đề: $NAMES$",
+    "placeholders": {
+      "names": {
+        "content": "$1",
+        "example": "English, Français"
+      }
+    }
+  },
+  "cardOptions": {
+    "message": "Tùy chọn"
+  },
+  "cardOptionsTitleAll": {
+    "message": "Track âm thanh, phụ đề và tên tệp"
+  },
+  "cardOptionsTitleAudio": {
+    "message": "Track âm thanh và tên tệp"
+  },
+  "cardOptionsTitleSubs": {
+    "message": "Phụ đề và tên tệp"
+  },
+  "cardOptionsTitleFile": {
+    "message": "Tên tệp"
+  },
+  "cardSelectTitle": {
+    "message": "Chọn để tải xuống"
+  },
+  "cardSelectAria": {
+    "message": "Chọn $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveAria": {
+    "message": "Xóa $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardRemoveTitle": {
+    "message": "Xóa khỏi danh sách"
+  },
+  "cardQualityAria": {
+    "message": "Chất lượng của $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardQualityAvailable": {
+    "message": "Hiện có: $LIST$",
+    "placeholders": {
+      "list": {
+        "content": "$1",
+        "example": "1080p · 720p · 480p"
+      }
+    }
+  },
+  "cardDownloadAria": {
+    "message": "Tải xuống $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "cardDownload": {
+    "message": "Tải xuống"
+  },
+  "cardLiveNote": {
+    "message": "Luồng trực tiếp: chưa hỗ trợ tải luồng trực tiếp."
+  },
+  "optAudio": {
+    "message": "Âm thanh"
+  },
+  "optSubtitles": {
+    "message": "Phụ đề"
+  },
+  "optFile": {
+    "message": "Tệp"
+  },
+  "optDetails": {
+    "message": "Chi tiết"
+  },
+  "optDefault": {
+    "message": "(mặc định)"
+  },
+  "availInspecting": {
+    "message": "Vẫn đang kiểm tra luồng này…"
+  },
+  "availDrm": {
+    "message": "Không thể tải luồng có bảo vệ DRM."
+  },
+  "availUnavailable": {
+    "message": "Luồng này không khả dụng."
+  },
+  "availLive": {
+    "message": "Chưa thể tải luồng trực tiếp."
+  },
+  "availNoDetails": {
+    "message": "Không có thông tin về luồng này. Hãy tải lại trang và phát lại video."
+  },
+  "detectedNoTab": {
+    "message": "Không có thẻ đang mở"
+  },
+  "detectedReadError": {
+    "message": "Không đọc được danh sách phát hiện"
+  },
+  "detectedAutoOff": {
+    "message": "Tự động phát hiện đang tắt. Luồng mới sẽ không được phát hiện."
+  },
+  "detectedTurnOn": {
+    "message": "Bật"
+  },
+  "detectedQueued_other": {
+    "message": "Đã thêm $COUNT$ mục vào hàng đợi.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "detectedNotQueued_other": {
+    "message": "$COUNT$ mục không thêm được; xem lý do bên dưới.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "detectedViewQueue": {
+    "message": "Xem hàng đợi"
+  },
+  "detectedBlockedTitle": {
+    "message": "Trang này không được hỗ trợ"
+  },
+  "detectedBlockedBody": {
+    "message": "StreamGrab không hỗ trợ trang này. Video trên trang sẽ không được phát hiện hay tải xuống."
+  },
+  "detectedEmptyTitle": {
+    "message": "Chưa phát hiện luồng nào trên trang này"
+  },
+  "detectedEmptyBody": {
+    "message": "Hãy bắt đầu phát video. Luồng được hỗ trợ sẽ hiện ở đây ngay khi trang tải chúng."
+  },
+  "detectedNothingTitle": {
+    "message": "Không có gì để phát hiện ở đây"
+  },
+  "detectedNothingBody": {
+    "message": "Chỉ phát hiện được luồng trên trang http và https."
+  },
+  "detectedOnlyJunk": {
+    "message": "Trên trang này chưa có gì giống video, chỉ có quảng cáo hoặc bản xem trước. Hãy phát video bạn muốn."
+  },
+  "detectedHidden_other": {
+    "message": "$COUNT$ mục bị ẩn vì có thể là quảng cáo hoặc bản xem trước",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "completedSavedAs": {
+    "message": "Đã lưu thành $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie (1).mp4"
+      }
+    }
+  },
+  "completedSubtitlesLabel": {
+    "message": "Phụ đề:"
+  },
+  "completedFileMissing": {
+    "message": "Mất tệp"
+  },
+  "completedFileMissingTip": {
+    "message": "Tệp không còn ở nơi Chrome đã lưu (đã bị chuyển, đổi tên hoặc xóa)."
+  },
+  "completedShowAria": {
+    "message": "Mở thư mục chứa $FILE$",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "actionShowInFolder": {
+    "message": "Mở thư mục"
+  },
+  "completedMoreAria": {
+    "message": "Thao tác khác cho $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "completedRemoveItem": {
+    "message": "Xóa khỏi danh sách"
+  },
+  "completedRemoveItemTip": {
+    "message": "Xóa mục này; tệp vẫn ở nguyên chỗ"
+  },
+  "completedEmptyTitle": {
+    "message": "Chưa có video nào hoàn tất"
+  },
+  "completedEmptyBody": {
+    "message": "Video sẽ hiện ở đây sau khi được ghép và lưu vào thư mục Tải xuống."
+  },
+  "completedCount_other": {
+    "message": "$COUNT$ video",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
+  "completedTotalTip": {
+    "message": "Tổng dung lượng các tệp đã lưu"
+  },
+  "completedRemoveMissing": {
+    "message": "Xóa mục mất tệp ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "completedRemoveMissingTip": {
+    "message": "Xóa các mục có tệp đã bị chuyển, đổi tên hoặc xóa"
+  },
+  "completedRemoveAll": {
+    "message": "Xóa tất cả"
+  },
+  "completedRemoveAllTip": {
+    "message": "Xóa mọi mục khỏi danh sách này; các tệp vẫn ở nguyên chỗ"
+  },
+  "completedConfirmTitle": {
+    "message": "Xóa tất cả mục đã hoàn tất?"
+  },
+  "completedConfirmBody_other": {
+    "message": "Cả $COUNT$ mục sẽ bị xóa khỏi danh sách này. Các tệp đã lưu vẫn ở trong thư mục Tải xuống.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "recInfoLabel": {
+    "message": "$NOTE$: nghĩa là gì",
+    "placeholders": {
+      "note": {
+        "content": "$1",
+        "example": "Quality changed"
+      }
+    }
+  },
+  "actionCancel": {
+    "message": "Hủy"
+  },
+  "actionStop": {
+    "message": "Dừng"
+  },
+  "actionRetry": {
+    "message": "Thử lại"
+  },
+  "actionSaveMkv": {
+    "message": "Lưu thành MKV"
+  },
+  "actionRemove": {
+    "message": "Xóa"
+  },
+  "actionClear": {
+    "message": "Dọn"
+  },
+  "actionAria": {
+    "message": "$ACTION$ $TITLE$",
+    "placeholders": {
+      "action": {
+        "content": "$1",
+        "example": "Cancel"
+      },
+      "title": {
+        "content": "$2",
+        "example": "My video"
+      }
+    }
+  },
+  "queueEta": {
+    "message": "Còn"
+  },
+  "queueSpeed": {
+    "message": "Tốc độ"
+  },
+  "queueReusedTip": {
+    "message": "$REUSED$ từ lần chạy trước",
+    "placeholders": {
+      "reused": {
+        "content": "$1",
+        "example": "40 reused"
+      }
+    }
+  },
+  "queueRemaining": {
+    "message": "Còn lại $SIZE$",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "145 MB"
+      }
+    }
+  },
+  "queueDownloadAria": {
+    "message": "Tiến độ tải $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueProcessingAria": {
+    "message": "Tiến độ xử lý $TITLE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      }
+    }
+  },
+  "queueOverallAria": {
+    "message": "Tiến độ tải tổng thể"
+  },
+  "queueDownloadedSegments": {
+    "message": "Đã tải · $SEGMENTS$ đoạn · $SIZE$",
+    "placeholders": {
+      "segments": {
+        "content": "$1",
+        "example": "368"
+      },
+      "size": {
+        "content": "$2",
+        "example": "181 MB"
+      }
+    }
+  },
+  "queueRecordingBadge": {
+    "message": "Đang ghi"
+  },
+  "queueStoppingBadge": {
+    "message": "Đang dừng"
+  },
+  "recKeepOpen": {
+    "message": "Giữ thẻ mở và video đang phát, có bật âm thanh hoặc cửa sổ đang hiển thị."
+  },
+  "queueRowTip": {
+    "message": "$TITLE$\nTệp: $FILE$",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "My video"
+      },
+      "file": {
+        "content": "$2",
+        "example": "Movie.mp4"
+      }
+    }
+  },
+  "queueSummary_other": {
+    "message": "Đang tải $COUNT$ video",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queuePreparing": {
+    "message": "đang chuẩn bị"
+  },
+  "queueFinished": {
+    "message": "Đã xong"
+  },
+  "queueClearAll": {
+    "message": "Dọn tất cả"
+  },
+  "queueFailedHeading": {
+    "message": "Thất bại hoặc đã hủy"
+  },
+  "queueRetryAll": {
+    "message": "Thử lại mục lỗi ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "queueDismissAria": {
+    "message": "Đóng thông báo lỗi"
+  },
+  "queueEmptyTitle": {
+    "message": "Không có tải xuống nào"
+  },
+  "queueEmptyBody": {
+    "message": "Chọn video ở thẻ Phát hiện rồi bấm Tải xuống."
+  },
+  "errExpiredLink": {
+    "message": "Liên kết video đã hết hạn hoặc bị từ chối truy cập. Hãy phát lại video trên trang của nó, rồi bấm Thử lại."
+  },
+  "errVideoChanged": {
+    "message": "Video trên máy chủ đã thay đổi kể từ khi bắt đầu tải. Hãy xóa nó và tải lại."
+  },
+  "errServerSentPage": {
+    "message": "Máy chủ gửi một trang web thay vì dữ liệu video"
+  },
+  "errServerSentJson": {
+    "message": "Máy chủ gửi một tài liệu JSON thay vì dữ liệu video"
+  },
+  "errContentHint": {
+    "message": "$PROBLEM$ (HTTP 200). Liên kết có thể đã hết hạn, hoặc trang yêu cầu đăng nhập: hãy phát lại video trên trang của nó, rồi bấm Thử lại",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "The server sent a web page instead of video data"
+      }
+    }
+  },
+  "errHttpServer": {
+    "message": "Lỗi máy chủ (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errHttpRateLimited": {
+    "message": "Máy chủ đang giới hạn số yêu cầu (HTTP 429)"
+  },
+  "errHttpFailed": {
+    "message": "Yêu cầu thất bại (HTTP $STATUS$)",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errSegmentProblem": {
+    "message": "Đoạn $POSITION$ / $TOTAL$: $PROBLEM$",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$3",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errSegmentGaveUp_other": {
+    "message": "Đoạn $POSITION$ / $TOTAL$ thất bại sau $COUNT$ lần thử: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "position": {
+        "content": "$2",
+        "example": "12"
+      },
+      "total": {
+        "content": "$3",
+        "example": "340"
+      },
+      "problem": {
+        "content": "$4",
+        "example": "Server error (HTTP 503)"
+      }
+    }
+  },
+  "errNothingRecorded": {
+    "message": "Không ghi được gì."
+  },
+  "errFileProblem": {
+    "message": "Không tải được tệp video: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileGaveUp_other": {
+    "message": "Không tải được tệp video sau $COUNT$ lần thử: $PROBLEM$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      },
+      "problem": {
+        "content": "$2",
+        "example": "No data received for too long"
+      }
+    }
+  },
+  "errFileSizeUnread": {
+    "message": "Không đọc được kích thước tệp video: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Request failed (HTTP 403)"
+      }
+    }
+  },
+  "errFileShort": {
+    "message": "Tệp video mới có $RECEIVED$ / $TOTAL$ byte",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "1048576"
+      },
+      "total": {
+        "content": "$2",
+        "example": "52428800"
+      }
+    }
+  },
+  "errProtocolUnsupported": {
+    "message": "Không hỗ trợ $PROTOCOL$.",
+    "placeholders": {
+      "protocol": {
+        "content": "$1",
+        "example": "DASH"
+      }
+    }
+  },
+  "errLiveNotYet": {
+    "message": "Chưa thể tải luồng trực tiếp."
+  },
+  "errQualityGoneDownloadAgain": {
+    "message": "Chất lượng đã chọn không còn được cung cấp. Hãy tải lại video."
+  },
+  "errSampleAes": {
+    "message": "Chưa hỗ trợ luồng mã hóa SAMPLE-AES."
+  },
+  "errDrm": {
+    "message": "Được bảo vệ bằng DRM $SYSTEMS$. Không hỗ trợ luồng có bảo vệ DRM.",
+    "placeholders": {
+      "systems": {
+        "content": "$1",
+        "example": "Widevine / PlayReady"
+      }
+    }
+  },
+  "errHexMalformed": {
+    "message": "Giá trị thập lục phân không hợp lệ"
+  },
+  "errAesKeyLength": {
+    "message": "Khóa AES-128 dài $BYTES$ byte thay vì 16",
+    "placeholders": {
+      "bytes": {
+        "content": "$1",
+        "example": "32"
+      }
+    }
+  },
+  "errAesIvLength": {
+    "message": "IV AES-128 phải dài 16 byte"
+  },
+  "errDecryptFailed": {
+    "message": "Không giải mã được một đoạn (sai khóa hoặc dữ liệu hỏng)"
+  },
+  "errEmptyBody": {
+    "message": "Phản hồi rỗng"
+  },
+  "errEncryptionUnsupported": {
+    "message": "Không hỗ trợ đoạn mã hóa $METHOD$",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "SAMPLE-AES"
+      }
+    }
+  },
+  "errEncryptedTooLarge": {
+    "message": "Đoạn mã hóa quá lớn để giải mã trong bộ nhớ"
+  },
+  "errEmptySegment": {
+    "message": "Máy chủ gửi một đoạn rỗng"
+  },
+  "errSegmentTruncated": {
+    "message": "Đoạn bị cắt cụt: $RECEIVED$ / $EXPECTED$ byte",
+    "placeholders": {
+      "received": {
+        "content": "$1",
+        "example": "20480"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "65536"
+      }
+    }
+  },
+  "errStalled": {
+    "message": "Quá lâu không nhận được dữ liệu"
+  },
+  "errNetwork": {
+    "message": "Lỗi mạng"
+  },
+  "errDiskFullHint": {
+    "message": "Hãy giải phóng dung lượng ổ đĩa rồi bấm Thử lại: tải xuống sẽ tiếp tục từ chỗ đã dừng."
+  },
+  "errDiskFull": {
+    "message": "Không đủ dung lượng ổ đĩa để lưu dữ liệu tải. $HINT$",
+    "placeholders": {
+      "hint": {
+        "content": "$1",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errDiskFullFree": {
+    "message": "Không đủ dung lượng ổ đĩa để tiếp tục (còn trống $FREE$). $HINT$",
+    "placeholders": {
+      "free": {
+        "content": "$1",
+        "example": "120 MB"
+      },
+      "hint": {
+        "content": "$2",
+        "example": "Free up disk space, then press Retry: the download continues where it stopped."
+      }
+    }
+  },
+  "errStoreSegment": {
+    "message": "Không lưu được một đoạn: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "UnknownError"
+      }
+    }
+  },
+  "errDrmUnidentified": {
+    "message": "Được bảo vệ bằng một DRM không xác định. Không hỗ trợ luồng có bảo vệ DRM."
+  },
+  "errDownloadFailed": {
+    "message": "Tải xuống thất bại."
+  },
+  "errMediaFailed": {
+    "message": "Xử lý media thất bại."
+  },
+  "twoSentences": {
+    "message": "$FIRST$ $SECOND$",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "Chrome closed while saving the file."
+      },
+      "second": {
+        "content": "$2",
+        "example": "Press Retry to download it again."
+      }
+    }
+  },
+  "statusDownloaded": {
+    "message": "Đã tải xong. Đang chờ FFmpeg ghép các track thành một tệp."
+  },
+  "errKeptSegments": {
+    "message": "Các đoạn đã tải vẫn được giữ: bấm Thử lại để ghép và lưu lại."
+  },
+  "errRetryDownloadAgain": {
+    "message": "Bấm Thử lại để tải lại."
+  },
+  "errRetryContinues": {
+    "message": "Bấm Thử lại: Chrome sẽ tiếp tục từ chỗ đã dừng."
+  },
+  "errNoSpaceSave": {
+    "message": "Không đủ dung lượng ổ đĩa để lưu tệp. Hãy giải phóng dung lượng rồi bấm Thử lại."
+  },
+  "errFileTooLargeFat32": {
+    "message": "Tệp quá lớn cho ổ chứa thư mục Tải xuống (ổ FAT32 chỉ chứa tối đa 4 GB mỗi tệp)."
+  },
+  "errNameTooLong": {
+    "message": "Tên tệp quá dài cho thư mục Tải xuống."
+  },
+  "errAccessDenied": {
+    "message": "Chrome không được phép ghi vào thư mục Tải xuống."
+  },
+  "errBlocked": {
+    "message": "Chrome hoặc hệ thống đã chặn tệp ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_BLOCKED"
+      }
+    }
+  },
+  "errSaveCancelled": {
+    "message": "Việc lưu đã bị hủy trong danh sách tải xuống của Chrome."
+  },
+  "errChromeClosedSaving": {
+    "message": "Chrome đã đóng trong lúc lưu tệp."
+  },
+  "errSaveFailed": {
+    "message": "Chrome không lưu được tệp."
+  },
+  "errSaveFailedReason": {
+    "message": "Chrome không lưu được tệp ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSaveError": {
+    "message": "Chrome không lưu được tệp: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid filename"
+      }
+    }
+  },
+  "errFolderInTheWay": {
+    "message": "Chrome không lưu được tệp vào thư mục “$FOLDER$” trong Tải xuống (có thể một tệp trùng tên đang cản). Hãy đổi thư mục trong Cài đặt.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errFolderPathTooLong": {
+    "message": "Đường dẫn đầy đủ của tệp trong thư mục “$FOLDER$” của Tải xuống quá dài. Hãy chọn thư mục ngắn hơn trong Cài đặt.",
+    "placeholders": {
+      "folder": {
+        "content": "$1",
+        "example": "Videos"
+      }
+    }
+  },
+  "errContextLost": {
+    "message": "Trình duyệt (hoặc tiện ích) đã khởi động lại kể từ khi bắt đầu tải, và giờ video cần đến trang của nó: hãy phát video trên trang của nó, rồi bấm Thử lại. Tải xuống sẽ tiếp tục từ chỗ đã dừng."
+  },
+  "errFileRemoved": {
+    "message": "Mục tải đã bị xóa khỏi danh sách tải xuống của Chrome. Bấm Thử lại để tải lại video."
+  },
+  "errConnectionLost": {
+    "message": "Mất kết nối tới máy chủ ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "NETWORK_FAILED"
+      }
+    }
+  },
+  "errServerFailed": {
+    "message": "Máy chủ không gửi được tệp ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_FAILED"
+      }
+    }
+  },
+  "errServerNoRange": {
+    "message": "Máy chủ không thể tiếp tục tải ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "SERVER_NO_RANGE"
+      }
+    }
+  },
+  "errDownloadCancelled": {
+    "message": "Việc tải đã bị hủy trong Chrome: trong danh sách tải xuống, hoặc do Chrome đóng khi đang tải."
+  },
+  "errChromeClosedDownloading": {
+    "message": "Chrome đã đóng trong lúc tải."
+  },
+  "errBrowserDownloadFailed": {
+    "message": "Chrome không tải được tệp."
+  },
+  "errBrowserDownloadFailedReason": {
+    "message": "Chrome không tải được tệp ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errStartFailed": {
+    "message": "Chrome không bắt đầu tải được: $PROBLEM$. Bấm Thử lại để thử lần nữa.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Invalid URL"
+      }
+    }
+  },
+  "errRefused": {
+    "message": "Máy chủ từ chối tải ($LABEL$). Liên kết có thể đã hết hạn, hoặc trang cần mở trang của video: hãy phát lại video trên trang của nó, rồi bấm Thử lại.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "HTTP 403"
+      }
+    }
+  },
+  "errRefusedWebPage": {
+    "message": "máy chủ gửi một trang web thay vì video"
+  },
+  "errSubtitleMissing": {
+    "message": "Track phụ đề không có trong dữ liệu đã tải."
+  },
+  "errSubtitleLost": {
+    "message": "Tệp phụ đề bị mất khi trình duyệt hoặc tiện ích khởi động lại. Hãy tải lại video để lấy nó."
+  },
+  "errSubtitleSaveError": {
+    "message": "Không lưu được tệp phụ đề: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "the file is gone"
+      }
+    }
+  },
+  "errSubtitleTrackGone": {
+    "message": "track không còn thuộc tác vụ"
+  },
+  "errSubtitleFileGone": {
+    "message": "tệp không còn nữa"
+  },
+  "errSubtitleSaveCancelled": {
+    "message": "Việc lưu tệp phụ đề đã bị hủy trong danh sách tải xuống của Chrome."
+  },
+  "errSubtitleNoSpace": {
+    "message": "Không đủ dung lượng ổ đĩa để lưu tệp phụ đề."
+  },
+  "errSubtitleChromeClosed": {
+    "message": "Chrome đã đóng trong lúc lưu tệp phụ đề."
+  },
+  "errSubtitleSaveFailed": {
+    "message": "Chrome không lưu được tệp phụ đề."
+  },
+  "errSubtitleSaveFailedReason": {
+    "message": "Chrome không lưu được tệp phụ đề ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "FILE_FAILED"
+      }
+    }
+  },
+  "errSubtitleNotVtt": {
+    "message": "Tệp phụ đề không phải WebVTT"
+  },
+  "errSubtitleEmpty": {
+    "message": "Tệp phụ đề không có phụ đề nào"
+  },
+  "errNoData": {
+    "message": "Dữ liệu đã tải không còn."
+  },
+  "errRetryDownloadVideoAgain": {
+    "message": "Bấm Thử lại để tải lại video."
+  },
+  "errOldLayout": {
+    "message": "Video này được tải bằng phiên bản StreamGrab cũ hơn. Bấm Thử lại: các đoạn đã tải sẽ được dùng lại, rồi media được kiểm tra."
+  },
+  "errSegmentsMissing": {
+    "message": "Thiếu $MISSING$ / $TOTAL$ đoạn trong bộ nhớ lưu trữ.",
+    "placeholders": {
+      "missing": {
+        "content": "$1",
+        "example": "3"
+      },
+      "total": {
+        "content": "$2",
+        "example": "340"
+      }
+    }
+  },
+  "errRetryDownloadThem": {
+    "message": "Bấm Thử lại để tải lại chúng."
+  },
+  "errVideoTrackDamaged": {
+    "message": "Dữ liệu đã lưu của track video bị hỏng."
+  },
+  "errAudioTrackDamaged": {
+    "message": "Dữ liệu đã lưu của một track âm thanh bị hỏng."
+  },
+  "errAudioTrackDamagedNamed": {
+    "message": "Dữ liệu đã lưu của track âm thanh “$NAME$” bị hỏng.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errVideoTrackNotMedia": {
+    "message": "FFmpeg không đọc được track video dưới dạng media ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMedia": {
+    "message": "FFmpeg không đọc được một track âm thanh dưới dạng media ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errAudioTrackNotMediaNamed": {
+    "message": "FFmpeg không đọc được track âm thanh “$NAME$” dưới dạng media ($REASON$).",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errNoAudioVideoFound": {
+    "message": "không tìm thấy âm thanh hay video"
+  },
+  "errNotMediaAction": {
+    "message": "Máy chủ có thể đã gửi thứ khác chứ không phải các đoạn video; bấm Thử lại để tải lại."
+  },
+  "errAudioTrackSilent": {
+    "message": "Một track âm thanh không có âm thanh."
+  },
+  "errAudioTrackSilentNamed": {
+    "message": "Track âm thanh “$NAME$” không có âm thanh.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "English"
+      }
+    }
+  },
+  "errMp4Misfit": {
+    "message": "$CODECS$ không chứa được trong MP4 nếu không mã hóa lại, mà việc mã hóa lại chưa được hỗ trợ. Bấm Lưu thành MKV để giữ video đã tải trong một tệp MKV (Định dạng đầu ra đang là MP4 trong Cài đặt).",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus and VP9"
+      }
+    }
+  },
+  "reasonMkv": {
+    "message": "$CODECS$ không chứa được trong MP4 nếu không mã hóa lại.",
+    "placeholders": {
+      "codecs": {
+        "content": "$1",
+        "example": "Opus"
+      }
+    }
+  },
+  "errMergeKept": {
+    "message": "Bấm Thử lại để thử lần nữa; các đoạn đã tải vẫn được giữ."
+  },
+  "errMergeTooManyPieces": {
+    "message": "Không thể ghép video này thành một tệp: mốc thời gian của nó bắt đầu lại ở nhiều đoạn, nên phải ghép từ $PIECES$ phần, nhiều hơn mức $MAX$ mà FFmpeg mở được cùng lúc.",
+    "placeholders": {
+      "pieces": {
+        "content": "$1",
+        "example": "9000"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8192"
+      }
+    }
+  },
+  "errMergeRetryFails": {
+    "message": "Thử lại cũng sẽ thất bại như vậy; các đoạn đã tải vẫn được giữ."
+  },
+  "errMergeFailed": {
+    "message": "FFmpeg không ghép được các track ($REASON$).",
+    "placeholders": {
+      "reason": {
+        "content": "$1",
+        "example": "Invalid data found when processing input"
+      }
+    }
+  },
+  "errMergedStreams": {
+    "message": "Tệp đã ghép không chứa đủ $VIDEO$ luồng video và $AUDIO$ luồng âm thanh như mong đợi.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "errMergedStreamsSubtitles": {
+    "message": "Tệp đã ghép không chứa đủ $VIDEO$ luồng video, $AUDIO$ luồng âm thanh và $SUBTITLE$ luồng phụ đề như mong đợi.",
+    "placeholders": {
+      "video": {
+        "content": "$1",
+        "example": "1"
+      },
+      "audio": {
+        "content": "$2",
+        "example": "2"
+      },
+      "subtitle": {
+        "content": "$3",
+        "example": "1"
+      }
+    }
+  },
+  "errMergedShort": {
+    "message": "Tệp đã ghép ngắn hơn nhiều so với video ($GOT$ / $EXPECTED$ giây).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      }
+    }
+  },
+  "errMergedShortSaid": {
+    "message": "Tệp đã ghép ngắn hơn nhiều so với video ($GOT$ / $EXPECTED$ giây; FFmpeg: $SAID$).",
+    "placeholders": {
+      "got": {
+        "content": "$1",
+        "example": "61"
+      },
+      "expected": {
+        "content": "$2",
+        "example": "1520"
+      },
+      "said": {
+        "content": "$3",
+        "example": "Packet corrupt"
+      }
+    }
+  },
+  "errMergeNoSpace": {
+    "message": "Không đủ dung lượng ổ đĩa để ghép video này: cần khoảng $NEEDED$ cho tệp đã ghép và bản lưu của nó, hiện còn trống $FREE$.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errMergeNoSpaceSaving": {
+    "message": "Không đủ dung lượng ổ đĩa để ghép video này: cần khoảng $NEEDED$ cho tệp đã ghép, bản lưu của nó và bản video Chrome vẫn đang lưu, hiện còn trống $FREE$.",
+    "placeholders": {
+      "needed": {
+        "content": "$1",
+        "example": "2.1 GB"
+      },
+      "free": {
+        "content": "$2",
+        "example": "900 MB"
+      }
+    }
+  },
+  "errDiskAction": {
+    "message": "Hãy giải phóng dung lượng ổ đĩa rồi bấm Thử lại; các đoạn đã tải vẫn được giữ."
+  },
+  "errMediaFailedReason": {
+    "message": "Xử lý media thất bại: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errLoadAction": {
+    "message": "Bấm Thử lại để thử lần nữa."
+  },
+  "errMemoryAction": {
+    "message": "Đóng bớt các thẻ khác rồi bấm Thử lại; các đoạn đã tải vẫn được giữ."
+  },
+  "errRecordingKeptRetry": {
+    "message": "Bản ghi vẫn được giữ: bấm Thử lại để ghép lại."
+  },
+  "errRecordingRetryKept": {
+    "message": "Bấm Thử lại để thử lần nữa. Bản ghi vẫn được giữ."
+  },
+  "errRecordingMemoryAction": {
+    "message": "Đóng bớt các thẻ khác rồi bấm Thử lại. Bản ghi vẫn được giữ."
+  },
+  "errRecordingDiskAction": {
+    "message": "Hãy giải phóng dung lượng ổ đĩa rồi bấm Thử lại. Bản ghi vẫn được giữ."
+  },
+  "errRecordingRetryFails": {
+    "message": "Thử lại cũng sẽ thất bại như vậy. Bản ghi vẫn được giữ."
+  },
+  "errFfmpegMemory": {
+    "message": "FFmpeg hết bộ nhớ. Trình duyệt chỉ cấp cho nó tối đa 2 GB, không đủ cho video này."
+  },
+  "errFfmpegStalled": {
+    "message": "FFmpeg không còn tiến triển nên đã bị dừng."
+  },
+  "errFfmpegLoadSlow": {
+    "message": "FFmpeg khởi động quá lâu."
+  },
+  "errFfmpegTooLong": {
+    "message": "FFmpeg chạy quá lâu nên đã bị dừng."
+  },
+  "errFfmpegStoppedUnexpectedly": {
+    "message": "FFmpeg dừng đột ngột."
+  },
+  "errFfmpegStoppedUnexpectedlyDetail": {
+    "message": "FFmpeg dừng đột ngột: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "Out of memory"
+      }
+    }
+  },
+  "errWorkerNotStarted": {
+    "message": "Không khởi động được tiến trình xử lý media."
+  },
+  "errWorkerNotStartedDetail": {
+    "message": "Không khởi động được tiến trình xử lý media: $DETAIL$",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "NetworkError"
+      }
+    }
+  },
+  "errFfmpegUnreadable": {
+    "message": "FFmpeg gửi về một kết quả không đọc được."
+  },
+  "errFfmpegBroken": {
+    "message": "FFmpeg đã dừng sau một lỗi trước đó: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "memory access out of bounds"
+      }
+    }
+  },
+  "errFfmpegNoOutput": {
+    "message": "FFmpeg chạy xong nhưng không ghi ra $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "output.mp4"
+      }
+    }
+  },
+  "errMergedUnreadable": {
+    "message": "Không đọc lại được tệp đã ghép: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "NotReadableError"
+      }
+    }
+  },
+  "errFfmpegCrashed": {
+    "message": "FFmpeg bị sập: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "RuntimeError: unreachable"
+      }
+    }
+  },
+  "errFfmpegNotLoaded": {
+    "message": "Không tải được FFmpeg: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFfmpegFailed": {
+    "message": "FFmpeg thất bại: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "unreachable"
+      }
+    }
+  },
+  "errOutputRewound": {
+    "message": "FFmpeg quay lại byte $POSITION$ của đầu ra, phần đã được ghi ra rồi",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1024"
+      }
+    }
+  },
+  "errNotStreamable": {
+    "message": "$PROBLEM$; đầu ra này không thể ghi theo kiểu luồng.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "FFmpeg went back to byte 1024 of its output, which had already been written out"
+      }
+    }
+  },
+  "errWriteNoSpace": {
+    "message": "Không đủ dung lượng ổ đĩa để ghi tệp đã ghép."
+  },
+  "errWriteFailed": {
+    "message": "Ghi tệp đã ghép thất bại: $PROBLEM$.",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "InvalidStateError"
+      }
+    }
+  },
+  "errSubtitleNothingWithin": {
+    "message": "Track phụ đề không có phụ đề nào trong thời lượng video."
+  },
+  "errSubtitleTooLarge": {
+    "message": "Track phụ đề quá lớn để là phụ đề dạng văn bản."
+  },
+  "errSubtitleTrackNotVtt": {
+    "message": "Track phụ đề không phải WebVTT."
+  },
+  "errExitCode": {
+    "message": "mã thoát $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "errRecordingTabClosed": {
+    "message": "Thẻ của bản ghi này đã đóng. Hãy mở lại trang và ghi từ đó."
+  },
+  "errRecordingPageLeft": {
+    "message": "Thẻ của bản ghi này giờ đang hiện trang khác. Hãy mở lại trang và ghi từ đó."
+  },
+  "errRecordingReload": {
+    "message": "StreamGrab chưa truy cập được trang này. Hãy tải lại trang rồi ghi lại."
+  },
+  "errRecordingFrame": {
+    "message": "Video này phát trong một khung của trang, và khung đó đã thay đổi khi trang tải lại. Hãy ghi lại từ cửa sổ tiện ích."
+  },
+  "errRecordingTabBusy": {
+    "message": "Một video của thẻ này đang được ghi. Hãy thử lại khi bản ghi đó kết thúc."
+  },
+  "errRecordingNotStarted": {
+    "message": "Không bắt đầu ghi được."
+  },
+  "errRecordingWorker": {
+    "message": "Không thể ghi trình phát của trang này (nó chạy trong một worker)."
+  },
+  "errRecordingDrm": {
+    "message": "Video này được bảo vệ (DRM): không thể ghi."
+  },
+  "errRecordingNoStart": {
+    "message": "Trình phát của trang chưa bắt đầu gửi video. Hãy giữ trang mở và ở phía trước trong lúc tải lại."
+  },
+  "errRecordingStopped": {
+    "message": "Trang đã ngừng gửi video."
+  },
+  "errRecordingDamaged": {
+    "message": "Trang đã gửi dữ liệu video bị hỏng."
+  },
+  "errRecordingInvalid": {
+    "message": "Yêu cầu ghi không hợp lệ."
+  },
+  "errRecordingVideoGone": {
+    "message": "Video này không còn trên trang."
+  },
+  "errRecordingStorageBlocked": {
+    "message": "Trang này không cho StreamGrab ghi trình phát của nó (bộ nhớ lưu trữ bị chặn)."
+  },
+  "errSubtitleRemoved": {
+    "message": "Tệp phụ đề đã bị xóa khỏi danh sách tải xuống của Chrome."
+  },
+  "errFetchAccessDenied": {
+    "message": "Bị từ chối truy cập (HTTP $STATUS$). Liên kết có thể đã hết hạn, hoặc máy chủ cần phiên của trang.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "403"
+      }
+    }
+  },
+  "errFetchNotFound": {
+    "message": "Không tìm thấy (HTTP $STATUS$). Liên kết có thể đã hết hạn.",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "404"
+      }
+    }
+  },
+  "errFetchServer": {
+    "message": "Lỗi máy chủ (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "503"
+      }
+    }
+  },
+  "errFetchFailed": {
+    "message": "Yêu cầu thất bại (HTTP $STATUS$).",
+    "placeholders": {
+      "status": {
+        "content": "$1",
+        "example": "400"
+      }
+    }
+  },
+  "errFetchTimeout": {
+    "message": "Máy chủ không phản hồi kịp."
+  },
+  "errFetchNetwork": {
+    "message": "Lỗi mạng: $PROBLEM$",
+    "placeholders": {
+      "problem": {
+        "content": "$1",
+        "example": "Failed to fetch"
+      }
+    }
+  },
+  "errFetchTooLarge": {
+    "message": "Phản hồi quá lớn để là một manifest."
+  },
+  "errFileIsPage": {
+    "message": "Máy chủ gửi một trang web thay vì video. Liên kết có thể đã hết hạn, hoặc trang yêu cầu đăng nhập: hãy phát lại video trên trang của nó."
+  },
+  "errFileIsJson": {
+    "message": "Máy chủ gửi một tài liệu JSON thay vì video. Liên kết có thể đã hết hạn, hoặc trang yêu cầu đăng nhập: hãy phát lại video trên trang của nó."
+  },
+  "errNotMp4OrWebm": {
+    "message": "Không phải tệp MP4 hay WebM."
+  },
+  "errMatroskaNotWebm": {
+    "message": "Tệp Matroska (DocType $DOCTYPE$), không phải WebM.",
+    "placeholders": {
+      "doctype": {
+        "content": "$1",
+        "example": "matroska"
+      }
+    }
+  },
+  "errInitSegment": {
+    "message": "Đoạn khởi tạo của một luồng, không phải tệp video."
+  },
+  "errMediaSegment": {
+    "message": "Một đoạn của luồng, không phải cả tệp video."
+  },
+  "errBlockedSite": {
+    "message": "StreamGrab không hỗ trợ trang này."
+  },
+  "errSubtitlesGone": {
+    "message": "Phụ đề đã chọn không còn có ở chất lượng này."
+  },
+  "errRecordWebPagesOnly": {
+    "message": "Chỉ ghi được video trên trang web."
+  },
+  "errRecordingTabBusyShort": {
+    "message": "Một video của thẻ này đang được ghi."
+  },
+  "errVideoNotListed": {
+    "message": "Video này không còn trong danh sách. Hãy tải lại trang và phát lại video."
+  },
+  "errStillInspecting": {
+    "message": "Luồng này vẫn đang được kiểm tra. Hãy thử lại sau giây lát."
+  },
+  "errDrmUnsupported": {
+    "message": "Không hỗ trợ luồng có bảo vệ DRM."
+  },
+  "errStreamUnavailable": {
+    "message": "Luồng này không khả dụng."
+  },
+  "errAudioGone": {
+    "message": "Track âm thanh đã chọn không còn có ở chất lượng này."
+  },
+  "errAlreadyQueued": {
+    "message": "Video này đã có trong hàng đợi với cùng chất lượng và âm thanh."
+  },
+  "errVideoUnavailable": {
+    "message": "Video này không khả dụng."
+  },
+  "errQualityGoneChooseAgain": {
+    "message": "Chất lượng đã chọn không còn được cung cấp. Hãy mở lại danh sách và chọn lại."
+  },
+  "errEncryptionMethod": {
+    "message": "Không hỗ trợ phương thức mã hóa $METHOD$",
+    "placeholders": {
+      "method": {
+        "content": "$1",
+        "example": "AES-256"
+      }
+    }
+  },
+  "errKeyScheme": {
+    "message": "Đoạn $POSITION$ dùng kiểu URI khóa không được hỗ trợ",
+    "placeholders": {
+      "position": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "folderNotFullPath": {
+    "message": "Nhập một thư mục bên trong Tải xuống, như StreamGrab hoặc Videos/StreamGrab, không phải đường dẫn đầy đủ."
+  },
+  "folderNoParent": {
+    "message": "Không được dùng “..”: thư mục phải nằm trong Tải xuống."
+  },
+  "folderTooLong": {
+    "message": "Dùng tối đa $MAX$ ký tự: đường dẫn dài hơn sẽ lỗi trên Windows.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "80"
+      }
+    }
+  },
+  "errSubtitleNoAddress": {
+    "message": "trang không cung cấp địa chỉ cho nó"
+  },
+  "errSubtitleFileTooLarge": {
+    "message": "tệp quá lớn"
+  },
+  "errSubtitleTooLargeToSave": {
+    "message": "tệp quá lớn để lưu (trên 1,5 MB)"
+  },
+  "errDownloadedFileGone": {
+    "message": "Tệp đã tải không còn nữa"
+  },
+  "errRecordingKept": {
+    "message": "Bản ghi vẫn được giữ."
+  },
+  "percentValue": {
+    "message": "$VALUE$%",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "45.3"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", "
+  }
+}

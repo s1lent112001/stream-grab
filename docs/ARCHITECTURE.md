@@ -985,7 +985,9 @@ assembled across a browser restart.
   another one by its version prefix, e.g. the `minimum_chrome_version` (install it with
   `npx @puppeteer/browsers install chrome@116 --path .cache/chrome`). Before Chrome 126 the
   extension is loaded with `--load-extension` instead of Puppeteer's CDP call; before Chrome 127
-  the two tests that open the real popup window (`chrome.action.openPopup()`) are skipped.
+  the tests that open the real popup window (`chrome.action.openPopup()`) are skipped. The
+  overflow check of each language (1.5.0) is described under "Translations: Vietnamese and room
+  for each language".
   Not covered there: notifications (headless Chrome has no notification center to inspect), the
   Queue tab's live progress (component tests), and real sites.
 - **Estimates** (`tests/unit/core/download/estimate.test.ts`, `progress.test.ts`,
@@ -2464,6 +2466,30 @@ Text made in the service worker or the engine and shown later in the popup (a ta
   codes, FFmpeg's own lines and the browser's error messages inside a message; file, folder and
   codec names. Default track names ("Audio 2", "Subtitles 3") are data saved with the stream and
   stay English for now.
+
+### Translations: Vietnamese and room for each language (Phase 3a)
+
+- **Files.** `_locales/vi/messages.json` holds `message` and `placeholders` only (descriptions stay
+  in English). A language with one plural form has only the `_other` keys. `AVAILABLE_LOCALES` is
+  `['en', 'vi']`.
+- **Numbers and lists.** Sizes, decimals and lists follow the language in effect: `formatSize`
+  ("5.0 MB" / "5,0 MB"), `formatDecimal`, `formatPercent` (message `percentValue`, so a language may
+  write "45,3 %"), `joinNames` (message `listSeparator`: ", ", or "、" in Japanese and Chinese).
+  `formatBytes` (shared) takes the decimal writer; the popup and the notifications use `formatSize`.
+  A note saved by the background carries a size as `sizeArg(bytes)` (`{ size }`) and a list as
+  `listArg(names)` (`{ list }`), written when the note is shown (`Intl.ListFormat`, conjunction:
+  "Opus and VP9", "Opus và VP9"), never a formatted English string. Bitrates ("1.5 Mbps") and the
+  Settings value of `subtitleLanguages` keep their English form.
+- **Room.** Option pills (`Segmented`) sit on a grid of `minmax(max-content, 1fr)` columns with a least width
+  (`min-w-48`): equal pills, each as wide as the longest label, so a longer language widens them
+  instead of wrapping. Labels do not wrap.
+- **Overflow check (e2e).** For each available language, the real popup (Chrome 127+) shows the
+  demo page with a saved and a cancelled download; each tab is opened (Detected with every fold
+  open) and the page reports any text that runs out of its box: the nearest box around each text
+  (`scrollWidth` > `clientWidth`, or taller than a box that clips), skipping ellipsis, line clamps,
+  scrolling boxes and screen-reader text; a button, tab or option pill whose text takes two lines;
+  a select whose chosen option is wider than its room. `STREAMGRAB_SHOTS=<folder>` also saves a
+  picture of every tab (and the end of a tab that scrolls) in the light and the dark theme.
 
 ## Known limitations
 

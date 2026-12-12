@@ -787,7 +787,10 @@ Phases (one session each; checks and e2e at the end of each):
   **DONE 2026-12-12** (both parts; reviewer findings fixed).
 - **Phase 3a: Vietnamese and the layout check.** `_locales/vi`, the per-language e2e overflow
   check, a layout pass at 480 × 520 in the light and dark themes. The user reviews the Vietnamese
-  text.
+  text. **DONE 2026-12-12** (ARCHITECTURE "Translations: Vietnamese and room for each language"):
+  Vietnamese drafted by Claude (the user chose to go on without a review first); sizes, decimals,
+  percentages and lists follow the language; option pills widen instead of wrapping; the overflow
+  check runs per language in e2e.
 - **Phase 3b: the other nine languages.** `_locales/es`, `pt_BR`, `fr`, `de`, `ru`, `id`, `ja`,
   `ko`, `zh_CN`; the overflow check for each; layout fixes that work in every language (wrapping,
   shorter `description` limits), never per-language CSS.

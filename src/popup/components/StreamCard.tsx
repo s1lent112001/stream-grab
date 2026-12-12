@@ -1,5 +1,5 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
-import { t, textOf, tn } from '@/shared/i18n/i18n';
+import { joinNames, t, textOf, tn } from '@/shared/i18n/i18n';
 import { fileNameOf, hostnameOf } from '@/shared/utils/url';
 import { formatDuration, mediaFacts, qualityOptions, statusView, streamLabel, streamTags } from '../format';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
@@ -35,7 +35,7 @@ interface StreamCardProps {
 /** "English", "English, Français" hoặc "No audio track": audio sẽ tải theo lựa chọn hiện tại. */
 function audioSummary(stream: DetectedStream, choice: StreamChoice): string {
   const names = (stream.media?.audioTracks ?? []).filter((track) => choice.audioTrackIds.includes(track.id)).map((track) => track.name);
-  return names.length > 0 ? [...new Set(names)].join(', ') : t('cardNoAudio');
+  return names.length > 0 ? joinNames([...new Set(names)]) : t('cardNoAudio');
 }
 
 /**
@@ -48,7 +48,7 @@ function optionsSummary(stream: DetectedStream, choice: StreamChoice, hasAudioCh
     if (subtitleNames.length === 0) return t('cardOptionsAudio', audio);
     return tn('cardOptionsAudioSubs', subtitleNames.length, audio);
   }
-  return subtitleNames.length > 0 ? t('cardOptionsSubtitles', subtitleNames.join(', ')) : t('cardOptions');
+  return subtitleNames.length > 0 ? t('cardOptionsSubtitles', joinNames(subtitleNames)) : t('cardOptions');
 }
 
 /**

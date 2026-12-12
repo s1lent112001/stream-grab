@@ -1,10 +1,9 @@
 import { englishOf, type MessageKey } from '@/shared/i18n/i18n';
-import { errorText, note, type Note, type Text } from '@/shared/i18n/text';
+import { errorText, note, sizeArg, type Note, type Text } from '@/shared/i18n/text';
 import type { SegmentStorage } from '@/core/download/download-storage';
 import { isAbortError } from '@/core/download/retry-policy';
 import { DEFAULT_RESERVE_BYTES, freeBytesOf, type EstimateStorage } from '@/core/download/storage-space';
 import type { MediaAnalysis } from '@/core/models/media-info';
-import { formatBytes } from '@/shared/utils/bytes';
 import type { MediaProgress, MediaReport, MediaStage, MediaTaskSpec, SaveRequest, SubtitleFileRequest } from '@/core/models/download-task';
 import { errorMessage } from '@/shared/utils/errors';
 import type { Logger } from '@/shared/utils/logger';
@@ -107,7 +106,7 @@ export function recordingFailureMessage(text: Text): Note {
   if (typeof text === 'object' && text.key === 'errOldLayout') return note('twoSentences', text, note('errRecordingKept'));
   if (typeof text === 'object' && text.key === 'twoSentences' && text.args?.length === 2) {
     const [problem, step] = text.args;
-    if (problem !== undefined && typeof step === 'object') {
+    if (problem !== undefined && typeof step === 'object' && 'key' in step) {
       return note('twoSentences', problem, note(RECORDING_ACTIONS[step.key] ?? 'errRecordingKeptRetry'));
     }
   }
@@ -296,7 +295,7 @@ export class MediaManager {
     const saving = [...this.#held.values()].reduce((sum, held) => sum + held.bytes, 0);
     const needed = mergeSpaceNeeded(media) + saving + (this.#deps.reserveBytes ?? DEFAULT_RESERVE_BYTES);
     if (free >= needed) return;
-    const space = note(saving > 0 ? 'errMergeNoSpaceSaving' : 'errMergeNoSpace', formatBytes(needed), formatBytes(free));
+    const space = note(saving > 0 ? 'errMergeNoSpaceSaving' : 'errMergeNoSpace', sizeArg(needed), sizeArg(free));
     throw new MediaFailure(note('twoSentences', space, note('errDiskAction')));
   }
 

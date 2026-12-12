@@ -1,4 +1,4 @@
-import { note, type Text } from '@/shared/i18n/text';
+import { listArg, note, type Text } from '@/shared/i18n/text';
 import type { MediaStreamInfo, OutputContainer } from '@/core/models/media-info';
 import type { OutputFormat } from '@/shared/settings/settings';
 
@@ -54,10 +54,6 @@ export function codecLabel(codec: string): string {
 
 export type ContainerChoice = { container: OutputContainer; reason?: Text } | { error: Text };
 
-function list(names: readonly string[]): string {
-  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`;
-}
-
 /**
  * The container the merge writes, from the streams FFmpeg found (only audio
  * and video are kept; timed metadata and similar data streams are dropped).
@@ -72,9 +68,9 @@ export function chooseContainer(format: OutputFormat, streams: readonly MediaStr
     ),
   ];
   if (misfits.length === 0) return { container: 'mp4' };
-  // Codec names are technical: their list stays English-joined (Phase 3 looks at lists).
-  if (format === 'mp4') return { error: note('errMp4Misfit', list(misfits)) };
-  return { container: 'mkv', reason: note('reasonMkv', list(misfits)) };
+  // The names are joined the language's way when shown (listArg): "VP8, Vorbis, and FLAC".
+  if (format === 'mp4') return { error: note('errMp4Misfit', listArg(misfits)) };
+  return { container: 'mkv', reason: note('reasonMkv', listArg(misfits)) };
 }
 
 /** File extension of a container. */

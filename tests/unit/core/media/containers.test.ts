@@ -38,6 +38,11 @@ describe('chooseContainer', () => {
       container: 'mkv',
       reason: 'FLAC cannot be stored in MP4 without re-encoding.',
     });
+    // Three names: joined by Intl.ListFormat in the language shown (1.5.0).
+    expect(english(chooseContainer('auto', [video('vp8'), audio('vorbis'), audio('flac')]))).toEqual({
+      container: 'mkv',
+      reason: 'VP8, Vorbis, and FLAC cannot be stored in MP4 without re-encoding.',
+    });
   });
 
   it('refuses a forced MP4 that would need re-encoding', () => {
