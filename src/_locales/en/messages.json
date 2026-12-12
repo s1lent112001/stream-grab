@@ -1,0 +1,80 @@
+{
+  "appName": {
+    "message": "StreamGrab - Video Downloader",
+    "description": "Extension name in the Chrome Web Store and on chrome://extensions. At most 75 characters. Keep \"StreamGrab\" untranslated; translate the part after it."
+  },
+  "appDesc": {
+    "message": "Video downloader for websites: pick the quality and save one MP4 file with sound and subtitles. Supports HLS (m3u8) and DASH.",
+    "description": "Store summary under the extension name. At most 132 characters. Keep HLS, m3u8, DASH and MP4 as they are."
+  },
+  "actionTitle": {
+    "message": "StreamGrab",
+    "description": "Tooltip of the toolbar button. The product name; keep it as it is unless your language writes it differently."
+  },
+  "notifySavedTitle": {
+    "message": "Video saved",
+    "description": "Title of the system notification shown when a download is saved. Short: about 30 characters."
+  },
+  "notifySavedHint": {
+    "message": "Click to show it in its folder",
+    "description": "Small line of the 'Video saved' notification: clicking the notification opens the file's folder. About 40 characters."
+  },
+  "notifyFailedTitle": {
+    "message": "Download failed",
+    "description": "Title of the system notification shown when a download fails. Short: about 30 characters."
+  },
+  "notifyFailedReason": {
+    "message": "The download failed.",
+    "description": "Reason line of the 'Download failed' notification when no more precise reason is known."
+  },
+  "settingsAppearance": {
+    "message": "Appearance",
+    "description": "Heading of the Settings section with the theme and language. One or two words."
+  },
+  "settingsTheme": {
+    "message": "Theme",
+    "description": "Label of the light / dark theme setting. One word."
+  },
+  "settingsThemeDesc": {
+    "message": "System follows Chrome's appearance setting.",
+    "description": "Help line under the Theme setting. 'System' is the name of the first option (themeSystem)."
+  },
+  "themeSystem": {
+    "message": "System",
+    "description": "Theme option: follow Chrome's light or dark appearance. Fits a segment about 60 px wide."
+  },
+  "themeLight": {
+    "message": "Light",
+    "description": "Theme option: light colors. Fits a segment about 60 px wide."
+  },
+  "themeDark": {
+    "message": "Dark",
+    "description": "Theme option: dark colors. Fits a segment about 60 px wide."
+  },
+  "settingsLanguage": {
+    "message": "Language",
+    "description": "Label of the setting that picks the language of the extension. One word."
+  },
+  "settingsLanguageDesc": {
+    "message": "Follow Chrome uses the language Chrome is shown in.",
+    "description": "Help line under the Language setting. 'Follow Chrome' is the name of the first option (languageFollowChrome)."
+  },
+  "languageFollowChrome": {
+    "message": "Follow Chrome",
+    "description": "First option of the Language setting: use Chrome's own language. Fits a drop-down about 170 px wide."
+  },
+  "streamCount_one": {
+    "message": "$count$ stream",
+    "description": "Above the Detected list: how many videos were found on the page, followed by 'on this page'. Singular form.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "1" }
+    }
+  },
+  "streamCount_other": {
+    "message": "$count$ streams",
+    "description": "Above the Detected list: how many videos were found on the page, followed by 'on this page'. Plural form.",
+    "placeholders": {
+      "count": { "content": "$1", "example": "3" }
+    }
+  }
+}

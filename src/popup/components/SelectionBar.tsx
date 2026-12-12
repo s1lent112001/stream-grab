@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { tn } from '@/shared/i18n/i18n';
 import type { SelectAllState } from '../selection';
 import { BUTTON } from './buttons';
 import { Icon } from './Icon';
@@ -57,7 +58,7 @@ export function SelectionBar({ total, selectable, selected, state, onSelectAll, 
           ) : (
             <>
               <span className="whitespace-nowrap">
-                {total} {total === 1 ? 'stream' : 'streams'}
+                {tn('streamCount', total)}
               </span>{' '}
               <span className="whitespace-nowrap">on this page</span>
             </>

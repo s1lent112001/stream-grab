@@ -15,6 +15,8 @@ import {
   type SubtitleMode,
   type Theme,
 } from '@/shared/settings/settings';
+import { t, type MessageKey } from '@/shared/i18n/i18n';
+import { AVAILABLE_LOCALES, LOCALE_NAMES, localeTag } from '@/shared/i18n/locales';
 import { isOneOf } from '@/shared/utils/guards';
 import { BUTTON } from '../components/buttons';
 import { Icon } from '../components/Icon';
@@ -41,13 +43,11 @@ const FORMAT_LABELS: Record<OutputFormat, string> = {
   mkv: 'MKV',
 };
 
-const THEME_LABELS: Record<Theme, string> = {
-  system: 'System',
-  light: 'Light',
-  dark: 'Dark',
+const THEME_LABELS: Record<Theme, MessageKey> = {
+  system: 'themeSystem',
+  light: 'themeLight',
+  dark: 'themeDark',
 };
-
-const THEME_OPTIONS = THEMES.map((value) => ({ value, label: THEME_LABELS[value] }));
 
 const SUBTITLE_MODE_LABELS: Record<SubtitleMode, string> = {
   file: 'Files',
@@ -551,18 +551,18 @@ export function SettingsPage() {
           />
       </SettingsSection>
 
-      <SettingsSection id="settings-appearance" title="Appearance">
+      <SettingsSection id="settings-appearance" title={t('settingsAppearance')}>
           <SettingRow
             id="theme"
-            label="Theme"
-            description="System follows Chrome's appearance setting."
+            label={t('settingsTheme')}
+            description={t('settingsThemeDesc')}
             group
             control={
               <Segmented
                 id="theme"
                 name="theme"
                 value={settings.theme}
-                options={THEME_OPTIONS}
+                options={THEMES.map((value) => ({ value, label: t(THEME_LABELS[value]) }))}
                 labelledBy="theme-label"
                 describedBy="theme-desc"
                 onChange={(theme) => {
@@ -570,6 +570,31 @@ export function SettingsPage() {
                 }}
                 className="w-48"
               />
+            }
+          />
+
+          <SettingRow
+            id="language"
+            label={t('settingsLanguage')}
+            description={t('settingsLanguageDesc')}
+            control={
+              <Select
+                id="language"
+                value={settings.language}
+                aria-describedby="language-desc"
+                onChange={(event) => {
+                  const value = event.currentTarget.value;
+                  if (value === 'auto' || isOneOf(value, AVAILABLE_LOCALES)) update({ language: value });
+                }}
+                className="w-48"
+              >
+                <option value="auto">{t('languageFollowChrome')}</option>
+                {AVAILABLE_LOCALES.map((code) => (
+                  <option key={code} value={code} lang={localeTag(code)}>
+                    {LOCALE_NAMES[code]}
+                  </option>
+                ))}
+              </Select>
             }
           />
       </SettingsSection>

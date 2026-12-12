@@ -1,4 +1,5 @@
 import { parseDownloadFolder } from '@/core/download/file-name';
+import { AVAILABLE_LOCALES, type Language } from '@/shared/i18n/locales';
 import { ACTIVE_TASKS, SEGMENT_CONCURRENCY, type IntRange } from '@/shared/constants';
 import { isOneOf, isRecord } from '@/shared/utils/guards';
 
@@ -63,6 +64,8 @@ export interface Settings {
   downloadFolder: string;
   /** Popup color theme. Presentation only; the background ignores it. */
   theme: Theme;
+  /** Language of the popup and the notifications (1.5.0): `auto` follows Chrome's language. */
+  language: Language;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -78,6 +81,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   autoRemoveCompleted: false,
   downloadFolder: '',
   theme: 'system',
+  language: 'auto',
 });
 
 export function clampInt(value: unknown, range: IntRange, fallback: number = range.default): number {
@@ -112,6 +116,7 @@ export function normalizeSettings(raw: unknown, fallback: Readonly<Settings> = D
     autoRemoveCompleted: bool('autoRemoveCompleted'),
     downloadFolder: folder(input['downloadFolder'], fallback.downloadFolder),
     theme: isOneOf(input['theme'], THEMES) ? input['theme'] : fallback.theme,
+    language: language(input['language'], fallback.language),
   };
 }
 
@@ -139,6 +144,11 @@ export function parseSubtitleLanguages(value: string): string[] {
     if (tags.length === MAX_SUBTITLE_LANGUAGES) break;
   }
   return tags;
+}
+
+/** `auto` or a language that ships a messages.json; anything else keeps the fallback. */
+function language(value: unknown, fallback: Language): Language {
+  return value === 'auto' || (typeof value === 'string' && (AVAILABLE_LOCALES as readonly string[]).includes(value)) ? (value as Language) : fallback;
 }
 
 function folder(value: unknown, fallback: string): string {

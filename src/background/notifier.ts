@@ -1,5 +1,6 @@
 import type { Notifier } from '@/core/download/download-coordinator';
 import type { DownloadTask } from '@/core/models/download-task';
+import { i18nReady, t } from '@/shared/i18n/i18n';
 import { formatBytes } from '@/shared/utils/bytes';
 
 const PREFIX = 'streamgrab-task:';
@@ -26,27 +27,30 @@ export function notificationContent(kind: 'completed' | 'failed', task: Download
   if (kind === 'completed') {
     const saved = task.output.saved;
     return {
-      title: 'Video saved',
+      title: t('notifySavedTitle'),
       message: saved ? `${fileNameOf(saved.path)} · ${formatBytes(saved.bytes)}` : task.source.title,
-      contextMessage: 'Click to show it in its folder',
+      contextMessage: t('notifySavedHint'),
     };
   }
-  const reason = task.statusMessage ?? 'The download failed.';
+  const reason = task.statusMessage ?? t('notifyFailedReason');
   return {
-    title: 'Download failed',
+    title: t('notifyFailedTitle'),
     message: task.source.title,
     contextMessage: reason.length > 140 ? `${reason.slice(0, 139)}…` : reason,
   };
 }
 
+/** Waits for the language (1.5.0): a worker woken by the end of a task may still be loading it. */
 function show(kind: 'completed' | 'failed', task: DownloadTask): void {
-  chrome.notifications
-    .create(notificationIdOf(task.id), {
-      type: 'basic',
-      iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
-      priority: 0,
-      ...notificationContent(kind, task),
-    })
+  i18nReady()
+    .then(() =>
+      chrome.notifications.create(notificationIdOf(task.id), {
+        type: 'basic',
+        iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+        priority: 0,
+        ...notificationContent(kind, task),
+      }),
+    )
     .catch(() => undefined);
 }
 

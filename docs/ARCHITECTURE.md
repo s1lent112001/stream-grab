@@ -2370,6 +2370,58 @@ Code and docs name this case generically, not after the site it was found on (us
   `segment.m4s` fragments have no `sidx` box (the real ones do): merging those is checked by the
   live download in Phase 3.
 
+## Version 1.5.0
+
+### Translations: the foundation (Phase 1)
+
+- **Files.** `src/_locales/<code>/messages.json` in Chrome's format (`message`, `description`,
+  `placeholders`); the manifest plugin copies each to `dist/_locales/` (compact) and fails the build
+  when a manifest `__MSG_name__` is missing from the default locale. The manifest has
+  `default_locale: "en"` and takes `name`, `description` and `action.default_title` from
+  `appName`, `appDesc` and `actionTitle`; `short_name` stays "StreamGrab". `verify:dist` allows
+  `_locales/<code>/messages.json` (the one "_" name Chrome expects) and checks the default locale
+  and the `__MSG_` names again on the built files.
+- **Languages** (`shared/i18n/locales.ts`). `LOCALES` are the eleven planned codes with their own
+  names (`LOCALE_NAMES`, never translated); `AVAILABLE_LOCALES` are the ones that ship a file
+  (only `en` in Phase 1; each later phase adds its codes). `resolveLocale` keeps an explicit choice
+  while its file ships, else matches Chrome's UI language: exact tag, then base language
+  (`pt-PT` → `pt_BR`, `es-419` → `es`); Chinese only for Simplified (`zh-CN`, `zh-SG`, `zh-Hans`),
+  Traditional and everything else → English.
+- **Runtime** (`shared/i18n/i18n.ts`). `chrome.i18n.getMessage` always answers in Chrome's
+  language, so the extension reads the files itself. English is bundled (imported JSON: ready at
+  once, the fallback for every missing message, and what tests get); another language is fetched
+  from the package (`_locales/<code>/messages.json`) once per context and cached; a file that
+  cannot be read leaves English and is tried again on the next switch; when switches overlap the
+  newest wins. `t(key, ...subs)` is typed by the English keys (`MessageKey`). Plurals: keys
+  `<base>_<category>` (`streamCount_one`, `streamCount_other`); `tn(base, count, ...subs)` picks
+  the form with `Intl.PluralRules` of the language, then `_other`, then English; `$1` is the count
+  written with `Intl.NumberFormat` of the language ("1,234" in English). Placeholders follow
+  Chrome's rules (`$name$` → content, `$1`…`$9` substitutions, `$$` → `$`), so the same files
+  work for `__MSG_` and for `t()`.
+- **Setting.** `Settings.language`: `auto` (the default, "Follow Chrome") or an available code;
+  anything else normalizes to the fallback. Settings > Appearance lists it under Theme as a select
+  (`w-48`): "Follow Chrome", then each available language in itself (`lang` on the option).
+- **Contexts.** `startI18n(settingsStore)` loads the stored language and follows changes; the
+  popup awaits it before its first render (top-level await in `popup.tsx`), so it never shows
+  English first (a change heard while the stored value is read wins over that value, and the
+  first render waits for it), and its root re-renders on each switch (`useLocale`, which also sets
+  `<html lang>`), keeping every component's state. A component wrapped in `memo` must call
+  `useLocale()` itself (`TaskRow` does). The service worker starts it at load; the notifier waits
+  for `i18nReady()` before it builds a notification, since a worker woken by the end of a task may
+  still be loading the file.
+- **Moved in Phase 1:** the store name, summary and toolbar title, the notification texts, the
+  Appearance section (Theme, its options and the new Language row) and the Detected count
+  ("3 streams", the first plural). Everything else stays English until Phase 2a/2b.
+- **Tests.** `tests/unit/shared/i18n.test.ts` (matching, placeholders, plurals with Russian forms,
+  fallback per message, failed file, newest switch wins, start and follow the setting);
+  `tests/unit/locale-files.test.ts` checks every shipped file against English: same keys, same
+  placeholders (all defined, all used, no bare `$1`, no lone `$`: Chrome drops it, so a dollar
+  sign is `$$`), the plural forms the language reaches with
+  whole numbers (and no form it never uses), nothing empty, a description for every English
+  message, store name ≤ 75 and summary ≤ 132 characters; a text much longer than English is
+  reported as a test annotation, not failed. `tests/fakes/i18n.ts` installs message files for a
+  test (`installLocales`, `switchLocale`, `resetLocales`).
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and

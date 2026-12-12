@@ -184,6 +184,28 @@ describe('Settings: hide ads and previews (1.1.0)', () => {
   });
 });
 
+describe('Settings: language (1.5.0)', () => {
+  it('follows Chrome by default, lists each shipped language in itself, and saves the choice', async () => {
+    const { local } = await installPopupChrome();
+    const view = await render(SettingsPage, {});
+    unmount = () => view.root.unmount();
+    const select = view.container.querySelector<HTMLSelectElement>('#language');
+    if (!select) throw new Error('no language select');
+    expect(select.value).toBe('auto');
+    expect([...select.options].map((option) => [option.value, option.textContent, option.lang])).toEqual([
+      ['auto', 'Follow Chrome', ''],
+      ['en', 'English', 'en'],
+    ]);
+    expect(view.container.querySelector('#language-label')?.textContent).toBe('Language');
+    await act(async () => {
+      select.value = 'en';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      await settle();
+    });
+    expect((local.data.get(STORAGE_KEYS.settings) as { language?: string } | undefined)?.language).toBe('en');
+  });
+});
+
 describe('Settings: sections (1.1.0)', () => {
   it('groups the rows under Downloads, Subtitles, Detection and Appearance, with Reset last', async () => {
     await installPopupChrome();
@@ -202,7 +224,7 @@ describe('Settings: sections (1.1.0)', () => {
       },
       { title: 'Subtitles', named: true, ids: ['subtitle-languages', 'subtitle-mode', 'subtitle-format'] },
       { title: 'Detection', named: true, ids: ['auto-detect', 'hide-junk'] },
-      { title: 'Appearance', named: true, ids: ['theme'] },
+      { title: 'Appearance', named: true, ids: ['theme', 'language'] },
     ]);
     const buttons = view.container.querySelectorAll('button');
     expect(buttons[buttons.length - 1]?.textContent).toBe('Reset to defaults');

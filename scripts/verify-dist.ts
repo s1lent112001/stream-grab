@@ -2,7 +2,8 @@
  * Static checks on the built extension that catch the most common reasons an
  * unpacked MV3 extension fails to load or breaks at runtime:
  *  - files referenced by the manifest or HTML pages are missing
- *  - file or directory names starting with "_" (rejected by Chrome)
+ *  - file or directory names starting with "_" (rejected by Chrome), except `_locales`
+ *  - `default_locale` without its messages, or a manifest `__MSG_name__` missing from them
  *  - ES module syntax in the content scripts (they are injected as classic scripts)
  *  - extension APIs in the main-world player hook (1.3.0)
  *  - dynamic import() in the service worker (unsupported in service workers)
@@ -15,6 +16,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ffmpegCoreDir } from '../build/ffmpeg-core-plugin.ts';
+import { manifestMessageKeys } from '../build/manifest-plugin.ts';
 import { distDir, entryOutputs, ffmpegCoreOutputs, projectRoot, workersDir } from '../build/paths.ts';
 
 export interface VerifyReport {
@@ -24,6 +26,7 @@ export interface VerifyReport {
 
 interface BuiltManifest {
   manifest_version?: unknown;
+  default_locale?: unknown;
   version?: unknown;
   background?: { service_worker?: string; type?: string };
   action?: { default_popup?: string; default_icon?: Record<string, string> };
@@ -94,9 +97,31 @@ export function verifyDist(dir: string = distDir): VerifyReport {
   const files = listFiles(dir);
   for (const file of files) {
     const rel = relative(dir, file);
-    if (rel.split(sep).some((part) => part.startsWith('_'))) {
+    const parts = rel.split(sep);
+    // `_locales/<code>/messages.json` is the one "_" name Chrome expects (1.5.0).
+    const locale = parts.length === 3 && parts[0] === '_locales' && parts[2] === 'messages.json' && !(parts[1] ?? '').startsWith('_');
+    if (!locale && parts.some((part) => part.startsWith('_'))) {
       errors.push(`${rel}: names starting with "_" are reserved by Chrome`);
     }
+  }
+
+  if (typeof manifest.default_locale === 'string') {
+    const messagesFile = join(dir, '_locales', manifest.default_locale, 'messages.json');
+    if (existsSync(messagesFile)) {
+      let known: Set<string> | undefined;
+      try {
+        known = new Set(Object.keys(JSON.parse(readFileSync(messagesFile, 'utf8')) as object).map((key) => key.toLowerCase()));
+      } catch {
+        errors.push(`_locales/${manifest.default_locale}/messages.json is not valid JSON`);
+      }
+      for (const key of known ? manifestMessageKeys(manifest) : []) {
+        if (!known?.has(key.toLowerCase())) errors.push(`manifest uses __MSG_${key}__, missing from _locales/${manifest.default_locale}`);
+      }
+    } else {
+      errors.push(`default_locale "${manifest.default_locale}" has no _locales/${manifest.default_locale}/messages.json`);
+    }
+  } else if (manifestMessageKeys(manifest).length > 0) {
+    errors.push('the manifest uses __MSG_ names but has no default_locale');
   }
 
   for (const script of manifest.content_scripts?.flatMap((s) => s.js ?? []) ?? []) {

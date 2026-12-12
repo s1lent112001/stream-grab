@@ -118,6 +118,8 @@ async function serviceWorker(): Promise<Target> {
 async function extensionPage(): Promise<Page> {
   const page = await browser.newPage();
   await page.goto(`chrome-extension://${extensionId}/popup/index.html`);
+  // The popup renders once its language is loaded (1.5.0), which can be after the load event.
+  await page.waitForSelector('[role="tab"]');
   return page;
 }
 

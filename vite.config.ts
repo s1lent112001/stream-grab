@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
       manifestPlugin({
         manifestPath: resolve(srcDir, 'manifest/manifest.json'),
         packageJsonPath: resolve(projectRoot, 'package.json'),
+        localesDir: resolve(srcDir, '_locales'),
       }),
       ffmpegCorePlugin(),
     ],

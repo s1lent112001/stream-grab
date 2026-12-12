@@ -29,6 +29,7 @@ import { RecordingPictures } from '@/core/preview/recording-pictures';
 import { sendToContent, sendToDocument, sendToOffscreen } from '@/shared/messaging/client';
 import { parseFrameMetadata, type PlayerFrameRequest } from '@/shared/types/page-metadata';
 import { createLimiter } from '@/shared/utils/concurrency';
+import { startI18n } from '@/shared/i18n/i18n';
 import { getSettingsStore } from '@/shared/settings/settings-store';
 import { errorMessage } from '@/shared/utils/errors';
 import { createLogger } from '@/shared/utils/logger';
@@ -302,6 +303,9 @@ chrome.notifications.onClicked.addListener((notificationId) => {
     })
     .catch(() => undefined);
 });
+
+// Notifications speak the Language setting (1.5.0), loaded now and followed when it changes.
+void startI18n(getSettingsStore());
 
 // A change of "simultaneous downloads" may let queued tasks start.
 getSettingsStore().subscribe(() => {

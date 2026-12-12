@@ -772,6 +772,9 @@ Phases (one session each; checks and e2e at the end of each):
 - **Phase 1: foundation.** `_locales/en/messages.json`, `default_locale`, `__MSG_` in the
   manifest (name, description, `default_title`), the message loader and `t()`, the plural helper,
   the Language setting, a fake for tests, the key-check test. Only a few strings move.
+  **DONE 2026-12-12** (ARCHITECTURE "Translations: the foundation"): files in `src/_locales`,
+  English bundled and other languages fetched, plural keys `<base>_<category>`; moved: store name
+  and summary, toolbar title, notifications, the Appearance section and the Detected count.
 - **Phase 2a: popup strings.** Every popup string becomes a message. The English output stays the
   same, so the e2e tests pass unchanged.
 - **Phase 2b: background messages.** Codes with parameters for status messages, reasons and

@@ -73,6 +73,17 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ ...current, theme: 'sepia' }, current).theme).toBe('dark');
   });
 
+  it('follows Chrome by default and accepts only a language that ships its messages (1.5.0)', () => {
+    expect(DEFAULT_SETTINGS.language).toBe('auto');
+    expect(normalizeSettings({ language: 'en' }).language).toBe('en');
+    // A planned language without its file yet, a Chrome-style tag, junk: back to the fallback.
+    for (const value of ['zz', 'en-US', 'EN', '', 1, null]) {
+      expect(normalizeSettings({ language: value }).language).toBe('auto');
+    }
+    const current = { ...DEFAULT_SETTINGS, language: 'en' as const };
+    expect(normalizeSettings({ ...current, language: 'xx' }, current).language).toBe('en');
+  });
+
   it('subtitles: SRT files by default, a mode of file, embed or both, and language tags in order (0.7.0)', () => {
     expect(DEFAULT_SETTINGS).toMatchObject({ subtitleFormat: 'srt', subtitleMode: 'file', subtitleLanguages: '' });
     expect(normalizeSettings({ subtitleMode: 'embed' }).subtitleMode).toBe('embed');

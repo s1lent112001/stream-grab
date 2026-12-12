@@ -28,6 +28,7 @@ import {
   taskPhase,
   taskProgressLine,
 } from '../format';
+import { useLocale } from '../hooks/useLocale';
 import { useNow } from '../hooks/useNow';
 import { taskPreview } from '../previews';
 import { isPlayerRecording, recordingEndNote, recordingLine, recordingNotes, recordingQualityNote } from '../recording';
@@ -234,6 +235,8 @@ function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactN
  * downloading, to show it stalled when no report comes.
  */
 const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; onAction: (task: DownloadTask, action: Action) => void }) {
+  // Memoised: a switch of language must re-render it too (1.5.0).
+  useLocale();
   const phase = taskPhase(task.status);
   const recording = isPlayerRecording(task);
   // Mỗi giây khi đang tải: nhận ra lượt tải đứng yên dù engine không báo gì.
