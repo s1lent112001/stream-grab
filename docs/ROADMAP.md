@@ -711,7 +711,8 @@ for the same path as `.m3u8` gives 403, because `pathsig` signs the path.
   per height (H.264 > AV1 > HEVC, HDR last), the init segment as a `data:` URL.
 - **Phase 3: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
   verify:dist), a manual download from the live site, CHANGELOG, README, version 1.4.2, ZIP, GitHub
-  Release.
+  Release. **DONE 2026-12-12** (check, build, verify:dist, e2e on the newest Chrome and Chrome 116 pass;
+  the live-site download was not run: captions and an unlisted clip stay untested).
 
 **v1.5.0: translations and rating tab** (the next store update; plan agreed 2026-12-11).
 

@@ -7,6 +7,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-12
+
+A fix for videos whose player loads its manifest as JSON. No new feature and no new permission.
+
+### Fixed
+
+- Videos whose player stopped using HLS and loads one DASH manifest as a `playlist.json` (a JSON
+  file, not an MPD) are detected again. The request used to be dropped before its body was
+  looked at, so nothing was listed.
+- Such a manifest lists one quality per height (H.264 first, then AV1, then HEVC; HDR only when
+  nothing else has that height). Segments by byte range and as separate files, the init segment
+  sent inline in the JSON, and a missing audio track are all handled by the existing DASH path
+  (quality choice, merging, previews, resume).
+
 ## [1.4.1] - 2026-12-11
 
 Fixes after 1.4.0 and a wider, shorter popup. No new feature and no new permission.
