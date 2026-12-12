@@ -1,0 +1,73 @@
+{
+  "clip_id": "62fddc37-0120-4317-908a-341b393d9925",
+  "base_url": "../../../../../range/prot/",
+  "video": [
+    {
+      "id": "754180f6-358e-4240-a425-fe5d8e4bc839", "avg_id": "4ca5217a", "base_url": "", "format": "dash",
+      "mime_type": "video/mp4", "codecs": "av01.0.01M.08.0.111.01.01.01.0", "bitrate": 352000, "avg_bitrate": 262000,
+      "duration": 18.018, "framerate": 23.976023976023978, "width": 640, "height": 360, "transfer_range": "SDR",
+      "max_segment_duration": 8,
+      "init_segment": "AAAAIGZ0eXBkYXNoAAAAAGRhc2htcDQyaXNvNmF2", "init_segment_url": "",
+      "index_segment": "cmFuZ2U9Njk2LTI1Mzk/avf/754180f6-358e-4240-a425-fe5d8e4bc839.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=696-2539",
+      "segments": [
+        { "start": 0, "end": 6.006, "url": "cmFuZ2U9MjU0MC0xMDMzNDc/avf/754180f6-358e-4240-a425-fe5d8e4bc839.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=2540-103347", "size": 100807 },
+        { "start": 6.006, "end": 12.012, "url": "cmFuZ2U9MTAzMzQ4LTE0MzQxOQ/avf/754180f6-358e-4240-a425-fe5d8e4bc839.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=103348-143419", "size": 40071 },
+        { "start": 12.012, "end": 18.018, "url": "cmFuZ2U9MTQzNDIwLTMxNDg5Mw/avf/754180f6-358e-4240-a425-fe5d8e4bc839.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=143420-314893", "size": 171473 }
+      ]
+    },
+    {
+      "id": "8cf0b788-c548-4fc4-9681-1315c9d6815d", "avg_id": "4ca5217a", "base_url": "", "format": "dash",
+      "mime_type": "video/mp4", "codecs": "avc1.64001E", "bitrate": 781000, "avg_bitrate": 573000,
+      "duration": 18.018, "framerate": 23.976023976023978, "width": 640, "height": 360,
+      "max_segment_duration": 8,
+      "init_segment": "AAAAIGZ0eXBkYXNoAAAAAGRhc2htcDQyaXNvNmF2", "init_segment_url": "",
+      "index_segment": "cmFuZ2U9ODA0LTI2NDc/avf/8cf0b788-c548-4fc4-9681-1315c9d6815d.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=804-2647",
+      "segments": [
+        { "start": 0, "end": 6.006, "url": "cmFuZ2U9MjY0OC0xNTcyOTM/avf/8cf0b788-c548-4fc4-9681-1315c9d6815d.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=2648-157293", "size": 154645 },
+        { "start": 6.006, "end": 12.012, "url": "cmFuZ2U9MTU3Mjk0LTIwOTYyMQ/avf/8cf0b788-c548-4fc4-9681-1315c9d6815d.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=157294-209621", "size": 52327 },
+        { "start": 12.012, "end": 18.018, "url": "cmFuZ2U9MjA5NjIyLTUxNzI1OA/avf/8cf0b788-c548-4fc4-9681-1315c9d6815d.mp4?pathsig=SIG&r=dXMtZWFzdDE%3D&range=209622-517258", "size": 307636 }
+      ]
+    },
+    {
+      "id": "509603de-67f6-43ce-9160-e7f59512f312", "avg_id": "4ca5217a", "base_url": "", "format": "dash",
+      "mime_type": "video/mp4", "codecs": "avc1.640020", "bitrate": 2868000, "avg_bitrate": 2205000,
+      "duration": 18.018, "framerate": 23.976023976023978, "width": 1280, "height": 720,
+      "max_segment_duration": 8,
+      "init_segment": "AAAAIGZ0eXBkYXNoAAAAAGRhc2htcDQyaXNvNmF2", "init_segment_url": "",
+      "index_segment": "cmFuZ2U9ODAzLTI2NDY/avf/509603de-67f6-43ce-9160-e7f59512f312.mp4?pathsig=SIG&r=dXMtY2VudHJhbDE%3D&range=803-2646",
+      "segments": [
+        { "start": 0, "end": 6.006, "url": "cmFuZ2U9MjY0Ny0zMjc0NTY/avf/509603de-67f6-43ce-9160-e7f59512f312.mp4?pathsig=SIG&r=dXMtY2VudHJhbDE%3D&range=2647-327456", "size": 324809 },
+        { "start": 6.006, "end": 12.012, "url": "cmFuZ2U9MzI3NDU3LTQ5NDM0NA/avf/509603de-67f6-43ce-9160-e7f59512f312.mp4?pathsig=SIG&r=dXMtY2VudHJhbDE%3D&range=327457-494344", "size": 166887 },
+        { "start": 12.012, "end": 18.018, "url": "cmFuZ2U9NDk0MzQ1LTE2Mzg3NTM/avf/509603de-67f6-43ce-9160-e7f59512f312.mp4?pathsig=SIG&r=dXMtY2VudHJhbDE%3D&range=494345-1638753", "size": 1144408 }
+      ]
+    }
+  ],
+  "audio": [
+    {
+      "id": "2369c802-e394-4cf2-b6a1-6952f9bc3b65", "avg_id": "4ca5217a", "base_url": "", "format": "dash",
+      "mime_type": "audio/mp4", "codecs": "mp4a.40.2", "bitrate": 196000, "avg_bitrate": 194000,
+      "duration": 17.941333333333333, "channels": 2, "sample_rate": 48000, "max_segment_duration": 6,
+      "init_segment": "AAAAHGZ0eXBkYXNoAAAAAGRhc2htcDQyaXNvNgAA", "init_segment_url": "",
+      "index_segment": "cmFuZ2U9Njc4LTI1MzM/avf/2369c802-e394-4cf2-b6a1-6952f9bc3b65.mp4?pathsig=SIG&r=dXM%3D&range=678-2533",
+      "segments": [
+        { "start": 0, "end": 5.952, "url": "cmFuZ2U9MjUzNC0xNDgwOTQ/avf/2369c802-e394-4cf2-b6a1-6952f9bc3b65.mp4?pathsig=SIG&r=dXM%3D&range=2534-148094", "size": 145560 },
+        { "start": 5.952, "end": 11.946666666666667, "url": "cmFuZ2U9MTQ4MDk1LTI5MzYzMA/avf/2369c802-e394-4cf2-b6a1-6952f9bc3b65.mp4?pathsig=SIG&r=dXM%3D&range=148095-293630", "size": 145535 },
+        { "start": 11.946666666666667, "end": 17.941333333333333, "url": "cmFuZ2U9MjkzNjMxLTQzODgxNA/avf/2369c802-e394-4cf2-b6a1-6952f9bc3b65.mp4?pathsig=SIG&r=dXM%3D&range=293631-438814", "size": 145183 }
+      ],
+      "audio_primary": true
+    },
+    {
+      "id": "d0083a11-b1b9-4dc5-8e01-b778e2a26b69", "avg_id": "4ca5217a", "base_url": "", "format": "dash",
+      "mime_type": "audio/mp4", "codecs": "opus", "bitrate": 102000, "avg_bitrate": 101000,
+      "duration": 17.9935, "channels": 2, "sample_rate": 48000, "max_segment_duration": 8,
+      "init_segment": "AAAAHGZ0eXBkYXNoAAAAAGRhc2htcDQyaXNvNgAA", "init_segment_url": "",
+      "index_segment": "cmFuZ2U9NjkwLTI1MzM/avf/d0083a11-b1b9-4dc5-8e01-b778e2a26b69.mp4?pathsig=SIG&r=dXM%3D&range=690-2533",
+      "segments": [
+        { "start": 0, "end": 5.9935, "url": "cmFuZ2U9MjUzNC03NTkzMQ/avf/d0083a11-b1b9-4dc5-8e01-b778e2a26b69.mp4?pathsig=SIG&r=dXM%3D&range=2534-75931", "size": 73397 },
+        { "start": 5.9935, "end": 11.9935, "url": "cmFuZ2U9NzU5MzItMTUxOTgx/avf/d0083a11-b1b9-4dc5-8e01-b778e2a26b69.mp4?pathsig=SIG&r=dXM%3D&range=75932-151981", "size": 76049 },
+        { "start": 11.9935, "end": 17.9935, "url": "cmFuZ2U9MTUxOTgyLTIyODAzMQ/avf/d0083a11-b1b9-4dc5-8e01-b778e2a26b69.mp4?pathsig=SIG&r=dXM%3D&range=151982-228031", "size": 76049 }
+      ],
+      "audio_primary": true
+    }
+  ]
+}

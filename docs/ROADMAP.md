@@ -197,6 +197,7 @@ so the listing never promises a feature the store version lacks.
 | v1.3.0 | Draft: **StreamGrab - Video Downloader & Recorder** | Draft: add "record" and "live streams" | Draft: a section on recording from the player (what it saves, MP4, the tab must stay open and the video keep playing); remove "Live streams are not listed"; no new permission to justify |
 | v1.4.0 | Same | Same | Same (no feature change) |
 | v1.4.1 | Same | Same | Same (no feature change) |
+| v1.4.2 | Same | Same | Same (a fix: Vimeo works again) |
 | v1.5.0 (store) | The part after "StreamGrab" translated | Translated | Whole listing translated, with every feature up to v1.5.0 |
 
 **v1.0.0: new repository and store search.** No feature change. In this order:
@@ -677,6 +678,37 @@ permission.
   their text. **2b** (code) **DONE 2026-12-11**: those changes, `styles.css`, DESIGN.md, the e2e viewport.
 - **Phase 3: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
   verify:dist), CHANGELOG, README, version 1.4.1, ZIP. **DONE 2026-12-11.**
+
+**v1.4.2: Vimeo downloads again** (decided 2026-12-12, before v1.5.0, GitHub only). No new
+feature and no new permission.
+
+Why it broke (diagnosed 2026-12-10): the Vimeo player no longer plays HLS (it did only under the
+A/B test `hls_js_vod`, which is gone). It now loads one DASH manifest as JSON
+(`…/v2/playlist/av/primary/prot/…/playlist.json`, `application/json`, XHR) and fMP4 segments by
+byte range. `classifyResponse` drops that request before the body probe: `application/json` is
+an "other" Content-Type and `json` a non-manifest extension, so nothing is listed. No DRM. Asking
+for the same path as `.m3u8` gives 403, because `pathsig` signs the path.
+
+- **Phase 1: spikes on live Vimeo.** Capture `playlist.json` from vimeo.com, a
+  `player.vimeo.com` embed on another site, an unlisted video (hash link) and a 4K video. Record:
+  how segment URLs are built (the nested `base_url` values), the init segment (base64 in the
+  JSON or its own URL), separate audio, subtitles, whether HLS still appears, whether a segment
+  loads with the extension's Referer, how long the signed URLs live (resume after a pause), and
+  whether `master.json` still exists. Save trimmed copies without signatures as test fixtures.
+  Ends with go / no-go and the exact detection rule. **DONE 2026-12-12: go** (ARCHITECTURE
+  "Vimeo spikes"): `omit` is not signed (drop it to list every codec), two segment styles
+  (`range/prot` and `remux/avf`) in one JSON, inline base64 init, `audio` may be null, no
+  Referer needed, URLs live about 1 h, `master.json` gone; fixtures in
+  `tests/fixtures/manifests/vimeo/`. Not tested: an unlisted (`?h=`) clip, captions.
+- **Phase 2: code.** Detection: a `playlist.json` / `master.json` XHR from Vimeo reaches the
+  existing body probe, and the probe recognises a JSON body with `clip_id`. A new parser
+  (`src/core/protocols/dash/vimeo-playlist.ts`) turns it into the same parsed shape the DASH
+  adapter uses, so quality choice, separate audio, merging, previews and resume reuse the DASH
+  path. Unit tests (parser, detector, probe) and an e2e on a local Vimeo-like fixture
+  (JSON + fMP4 segments). About 300–400 lines.
+- **Phase 3: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
+  verify:dist), a manual download from live Vimeo, CHANGELOG, README, version 1.4.2, ZIP, GitHub
+  Release.
 
 **v1.5.0: translations and rating tab** (the next store update; plan agreed 2026-12-11).
 

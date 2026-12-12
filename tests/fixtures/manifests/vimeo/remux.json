@@ -1,0 +1,30 @@
+{
+  "clip_id": "3b8be620-62db-432c-87d1-6f705f6129ad",
+  "base_url": "../../../../../",
+  "video": [
+    {
+      "id": "f6fbee14-0234-4744-8bb1-98b51d5e5902", "avg_id": "3b8be620", "base_url": "remux/avf/f6fbee14-0234-4744-8bb1-98b51d5e5902/",
+      "format": "mp42", "mime_type": "video/mp4", "codecs": "avc1.640028", "bitrate": 6037000, "avg_bitrate": 5513000,
+      "duration": 18.166666666666668, "framerate": 30, "width": 1920, "height": 1080, "max_segment_duration": 6,
+      "init_segment": "AAAAHGZ0eXBpc281AAACAGlzbzVpc282bXA0MQAA", "init_segment_url": "",
+      "segments": [
+        { "start": 0, "end": 6.066666666666666, "url": "segment.m4s?pathsig=SIG&r=dXMtZWFzdDE%3D&sid=1&st=video", "size": 4578291 },
+        { "start": 6.066666666666666, "end": 12.133333333333333, "url": "segment.m4s?pathsig=SIG&r=dXMtZWFzdDE%3D&sid=2&st=video", "size": 4132280 },
+        { "start": 12.133333333333333, "end": 18.166666666666668, "url": "segment.m4s?pathsig=SIG&r=dXMtZWFzdDE%3D&sid=3&st=video", "size": 3866339 }
+      ]
+    },
+    {
+      "id": "31999c42-ecde-469b-9ba4-2fbc1ec12255", "avg_id": "3b8be620", "base_url": "range/prot/",
+      "format": "dash", "mime_type": "video/mp4", "codecs": "avc1.640015", "bitrate": 345000, "avg_bitrate": 334000,
+      "duration": 18.166666666666668, "framerate": 30, "width": 426, "height": 240, "max_segment_duration": 6,
+      "init_segment": "AAAAIGZ0eXBkYXNoAAAAAGRhc2htcDQybXA0MWlz", "init_segment_url": "",
+      "index_segment": "cmFuZ2U9ODM0LTE0NDE/avf/31999c42-ecde-469b-9ba4-2fbc1ec12255.mp4?pathsig=SIG&r=dXM%3D&range=834-1441",
+      "segments": [
+        { "start": 0, "end": 6.066666666666666, "url": "cmFuZ2U9MTQ0Mi0yNjI2OTU/avf/31999c42-ecde-469b-9ba4-2fbc1ec12255.mp4?pathsig=SIG&r=dXM%3D&range=1442-262695", "size": 261253 },
+        { "start": 6.066666666666666, "end": 12.133333333333333, "url": "cmFuZ2U9MjYyNjk2LTUxMTQ1Nw/avf/31999c42-ecde-469b-9ba4-2fbc1ec12255.mp4?pathsig=SIG&r=dXM%3D&range=262696-511457", "size": 248761 },
+        { "start": 12.133333333333333, "end": 18.166666666666668, "url": "cmFuZ2U9NTExNDU4LTc1ODk4MA/avf/31999c42-ecde-469b-9ba4-2fbc1ec12255.mp4?pathsig=SIG&r=dXM%3D&range=511458-758980", "size": 247522 }
+      ]
+    }
+  ],
+  "audio": null
+}

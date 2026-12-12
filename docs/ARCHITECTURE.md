@@ -2264,6 +2264,81 @@ The page side of a recording and how it starts. Plan: ROADMAP v1.3.0 Phase 2c.
 - **Known**: an ad `<video>` inserted before the recorded player later can give the ad's picture;
   a video dark for all 15 s gets no picture.
 
+## Version 1.4.2
+
+### Vimeo spikes (Phase 1)
+
+Measured 2026-12-12 on live Vimeo (player 4.46.165) in the app's browser. Plan: ROADMAP "v1.4.2:
+Vimeo downloads again". Clips: 1231817291 (2026, AV1 + H.264, AAC + Opus, auto captions),
+814187081 and 1188795694 (4K HDR), 406802510, 566587589 (no audio), 283911816 and 340644280
+(older uploads).
+
+**Result: go.** The player loads one JSON manifest and plain fMP4 fragments; nothing is
+encrypted, no header beyond what Chrome sends is needed, and the JSON maps onto the DASH
+models.
+
+- **The request.** One `GET` per page load (vimeo.com loads it on page load with `preload=auto`;
+  player.vimeo.com when Play is pressed), `xmlhttprequest`, `Content-Type: application/json`,
+  `Cache-Control: no-store`, 7–90 KB on the wire (75–350 KB of JSON). Host
+  `vod-adaptive-ak.vimeocdn.com` (default CDN) or `skyfire.vimeocdn.com`. Path
+  `/<signature>/<clip uuid>/psid=<hex>/v2/playlist/av/primary[/prot/<b64>]/playlist.json`, query
+  `pathsig`, `r`, `rh`, sometimes `qsr`, `pr`, and `omit`. The signature segment is
+  `exp=<unix>~acl=…~hmac=…` on Akamai and `<unix>-0x<hex>` on Fastly.
+- **`omit` is not signed.** The player picks `omit=h264-hevc` (AV1 only) when the browser plays
+  AV1, `omit=av1-hevc` (H.264 only) otherwise. Removing `omit` or changing it gives 200 with the
+  other codecs; changing `pathsig`, or `playlist.json` → `master.json` / `playlist.m3u8` /
+  `playlist.mpd`, gives 403. `master.json` is gone.
+- **Shape.** `{clip_id, base_url, video[], audio[] | null}`; `clip_id` is always the first key, so
+  the body starts with `{"clip_id":"`. Each stream: `id` (uuid; a remux audio can share its id
+  with a remux video), `base_url`, `format` (`dash` or `mp42`), `mime_type`, `codecs` (RFC 6381),
+  `bitrate`, `avg_bitrate`, `duration`, `width`/`height`/`framerate` or `channels`/`sample_rate`,
+  `transfer_range` (`SDR` or `PQ`, video only, not always present), `init_segment` (base64 `ftyp`
+  + `moov`, about 1 KB; `init_segment_url` is always ""), `index_segment` (`range/prot` streams
+  only), `segments[]` of `{start, end, url, size}` in seconds, `audio_primary` (audio). No
+  subtitles, no DRM fields.
+- **Segment URL** = manifest URL + top `base_url` + stream `base_url` + segment `url`, each
+  resolved as a relative URL. Two styles, mixed in one JSON:
+  - `range/prot/`: `url` is `<b64 of "range=a-b">/avf/<stream id>.mp4?pathsig=…&r=…&range=a-b`.
+    A plain GET returns exactly bytes a..b with 200 (no `Range` header needed; a `Range` header
+    on top gives 206). `size` is b−a, one byte short of the body.
+  - `remux/avf/<stream id>/`: `url` is `segment.m4s?pathsig=…&r=…&sid=<n>&st=video|audio`. The
+    body is `sidx` + `moof` + `mdat`; `size` is only an estimate (±1%).
+  `audio` is `null` for a clip without sound.
+- **Media.** Each segment is a normal fragment: `tfdt` is absolute (segment 5 starts at 30.03 s),
+  init + two segments in MSE buffer 0–12 s, for both styles. Codecs seen: `avc1` up to 2160p,
+  `av01` (newer uploads), `hvc1` with `transfer_range: PQ` (HDR, 4K uploads), `mp4a.40.2`,
+  `mp4a.40.5` (mono), `opus`. Several audio streams can be `audio_primary`.
+- **Headers.** A segment loads with no `Referer` (`referrerPolicy: no-referrer`) and with the
+  page's; the CDN checks only the URL signature.
+- **Lifetime.** The player config says `expires` 3600–3632 s; `exp` in the URL is the config's
+  timestamp + that. Segment paths and their `pathsig` are the same on every page load; only the
+  signature segment and `psid` change. So a resume after an hour needs a fresh `playlist.json`
+  URL from the page (reload), not new segment paths.
+- **HLS is still served to some.** The A/B test `hls_js_vod` is back, `group: variant`, on the
+  two older uploads; those play HLS and are already detected. The config always has an HLS URL
+  (`…/playlist.m3u8?…&sf=fmp4`, 200, with an `EXT-X-MEDIA` subtitle group), but the DASH player
+  never requests it, and on vimeo.com the config is inline in the page, not a request.
+- **Captions** are listed in the config (`captions.vimeo.com/captions/<id>.vtt?expires&sig`), not
+  in the JSON. A page fetch of that URL is refused by CORS; the player loads it as a text track
+  when captions are turned on. Whether the 0.7.2 page-subtitle path sees it is checked in Phase 2.
+- **Embeds.** A third-party embed is the same `player.vimeo.com/video/<id>` frame as the one
+  tested; its request comes from that frame. vimeo.com plays inline (one same-origin `proxy.html`
+  frame) and also fetches the owner's background-video config (`background=1`) without loading
+  its `playlist.json`. An unlisted (`?h=`) clip was not tested (no link).
+- **Fixtures**: `tests/fixtures/manifests/vimeo/` `range.json` (AV1 + H.264, AAC + Opus),
+  `remux.json` (remux + range, `audio: null`), `mixed.json` (4K: HEVC PQ + H.264, remux and range
+  audio, two Opus). Three segments per stream, `pathsig=SIG`, `init_segment` cut to its first
+  30 bytes (`ftyp` header).
+
+**Detection rule (Phase 2).** In `classifyResponse`, before the `content-type` and `json`
+rejects: a `GET` `xmlhttprequest` (or `other`) with status 2xx, host ending in `.vimeocdn.com`,
+path ending in `/playlist.json` → `probe`. The probe accepts a body whose first non-space
+characters are `{"clip_id":` (allow spaces: `/^\s*\{\s*"clip_id"\s*:/`) and that parses to an
+object with a string `base_url` and a `video` array. The manifest URL is stored with `omit`
+removed, so every codec is listed. Choice in the list: per height, H.264 before AV1 before HEVC;
+HEVC PQ only when nothing else has that height. Default audio: the `audio_primary` AAC with the
+highest bitrate, else the first. `size` is used only for the size estimate.
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and
