@@ -22,7 +22,7 @@ import {
   type TaskStatus,
 } from '@/core/models/download-task';
 import type { Settings, SubtitleFormat } from '@/shared/settings/settings';
-import { errorMessage } from '@/shared/utils/errors';
+import { errorMessage, StreamGrabError } from '@/shared/utils/errors';
 import { RECORDING_TAB_BUSY_MESSAGE } from '@/core/recording/recording-arm';
 import type { Logger } from '@/shared/utils/logger';
 import { dedupeKey } from '@/shared/utils/url';
@@ -896,7 +896,14 @@ export class DownloadCoordinator {
       if (task.progressive?.resumeId !== undefined) await this.#deps.files?.cancel(task.progressive.resumeId).catch(() => undefined);
     }
     const running = targets.filter(inEngine).map((task) => task.id);
-    if (running.length > 0 && (await this.#deps.engine.exists())) await this.#deps.engine.cancel(running);
+    if (running.length > 0 && (await this.#deps.engine.exists())) {
+      await this.#deps.engine.cancel(running).catch((error: unknown) => {
+        // The engine closed between the check and the message (1.5.0): nothing runs there any more. Should it
+        // still be loading, the pump below syncs it without these tasks. Data left behind goes as orphaned.
+        if (!(error instanceof StreamGrabError && error.code === 'RECEIVER_UNAVAILABLE')) throw error;
+        this.#deps.logger?.info('The engine was gone before a cancel reached it', { tasks: running.length });
+      });
+    }
     // The engine deletes a running task's segments itself; the others' data is deleted here, and so are the
     // files on disk of stopped engine-fetched files (an engine that had already handed one to Chrome keeps it).
     for (const task of targets) {

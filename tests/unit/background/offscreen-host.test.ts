@@ -88,6 +88,29 @@ describe('creating the offscreen document', () => {
     expect(createDocument).toHaveBeenCalledTimes(1);
   });
 
+  it('is not there for a message until it has loaded, though Chrome lists it already (1.5.0)', async () => {
+    open = false;
+    const host = await import('@/background/offscreen-host');
+    let loaded: () => void = () => undefined;
+    createDocument.mockImplementationOnce(() => {
+      open = true; // listed at once; its message listener runs only once it has loaded
+      return new Promise<void>((resolve) => {
+        loaded = resolve;
+      });
+    });
+    const creating = host.ensureOffscreenDocument();
+    await vi.waitFor(() => {
+      expect(createDocument).toHaveBeenCalled();
+    });
+    const answered = vi.fn();
+    const exists = host.hasOffscreenDocument().then(answered);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(answered).not.toHaveBeenCalled();
+    loaded();
+    await Promise.all([creating, exists]);
+    expect(answered).toHaveBeenCalledWith(true);
+  });
+
   it('takes a creation refused because another one won as done', async () => {
     open = false;
     const host = await import('@/background/offscreen-host');

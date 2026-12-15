@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { StreamGrabError } from '@/shared/utils/errors';
 import { englishOf } from '@/shared/i18n/i18n';
 import {
   CONTEXT_LOST_MESSAGE,
@@ -247,6 +248,23 @@ describe('DownloadCoordinator', () => {
     ]);
     expect(engine.cancelled).toEqual(['run']);
     expect(deleted.sort()).toEqual(['done', 'q']);
+  });
+
+  it('finishes a cancel whose engine went away before the message reached it (1.5.0)', async () => {
+    const { coordinator, engine, deleted, statusOf } = await setup([{ task: makeTask('run', { status: 'downloading' }) }, { task: makeTask('q') }]);
+    engine.open = true;
+    engine.cancel = () => {
+      engine.open = false;
+      return Promise.reject(new StreamGrabError('Could not reach offscreen for "engine/cancel"', 'RECEIVER_UNAVAILABLE'));
+    };
+    await expect(coordinator.cancel(['run', 'q'])).resolves.toBe(2);
+    expect([await statusOf('run'), await statusOf('q')]).toEqual(['cancelled', 'cancelled']);
+    expect(deleted).toContain('q');
+    // An engine that answers with an error is still reported.
+    const broken = await setup([{ task: makeTask('run', { status: 'downloading' }) }]);
+    broken.engine.open = true;
+    broken.engine.cancel = () => Promise.reject(new Error('broken'));
+    await expect(broken.coordinator.cancel(['run'])).rejects.toThrow('broken');
   });
 
   it('retries failed and cancelled tasks (from the start when nothing is stored)', async () => {

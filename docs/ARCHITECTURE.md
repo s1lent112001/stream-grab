@@ -2520,6 +2520,14 @@ Text made in the service worker or the engine and shown later in the popup (a ta
   beside the star alone, enough for a two-digit Queue count.
 - **About.** "Rate StreamGrab" links to the same review page for good, above "Report a problem".
 
+### Cancelling while the engine starts or closes (1.5.0)
+
+- Chrome lists the offscreen document as soon as it starts to load, before its script listens, so a
+  cancel sent right after a start could fail with "Receiving end does not exist" and skip the
+  deletes and the pump that follow. `hasOffscreenDocument` now waits for a creation in progress.
+- A document that closes between that check and the message is taken as no engine: the cancel goes
+  on, and the pump after it removes what is left. Any other engine error is still reported.
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and

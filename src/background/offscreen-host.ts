@@ -52,12 +52,24 @@ export async function ensureOffscreenDocumentForPreview(): Promise<void> {
   await ensureOffscreenDocument();
 }
 
-export async function hasOffscreenDocument(): Promise<boolean> {
+async function isListed(): Promise<boolean> {
   const contexts = await chrome.runtime.getContexts({
     contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
     documentUrls: [chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH)],
   });
   return contexts.length > 0;
+}
+
+/**
+ * Whether the document is there to take messages. Chrome lists it from the moment it starts to
+ * load, before its script listens: one being created is waited for (1.5.0).
+ */
+export async function hasOffscreenDocument(): Promise<boolean> {
+  const listed = await isListed();
+  if (!creating) return listed;
+  // A failed creation is its caller's to report; here it only means "not there".
+  await creating.catch(() => undefined);
+  return isListed();
 }
 
 /** Creates the offscreen document unless it already exists. Safe to call concurrently. */
@@ -77,7 +89,8 @@ export async function ensureOffscreenDocument(): Promise<void> {
     .catch(async (error: unknown) => {
       // Another caller's check ran before this creation and its own creation won ("only a single
       // offscreen document may be created"): the document exists, which is all that was asked.
-      if (!(await hasOffscreenDocument())) throw error;
+      // Not hasOffscreenDocument: it would wait for this very creation.
+      if (!(await isListed())) throw error;
     })
     .finally(() => {
       creating = undefined;

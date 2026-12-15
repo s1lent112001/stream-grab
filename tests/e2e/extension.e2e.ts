@@ -361,6 +361,13 @@ async function launch(): Promise<void> {
   (await worker.worker())?.on('console', (message) => {
     if (message.type() === 'warn' || message.type() === 'error') serviceWorkerLog.push(`${Date.now()} ${message.type()} ${message.text()}`);
   });
+  // The target is there before the worker's script has run (slower right after a build): a page opened
+  // now could finish its requests before the network listeners exist.
+  await waitFor(
+    'the service worker listening',
+    async () => ((await (await worker.worker())?.evaluate(() => chrome.runtime.onMessage.hasListeners())) ? true : undefined),
+    30_000,
+  );
 }
 
 beforeAll(async () => {
