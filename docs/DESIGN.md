@@ -210,7 +210,9 @@ Other motion:
 ## Accessibility
 
 - Contrast as measured above. Check both modes again after implementation.
-- Focus: 2 px `primary-text` outline, 2 px offset, on every interactive element.
+- Focus: 2 px `primary-text` outline, 2 px offset, on every interactive element. A select opened
+  with the mouse shows none (Chrome would draw it); the next key press brings it back. A click on
+  a select's label does nothing, so the ring never shows from a click beside the select.
 - Targets: controls at least 30 px high, icon buttons 28 px (above the 24 px of WCAG 2.2 AA).
 - Color is never the only signal: statuses keep their text ("Stalled", "Failed", "File missing"),
   failures keep their icon and message.

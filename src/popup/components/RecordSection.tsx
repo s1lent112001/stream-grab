@@ -121,7 +121,8 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
             )}
             {loaded.state === 'ready' && loaded.videos.length > 0 && (
               <>
-                <label className="mt-2 flex items-center gap-2 text-meta text-muted">
+                {/* Not a label: a click on it would focus the select and show its ring (SettingRow). */}
+                <div className="mt-2 flex items-center gap-2 text-meta text-muted">
                   {t('recSpeed')}
                   <Select
                     aria-label={t('recSpeedAria')}
@@ -136,7 +137,7 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
                     <option value="4">{t('recSpeedFaster', 4)}</option>
                   </Select>
                   <span className="min-w-0 flex-1 truncate text-tech">{t('recNotLive')}</span>
-                </label>
+                </div>
                 <ul className="mt-1.5 space-y-1.5">
                   {loaded.videos.map((video) => {
                     const live = video.live || liveHint;

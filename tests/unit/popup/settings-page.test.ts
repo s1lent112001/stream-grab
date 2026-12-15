@@ -28,6 +28,25 @@ async function key(input: HTMLInputElement, name: string): Promise<void> {
   });
 }
 
+describe('Settings: labels (1.5.0)', () => {
+  it('leaves a select alone when its label is clicked, and still passes the click to a toggle', async () => {
+    await installPopupChrome();
+    const view = await render(SettingsPage, {});
+    unmount = () => view.root.unmount();
+    const clickLabel = (id: string) => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      act(() => {
+        view.container.querySelector(`#${id}-label`)?.dispatchEvent(event);
+      });
+      return event.defaultPrevented;
+    };
+    const selects = [...view.container.querySelectorAll('select')].map((select) => select.id);
+    expect(selects).toContain('language');
+    for (const id of selects) expect(clickLabel(id), id).toBe(true);
+    expect(clickLabel('hide-junk')).toBe(false);
+  });
+});
+
 describe('Settings: subfolder of Downloads (0.4.0)', () => {
   it('saves the folder in the form Chrome accepts, and refuses one outside Downloads', async () => {
     const { local } = await installPopupChrome();

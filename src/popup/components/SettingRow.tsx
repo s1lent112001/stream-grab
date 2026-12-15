@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 interface SettingRowProps {
   /** id prefix; the label gets `${id}-label` and the description `${id}-desc`. */
@@ -15,6 +15,15 @@ interface SettingRowProps {
   group?: boolean;
 }
 
+/**
+ * A click on the label of a select only moves the focus into it: the list does not open, yet the
+ * focus ring shows and keys change the value. The label spans the row up to the select, so a click
+ * beside it did that too (1.5.0). The label still names the select.
+ */
+function ignoreForSelect(event: MouseEvent<HTMLLabelElement>) {
+  if (event.currentTarget.control instanceof HTMLSelectElement) event.preventDefault();
+}
+
 export function SettingRow({ id, label, description, control, stacked = false, group = false }: SettingRowProps) {
   const labelClass = 'block font-semibold text-ink';
   return (
@@ -25,7 +34,7 @@ export function SettingRow({ id, label, description, control, stacked = false, g
             {label}
           </span>
         ) : (
-          <label id={`${id}-label`} htmlFor={id} className={labelClass}>
+          <label id={`${id}-label`} htmlFor={id} className={labelClass} onClick={ignoreForSelect}>
             {label}
           </label>
         )}
