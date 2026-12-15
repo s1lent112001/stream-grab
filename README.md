@@ -1,81 +1,78 @@
+<div align="center">
+
+<img src="public/icons/icon-128.png" width="96" height="96" alt="StreamGrab icon">
+
 # StreamGrab
 
-Browser extension (Chrome, Manifest V3) that detects, downloads and merges online media streams
-entirely in the browser. No server, no native helper. It is built to support several streaming
-formats and protocols; see [Supported formats](#supported-formats) for what works today.
+**Video downloader & recorder for Chrome.** Save the videos a web page plays as one MP4 file,
+with sound and subtitles, or record live streams. Free, no account, everything happens in your
+browser.
 
-Current version: **1.5.0** — see [CHANGELOG.md](CHANGELOG.md) and the
-[releases](https://github.com/s1lent112001/stream-grab/releases).
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/mfdeanadgjolbgnbaimnbfohfgcldcok?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&color=FF8A33)](https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok)
+[![License: GPL-3.0](https://img.shields.io/github/license/s1lent112001/stream-grab?color=1B2030)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/s1lent112001/stream-grab?color=1B2030)](https://github.com/s1lent112001/stream-grab/releases)
 
-Status: **all 10 phases done** (Phase 10: error handling, performance, testing). Streams are
-detected and listed per tab; HLS and DASH manifests are fully parsed; videos can be selected (one, several or all) with
-quality, audio tracks and file name; queued tasks are downloaded in the background (segments in
-parallel, with retries, AES-128 decryption, cancel and retry) into IndexedDB, and resume after
-Retry, a browser restart or an extension reload. Once downloaded, FFmpeg.wasm (bundled, loaded on
-demand in a Web Worker) checks the segments and merges video and audio by stream copy into one
-MP4 (or MKV when MP4 cannot hold the codecs), written straight to a file on disk (the
-extension's private file system) instead of memory, so a multi-GB video does not raise Chrome's
-RAM; Chrome saves it to the Downloads folder or a subfolder chosen in Settings (never
-overwriting a file), that file and the temporary
-segments are deleted and a notification says so. The Queue tab shows each download's
-percentage, segments, downloaded / estimated total and remaining size, speed and ETA, with
-FFmpeg's processing shown separately; the Completed tab lists saved videos compactly (resolution,
-duration, real file size, codecs, container) with *Show in folder*, *Remove missing* and
-*Remove all* (entries only; files stay on disk). A 1.5 GB video merges in
-about 5 seconds. Since 0.3.0, plain MP4 and WebM files played by a page are listed too and saved
-as they are (byte for byte, no FFmpeg), downloaded by Chrome itself or, when the server wants the
-page's Referer, by the extension. Besides unit and integration tests, an
-end-to-end test runs the built extension in Chrome for Testing (detection, Referer rules,
-download, FFmpeg, saving, resume after a browser restart). Since 1.1.0 the list hides likely ads,
-thumbnails and hover previews (a cautious filter; since 1.2.2 it also hides a page's grid of
-previews, and the hidden ones sit in a folded "N hidden as likely ads or previews" section at the
-end of the list; Settings > Detection turns it off), and Settings is split into sections. Since 1.2.0 each video shows a preview picture (the page's
-poster or current frame, or a frame made from the file or one segment) instead of the static icon.
-Since 1.3.0 a video can also be recorded from the page's own player ("Record from the page"):
-live streams and players that hide their segments, saved as one MP4 from the original data; since
-1.3.1 a recording's row shows a picture of the video; 1.4.0 is an optimisation and bug-fix release; 1.4.1 fixes the frame of short looping videos and makes the popup 480 × 520; 1.4.2 detects videos whose player loads its manifest as JSON; 1.5.0 adds eleven languages and a rating tab. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, measurements and known limitations,
-and [docs/SPEC.md](docs/SPEC.md) for the requirements. The popup's look (the Claw design) is
-described in [docs/DESIGN.md](docs/DESIGN.md). Planned versions up to 1.0.0 are in
-[docs/ROADMAP.md](docs/ROADMAP.md).
+![Manifest V3](https://img.shields.io/badge/Manifest-V3-4285F4?logo=googlechrome&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-149ECA?logo=react&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![FFmpeg.wasm](https://img.shields.io/badge/FFmpeg.wasm-007808?logo=ffmpeg&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
 
-FFmpeg.wasm (`@ffmpeg/core`) is licensed GPL-2.0-or-later and adds 32 MB to the package.
+[**Add to Chrome**](https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok) ·
+[What's new](CHANGELOG.md) ·
+[Report a problem](https://github.com/s1lent112001/stream-grab/issues) ·
+[Support on Ko-fi](https://ko-fi.com/s1lent91505)
+
+<img src="docs/images/overview.png" width="800" alt="The StreamGrab popup listing three videos found on a page, two of them selected for download">
+
+</div>
+
+## What it does
+
+Open a page that plays a video, click the StreamGrab icon, pick a video and press **Download**.
+StreamGrab finds the streams the page loads, downloads them and joins video, audio and subtitles
+into one file in your Downloads folder.
+
+- **Pick the quality**: every resolution the site offers, with the audio track and subtitles you
+  want.
+- **One file with sound**: video and audio are joined into one MP4 (or MKV when MP4 cannot hold
+  them); subtitles are saved next to it as SRT or VTT, or put inside the video.
+- **Several videos at once**: they download in the background, with progress, speed and time left.
+  Close the popup, they keep going; after a crash or a browser restart they continue where they
+  stopped.
+- **Record live streams**: *Record from the page* saves what the page's player plays, for live
+  streams and players that hide their video.
+- **Big files are fine**: a video of several gigabytes is written straight to disk, not kept in
+  memory.
+- **A clean list**: likely ads and hover previews are hidden, each video shows a preview picture.
+- **Eleven languages**, light and dark themes.
+- **Private**: no server, no account, no tracking. Videos go from the site to your computer and
+  nowhere else ([privacy policy](docs/PRIVACY.md)).
+
+<div align="center">
+<img src="docs/images/demo.gif" width="800" alt="Animation: two videos selected, downloaded in the Queue tab and saved as MP4 files">
+</div>
 
 ## Supported formats
 
-| Format                                                           | Since |
-| ---------------------------------------------------------------- | ----- |
-| HLS (`.m3u8`): MPEG-TS and fMP4 segments, AES-128 encryption     | 0.1.0 |
-| MPEG-DASH (`.mpd`): SegmentTemplate, SegmentList, SegmentBase    | 0.1.0 |
-| Progressive MP4 and WebM files played by `<video>` (saved as is) | 0.3.0 |
-| WebVTT subtitles (HLS, DASH, `<track>`): files or embedded       | 0.7.0 |
-| WebVTT files a player loads outside the manifest                  | 0.7.2 |
-| Recording from the page's player (MSE; live streams, hidden segments) | 1.3.0 |
+| Format | What StreamGrab does |
+| --- | --- |
+| HLS (`.m3u8`) | MPEG-TS and fMP4 segments, AES-128 encryption, every quality and audio track |
+| MPEG-DASH (`.mpd`) | SegmentTemplate, SegmentList, SegmentBase; video and audio joined |
+| MP4 and WebM files | Saved as they are, byte for byte |
+| Subtitles | WebVTT inside HLS and DASH, `<track>` files and files a player loads; saved as SRT or VTT, or inside the video |
+| Live streams, hidden segments | Recorded from the page's player as one MP4 |
 
-DRM-protected streams are detected and flagged but never downloaded. YouTube is not supported
-(0.8.0): the Chrome Web Store does not allow it, so its videos are neither listed nor downloaded.
-Live streams are not
-listed (0.4.0): their playlist reloads would flood the list and their segments are not
-downloaded; since 1.3.0 they can be recorded from the player instead (the tab must stay open and
-the video keep playing). Progressive files are listed
-when a media element plays or references them; files a player fetches by script (Media Source
-Extensions) are parts of a stream, not videos, and are not listed.
+**Not supported:** DRM-protected videos (they are flagged, never downloaded) and YouTube (not
+allowed by the Chrome Web Store).
 
-More formats and protocols are planned. Each streaming protocol plugs in as a
-`StreamingProtocolAdapter`; the download engine, storage, merging and popup work on its output
-and stay protocol-independent. See
-[Adding a streaming format](docs/ARCHITECTURE.md#adding-a-streaming-format) and
-[Progressive files](docs/ARCHITECTURE.md#progressive-files-v030).
+## Install
 
-## Requirements
-
-- Node.js ≥ 22.18 (build scripts are TypeScript run by Node's type stripping)
-- Chrome / Chromium ≥ 116
-
-## Installing
-
-**From the Chrome Web Store** (recommended): open the
-[StreamGrab listing](https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok) and choose **Add to Chrome**. Updates arrive automatically.
+**Chrome Web Store** (recommended): open the
+[StreamGrab listing](https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok)
+and choose **Add to Chrome**. Updates arrive automatically. Needs Chrome 116 or later.
 
 **From a release ZIP:**
 
@@ -85,144 +82,56 @@ and stay protocol-independent. See
 3. Choose **Load unpacked** and select the extracted folder (the one that contains
    `manifest.json`).
 
-The privacy policy is in [docs/PRIVACY.md](docs/PRIVACY.md).
+## FAQ
 
-## Building from source
+**Is it really free?**
+Yes, every feature, with no account and no ads. If it saves you time you can
+[support it on Ko-fi](https://ko-fi.com/s1lent91505); nothing in the extension depends on it.
+
+**Why does Chrome say it can "read and change all your data on all websites"?**
+Videos play on any site, so StreamGrab must see the media requests a page makes to find them, and
+fetch the video from the site that hosts it. It never changes the pages you visit and sends
+nothing anywhere. The full list of permissions and why each is needed is in the
+[privacy policy](docs/PRIVACY.md).
+
+**A video is not listed. What can I do?**
+Start playing it, then open the popup again. If it still does not show, try
+*Record from the page*. If that fails too, [open an issue](https://github.com/s1lent112001/stream-grab/issues)
+with the page's address.
+
+**Where are the files saved?**
+In your Downloads folder, or a subfolder you choose in Settings. An existing file is never
+overwritten.
+
+**Does it upload my videos or browsing anywhere?**
+No. Downloading and joining (FFmpeg compiled to WebAssembly) run inside your browser.
+
+## Languages
+
+English, Vietnamese, Spanish, Portuguese (Brazil), French, German, Russian, Indonesian, Japanese,
+Korean and Chinese (Simplified). Only English and Vietnamese were reviewed; the others are machine
+translations, and fixes are welcome (`src/_locales/<language>/messages.json`).
+
+## Development
+
+StreamGrab is written in TypeScript: a Manifest V3 service worker, an offscreen document that runs
+the download engine and FFmpeg.wasm in a Web Worker, and a React + Tailwind popup, built with Vite
+and tested with Vitest and Chrome for Testing.
 
 ```bash
 npm install
-npm run build
+npm run build   # then load dist/ in chrome://extensions (Developer mode > Load unpacked)
 ```
 
-Then open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select
-the `dist/` folder.
-
-During development:
-
-```bash
-npm run dev
-```
-
-This rebuilds `dist/` on every change. Press the reload icon on the extension card in
-`chrome://extensions` to pick up changes (reload the page too after content-script changes).
-
-## Trying it locally
-
-```bash
-npm run fixtures
-```
-
-Serves a test site bound to 127.0.0.1, with these pages:
-
-- <http://localhost:5180/>: **detection**. The page loads manifests the way players do: an HLS
-  master with its variant playlists, extensionless manifests, a DASH player in an iframe, a
-  DRM-protected MPD, a `<video src="….m3u8">`, plus segments and API calls that must *not* be
-  detected. The page lists what the popup should show. The same scenario runs automatically in
-  `tests/integration/detection-pipeline.test.ts`.
-- <http://localhost:5180/download>: **downloading**. Five streams served in full from
-  localhost with ~250 ms latency per segment: plain HLS (MPEG-TS), DASH (fragmented MP4), one
-  whose segments fail once (retries), one that needs the page as Referer (request context), and
-  one whose link "expires" midway. The media is real: 8 minutes of H.264/AAC (test pattern with
-  a frame counter, and a beep) in 360p and 180p, generated by the bundled FFmpeg.wasm when the
-  server starts (a few seconds). A finished download shows *Processing* while FFmpeg merges it,
-  then the MP4 appears in the Downloads folder and under *Completed*, with a notification.
-  `tests/integration/download-fixtures.test.ts` checks the same routes. The page also explains how to check resume and recovery: reload the extension
-  in `chrome://extensions` mid-download (same effect as a browser restart) and watch the task
-  continue from its stored segments in the Queue tab.
-- <http://localhost:5180/files>: **progressive MP4 and WebM files** (0.3.0). Four videos played
-  by `<video>` elements, served with byte ranges: an MP4, a WebM, an MP4 that needs the page as
-  Referer (downloaded through the extension's fallback), and an MP4 behind a redirect; the page
-  also fetches an `.mp4` by script, which must not be listed. <http://localhost:5180/files/slow>
-  serves a 6 MiB file at 1 MiB/s, to cancel, retry or close Chrome during the download.
-- <http://localhost:5180/previews>: **preview pictures** (1.2.0). One page per source of a
-  row's picture: a poster, a playing MSE player (also one after an empty ad-slot `<video>`, of an
-  HLS MPEG-TS stream), a playing file from the other local host
-  (127.0.0.1 ↔ localhost, so the page cannot read its frame), HLS fMP4 and DASH (a frame from one
-  segment), HLS MPEG-TS (the icon), a `VideoObject` `thumbnailUrl`, a video page's `og:image`, and
-  an article's `og:image` (not used: the icon). Open the popup on each to see its tile.
-  `/previews/timing/a`, `/d` and `/many` (1.2.4) are the extra pages of the opt-in preview timing
-  harness (`tests/e2e/preview-timing.e2e.ts`): a playing video with a poster, an MP4 from the other
-  host not played, and a page of eight videos, two of them on a slow server.
-  `/previews/played/spa`, `/frame`, `/ad` and `/grid` (1.2.4) play a video the extension keeps a
-  frame of as it plays: a single-page site that moves to a second video, a player in a frame from
-  the other host, a video after an ad in its player's ad slot, and eight autoplaying previews (at
-  most five frames a page).
-- <http://localhost:5180/live>: **a live channel next to a replay** (0.4.0). The page requests a
-  VOD once and a live playlist 30 times with a changing LL-HLS query; only the VOD is listed and
-  the badge stays at 1.
-
-## Scripts
-
-| Script                | What it does                                                        |
-| --------------------- | ------------------------------------------------------------------- |
-| `npm run build`       | Typecheck, production build into `dist/`, verify the output         |
-| `npm run build:fast`  | Build and verify without the typecheck                              |
-| `npm run dev`         | Development build in watch mode (inline source maps, unminified)    |
-| `npm run typecheck`   | `tsc` for extension code, for tests, and for build tooling          |
-| `npm run lint`        | ESLint with type-aware rules                                        |
-| `npm test`            | Vitest unit and integration tests                                   |
-| `npm run coverage`    | The same with a coverage report (`coverage/index.html`)             |
-| `npm run e2e:install` | Download Chrome for Testing into `.cache/chrome` (once, ~200 MB)    |
-| `npm run test:e2e`    | Build, then run the extension in Chrome for Testing (headless)      |
-| `npm run check`       | Typecheck + lint + tests                                            |
-| `npm run verify:dist` | Re-run the static checks on an existing `dist/`                     |
-| `npm run fixtures`    | Local test site for manual checks in Chrome                         |
-| `npm run icons`       | Regenerate `public/icons/*.png`                                     |
-
-## Layout
-
-```
-build/            Vite helpers (manifest emitter, FFmpeg core copy, output paths)
-docs/             Spec and architecture notes
-public/icons/     Extension icons (generated by scripts/generate-icons.ts)
-scripts/          build, dist verification, icon generation, fixture server
-src/
-  background/     Service worker: network monitor, detection service, request-context
-                  rules (DNR), page info, badge, message router, offscreen host and engine channel,
-                  saving files (chrome.downloads) and notifications
-  content/        Content script (IIFE): page metadata, <video>/<source> manifest discovery
-  core/
-    detection/    Response classifier, manifest inspector, detection manager & store
-    models/       Domain types (DetectedStream, StreamingManifest, VideoVariant, MediaSegment, …)
-    download/     Download tasks: file names, default choices, validation (TaskService), task store;
-                  coordinator (service worker side: queue, restart recovery, orphan cleanup) and
-                  engine: download manager (resume), worker pool, segment fetcher, retry policy,
-                  AES-128, IndexedDB segment storage with completion markers, disk-space guard,
-                  progress
-    media/        FFmpeg.wasm: job model, session (InputFs inputs read in chunks, outputs streamed into Blobs by
-                  SinkFs), worker protocol and host, FfmpegService (worker lifecycle), probe
-                  parsing, container choice, analysis, merge planning and merging, languages,
-                  and the engine's MediaManager
-    network/      Manifest fetcher (request context, limits, content sniffing)
-    protocols/    StreamingProtocolAdapter, registry, shared cache/segment builder, codecs;
-                  hls/ (HlsAdapter, playlist parsing, keys), dash/ (DashAdapter, MPD parsing, scan)
-  types/          Typings for untyped dependencies (mpd-parser)
-  offscreen/      Offscreen document: engine host (downloads + media), request-context leases
-  workers/        Media worker: runs FFmpeg.wasm off the offscreen document's main thread
-  popup/          React + Tailwind popup (components, hooks, pages)
-  shared/         Constants, messaging protocol, settings, storage views, utils
-  manifest/       manifest.json (version stamped from package.json at build time)
-tests/
-  unit/           Unit tests mirroring src/
-  integration/    Detection, download and media pipelines, download demo streams
-  e2e/            The built extension in Chrome for Testing (npm run test:e2e)
-  fixtures/       Sample HLS/DASH manifests, the fixture site's routes and download demo,
-                  media/: FFmpeg core loader for Node, synthetic media and its playlists/MPDs
-  manual/         Test pages served by `npm run fixtures`
-  fakes/          In-memory chrome.storage, fake media sites, task builders, crashing engine,
-                  in-process FFmpeg runner, scripted FFmpeg answers, stored synthetic tasks
-```
-
-`dist/ffmpeg/` holds FFmpeg.wasm's core, copied unchanged from `@ffmpeg/core`; the media worker
-loads it only when a downloaded task is merged.
+Build, tests, the local test site and the source layout: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Design and known limitations: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Planned versions:
+[docs/ROADMAP.md](docs/ROADMAP.md). Every release: [CHANGELOG.md](CHANGELOG.md).
 
 ## Support
 
-StreamGrab is free, with every feature, and stays that way. If it saves you time, you can
-support it on [Ko-fi](https://ko-fi.com/s1lent91505); nothing in the extension depends on it.
 Bugs and requests go to [GitHub Issues](https://github.com/s1lent112001/stream-grab/issues). In the
-popup, a line under every tab holds the Ko-fi link and opens About (version, license, source
-code, Report a problem, what's new).
+popup, *About* (under every tab) has the version, the license, the source code and
+*Report a problem*.
 
 ## License
 
