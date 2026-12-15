@@ -802,8 +802,10 @@ Phases (one session each; checks and e2e at the end of each):
   German, the one language whose label has no room when nothing is queued.
 - **Phase 5: release and store.** Split in three sessions (2026-12-15):
   - **5a: promo images.** The small tile (440 × 280) and the marquee (1400 × 560) drawn again: the
-    claw large, no text but the name, no empty halves, no old popup picture. The store takes one
-    set for every language, so they carry no sentence.
+    claw lifts the video out of a web page, with the saved MP4 file beside it. Text: the name and
+    "Video Downloader"; the marquee also has seven keywords. The store takes one set for every
+    language, so the words stay English and there is no sentence. (A first version with only the
+    claw and the name did not say what the extension does.) **DONE 2026-12-15.**
   - **5b: listing.** The long description in English, Chinese (Simplified), Russian, Spanish and
     Vietnamese (local draft, pasted per language in the developer console); the other languages
     show the English one. The name and summary are translated in all eleven already (`_locales`). One
