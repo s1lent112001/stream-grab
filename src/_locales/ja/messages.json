@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "StreamGrab - 動画ダウンローダー"
+    "message": "StreamGrab - 動画ダウンローダー＆録画"
   },
   "appDesc": {
-    "message": "Webサイトの動画をダウンロード。画質を選び、音声と字幕付きの MP4 ファイル1つで保存。HLS（m3u8）と DASH に対応。"
+    "message": "Webサイトの動画を音声と字幕付きの MP4 ファイル1つでダウンロード。ライブ配信の録画も可能。HLS（m3u8）と DASH に対応。"
   },
   "actionTitle": {
     "message": "StreamGrab"

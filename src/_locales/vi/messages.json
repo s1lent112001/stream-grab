@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "StreamGrab - Tải video"
+    "message": "StreamGrab - Tải và ghi video"
   },
   "appDesc": {
-    "message": "Tải video từ trang web: chọn chất lượng và lưu một tệp MP4 có âm thanh và phụ đề. Hỗ trợ HLS (m3u8) và DASH."
+    "message": "Tải video từ trang web thành một tệp MP4 có âm thanh và phụ đề, hoặc ghi video phát trực tiếp. Hỗ trợ HLS (m3u8) và DASH."
   },
   "actionTitle": {
     "message": "StreamGrab"

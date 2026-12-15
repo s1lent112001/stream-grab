@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "StreamGrab - 동영상 다운로더"
+    "message": "StreamGrab - 동영상 다운로더 및 녹화"
   },
   "appDesc": {
-    "message": "웹사이트 동영상 다운로더: 화질을 골라 소리와 자막이 포함된 MP4 파일 하나로 저장합니다. HLS(m3u8)와 DASH를 지원합니다."
+    "message": "웹사이트 동영상을 소리와 자막이 포함된 MP4 파일 하나로 다운로드하거나 라이브 방송을 녹화합니다. HLS(m3u8)와 DASH를 지원합니다."
   },
   "actionTitle": {
     "message": "StreamGrab"

@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "StreamGrab - Pengunduh Video"
+    "message": "StreamGrab - Pengunduh & Perekam Video"
   },
   "appDesc": {
-    "message": "Pengunduh video untuk situs web: pilih kualitas, simpan satu file MP4 dengan suara dan subtitle. Mendukung HLS (m3u8) dan DASH."
+    "message": "Unduh video dari situs web jadi satu MP4 dengan suara dan subtitle, atau rekam siaran langsung. Mendukung HLS (m3u8) dan DASH."
   },
   "actionTitle": {
     "message": "StreamGrab"

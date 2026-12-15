@@ -1,10 +1,10 @@
 {
   "appName": {
-    "message": "StreamGrab - Video Downloader",
+    "message": "StreamGrab - Video Downloader & Recorder",
     "description": "Extension name in the Chrome Web Store and on chrome://extensions. At most 75 characters. Keep \"StreamGrab\" untranslated; translate the part after it."
   },
   "appDesc": {
-    "message": "Video downloader for websites: pick the quality and save one MP4 file with sound and subtitles. Supports HLS (m3u8) and DASH.",
+    "message": "Download videos from websites as one MP4 with sound and subtitles, or record live streams. Supports HLS (m3u8) and DASH.",
     "description": "Store summary under the extension name. At most 132 characters. Keep HLS, m3u8, DASH and MP4 as they are."
   },
   "actionTitle": {

@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "StreamGrab - Baixador de Vídeos"
+    "message": "StreamGrab - Baixador e gravador de vídeos"
   },
   "appDesc": {
-    "message": "Baixe vídeos de sites: escolha a qualidade e salve um único MP4 com som e legendas. Compatível com HLS (m3u8) e DASH."
+    "message": "Baixe vídeos de sites em um único MP4 com som e legendas, ou grave transmissões ao vivo. Compatível com HLS (m3u8) e DASH."
   },
   "actionTitle": {
     "message": "StreamGrab"

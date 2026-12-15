@@ -198,7 +198,7 @@ so the listing never promises a feature the store version lacks.
 | v1.4.0 | Same | Same | Same (no feature change) |
 | v1.4.1 | Same | Same | Same (no feature change) |
 | v1.4.2 | Same | Same | Same (a fix: videos whose player loads its manifest as JSON) |
-| v1.5.0 (store) | The part after "StreamGrab" translated | Translated | Every feature up to v1.5.0; translated into four languages (Phase 5b) |
+| v1.5.0 (store) | **StreamGrab - Video Downloader & Recorder**, the part after "StreamGrab" translated | With "record live streams", translated | Every feature up to v1.5.0; translated into four languages (Phase 5b) |
 
 **v1.0.0: new repository and store search.** No feature change. In this order:
 
@@ -810,7 +810,8 @@ Phases (one session each; checks and e2e at the end of each):
     Vietnamese (local draft, pasted per language in the developer console); the other languages
     show the English one. The name and summary are translated in all eleven already (`_locales`). One
     set of five screenshots, in English; the script takes the language, so a set for another
-    language can follow if the store's numbers ask for it.
+    language can follow if the store's numbers ask for it. **DONE 2026-12-15**: the screenshots show
+    the list, one video's options, the queue, recording a live stream and the languages.
   - **5c: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
     verify:dist), CHANGELOG, README, version 1.5.0, ZIP, store upload.
 
