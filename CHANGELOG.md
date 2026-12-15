@@ -7,6 +7,32 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
+Eleven languages and a rating tab. No new permission.
+
+### Added
+
+- **Eleven languages**: English, Vietnamese, Spanish, Portuguese (Brazil), French, German, Russian,
+  Indonesian, Japanese, Korean and Chinese (Simplified). Settings > Appearance has a **Language**
+  setting ("Follow Chrome" by default); the popup and the notifications switch at once. Text the
+  extension saved with a task before 1.5.0 keeps its English wording. Only Vietnamese was drafted
+  for review by the owner; the other nine are machine translations, and fixes are welcome.
+- **Rating tab**: after 5 successful downloads (counted from 1.5.0) a "Rate" tab appears at the
+  right end of the tab bar, with the store review link and a "Report a problem" link. "Rate" or
+  "Don't ask again" removes it for good; both links also stay in About. Nothing is sent anywhere:
+  the count is kept in the extension's own storage.
+- The store name is now "StreamGrab - Video Downloader & Recorder" and its summary mentions live
+  streams.
+
+### Fixed
+
+- Cancelling a download right after it started could fail while the engine was still starting
+  ("Receiving end does not exist"); the task is now cleaned up.
+- Outlined buttons (secondary, download) showed no outline.
+- Clicking a Settings row's label or the space beside a select focused the select and left a
+  focus ring.
+
 ## [1.4.2] - 2026-12-12
 
 A fix for videos whose player loads its manifest as JSON. No new feature and no new permission.

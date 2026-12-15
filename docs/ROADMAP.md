@@ -211,7 +211,7 @@ so the listing never promises a feature the store version lacks.
    save one MP4 file with sound and subtitles. Supports HLS (m3u8) and DASH." Description rewritten
    with everyday words first and the technical terms after. Screenshot captions and the promo
    tiles use the same words (they do not change search, but they turn a search hit into an install).
-3. **Release**: version, CHANGELOG, GitHub Release in the new repository, ZIP, store upload. In the
+3. **Release**: version, CHANGELOG, GitHub Release in the new repository, ZIP, store upload. **DONE 2026-12-15** (store upload by the owner). In the
    store console: the new description, and the homepage, support and privacy policy URLs of the new
    repository.
 4. Only after v1.0.0 is live on the store: the old repository is closed.
@@ -813,7 +813,7 @@ Phases (one session each; checks and e2e at the end of each):
     language can follow if the store's numbers ask for it. **DONE 2026-12-15**: the screenshots show
     the list, one video's options, the queue, recording a live stream and the languages.
   - **5c: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
-    verify:dist), CHANGELOG, README, version 1.5.0, ZIP, store upload.
+    verify:dist), CHANGELOG, README, version 1.5.0, ZIP, store upload. **DONE 2026-12-15** (store upload by the owner).
 
 **More languages later** (no version yet): Turkish, Hindi, Italian, Polish, Thai, Chinese
 (Traditional). Right-to-left languages (Arabic, Hebrew) wait for a mirrored popup layout. A

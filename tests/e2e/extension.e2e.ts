@@ -363,6 +363,11 @@ async function launch(): Promise<void> {
   });
   // The target is there before the worker's script has run (slower right after a build): a page opened
   // now could finish its requests before the network listeners exist.
+  // Puppeteer cannot evaluate in an older Chrome's service worker (it never answers): wait a moment instead.
+  if (chromeMajor < POPUP_WINDOW_CHROME) {
+    await new Promise((done) => setTimeout(done, 2000));
+    return;
+  }
   await waitFor(
     'the service worker listening',
     async () => ((await (await worker.worker())?.evaluate(() => chrome.runtime.onMessage.hasListeners())) ? true : undefined),
