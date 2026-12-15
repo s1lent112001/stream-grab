@@ -198,7 +198,7 @@ so the listing never promises a feature the store version lacks.
 | v1.4.0 | Same | Same | Same (no feature change) |
 | v1.4.1 | Same | Same | Same (no feature change) |
 | v1.4.2 | Same | Same | Same (a fix: videos whose player loads its manifest as JSON) |
-| v1.5.0 (store) | The part after "StreamGrab" translated | Translated | Whole listing translated, with every feature up to v1.5.0 |
+| v1.5.0 (store) | The part after "StreamGrab" translated | Translated | Every feature up to v1.5.0; translated into four languages (Phase 5b) |
 
 **v1.0.0: new repository and store search.** No feature change. In this order:
 
@@ -800,10 +800,17 @@ Phases (one session each; checks and e2e at the end of each):
   tests (the arrow keys with 4 and with 5 tabs; the claw animation still lands on the Queue
   count), DESIGN.md. **DONE 2026-12-15** (ARCHITECTURE "Rating tab"): the star stands alone in
   German, the one language whose label has no room when nothing is queued.
-- **Phase 5: release and store.** Listing translated into the eleven languages (local draft; the
-  name and summary come from `_locales`, the description is pasted per language in the developer
-  console), store screenshots again (English), regression (check, e2e on the newest Chrome and
-  Chrome 116, build, verify:dist), CHANGELOG, README, version 1.5.0, ZIP, store upload.
+- **Phase 5: release and store.** Split in three sessions (2026-12-15):
+  - **5a: promo images.** The small tile (440 × 280) and the marquee (1400 × 560) drawn again: the
+    claw large, no text but the name, no empty halves, no old popup picture. The store takes one
+    set for every language, so they carry no sentence.
+  - **5b: listing.** The long description in English, Chinese (Simplified), Russian, Spanish and
+    Vietnamese (local draft, pasted per language in the developer console); the other languages
+    show the English one. The name and summary are translated in all eleven already (`_locales`). One
+    set of five screenshots, in English; the script takes the language, so a set for another
+    language can follow if the store's numbers ask for it.
+  - **5c: release.** Regression (check, e2e on the newest Chrome and Chrome 116, build,
+    verify:dist), CHANGELOG, README, version 1.5.0, ZIP, store upload.
 
 **More languages later** (no version yet): Turkish, Hindi, Italian, Polish, Thai, Chinese
 (Traditional). Right-to-left languages (Arabic, Hebrew) wait for a mirrored popup layout. A
