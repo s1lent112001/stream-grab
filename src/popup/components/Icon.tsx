@@ -1,8 +1,8 @@
 /**
- * Bộ biểu tượng nét 16 px của popup (Claw). Một nét 1.9, đầu tròn; riêng `play` tô đặc.
+ * Bộ biểu tượng nét 16 px của popup (Claw). Một nét 1.9, đầu tròn; riêng `play` và `star` tô đặc.
  * Luôn là trang trí (`aria-hidden`): nút chỉ có biểu tượng phải tự mang `aria-label`.
  */
-export type IconName = 'chevron' | 'close' | 'tick' | 'download' | 'lock' | 'clock' | 'play' | 'warning' | 'sun' | 'moon' | 'heart' | 'back' | 'external';
+export type IconName = 'chevron' | 'close' | 'tick' | 'download' | 'lock' | 'clock' | 'play' | 'warning' | 'sun' | 'moon' | 'heart' | 'back' | 'external' | 'star';
 
 const PATHS: Record<Exclude<IconName, 'lock' | 'clock' | 'sun'>, string> = {
   chevron: 'M4.5 6.5 8 10l3.5-3.5',
@@ -14,11 +14,12 @@ const PATHS: Record<Exclude<IconName, 'lock' | 'clock' | 'sun'>, string> = {
   moon: 'M8 2a4.24 4.24 0 0 0 6 6A6 6 0 1 1 8 2Z',
   heart: 'M8 13.2S2.3 9.9 2.3 5.9A2.9 2.9 0 0 1 8 4.6a2.9 2.9 0 0 1 5.7 1.3c0 4-5.7 7.3-5.7 7.3Z',
   back: 'M12.5 8h-9m4-4-4 4 4 4',
+  star: 'M8 1.6l1.95 4 4.4.62-3.2 3.08.78 4.37L8 11.6l-3.93 2.07.78-4.37-3.2-3.08 4.4-.62Z',
   external: 'M9.5 2.5h4v4m0-4-6 6M12 9.5v3a1 1 0 0 1-1 1H3.5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3',
 };
 
 export function Icon({ name, className = 'size-4' }: { name: IconName; className?: string }) {
-  const filled = name === 'play';
+  const filled = name === 'play' || name === 'star';
   return (
     <svg
       viewBox="0 0 16 16"

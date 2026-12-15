@@ -2498,6 +2498,28 @@ Text made in the service worker or the engine and shown later in the popup (a ta
   a select whose chosen option is wider than its room. `STREAMGRAB_SHOTS=<folder>` also saves a
   picture of every tab (and the end of a tab that scrolls) in the light and the dark theme.
 
+### Rating tab (Phase 4)
+
+- **Storage** (`shared/rating/rating-store.ts`, `chrome.storage.local`). Two keys with one writer
+  each: `ratingDownloads`, written by the service worker, and `ratingAnswer` (`rated` or
+  `dismissed`), written by the popup. A download ending while the user answers therefore cannot
+  write an older state over the answer. The tab shows when the count is at least 5
+  (`RATING_DOWNLOADS`) and there is no answer; nothing stores "shown". Counting stops at 5 or at
+  an answer. Damaged values read as 0 and as no answer.
+- **Counting.** `countingNotifier` wraps the coordinator's notifier: `completed` runs once, when a
+  task turns `completed` (merged or progressive). Tasks with `recording` do not count. The count
+  starts with the first download saved by 1.5.0; older tasks are not looked at.
+- **Popup.** `useRating` follows the two keys, so the tab appears while the popup is open. `TabBar`
+  adds it after Settings (`rate`), and the arrow keys wrap around the tabs shown. Either button
+  stores the answer first, then goes to Detected and, for "Write a review", opens the store page
+  with `chrome.tabs.create`: the new tab takes the focus, which closes the popup. If the answer
+  comes from another window's popup while the page is open, Detected shows.
+- **Room.** Tabs neither shrink nor wrap. After each render the bar is measured, and the rating
+  label is hidden when the tabs overflow it (the star keeps its name in `aria-label` and
+  `title`). The e2e overflow check shows the tab in every language and asks for 27 px of room
+  beside the star alone, enough for a two-digit Queue count.
+- **About.** "Rate StreamGrab" links to the same review page for good, above "Report a problem".
+
 ## Known limitations
 
 - **Subtitles.** fMP4 text (`wvtt`, `stpp`/TTML), CEA-608/708 captions inside the video, image and

@@ -1689,6 +1689,46 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await ext.close();
   });
 
+  it('shows the rating tab when the fifth download ends, until the user answers (1.5.0)', async () => {
+    const ext = await extensionPage();
+    await ext.evaluate(
+      async (downloads, answer) => {
+        await chrome.storage.local.remove(answer);
+        await chrome.storage.local.set({ [downloads]: 4 });
+      },
+      STORAGE_KEYS.ratingDownloads,
+      STORAGE_KEYS.ratingAnswer,
+    );
+    const tabNames = () => ext.$$eval('[role="tab"]', (tabs) => tabs.map((tab) => (tab as HTMLElement).dataset['tab']));
+    expect(await tabNames()).not.toContain('rate');
+    const page = await browser.newPage();
+    try {
+      const demoUrl = `${site.origin}/download?subtitles`;
+      await page.goto(demoUrl);
+      const { tabId, streams } = await detected(ext, demoUrl, ['/download/subtitled/subtitled.m3u8']);
+      await send(ext, 'downloads/start', { requests: [{ ...request(tabId, streams[0] as DetectedStream), fileName: 'fifth' }] });
+      await waitFor('the rating tab', async () => ((await tabNames()).includes('rate') ? true : undefined));
+      expect(await tabNames()).toEqual(['detected', 'queue', 'completed', 'settings', 'rate']);
+
+      const answered = await ext.evaluate(async () => {
+        document.querySelector<HTMLElement>('[data-tab="rate"]')?.click();
+        await new Promise((done) => setTimeout(done, 200));
+        [...document.querySelectorAll<HTMLElement>('main button')].find((button) => button.textContent === "Don't ask again")?.click();
+        await new Promise((done) => setTimeout(done, 500));
+        return document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.dataset['tab'];
+      });
+      expect(answered).toBe('detected');
+      expect(await tabNames()).not.toContain('rate');
+      await ext.reload();
+      await ext.waitForSelector('[role="tab"]');
+      await new Promise((done) => setTimeout(done, 300));
+      expect(await tabNames()).not.toContain('rate');
+    } finally {
+      await page.close();
+      await ext.close();
+    }
+  });
+
   /**
    * Room for each language (1.5.0 Phase 3a): the real popup in that language, every tab, the folded
    * parts of Detected open. A text that is cut off or runs out of its box is reported: an element
@@ -1709,6 +1749,15 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
         value,
       );
     await setSetting('language', code);
+    // With the rating tab, the fullest the tab bar gets.
+    await ext.evaluate(
+      async (downloads, answer) => {
+        await chrome.storage.local.remove(answer);
+        await chrome.storage.local.set({ [downloads]: 5 });
+      },
+      STORAGE_KEYS.ratingDownloads,
+      STORAGE_KEYS.ratingAnswer,
+    );
     const demo = await browser.newPage();
     let popup: Page | undefined;
     const problems: string[] = [];
@@ -1735,7 +1784,7 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
       const popupTarget = await browser.waitForTarget((target) => !known.has(target) && target.url().includes('/popup/index.html'), { timeout: 10_000 });
       const page = await popupTarget.asPage();
       popup = page;
-      await page.waitForSelector('[role="tab"]');
+      await page.waitForSelector('[data-tab="rate"]');
       expect(await page.evaluate(() => document.documentElement.lang)).toBe(code.replace('_', '-'));
 
       const measure = () =>
@@ -1795,6 +1844,19 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
         });
 
       const tabCount = await page.$$eval('[role="tab"]', (tabs) => tabs.length);
+      expect(tabCount).toBe(5);
+      // Room left in the tab bar, also for the Queue count (19 px and its gap; 27 px with two digits).
+      const bar = await page.$eval('[role="tablist"]', (list) => {
+        const label = list.querySelector<HTMLElement>('[data-tab="rate"] span');
+        const end = list.lastElementChild?.getBoundingClientRect().right ?? 0;
+        const room = list.getBoundingClientRect().right - parseFloat(getComputedStyle(list).paddingRight) - end;
+        // Without the label (and the gap before it), as when the star stands alone.
+        return { room, labelHidden: label?.hidden, starRoom: room + (label && !label.hidden ? label.offsetWidth + 6 : 0) };
+      });
+      expect(bar.starRoom).toBeGreaterThanOrEqual(27);
+      expect(bar.room).toBeGreaterThanOrEqual(0);
+      // German has no room for the label; English has.
+      if (code === 'de' || code === 'en') expect(bar.labelHidden).toBe(code === 'de');
       // Nothing makes the popup itself wider than its window.
       const width = await page.evaluate(() => ({ window: window.innerWidth, page: document.documentElement.scrollWidth, body: document.body.getBoundingClientRect().width }));
       expect(width.page).toBeLessThanOrEqual(width.window);

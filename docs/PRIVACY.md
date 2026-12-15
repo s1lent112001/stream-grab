@@ -44,7 +44,9 @@ Everything stays on your computer, in the extension's own storage in your Chrome
   quality, size, and where and when the file was saved), until you remove it,
 - small preview pictures of detected videos (about 100 pixels wide, kept for the videos of your
   tasks and the most recent ones),
-- your settings.
+- your settings,
+- a count of your first five saved downloads, and whether you answered the request to rate
+  StreamGrab, so that it is made only once.
 
 Saved videos go to your Downloads folder through Chrome's own downloads. Removing the extension
 deletes everything it stored; the saved video files stay where Chrome saved them.

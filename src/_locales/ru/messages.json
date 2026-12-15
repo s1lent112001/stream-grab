@@ -979,6 +979,24 @@
   "tabSettings": {
     "message": "Настройки"
   },
+  "tabRate": {
+    "message": "Оценить"
+  },
+  "rateTitle": {
+    "message": "Оценить StreamGrab"
+  },
+  "rateText": {
+    "message": "Короткий отзыв в Chrome Web Store поможет другим людям найти расширение."
+  },
+  "rateButton": {
+    "message": "Написать отзыв"
+  },
+  "rateDismiss": {
+    "message": "Больше не спрашивать"
+  },
+  "rateLinkDetail": {
+    "message": "Открывает Chrome Web Store"
+  },
   "footerFree": {
     "message": "StreamGrab бесплатен."
   },

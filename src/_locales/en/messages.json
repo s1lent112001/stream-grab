@@ -1041,6 +1041,30 @@
     "message": "Settings",
     "description": "Name of the tab with the extension settings. One word."
   },
+  "tabRate": {
+    "message": "Rate",
+    "description": "Name of the tab that asks for a rating on the Chrome Web Store, beside a star. A verb, one short word."
+  },
+  "rateTitle": {
+    "message": "Rate StreamGrab",
+    "description": "Title of the rating tab's page, and the link to the store's review page in About. Keep StreamGrab."
+  },
+  "rateText": {
+    "message": "A short review on the Chrome Web Store helps other people find it.",
+    "description": "Text of the rating tab's page, above the two buttons. One short sentence; keep Chrome Web Store."
+  },
+  "rateButton": {
+    "message": "Write a review",
+    "description": "Main button of the rating tab: opens the extension's review page on the Chrome Web Store."
+  },
+  "rateDismiss": {
+    "message": "Don't ask again",
+    "description": "Second button of the rating tab: removes the tab for good."
+  },
+  "rateLinkDetail": {
+    "message": "Opens the Chrome Web Store",
+    "description": "Small line under the Rate StreamGrab link in About. Keep Chrome Web Store."
+  },
   "footerFree": {
     "message": "StreamGrab is free.",
     "description": "First part of the line under every tab, followed by the Ko-fi link. Keep StreamGrab."

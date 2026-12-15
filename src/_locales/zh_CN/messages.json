@@ -811,6 +811,24 @@
   "tabSettings": {
     "message": "设置"
   },
+  "tabRate": {
+    "message": "评分"
+  },
+  "rateTitle": {
+    "message": "为 StreamGrab 评分"
+  },
+  "rateText": {
+    "message": "在 Chrome Web Store 写一条简短的评价，可以帮助更多人找到它。"
+  },
+  "rateButton": {
+    "message": "撰写评价"
+  },
+  "rateDismiss": {
+    "message": "不再询问"
+  },
+  "rateLinkDetail": {
+    "message": "打开 Chrome Web Store"
+  },
   "footerFree": {
     "message": "StreamGrab 是免费的。"
   },

@@ -811,6 +811,24 @@
   "tabSettings": {
     "message": "設定"
   },
+  "tabRate": {
+    "message": "評価"
+  },
+  "rateTitle": {
+    "message": "StreamGrab を評価"
+  },
+  "rateText": {
+    "message": "Chrome Web Store での短いレビューが、ほかの人が見つける助けになります。"
+  },
+  "rateButton": {
+    "message": "レビューを書く"
+  },
+  "rateDismiss": {
+    "message": "今後表示しない"
+  },
+  "rateLinkDetail": {
+    "message": "Chrome Web Store を開きます"
+  },
   "footerFree": {
     "message": "StreamGrab は無料です。"
   },

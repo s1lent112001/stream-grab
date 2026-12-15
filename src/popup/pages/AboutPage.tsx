@@ -9,6 +9,7 @@ import { extensionVersion } from '../version';
 const links = () =>
   [
     { href: PROJECT_LINKS.source, label: t('aboutLinkSource'), detail: 'github.com/s1lent112001/stream-grab' },
+    { href: PROJECT_LINKS.reviews, label: t('rateTitle'), detail: t('rateLinkDetail') },
     { href: PROJECT_LINKS.issues, label: t('aboutLinkIssues'), detail: t('aboutLinkIssuesDetail') },
     { href: PROJECT_LINKS.changelog, label: t('aboutLinkChangelog'), detail: t('aboutLinkChangelogDetail') },
   ] as const;

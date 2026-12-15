@@ -1,10 +1,26 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chromeNotifier, fileNameOf, notificationContent, notificationIdOf, taskIdOfNotification } from '@/background/notifier';
+import { chromeNotifier, countingNotifier, fileNameOf, notificationContent, notificationIdOf, taskIdOfNotification } from '@/background/notifier';
+import type { DownloadTask } from '@/core/models/download-task';
 import { startI18n } from '@/shared/i18n/i18n';
 import { installLocales, resetLocales, switchLocale } from '@tests/fakes/i18n';
 import { makeTask } from '@tests/fakes/tasks';
 
 afterEach(resetLocales);
+
+describe('counting downloads for the rating tab (1.5.0)', () => {
+  it('counts saved downloads, not recordings or failures, and still notifies of each', () => {
+    const notifier = { completed: vi.fn(), failed: vi.fn() };
+    const count = vi.fn(() => Promise.reject(new Error('storage full')));
+    const counting = countingNotifier(notifier, count);
+    counting.completed(makeTask('a', { status: 'completed' }));
+    expect(count).toHaveBeenCalledTimes(1);
+    counting.completed(makeTask('b', { status: 'completed', recording: {} as NonNullable<DownloadTask['recording']> }));
+    counting.failed(makeTask('c', { status: 'failed' }));
+    expect(count).toHaveBeenCalledTimes(1);
+    expect(notifier.completed).toHaveBeenCalledTimes(2);
+    expect(notifier.failed).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('notifications', () => {
   it('names the saved file and its size when a video is saved', () => {

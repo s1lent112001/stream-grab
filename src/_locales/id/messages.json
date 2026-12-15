@@ -811,6 +811,24 @@
   "tabSettings": {
     "message": "Setelan"
   },
+  "tabRate": {
+    "message": "Nilai"
+  },
+  "rateTitle": {
+    "message": "Nilai StreamGrab"
+  },
+  "rateText": {
+    "message": "Ulasan singkat di Chrome Web Store membantu orang lain menemukannya."
+  },
+  "rateButton": {
+    "message": "Tulis ulasan"
+  },
+  "rateDismiss": {
+    "message": "Jangan tanya lagi"
+  },
+  "rateLinkDetail": {
+    "message": "Membuka Chrome Web Store"
+  },
   "footerFree": {
     "message": "StreamGrab gratis."
   },

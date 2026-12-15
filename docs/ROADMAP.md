@@ -763,8 +763,8 @@ since v1.0.0, so the store screenshots are taken again at 480 × 520.
   tab appearing in another color is enough. Its page: one short line, a button to the store's
   review page and a "Don't ask again" button, shown to everyone the same way (no "are you happy?"
   gate, no stars, no reward). Either button removes the tab for good and the popup goes to
-  Detected; a user who only opens the page keeps the tab. The count and the state (`counting`,
-  `shown`, `rated`, `dismissed`) live in `storage.local`. About gets two lasting links, "Rate
+  Detected; a user who only opens the page keeps the tab. The count and the answer (`rated`,
+  `dismissed`) live in `storage.local`; whether to ask is derived from both. About gets two lasting links, "Rate
   StreamGrab" and "Report a problem" (GitHub issues). The Ko-fi footer does not change.
 
 Phases (one session each; checks and e2e at the end of each):
@@ -798,7 +798,8 @@ Phases (one session each; checks and e2e at the end of each):
   Vietnamese.
 - **Phase 4: rating tab.** Counter, tab, page, About links, its messages in all eleven languages,
   tests (the arrow keys with 4 and with 5 tabs; the claw animation still lands on the Queue
-  count), DESIGN.md.
+  count), DESIGN.md. **DONE 2026-12-15** (ARCHITECTURE "Rating tab"): the star stands alone in
+  German, the one language whose label has no room when nothing is queued.
 - **Phase 5: release and store.** Listing translated into the eleven languages (local draft; the
   name and summary come from `_locales`, the description is pasted per language in the developer
   console), store screenshots again (English), regression (check, e2e on the newest Chrome and

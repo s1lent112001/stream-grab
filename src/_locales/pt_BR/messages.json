@@ -863,6 +863,24 @@
   "tabSettings": {
     "message": "Configurações"
   },
+  "tabRate": {
+    "message": "Avaliar"
+  },
+  "rateTitle": {
+    "message": "Avaliar o StreamGrab"
+  },
+  "rateText": {
+    "message": "Uma breve avaliação na Chrome Web Store ajuda outras pessoas a encontrá-lo."
+  },
+  "rateButton": {
+    "message": "Escrever avaliação"
+  },
+  "rateDismiss": {
+    "message": "Não perguntar novamente"
+  },
+  "rateLinkDetail": {
+    "message": "Abre a Chrome Web Store"
+  },
   "footerFree": {
     "message": "O StreamGrab é gratuito."
   },

@@ -811,6 +811,24 @@
   "tabSettings": {
     "message": "Cài đặt"
   },
+  "tabRate": {
+    "message": "Đánh giá"
+  },
+  "rateTitle": {
+    "message": "Đánh giá StreamGrab"
+  },
+  "rateText": {
+    "message": "Một đánh giá ngắn trên Chrome Web Store giúp nhiều người khác tìm thấy tiện ích."
+  },
+  "rateButton": {
+    "message": "Viết đánh giá"
+  },
+  "rateDismiss": {
+    "message": "Không hỏi lại"
+  },
+  "rateLinkDetail": {
+    "message": "Mở Chrome Web Store"
+  },
   "footerFree": {
     "message": "StreamGrab miễn phí."
   },

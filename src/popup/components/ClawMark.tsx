@@ -56,3 +56,27 @@ export function SwingingClaw() {
     </div>
   );
 }
+
+/**
+ * Móng gắp của trang đánh giá (1.5.0): cùng con trượt, dây và móng như `SwingingClaw`, đang giữ một
+ * ngôi sao và đứng yên (trang không có chuyển động nào để mời gọi).
+ */
+export function HoldingClaw() {
+  return (
+    <div aria-hidden className="flex min-h-[72px] flex-1 flex-col items-center">
+      <span className="h-[5px] w-4 shrink-0 rounded-b-[3px] bg-ink" />
+      <span className="w-0.5 flex-1 bg-ink" />
+      <svg viewBox="0 44 64 44" className="h-[55px] w-20 shrink-0 overflow-visible">
+        <rect x="22" y="44" width="20" height="13" rx="5" className="fill-ink" />
+        <path
+          d="M32 61l3.4 6.9 7.6 1.1-5.5 5.4 1.3 7.6-6.8-3.6-6.8 3.6 1.3-7.6-5.5-5.4 7.6-1.1Z"
+          className="fill-primary stroke-primary"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <path d="M26 56c-11 5-14 15-8 23l5-2.5" className="fill-none stroke-primary-strong" strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M38 56c11 5 14 15 8 23l-5-2.5" className="fill-none stroke-primary-strong" strokeWidth="4.5" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}

@@ -53,6 +53,22 @@ function show(kind: 'completed' | 'failed', task: DownloadTask): void {
     .catch(() => undefined);
 }
 
+/**
+ * Counts successful downloads for the rating tab (1.5.0), next to what `notifier` does. Recordings
+ * do not count.
+ */
+export function countingNotifier(notifier: Notifier, countDownload: () => Promise<void>): Notifier {
+  return {
+    completed: (task) => {
+      notifier.completed(task);
+      if (task.recording === undefined) void countDownload().catch(() => undefined);
+    },
+    failed: (task) => {
+      notifier.failed(task);
+    },
+  };
+}
+
 /** chrome.notifications at the end of a task (the popup is usually closed by then). */
 export const chromeNotifier: Notifier = {
   completed: (task) => {

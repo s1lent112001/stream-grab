@@ -41,6 +41,7 @@ describe('Support bar and About (0.8.0)', () => {
     const about = links(view.container);
     expect(about['Support on Ko-fi']?.href).toBe('https://ko-fi.com/s1lent91505');
     expect(about['Source code' + 'github.com/s1lent112001/stream-grab']?.href).toBe('https://github.com/s1lent112001/stream-grab');
+    expect(about['Rate StreamGrab' + 'Opens the Chrome Web Store']?.href).toBe('https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok/reviews');
     expect(about['Report a problem' + 'Opens GitHub Issues']?.href).toBe('https://github.com/s1lent112001/stream-grab/issues');
     expect(about["What's new" + 'Changes in each version']?.href).toBe('https://github.com/s1lent112001/stream-grab/blob/main/CHANGELOG.md');
     for (const link of Object.values(about)) {

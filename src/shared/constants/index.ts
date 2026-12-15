@@ -6,6 +6,8 @@ export const PROJECT_LINKS = {
   issues: 'https://github.com/s1lent112001/stream-grab/issues',
   changelog: 'https://github.com/s1lent112001/stream-grab/blob/main/CHANGELOG.md',
   license: 'https://github.com/s1lent112001/stream-grab/blob/main/LICENSE',
+  /** Where users write a review (the store adds the listing's name to the address). */
+  reviews: 'https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok/reviews',
   donate: 'https://ko-fi.com/s1lent91505',
 } as const;
 
@@ -30,6 +32,10 @@ export const STORAGE_KEYS = {
   tasks: 'tasks',
   /** chrome.storage.local: the fast-changing part of tasks (download and processing progress). */
   taskProgress: 'taskProgress',
+  /** chrome.storage.local: successful downloads counted for the rating tab; written by the service worker only. */
+  ratingDownloads: 'ratingDownloads',
+  /** chrome.storage.local: the user's answer on the rating tab; written by the popup only. */
+  ratingAnswer: 'ratingAnswer',
   /** chrome.storage.session: request context per task (Referer/Origin; never written to disk). */
   taskContexts: 'taskContexts',
 } as const;

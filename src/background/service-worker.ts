@@ -30,6 +30,7 @@ import { sendToContent, sendToDocument, sendToOffscreen } from '@/shared/messagi
 import { parseFrameMetadata, type PlayerFrameRequest } from '@/shared/types/page-metadata';
 import { createLimiter } from '@/shared/utils/concurrency';
 import { startI18n } from '@/shared/i18n/i18n';
+import { getRatingStore } from '@/shared/rating/rating-store';
 import { getSettingsStore } from '@/shared/settings/settings-store';
 import { errorMessage } from '@/shared/utils/errors';
 import { createLogger } from '@/shared/utils/logger';
@@ -37,7 +38,7 @@ import { startDetectionService } from './detection-service';
 import { offscreenEngine } from './engine-channel';
 import { chromeFileSaver } from './file-saver';
 import { registerMessageRouter } from './message-router';
-import { chromeNotifier, taskIdOfNotification } from './notifier';
+import { chromeNotifier, countingNotifier, taskIdOfNotification } from './notifier';
 import { ensureOffscreenDocumentForPreview, holdOffscreenDocument, onOffscreenReleased } from './offscreen-host';
 import { PreviewHost } from './preview-host';
 
@@ -94,7 +95,7 @@ const downloads = new DownloadCoordinator({
   mergeFiles: new OpfsOutputFiles(),
   // ...and progressive files the engine kept on disk for the next run (0.6.0).
   partialFiles: new OpfsOutputFiles(undefined, PARTIAL_DIRECTORY),
-  notifier: chromeNotifier,
+  notifier: countingNotifier(chromeNotifier, () => getRatingStore().countDownload()),
   logger: log,
 });
 
