@@ -1,7 +1,7 @@
 # StreamGrab roadmap
 
-Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v0.9.0
-(public Chrome Web Store listing) is the latest.
+Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.5.0
+(GitHub and Chrome Web Store, December 2026) is the latest. Next: videos on social networks (v1.6.0, v1.7.0).
 
 StreamGrab is built and tested by one person. There is no beta group: the release candidate is
 checked against the checklist below, and then the public Chrome Web Store listing collects real
@@ -26,6 +26,9 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24). 2026-12-11 |
 | v1.4.1 | Fixes after 1.4.0: the frame of a short looping video, the quality-change warning's text, a wider and shorter popup (480 × 520) (below) |
 | v1.5.0 | Eleven languages with a Language setting, and a rating tab that appears after 5 downloads (below); the next store update |
+| v1.6.0 | Social networks, part 1: videos whose player loads an MP4 / WebM file by script; the video being watched comes first in the list (below) |
+| v1.7.0 | Social networks, part 2: picture and sound in two separate files, saved as one MP4 (below) |
+| v1.8.0 | Proposed, decided after v1.7.0: a download button on the video itself (below) |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
 Not planned: DRM, SAMPLE-AES, live download of segments (v1.3.0 records from the player instead), an "always ask where to save" setting (Chrome's own
@@ -819,6 +822,86 @@ Phases (one session each; checks and e2e at the end of each):
 (Traditional). Right-to-left languages (Arabic, Hebrew) wait for a mirrored popup layout. A
 language may also translate only the store name and summary (two messages) while the popup falls
 back to English.
+
+## v1.6.0–v1.8.0: videos on social networks (proposed 2026-12-16)
+
+The main goal after 1.5.0: people who save videos from social networks and short-video platforms
+are a very large group, and StreamGrab lists little or nothing there today. Rules are generic (how
+a player loads its video), never a list of site names, in the code and in the store listing. No new
+permission is planned. DRM and blocked sites stay as they are.
+
+What is known from the code:
+
+- `classifyResponse` takes an MP4 / WebM file only when a media element loads it itself (resource
+  type `media`). A player that loads the file with `fetch` or XHR and feeds it to Media Source
+  Extensions is ignored. Seen on one short-video platform (2026-12-08); the others are to be checked.
+- The list is sorted by the time a video was first seen, oldest first. In an endless feed the
+  video being watched ends up at the bottom, below everything the feed loaded before it.
+- The download engine already sends cookies, and the page's Referer through its header rules. It
+  already merges separate picture and sound tracks (HLS, DASH, DASH SegmentBase files).
+- The main-world script of v1.3.0 runs in the page without a new permission; it could read what the
+  player receives if the network requests alone do not say enough.
+
+Gaps found on 2026-12-22 (the 1.5.0 code read, and its functions run on made-up input; no site opened):
+
+- **One video, many rows.** `dedupeKey` keeps byte-range parameters in the URL (`bytestart` /
+  `byteend`), so each part of a file would be a row, and signatures in the path, so each new link
+  to a video would be one too.
+- **Silent videos.** The file check takes an MP4 with a picture track only for a whole video, and
+  nothing reads whether a file has sound. The single-file tracks of a DASH or HLS stream pass the
+  same check, on every site: a DASH manifest names no child URLs to fold them under.
+- **A feed that changes its URL.** After a `push`, the videos the page loaded before it are no
+  longer listed, also the one now being watched. A `replace` keeps them.
+- **The junk filter.** Three or more videos of one length and picture height count as a preview
+  grid. In a simulated feed of 40 videos of random lengths about 25% were hidden.
+- **Which video is being watched.** With several `blob:` players in a page nothing links a player
+  to its row; the order, the picture and the file name of a row all need that link.
+
+**v1.6.0: files loaded by script** (phases revised 2026-12-22; one session each)
+
+1. **Spikes on the real sites**, with the owner signed in; no product code. For each platform: how
+   the video and the sound are loaded, whether the link can be fetched again (cookies, Referer,
+   expiry, single use), which qualities exist and where they are described, where the author and
+   the caption are, what a feed preloads. Also: whether the feed changes its URL by `push` or
+   `replace`; range parameters and signatures in the links; whether a file has sound; whether its
+   header gives the length. Result: a table, and go or no-go for each platform. This decides what
+   goes into 1.6.0 and what into 1.7.0; if only one platform is a go, consider releasing the two
+   versions as one. A site Claude cannot open is checked by the owner, with short written steps.
+2. **Detection and download**, in two parts:
+   - **2a. Files.** MP4 / WebM files loaded by script are listed, one row per video whatever its
+     ranges and signatures. A file without sound next to its picture is not listed (1.7.0 pairs
+     it), nor are media segments, the single-file tracks of a listed DASH or HLS stream, and short
+     animations. Fixtures for each way of loading found in Phase 1, and for DASH and HLS streams
+     in single files, which must list exactly what they list today.
+   - **2b. The list in a feed.** Videos loaded before a URL change stay available on the page that
+     plays them; the preview-grid rule no longer hides the videos of a feed, and still hides the
+     grids it was made for (1.2.2).
+3. **Feeds**, in two parts:
+   - **3a. The video being watched** comes first, and each row has its own picture. First choice:
+     match the player's length and picture size to the file's header, which needs no permission
+     and no script that wraps the page's functions. No sure match: the order stays as it is.
+   - **3b. Names.** The file name comes from the author and the caption. New texts in all eleven
+     languages.
+4. **Regression and release**: check, e2e (newest Chrome and Chrome 116), each platform by hand,
+   docs, GitHub Release, store upload.
+
+**v1.7.0: picture and sound in separate files**
+
+1. **Pairing.** Find the sound file that belongs to a picture file, and the qualities of one video,
+   from the requests or the player's own description of the video. A wrong pair is worse than
+   none: without a sure match the row says that the sound is missing.
+2. **Download** as one task with two tracks, through the existing merge to MP4.
+3. **Regression and release**, as above.
+
+**v1.8.0: a button on the video (proposed)**. A small download button over the video in the feed,
+which saves the best quality without opening the popup; can be turned off. Decided after v1.7.0:
+it changes what users see on every page, and it only makes sense when detection is reliable.
+
+**Risks.** Listing files loaded by script changes detection on every site, not only these: the sites
+that work today are the first thing to check after Phase 2a. Social networks change their players
+without notice, so each one needs a hand check before every release and quick patch releases after
+it. If a link cannot be fetched again, recording from the player (v1.3.0) stays the way to save
+that video. Store listing: no platform names or logos.
 
 Dropped (2026-11-20): download a time range, audio only, file name templates, copy the stream URL
 or an ffmpeg command.
