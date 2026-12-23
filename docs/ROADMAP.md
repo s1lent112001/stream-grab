@@ -1,7 +1,7 @@
 # StreamGrab roadmap
 
 Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.5.0
-(GitHub and Chrome Web Store, December 2026) is the latest. Next: videos on social networks (v1.6.0, v1.7.0).
+(GitHub and Chrome Web Store, December 2026) is the latest. Next: videos on social networks (v1.6.0).
 
 StreamGrab is built and tested by one person. There is no beta group: the release candidate is
 checked against the checklist below, and then the public Chrome Web Store listing collects real
@@ -26,9 +26,8 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.4.0 | Optimisation and bug fixes, no new feature (below); replaces the UI redesign (dropped 2026-11-24). 2026-12-11 |
 | v1.4.1 | Fixes after 1.4.0: the frame of a short looping video, the quality-change warning's text, a wider and shorter popup (480 × 520) (below) |
 | v1.5.0 | Eleven languages with a Language setting, and a rating tab that appears after 5 downloads (below); the next store update |
-| v1.6.0 | Social networks, part 1: videos whose player loads an MP4 / WebM file by script; the video being watched comes first in the list (below) |
-| v1.7.0 | Social networks, part 2: picture and sound in two separate files, saved as one MP4 (below) |
-| v1.8.0 | Proposed, decided after v1.7.0: a download button on the video itself (below) |
+| v1.6.0 | Social networks: videos whose player loads MP4 / WebM files by script, also with picture and sound in two files, saved as one MP4; the video being watched comes first in the list (below) |
+| v1.7.0 | Proposed, decided after v1.6.0: a download button on the video itself (below) |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
 Not planned: DRM, SAMPLE-AES, live download of segments (v1.3.0 records from the player instead), an "always ask where to save" setting (Chrome's own
@@ -823,7 +822,7 @@ Phases (one session each; checks and e2e at the end of each):
 language may also translate only the store name and summary (two messages) while the popup falls
 back to English.
 
-## v1.6.0–v1.8.0: videos on social networks (proposed 2026-12-16)
+## v1.6.0–v1.7.0: videos on social networks (proposed 2026-12-16)
 
 The main goal after 1.5.0: people who save videos from social networks and short-video platforms
 are a very large group, and StreamGrab lists little or nothing there today. Rules are generic (how
@@ -857,48 +856,80 @@ Gaps found on 2026-12-22 (the 1.5.0 code read, and its functions run on made-up 
 - **Which video is being watched.** With several `blob:` players in a page nothing links a player
   to its row; the order, the picture and the file name of a row all need that link.
 
-**v1.6.0: files loaded by script** (phases revised 2026-12-22; one session each)
+**v1.6.0: files loaded by script** (phases revised 2026-12-22; one session each). **Pairing of
+picture and sound, first planned as v1.7.0, moved into this version on 2026-12-23**: without it only
+the short videos of one platform would work (Phase 1 results).
 
 1. **Spikes on the real sites**, with the owner signed in; no product code. For each platform: how
    the video and the sound are loaded, whether the link can be fetched again (cookies, Referer,
    expiry, single use), which qualities exist and where they are described, where the author and
    the caption are, what a feed preloads. Also: whether the feed changes its URL by `push` or
    `replace`; range parameters and signatures in the links; whether a file has sound; whether its
-   header gives the length. Result: a table, and go or no-go for each platform. This decides what
-   goes into 1.6.0 and what into 1.7.0; if only one platform is a go, consider releasing the two
-   versions as one. A site Claude cannot open is checked by the owner, with short written steps.
-2. **Detection and download**, in two parts:
-   - **2a. Files.** MP4 / WebM files loaded by script are listed, one row per video whatever its
-     ranges and signatures. A file without sound next to its picture is not listed (1.7.0 pairs
-     it), nor are media segments, the single-file tracks of a listed DASH or HLS stream, and short
-     animations. Fixtures for each way of loading found in Phase 1, and for DASH and HLS streams
-     in single files, which must list exactly what they list today.
-   - **2b. The list in a feed.** Videos loaded before a URL change stay available on the page that
+   header gives the length. Result: a table, and go or no-go for each platform. A site Claude cannot open is checked by the owner, with short written steps.
+   **Done 2026-12-23: go for all five platforms** (A to D measured signed out, E checked by the owner):
+
+   | Platform | How the player loads a video | Link fetched again (A and C from the extension, B and E from the page, D by downloading) | Without pairing |
+   |---|---|---|---|
+   | A | Up to about 45 s: one MP4 with sound (one of 8 minutes too). From about 60 s: a picture file and a sound file | Needs the page's cookie and Referer, 403 without either; the link says it lasts about 2 days | Only the short videos |
+   | B | A picture file and a sound file in every video seen (67 s and longer; no shorter one was found) | Plain request works | Nothing seen |
+   | C | A picture file and a sound file, always; the byte range is in the URL. The index of up to 9 qualities is loaded first: 4 videos were 34 files | Plain request works, also with the range parameters taken out (the whole file) | Nothing |
+   | D | Standard HLS | Plain request works | Not needed: 1.5.0 lists and downloads its videos (tried by the owner) |
+   | E | As C: a picture file and a sound file, the byte range in the URL. The player probably runs in a worker (its files are not in the page's resource list) | Plain request works for a picture file and a single MP4; the sound file was not tried | Nothing |
+
+   - Loading: by script into a Media Source player everywhere. On A, 1.5.0 listed only an animation of
+     the login dialog; on C and E nothing.
+   - Pairing: on A and B the two files are requested within 2 ms of each other, their lengths differ by
+     at most 0.04 s, and the last part of the path says picture or sound. On C and E each link carries a
+     base64 JSON parameter with one id for all files of a video, the quality and the length.
+   - One file can come from two hosts under two signed paths (B). The end of the path stays the same.
+   - Matching the player to its file: the picture size is equal; the player's length is that of the
+     longer file of a pair, but up to 0.17 s more than the header of a single MP4. Allow 0.25 s.
+   - The header (`moov`) of a long single MP4 was 397 KB, with the sound track first: the 64 KB read
+     today can miss the picture size.
+   - Not videos, though served as `video/mp4`: WebVTT subtitles (A), small effect files (B).
+   - Feeds: C and B change the URL by `replaceState`, A does not change it. A loads about 1 to 5
+     videos ahead, B 1, C 3. E also uses `replaceState`.
+   - A worker's requests reach `webRequest` with the right tab and frame (tried on a local page), but
+     not the page's resource list, and its player has no `src`: detection must use the network.
+   - Qualities, author and caption are in the page's own data on A, B and C. C and E also have a complete
+     DASH manifest there and one MP4 with sound (720p; the manifest goes up to 1440p); A and B name single MP4 files too.
+
+2. **Detection and download**, in three parts:
+   - **2a. Files.** MP4 / WebM files loaded by script are recognised, one entry per file whatever its
+     ranges (header or URL), signatures and host. The header tells whether a file has picture, sound
+     or both; when it is longer than the first 64 KB, more is read. A file with both is listed and
+     downloads. A file with one of the two is kept for 2b and not listed yet. Never listed: media
+     segments, the single-file tracks of a listed DASH or HLS stream, short animations, subtitles
+     served as video. Fixtures for each way of loading found in Phase 1 (one of them needs cookie
+     and Referer), and for DASH and HLS streams in single files, which must list exactly what they
+     list today.
+   - **2b. Pairing.** The sound file that belongs to a picture file, and the qualities of one video
+     as one row, from what the requests say: the same id in the links, requests at the same moment,
+     equal length. A wrong pair is worse than none: without a sure match the row says that the
+     sound is missing. The download is one task with two tracks, through the existing merge to MP4.
+     Open, decided at the start of 2b: whether to also read the qualities the player did not load
+     from the page's own data.
+   - **2c. The list in a feed.** Videos loaded before a URL change stay available on the page that
      plays them; the preview-grid rule no longer hides the videos of a feed, and still hides the
      grids it was made for (1.2.2).
 3. **Feeds**, in two parts:
    - **3a. The video being watched** comes first, and each row has its own picture. First choice:
-     match the player's length and picture size to the file's header, which needs no permission
+     match the player's length (within 0.25 s) and picture size to the file's header, which needs no permission
      and no script that wraps the page's functions. No sure match: the order stays as it is.
+     The same match for HLS and DASH rows: on platform D a replay of a live stream (1 h 20 min,
+     MPEG-TS segments, so no frame can be made) had no picture, although its player has a poster:
+     with several `blob:` players in the page nothing said which one is its own.
    - **3b. Names.** The file name comes from the author and the caption. New texts in all eleven
      languages.
 4. **Regression and release**: check, e2e (newest Chrome and Chrome 116), each platform by hand,
    docs, GitHub Release, store upload.
 
-**v1.7.0: picture and sound in separate files**
-
-1. **Pairing.** Find the sound file that belongs to a picture file, and the qualities of one video,
-   from the requests or the player's own description of the video. A wrong pair is worse than
-   none: without a sure match the row says that the sound is missing.
-2. **Download** as one task with two tracks, through the existing merge to MP4.
-3. **Regression and release**, as above.
-
-**v1.8.0: a button on the video (proposed)**. A small download button over the video in the feed,
-which saves the best quality without opening the popup; can be turned off. Decided after v1.7.0:
+**v1.7.0: a button on the video (proposed)**. A small download button over the video in the feed,
+which saves the best quality without opening the popup; can be turned off. Decided after v1.6.0:
 it changes what users see on every page, and it only makes sense when detection is reliable.
 
 **Risks.** Listing files loaded by script changes detection on every site, not only these: the sites
-that work today are the first thing to check after Phase 2a. Social networks change their players
+that work today are the first thing to check after Phases 2a and 2b. Social networks change their players
 without notice, so each one needs a hand check before every release and quick patch releases after
 it. If a link cannot be fetched again, recording from the player (v1.3.0) stays the way to save
 that video. Store listing: no platform names or logos.
