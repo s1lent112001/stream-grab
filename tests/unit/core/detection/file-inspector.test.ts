@@ -4,6 +4,7 @@ import {
   contentRangeTotal,
   FILE_SNIFF_BYTES,
   inspectProgressiveFile,
+  inspectScriptFile,
   sniffMediaFile,
   topLevelBoxes,
 } from '@/core/detection/file-inspector';
@@ -353,5 +354,52 @@ describe('inspectProgressiveFile', () => {
     });
     expect(segment.fetch).toHaveBeenCalledOnce();
     expect(acquireContext).not.toHaveBeenCalled();
+  });
+});
+
+describe('inspectScriptFile (1.6.0)', () => {
+  const inspect = (file: Served) => {
+    const server = serve(file);
+    return inspectScriptFile({ fetch: server.fetch }, URL_MP4, {}).then((outcome) => ({ outcome, server }));
+  };
+
+  it('gives the tracks and a print that is the same for the same file only', async () => {
+    const { outcome, server } = await inspect({ body: files.mp4FastStart, ranges: true });
+    expect(outcome).toMatchObject({ kind: 'progressive', info: { bytes: files.mp4FastStart.length, durationSec: 2, tracks: { video: 'avc1', audio: 'mp4a' } } });
+    expect(server.requests).toHaveLength(1);
+    const print = async (body: Uint8Array, ranges: boolean) => {
+      const other = (await inspect({ body, ranges })).outcome;
+      return other.kind === 'progressive' ? other.info.print : undefined;
+    };
+    const known = outcome.kind === 'progressive' ? outcome.info.print : undefined;
+    expect(known).toMatch(/^\d+-[0-9a-f]{24}$/);
+    expect(await print(files.mp4FastStart, true)).toBe(known);
+    expect(await print(padded(files.mp4FastStart, files.mp4FastStart.length + 1), true)).not.toBe(known);
+    const long = padded(files.mp4FastStart, 200_000);
+    expect(await print(long, true)).toBe(await print(long, false));
+    expect((await inspect({ body: long, ranges: true, unknownTotal: true })).outcome).not.toHaveProperty('info.print');
+  });
+
+  it('reads on where a long header continues, with small ranges', async () => {
+    // The index after 300 KB of media data: `mdat` first.
+    const media = padded(new Uint8Array(0), 300_000);
+    new DataView(media.buffer).setUint32(0, media.length);
+    media.set(text('mdat'), 4);
+    const ftypLength = new DataView(files.mp4PictureOnly.buffer).getUint32(0);
+    const body = new Uint8Array([...files.mp4PictureOnly.subarray(0, ftypLength), ...media, ...files.mp4PictureOnly.subarray(ftypLength)]);
+    const { outcome, server } = await inspect({ body, ranges: true });
+    expect(outcome).toMatchObject({ kind: 'progressive', info: { width: 160, tracks: { video: 'avc1' } } });
+    expect(server.requests.map((request) => new Headers(request.init.headers).get('range'))).toEqual(['bytes=0-65535', `bytes=${ftypLength + 300_000}-${ftypLength + 300_000 + 16_383}`]);
+    // Without byte ranges it reads on from the start.
+    expect((await inspect({ body, ranges: false })).outcome).toMatchObject({ kind: 'progressive', info: { tracks: { video: 'avc1' } } });
+  });
+
+  it('tells segments from files that are not listed for another reason', async () => {
+    expect((await inspect({ body: fmp4Segment, ranges: true })).outcome).toMatchObject({ kind: 'not-manifest', segment: true });
+    const captions = (await inspect({ body: text('WEBVTT\n\n00:00.000 --> 00:01.000\nHi\n'), headers: { 'content-type': 'video/mp4' } })).outcome;
+    expect(captions).toMatchObject({ kind: 'not-manifest' });
+    expect(captions).not.toHaveProperty('segment');
+    // A file whose header is cut off, on a server that says nothing more.
+    expect((await inspect({ body: padded(files.mp4.subarray(0, 1024), 900_000), ranges: false })).outcome).toMatchObject({ kind: 'not-manifest' });
   });
 });

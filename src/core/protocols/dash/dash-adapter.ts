@@ -42,6 +42,7 @@ export function buildDashManifest(parsed: ParsedMpd, requestedUrl: string, reque
   };
   if (parsed.subtitleTracks.length > 0) manifest.subtitleTracks = parsed.subtitleTracks;
   if (parsed.durationSec !== undefined) manifest.durationSec = parsed.durationSec;
+  if (parsed.mediaUrls && parsed.mediaUrls.length > 0) manifest.mediaUrls = parsed.mediaUrls;
   return manifest;
 }
 

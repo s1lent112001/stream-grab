@@ -14,7 +14,7 @@ import {
   type StreamingProtocolAdapter,
 } from '@/core/protocols/protocol-adapter';
 import { StreamGrabError } from '@/shared/utils/errors';
-import { parseHttpUrl } from '@/shared/utils/url';
+import { parseHttpUrl, resolveHttpUrl } from '@/shared/utils/url';
 import { mergeKeyScans } from './hls-keys';
 import { parseHlsPlaylist, toMediaSegments, type ParsedMediaPlaylist, type ParsedPlaylist } from './hls-playlist';
 
@@ -54,6 +54,8 @@ export function buildHlsManifest(
       hls: { kind: 'media' },
     };
     if (!top.isLive) manifest.durationSec = top.durationSec;
+    const mediaUrls = mediaUrlsOf(top);
+    if (mediaUrls.length > 0) manifest.mediaUrls = mediaUrls;
     return manifest;
   }
 
@@ -80,7 +82,16 @@ export function buildHlsManifest(
   };
   if (top.subtitleTracks.length > 0) manifest.subtitleTracks = top.subtitleTracks;
   if (firstVariant && !firstVariant.isLive) manifest.durationSec = firstVariant.durationSec;
+  const mediaUrls = firstVariant ? mediaUrlsOf(firstVariant) : [];
+  if (mediaUrls.length > 0) manifest.mediaUrls = mediaUrls;
   return manifest;
+}
+
+/** Media files of a media playlist (1.6.0): its first segments, the last one, the initialization. */
+function mediaUrlsOf(playlist: ParsedMediaPlaylist): string[] {
+  const { segments } = playlist.raw;
+  const uris = [segments[0]?.map?.uri, segments[0]?.uri, segments[1]?.uri, segments.at(-1)?.uri];
+  return [...new Set(uris.flatMap((uri) => (uri === undefined ? [] : (resolveHttpUrl(uri, playlist.url) ?? []))))];
 }
 
 /**

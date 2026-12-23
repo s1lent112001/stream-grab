@@ -56,6 +56,24 @@ import {
 } from '@tests/fixtures/progressive-routes';
 import { RECORD_FRAMED_PATH, RECORD_PAGE_PATH, RECORD_RESUME_SEC, RECORD_VIDEO_INDEX } from '@tests/fixtures/record-routes';
 import { RECORD_MARK_KEY } from '@/content/recording/record-mark';
+import {
+  paddedMp4,
+  SCRIPT_CAPTIONS_PATH,
+  SCRIPT_COOKIE,
+  SCRIPT_DASH_FILE_PATH,
+  SCRIPT_DASH_PATH,
+  SCRIPT_EFFECT_PATH,
+  SCRIPT_HLS_FILE_PATH,
+  SCRIPT_HLS_PATH,
+  SCRIPT_PAGE_PATH,
+  SCRIPT_PICTURE_PATH,
+  SCRIPT_PROTECTED_PATH,
+  SCRIPT_SIGNED_PATHS,
+  SCRIPT_SOUND_PATH,
+  SCRIPT_STREAMS_PAGE_PATH,
+  SCRIPT_WORKER_PATH,
+  scriptSegmentPath,
+} from '@tests/fixtures/script-files-routes';
 import { startFixtureSite, type FixtureSite } from './fixture-site';
 
 /**
@@ -562,6 +580,53 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     expect(all.sort()).toEqual(PROGRESSIVE_FILES.map((fixture) => fixture.path).sort());
     expect(site.requests.some((entry) => entry.path === MSE_SEGMENT_PATH)).toBe(true);
     expect(site.requests.some((entry) => entry.path === REDIRECT_TARGET_PATH)).toBe(true);
+    await page.close();
+    await ext.close();
+  });
+
+  it('lists the videos a player loads by script, not their parts, and downloads one that needs cookie and Referer (1.6.0)', async () => {
+    const pageUrl = `${site.origin}${SCRIPT_PAGE_PATH}`;
+    const page = await browser.newPage();
+    await page.goto(pageUrl);
+    await page.waitForSelector('body[data-done]', { timeout: 30_000 });
+    const ext = await extensionPage();
+    const videos = [SCRIPT_PROTECTED_PATH, SCRIPT_WORKER_PATH, SCRIPT_SIGNED_PATHS[1]];
+    const { tabId, streams } = await detected(ext, pageUrl, videos);
+    const stored = (id: number) =>
+      ext.evaluate(async (key) => {
+        const data = (await chrome.storage.session.get(key))[key] as { streams: DetectedStream[]; trackFiles?: { url: string }[] } | undefined;
+        const paths = (list: { url: string }[] | undefined) => (list ?? []).map((item) => new URL(item.url).pathname).sort();
+        return { listed: paths(data?.streams), tracks: paths(data?.trackFiles) };
+      }, `detections:${id}`);
+    // Every check is over once the last segment was looked at: the first one's bytes ruled out the others.
+    await waitFor('the segment checked', () => Promise.resolve(site.requests.some((entry) => entry.path === scriptSegmentPath(0) && entry.range === 'bytes=0-65535') ? true : undefined));
+    await new Promise((done) => setTimeout(done, 1000));
+    expect(await stored(tabId)).toEqual({ listed: [...videos].sort(), tracks: [SCRIPT_EFFECT_PATH, SCRIPT_PICTURE_PATH, SCRIPT_SOUND_PATH].sort() });
+    const checks = (path: string) => site.requests.filter((entry) => entry.path === path && entry.range === 'bytes=0-65535');
+    expect(checks(SCRIPT_WORKER_PATH)).toHaveLength(1);
+    expect(checks(SCRIPT_CAPTIONS_PATH).length).toBeLessThanOrEqual(2);
+    expect([1, 2, 3, 4].flatMap((n) => checks(scriptSegmentPath(n)))).toEqual([]);
+
+    // Refused without the page's cookie and Referer: listed and saved only because both are sent.
+    const guarded = streams.find((stream) => new URL(stream.url).pathname === SCRIPT_PROTECTED_PATH) as DetectedStream;
+    const started = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests: [request(tabId, guarded)] });
+    expect(started.failed).toEqual([]);
+    const saved = await waitFor('the saved file', async () => {
+      const task = (await tasks(ext)).find((candidate) => candidate.id === started.created[0]?.taskId);
+      if (task?.status === 'failed') throw new Error(englishOf(task.statusMessage ?? ''));
+      return task?.status === 'completed' ? task.output.saved?.path : undefined;
+    });
+    expect(Buffer.compare(readFileSync(saved), paddedMp4((await syntheticFiles()).mp4FastStart, 100))).toBe(0);
+    expect(site.requests.some((entry) => entry.path === SCRIPT_PROTECTED_PATH && entry.range === undefined && entry.referer === pageUrl && entry.cookie?.includes(SCRIPT_COOKIE) === true)).toBe(true);
+
+    // Streams whose player reads one MP4 by byte range are listed as before, without that file.
+    const streamsUrl = `${site.origin}${SCRIPT_STREAMS_PAGE_PATH}`;
+    await page.goto(streamsUrl);
+    await page.waitForSelector('body[data-done]', { timeout: 30_000 });
+    const single = await detected(ext, streamsUrl, [SCRIPT_DASH_PATH, SCRIPT_HLS_PATH]);
+    await new Promise((done) => setTimeout(done, 1000));
+    expect(await stored(single.tabId)).toEqual({ listed: [SCRIPT_DASH_PATH, SCRIPT_HLS_PATH].sort(), tracks: [] });
+    expect([SCRIPT_DASH_FILE_PATH, SCRIPT_HLS_FILE_PATH].flatMap(checks)).toEqual([]);
     await page.close();
     await ext.close();
   });

@@ -16,6 +16,7 @@ import {
   type MediaSummary,
   type ProgressiveInfo,
   type RequestContext,
+  type TrackFile,
   type VariantSummary,
 } from '@/core/models/detected-stream';
 import type { RemovableKeyValueArea } from '@/shared/storage/storage-area';
@@ -36,6 +37,8 @@ export interface StoredTabDetections {
   streams: DetectedStream[];
   /** WebVTT files the page loaded on its own (0.7.2), ids `page-N`; also listed in the streams' media summaries. */
   subtitleFiles?: SubtitleTrackSummary[];
+  /** Files with only a picture or only a sound track, loaded by script (1.6.0); not listed. */
+  trackFiles?: TrackFile[];
   /** The page `streams` belong to (1.2.1): its URL without the `#fragment`. */
   listKey?: string;
   /** Epoch ms when that page's list started (1.2.1): a document that started later was not seen loading. */
@@ -55,6 +58,11 @@ export interface StoredPage {
   streams: DetectedStream[];
   subtitleFiles?: SubtitleTrackSummary[];
 }
+
+/** Track files kept per tab, the newest (1.6.0): a feed loads several qualities of each video. */
+export const MAX_TRACK_FILES = 60;
+/** Shapes of a stream's own media files kept with it. */
+export const MAX_MEDIA_SHAPES = 60;
 
 /** Pages remembered per tab; Chrome keeps about as many in its back/forward cache. */
 export const MAX_REMEMBERED_PAGES = 8;
@@ -234,7 +242,31 @@ export function parseProgressiveInfo(raw: unknown): ProgressiveInfo | undefined 
     const value = finiteNumber(raw[key]);
     if (value !== undefined && value > 0 && Number.isInteger(value)) info[key] = value;
   }
+  if (isRecord(raw['tracks'])) {
+    const { video, audio } = raw['tracks'];
+    info.tracks = {
+      ...(typeof video === 'string' && video.length <= 32 ? { video } : {}),
+      ...(typeof audio === 'string' && audio.length <= 32 ? { audio } : {}),
+    };
+  }
+  const print = optionalString(raw['print']);
+  if (print !== undefined && print.length <= 64) info.print = print;
   return info;
+}
+
+function parseTrackFile(raw: unknown): TrackFile | null {
+  if (!isRecord(raw)) return null;
+  const key = optionalString(raw['key']);
+  const url = typeof raw['url'] === 'string' ? parseHttpUrl(raw['url']) : null;
+  const info = parseProgressiveInfo(raw['info']);
+  const frameId = finiteNumber(raw['frameId']);
+  const firstSeen = finiteNumber(raw['firstSeen']);
+  const lastSeen = finiteNumber(raw['lastSeen']);
+  if (key === undefined || url === null || !info?.tracks || frameId === undefined || firstSeen === undefined || lastSeen === undefined) return null;
+  const file: TrackFile = { key, frameId, url: url.href, info, requestContext: parseRequestContext(raw['requestContext']), firstSeen, lastSeen };
+  const otherKeys = stringList(raw['otherKeys']);
+  if (otherKeys.length > 0) file.otherKeys = otherKeys;
+  return file;
 }
 
 function parseMediaSummary(raw: unknown): MediaSummary | undefined {
@@ -313,6 +345,8 @@ export function parseDetectedStream(raw: unknown): DetectedStream | null {
   if (Array.isArray(raw['childKeys'])) {
     stream.childKeys = raw['childKeys'].filter((key): key is string => typeof key === 'string');
   }
+  const mediaShapes = stringList(raw['mediaShapes'], MAX_MEDIA_SHAPES);
+  if (mediaShapes.length > 0) stream.mediaShapes = mediaShapes;
   if (protocol === 'progressive') {
     // A progressive file is always listed with at least its container.
     const progressive = parseProgressiveInfo(raw['progressive']);
@@ -347,6 +381,10 @@ export function parseStoredTabDetections(raw: unknown): StoredTabDetections | nu
   if (pageUrl !== undefined) data.pageUrl = pageUrl;
   const subtitleFiles = parseSubtitleFiles(raw['subtitleFiles']);
   if (subtitleFiles.length > 0) data.subtitleFiles = subtitleFiles;
+  if (Array.isArray(raw['trackFiles'])) {
+    const trackFiles = raw['trackFiles'].slice(-MAX_TRACK_FILES).map(parseTrackFile).filter((file) => file !== null);
+    if (trackFiles.length > 0) data.trackFiles = trackFiles;
+  }
   const listKey = optionalString(raw['listKey']);
   if (listKey !== undefined) data.listKey = listKey;
   const listStartedAt = finiteNumber(raw['listStartedAt']);

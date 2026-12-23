@@ -25,6 +25,8 @@ export interface ManifestInfo extends ManifestSummary {
   protocol: StreamingProtocol;
   /** Absolute URLs of playlists referenced by an HLS master (variants, renditions, I-frame playlists). */
   childUrls: string[];
+  /** Absolute URLs of some of its media files (1.6.0, see StreamingManifest.mediaUrls). */
+  mediaUrls?: string[];
   media?: MediaSummary;
 }
 
@@ -80,7 +82,7 @@ export function summarizeManifest(manifest: StreamingManifest): MediaSummary {
 
 /** Detection's view of a parsed manifest. */
 export function manifestInfoFrom(manifest: StreamingManifest): ManifestInfo {
-  return {
+  const info: ManifestInfo = {
     protocol: manifest.protocol,
     role: manifest.hls?.kind ?? 'presentation',
     live: manifest.isLive,
@@ -89,6 +91,8 @@ export function manifestInfoFrom(manifest: StreamingManifest): ManifestInfo {
     childUrls: manifest.childUrls,
     media: summarizeManifest(manifest),
   };
+  if (manifest.mediaUrls && manifest.mediaUrls.length > 0) info.mediaUrls = manifest.mediaUrls;
+  return info;
 }
 
 /**

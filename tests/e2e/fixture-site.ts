@@ -9,6 +9,7 @@ import { syntheticMedia } from '@tests/fixtures/media/synthetic-media';
 import { createPreviewRouter } from '@tests/fixtures/preview-routes';
 import { createProgressiveRouter } from '@tests/fixtures/progressive-routes';
 import { createRecordRouter } from '@tests/fixtures/record-routes';
+import { createScriptFilesRouter } from '@tests/fixtures/script-files-routes';
 import { sendResponse } from '@tests/fixtures/send-response';
 
 const fixtures = resolve(import.meta.dirname, '..');
@@ -38,6 +39,7 @@ export async function startFixtureSite(options: { latencyMs: number; /** Added t
     createProgressiveRouter(files),
     createPreviewRouter(media, files),
     createRecordRouter(),
+    createScriptFilesRouter(files),
   );
   const requests: FixtureSite['requests'] = [];
   const server = createServer((req, res) => {
@@ -52,7 +54,7 @@ export async function startFixtureSite(options: { latencyMs: number; /** Added t
       ...(ifRange !== undefined ? { ifRange } : {}),
       ...(cookie !== undefined ? { cookie } : {}),
     });
-    const response = route(url.pathname, { referer: req.headers.referer, range: req.headers.range, ifRange, search: url.search });
+    const response = route(url.pathname, { referer: req.headers.referer, range: req.headers.range, ifRange, cookie, search: url.search });
     if (options.previewLatencyMs && url.pathname.startsWith('/previews/')) response.delayMs = (response.delayMs ?? 0) + options.previewLatencyMs;
     sendResponse(res, response);
   });

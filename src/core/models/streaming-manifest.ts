@@ -64,6 +64,11 @@ export interface StreamingManifest {
   subtitleTracks?: SubtitleTrack[];
   /** Playlists this manifest references (HLS master: variants, renditions, I-frame playlists). */
   childUrls: string[];
+  /**
+   * Some of the media files the manifest names (1.6.0), a few per track read: enough to recognise a
+   * file loaded by script as a part of this stream. Not for downloading (see `getSegments`).
+   */
+  mediaUrls?: string[];
   hls?: {
     kind: 'master' | 'media';
   };

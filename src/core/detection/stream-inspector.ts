@@ -10,16 +10,20 @@ import { manifestInfoFrom, type ManifestInfo } from './manifest-inspector';
  * - `progressive`:  a whole MP4/WebM file (core/detection/file-inspector.ts)
  * - `not-manifest`: not what the URL looked like (not a manifest; for a media
  *                   file: a segment of a stream or not MP4/WebM): not listed
+ *                   (`segment`: it is a part of a stream)
  * - `failed`:       could not be inspected (HTTP error, timeout, a web page instead of a video)
  */
 export type InspectionOutcome =
   | { kind: 'manifest'; info: ManifestInfo; finalUrl: string }
   | { kind: 'progressive'; info: ProgressiveInfo; finalUrl: string }
-  | { kind: 'not-manifest'; reason: Text }
+  | { kind: 'not-manifest'; reason: Text; segment?: true }
   | { kind: 'failed'; reason: Text };
 
-/** What an inspection checks: a manifest (protocol found from its body) or a progressive media file. */
-export type InspectionKind = 'manifest' | 'progressive';
+/**
+ * What an inspection checks: a manifest (protocol found from its body), a progressive media file, or
+ * such a file loaded by script, whose tracks matter too (1.6.0).
+ */
+export type InspectionKind = 'manifest' | 'progressive' | 'script';
 
 export interface InspectorDeps {
   fetcher: ManifestFetcher;

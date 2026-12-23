@@ -1,5 +1,5 @@
 import type { ProgressiveContainer, StreamingProtocol } from '@/core/models/detected-stream';
-import { isJsonPlaylistUrl, parseHttpUrl, pathExtension, withAllCodecs } from '@/shared/utils/url';
+import { isJsonPlaylistUrl, parseHttpUrl, pathExtension, withAllCodecs, withoutByteRange } from '@/shared/utils/url';
 
 /**
  * Classifies an observed network response as a streaming manifest, a candidate
@@ -16,10 +16,14 @@ import { isJsonPlaylistUrl, parseHttpUrl, pathExtension, withAllCodecs } from '@
  *
  * Progressive files (since 0.3.0): an MP4/WebM response (Content-Type, or a
  * generic one with a .mp4/.m4v/.webm path) to a media element's request
- * (`media`). Players that fetch .mp4/.webm by XHR/fetch feed them to Media
- * Source Extensions: those are segments of a stream, not files, and stay
- * ignored. Whether a media-element response is a whole file or a segment
+ * (`media`). Whether a media-element response is a whole file or a segment
  * (native HLS playback) is decided by inspecting its first bytes.
+ *
+ * Files loaded by script (since 1.6.0, evidence `script`): players also fetch
+ * MP4/WebM by XHR/fetch and feed it to Media Source Extensions. Most of those
+ * are segments of a stream, some are whole files, or the picture or sound of a
+ * video in a file of its own. The bytes decide too, but only after the cheap
+ * signs of a segment (`scriptFile`), and nothing is listed before that.
  */
 
 export interface ResponseObservation {
@@ -46,14 +50,15 @@ export type IgnoreReason =
 
 export type ManifestVerdict =
   | { kind: 'manifest'; protocol: StreamingProtocol; evidence: ManifestEvidence }
-  | { kind: 'progressive'; container: ProgressiveContainer; evidence: ProgressiveEvidence; mimeType?: string }
+  /** `url`: the link to the whole file, when the observed one asks for a part of it (1.6.0). */
+  | { kind: 'progressive'; container: ProgressiveContainer; evidence: ProgressiveEvidence; mimeType?: string; url?: string }
   /** Sniff the body; `url`: the URL to sniff and list instead of the observed one (a JSON playlist without `omit`, 1.4.2). */
   | { kind: 'probe'; url?: string }
   /** A whole WebVTT file a player loads on its own, next to the video (0.7.2). */
   | { kind: 'subtitle' }
   | { kind: 'ignore'; reason: IgnoreReason };
 
-export type ProgressiveEvidence = 'content-type' | 'extension';
+export type ProgressiveEvidence = 'content-type' | 'extension' | 'script';
 
 /** Resource type of a media element's requests: how progressive files are played. */
 export const PROGRESSIVE_RESOURCE_TYPE = 'media';
@@ -183,6 +188,24 @@ export function progressiveContainer(
   return byExtension ? { container: byExtension, evidence: 'extension' } : null;
 }
 
+/** Sound files a player loads next to a picture file (1.6.0); a sound file alone is never listed. */
+const SCRIPT_AUDIO_MIME: Readonly<Record<string, ProgressiveContainer>> = { 'audio/mp4': 'mp4', 'audio/x-m4a': 'mp4', 'audio/webm': 'webm' };
+/** Extensions that name a segment, a subtitle or a key, whatever type the server declares. */
+const SEGMENT_EXTENSIONS = new Set(['ts', 'm2ts', 'mts', 'm4s', 'm4f', 'cmfv', 'cmfa', 'cmft', 'fmp4', 'init', 'vtt', 'webvtt', 'srt', 'ttml', 'dfxp', 'key']);
+
+/**
+ * The container of an MP4/WebM file loaded by script (1.6.0), or null for anything else and for what
+ * its URL already shows to be a segment: its extension, or a `range=a-b` query (each segment of a
+ * JSON playlist is asked for that way).
+ */
+export function scriptFile(url: URL, contentType: string | undefined): ProgressiveContainer | null {
+  const extension = pathExtension(url);
+  if (SEGMENT_EXTENSIONS.has(extension) || /^\d+-\d*$/.test(url.searchParams.get('range') ?? '')) return null;
+  const essence = mimeEssence(contentType);
+  if (extension === 'm4a' && GENERIC_MIME.has(essence)) return 'mp4';
+  return progressiveContainer(url, contentType)?.container ?? SCRIPT_AUDIO_MIME[essence] ?? null;
+}
+
 function acceptableStatus(status: number): boolean {
   return (status >= 200 && status < 300 && status !== 204 && status !== 205) || status === 304;
 }
@@ -202,6 +225,20 @@ export function classifyResponse(observation: ResponseObservation): ManifestVerd
     if (file) {
       const mimeType = mimeEssence(contentType);
       return { kind: 'progressive', ...file, ...(mimeType !== '' ? { mimeType } : {}) };
+    }
+  } else {
+    const contentType = observation.statusCode === 304 ? undefined : observation.contentType;
+    const container = scriptFile(url, contentType);
+    if (container) {
+      const mimeType = mimeEssence(contentType);
+      const whole = withoutByteRange(observation.url);
+      return {
+        kind: 'progressive',
+        container,
+        evidence: 'script',
+        ...(mimeType !== '' ? { mimeType } : {}),
+        ...(whole !== observation.url ? { url: whole } : {}),
+      };
     }
   }
   if (observation.contentLength !== undefined && observation.contentLength > MAX_MANIFEST_BYTES) {

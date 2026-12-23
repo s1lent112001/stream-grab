@@ -21,6 +21,7 @@ import { syntheticMedia } from '../tests/fixtures/media/synthetic-media.ts';
 import { createPreviewRouter } from '../tests/fixtures/preview-routes.ts';
 import { createRecordRouter } from '../tests/fixtures/record-routes.ts';
 import { createProgressiveRouter } from '../tests/fixtures/progressive-routes.ts';
+import { createScriptFilesRouter } from '../tests/fixtures/script-files-routes.ts';
 import { sendResponse } from '../tests/fixtures/send-response.ts';
 
 const port = Number(process.env['PORT'] ?? 5180);
@@ -39,6 +40,7 @@ const route = createFixtureRouter(
   createProgressiveRouter(files),
   createPreviewRouter(media, files),
   createRecordRouter(),
+  createScriptFilesRouter(files),
 );
 
 /** Successful segment downloads of the demo would flood the log; manifests and errors are shown. */
@@ -51,6 +53,7 @@ createServer((req, res) => {
     referer: req.headers.referer,
     range: req.headers.range,
     ifRange: req.headers['if-range']?.toString(),
+    cookie: req.headers.cookie,
     search: url.search,
   });
   sendResponse(res, response);
@@ -67,6 +70,6 @@ createServer((req, res) => {
 }).listen(port, '127.0.0.1', () => {
   console.log(
     `StreamGrab fixtures on http://localhost:${port}/ (download demo: http://localhost:${port}/download, ` +
-      `progressive MP4/WebM files: http://localhost:${port}/files, previews: http://localhost:${port}/previews)`,
+      `progressive MP4/WebM files: http://localhost:${port}/files, files loaded by script: http://localhost:${port}/files/script, previews: http://localhost:${port}/previews)`,
   );
 });

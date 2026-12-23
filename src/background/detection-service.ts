@@ -1,7 +1,7 @@
 import { DetectionManager } from '@/core/detection/detection-manager';
 import { SessionDetectionStore } from '@/core/detection/detection-store';
 import { domSourceCandidate } from '@/core/detection/dom-candidate';
-import { inspectProgressiveFile } from '@/core/detection/file-inspector';
+import { inspectProgressiveFile, inspectScriptFile } from '@/core/detection/file-inspector';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { inspectStream } from '@/core/detection/stream-inspector';
 import { inspectSubtitleFile } from '@/core/detection/subtitle-inspector';
@@ -69,8 +69,10 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
   const manager = new DetectionManager({
     store: detections,
     // Progressive files (MP4/WebM) are checked from their first bytes, with the same request context as manifests.
-    inspect: (url, context, kind) =>
-      kind === 'progressive' ? inspectProgressiveFile(network, url, context) : inspectStream({ fetcher, protocols }, url, context),
+    inspect: (url, context, kind) => {
+      if (kind === 'manifest') return inspectStream({ fetcher, protocols }, url, context);
+      return kind === 'script' ? inspectScriptFile(network, url, context) : inspectProgressiveFile(network, url, context);
+    },
     inspectSubtitle: (url, context) => inspectSubtitleFile(network, url, context),
     readTextTracks: async (tabId, frameId) => parseTextTracks(await sendToContent(tabId, frameId, 'content/getTextTracks')),
     getTabUrl: async (tabId) => (await chrome.tabs.get(tabId)).url,

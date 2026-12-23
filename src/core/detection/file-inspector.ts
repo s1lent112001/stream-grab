@@ -14,7 +14,7 @@ import { errorMessage } from '@/shared/utils/errors';
 import { redactText } from '@/shared/utils/redact';
 import { fileNameOf } from '@/shared/utils/url';
 import { mimeEssence } from './manifest-detector';
-import { readMediaHead } from './media-head';
+import { readFileHead, readMediaHead, type FileHead, type FilePart } from './media-head';
 import type { InspectionOutcome } from './stream-inspector';
 
 /**
@@ -40,10 +40,19 @@ import type { InspectionOutcome } from './stream-inspector';
  * Referer/Origin are applied like for manifests (DNR session rule); cookies
  * are the browser's own. At most FILE_SNIFF_BYTES are read; the rest of the
  * body is never transferred (the reader is cancelled).
+ *
+ * A file loaded by script (1.6.0, `inspectScriptFile`) must also say which tracks it has: a player
+ * may load the picture and the sound of a video as two files. When its header is longer than the
+ * first bytes, a few more small ranges are read (media-head.ts).
  */
 
 /** Bytes of a file read to recognise it. */
 export const FILE_SNIFF_BYTES = 64 * 1024;
+/** Files loaded by script (1.6.0): bytes read at each further place of a long header, and how many places. */
+const HEADER_PART_BYTES = 16 * 1024;
+const MAX_HEADER_PARTS = 6;
+/** The same when the server serves no byte ranges: read from the start on, at most this much. */
+const UNRANGED_HEADER_BYTES = 512 * 1024;
 
 export type FileSniff =
   | { kind: 'file'; container: ProgressiveContainer }
@@ -239,7 +248,42 @@ export function inspectProgressiveFile(
   context: RequestContext,
   signal?: AbortSignal,
 ): Promise<InspectionOutcome> {
-  return plainFirst(deps, url, context, (acquire) => inspectOnce(deps, acquire, url, context, signal));
+  return plainFirst(deps, url, context, (acquire) => inspectOnce(deps, acquire, url, context, signal, false));
+}
+
+/**
+ * The same for a file a player loaded by script (1.6.0). `progressive` only for a file whose tracks
+ * are known (`info.tracks`) and not encrypted, with its `print` when the server says its size.
+ */
+export function inspectScriptFile(
+  deps: FileInspectorDeps,
+  url: string,
+  context: RequestContext,
+  signal?: AbortSignal,
+): Promise<InspectionOutcome> {
+  return plainFirst(deps, url, context, (acquire) => inspectOnce(deps, acquire, url, context, signal, true));
+}
+
+/** Size and hash of the first bytes: the same file under another link has the same (ProgressiveInfo.print). */
+async function filePrint(prefix: Uint8Array, size: number): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(prefix.subarray(0, FILE_SNIFF_BYTES))));
+  return `${String(size)}-${[...digest.subarray(0, 12)].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The header of a file, read on from its first bytes until its tracks are known. */
+async function readWholeHead(prefix: Uint8Array, container: ProgressiveContainer, size: number | undefined, read: (at: number) => Promise<Uint8Array | undefined>): Promise<FileHead> {
+  const parts: FilePart[] = [{ at: 0, bytes: prefix }];
+  let head = readFileHead(parts, container, size);
+  for (let count = 0; count < MAX_HEADER_PARTS; count++) {
+    const at = head.missing;
+    if (at === undefined || (head.tracks.video !== undefined && head.tracks.audio !== undefined)) break;
+    const bytes = await read(at);
+    if (!bytes || bytes.byteLength === 0) break;
+    parts.push({ at, bytes });
+    head = readFileHead(parts, container, size);
+    if (head.missing === at) break;
+  }
+  return head;
 }
 
 async function inspectOnce(
@@ -248,6 +292,7 @@ async function inspectOnce(
   url: string,
   context: RequestContext,
   signal: AbortSignal | undefined,
+  script: boolean,
 ): Promise<ContextAttempt<InspectionOutcome>> {
   const refused = (value: InspectionOutcome): ContextAttempt<InspectionOutcome> => ({ value, refused: true, ok: false });
   const answered = (value: InspectionOutcome): ContextAttempt<InspectionOutcome> => ({ value, refused: false, ok: value.kind === 'progressive' });
@@ -265,20 +310,22 @@ async function inspectOnce(
   let release: () => Promise<void> = () => Promise.resolve();
   try {
     if (acquire) release = await acquire(url, context, controller.signal);
-    const response = await deps.fetch(url, {
-      credentials: 'include',
-      redirect: 'follow',
-      cache: 'no-store',
-      headers: { Range: `bytes=0-${FILE_SNIFF_BYTES - 1}` },
-      signal: controller.signal,
-    });
+    const request = (first: number, length: number): Promise<Response> =>
+      deps.fetch(url, {
+        credentials: 'include',
+        redirect: 'follow',
+        cache: 'no-store',
+        headers: { Range: `bytes=${first}-${first + length - 1}` },
+        signal: controller.signal,
+      });
+    const response = await request(0, FILE_SNIFF_BYTES);
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       const failed: InspectionOutcome = { kind: 'failed', reason: describeFetchFailure({ kind: 'http-error', status: response.status }) };
       return refusedStatus(response.status) ? refused(failed) : answered(failed);
     }
-    const { prefix, ended } = await readPrefix(response, FILE_SNIFF_BYTES);
     const ranged = response.status === 206;
+    const { prefix, ended } = await readPrefix(response, script && !ranged ? UNRANGED_HEADER_BYTES : FILE_SNIFF_BYTES);
     const declared = ranged ? contentRangeTotal(response.headers.get('content-range')) : declaredLength(response);
     // A 200 read to its end is the whole file, whatever its headers say.
     const bytes = !ranged && ended ? prefix.byteLength : declared;
@@ -295,7 +342,7 @@ async function inspectOnce(
         return /^(audio|video)\//i.test(contentType ?? '') ? answered(outcome) : refused(outcome);
       }
       case 'segment':
-        return answered({ kind: 'not-manifest', reason: sniff.reason });
+        return answered({ kind: 'not-manifest', reason: sniff.reason, segment: true });
       case 'file':
         break;
     }
@@ -307,7 +354,25 @@ async function inspectOnce(
     const fileName =
       contentDispositionFileName(response.headers.get('content-disposition')) ?? cleanFileName(fileNameOf(finalUrl) || fileNameOf(url));
     if (fileName !== undefined) info.fileName = fileName;
-    Object.assign(info, readMediaHead(prefix, sniff.container));
+    if (!script) {
+      Object.assign(info, readMediaHead(prefix, sniff.container));
+      return answered({ kind: 'progressive', info, finalUrl });
+    }
+    const head = await readWholeHead(prefix, sniff.container, bytes, async (at) => {
+      if (!ranged) return undefined;
+      const part = await request(at, HEADER_PART_BYTES);
+      if (part.status === 206) return (await readPrefix(part, HEADER_PART_BYTES)).prefix;
+      await part.body?.cancel().catch(() => undefined);
+      return undefined;
+    });
+    const { tracks, encrypted, missing, ...media } = head;
+    if (encrypted) return answered({ kind: 'not-manifest', reason: 'The file is encrypted' });
+    const both = tracks.video !== undefined && tracks.audio !== undefined;
+    if (!both && (missing !== undefined || (tracks.video ?? tracks.audio) === undefined)) {
+      return answered({ kind: 'not-manifest', reason: 'The file does not say which tracks it has' });
+    }
+    Object.assign(info, media, { tracks });
+    if (info.bytes !== undefined) info.print = await filePrint(prefix, info.bytes);
     return answered({ kind: 'progressive', info, finalUrl });
   } catch (error) {
     if (timedOut) return answered({ kind: 'failed', reason: describeFetchFailure({ kind: 'timeout' }) });

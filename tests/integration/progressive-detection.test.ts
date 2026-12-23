@@ -4,7 +4,7 @@ import { RequestContextRules } from '@/background/request-context';
 import { DetectionManager, type DetectionCandidate } from '@/core/detection/detection-manager';
 import { SessionDetectionStore } from '@/core/detection/detection-store';
 import { domSourceCandidate } from '@/core/detection/dom-candidate';
-import { inspectProgressiveFile } from '@/core/detection/file-inspector';
+import { inspectProgressiveFile, inspectScriptFile } from '@/core/detection/file-inspector';
 import { classifyResponse } from '@/core/detection/manifest-detector';
 import { inspectStream } from '@/core/detection/stream-inspector';
 import type { DetectedStream, RequestContext } from '@/core/models/detected-stream';
@@ -126,7 +126,9 @@ function createPipeline(options: { replayReferer: boolean }) {
   const manager = new DetectionManager({
     store: new SessionDetectionStore(new FakeStorageArea('session')),
     inspect: (url, context, kind) =>
-      kind === 'progressive' ? inspectProgressiveFile(network, url, context) : inspectStream({ fetcher, protocols }, url, context),
+      kind === 'manifest'
+        ? inspectStream({ fetcher, protocols }, url, context)
+        : (kind === 'script' ? inspectScriptFile : inspectProgressiveFile)(network, url, context),
     resolvePageInfo: createPageInfoResolver({
       getTab: () => Promise.resolve({ url: PAGE, title: 'StreamGrab progressive files' }),
       getFrameMetadata: () => Promise.resolve({ url: PAGE, isTopFrame: true, documentTitle: 'StreamGrab progressive files', videos: [] }),
@@ -185,14 +187,15 @@ const pathOf = (stream: DetectedStream) => new URL(stream.url).pathname;
 describe('progressive detection on the fixture site', () => {
   it('lists every MP4/WebM file of the page once, with its details and request context, next to an HLS stream', async () => {
     const { manager, observe, domReport, network } = createPipeline({ replayReferer: true });
+    // An .mp4 the page fetches by script; before the others, so its check runs before the server has refused one.
+    await observe(MSE_SEGMENT_PATH, 'xmlhttprequest', 0);
     await domReport();
     await observe(MASTER_PATH, 'xmlhttprequest', 1);
-    // Media elements request their files (range after range), the page fetches an .mp4 by script.
+    // Media elements request their files, range after range.
     for (const [index, fixture] of PROGRESSIVE_FILES.entries()) {
       await observe(fixture.path, 'media', 10 + index);
       await observe(fixture.path, 'media', 20 + index);
     }
-    await observe(MSE_SEGMENT_PATH, 'xmlhttprequest', 30);
     await manager.idle();
 
     const streams = await manager.getStreams(1);
@@ -238,7 +241,8 @@ describe('progressive detection on the fixture site', () => {
     ]);
     expect(network.requests.filter((request) => request.path !== '/files/protected.mp4').every((request) => request.referer === undefined)).toBe(true);
     expect(network.ruleChanges()).toBe(2);
-    expect(network.requests.some((request) => request.path === MSE_SEGMENT_PATH)).toBe(false);
+    // The .mp4 loaded by script is checked too (1.6.0): a segment, not listed.
+    expect(network.requests.filter((request) => request.path === MSE_SEGMENT_PATH)).toHaveLength(1);
   });
 
   it('shows a file the server refuses without the page context as unavailable, with the reason', async () => {

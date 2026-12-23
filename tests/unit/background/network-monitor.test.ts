@@ -148,8 +148,6 @@ describe('NetworkMonitor', () => {
         { name: 'Content-Length', value: String(3 * 1024 ** 3) },
       ],
     });
-    // The same file requested by script (Media Source Extensions) is a segment, as before.
-    api.onResponseStarted.emit(response({ requestId: '10', url, type: 'xmlhttprequest' }, 'video/mp4'));
     expect(candidates).toEqual([
       {
         tabId: 7,
@@ -158,6 +156,22 @@ describe('NetworkMonitor', () => {
         match: { protocol: 'progressive', evidence: 'content-type' },
         progressive: { container: 'mp4', mimeType: 'video/mp4' },
         requestContext: { referer: 'https://site.example/watch/1', origin: 'https://site.example' },
+        timestamp: 5_000,
+      },
+    ]);
+  });
+
+  it('reports MP4/WebM files loaded by script under the link to the whole file, also from a worker (1.6.0)', () => {
+    const url = 'https://cdn.example.net/o1/AQN.mp4?efg=eyJ9&bytestart=0&byteend=1278&oh=s%2Fx';
+    api.onResponseStarted.emit(response({ requestId: '10', url, type: 'xmlhttprequest', frameId: -1 }, 'video/mp4'));
+    expect(candidates).toEqual([
+      {
+        tabId: 7,
+        frameId: 0,
+        url: 'https://cdn.example.net/o1/AQN.mp4?efg=eyJ9&oh=s%2Fx',
+        match: { protocol: 'progressive', evidence: 'script' },
+        progressive: { container: 'mp4', mimeType: 'video/mp4' },
+        requestContext: {},
         timestamp: 5_000,
       },
     ]);

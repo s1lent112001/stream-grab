@@ -42,6 +42,8 @@ export interface DemoRequest {
   range?: string | undefined;
   /** The If-Range header (progressive files the engine continues, 0.6.0). */
   ifRange?: string | undefined;
+  /** The Cookie header (files loaded by script, 1.6.0). */
+  cookie?: string | undefined;
   /** The query, with its `?` (1.4.2: segments of the JSON playlist differ only there). */
   search?: string | undefined;
 }

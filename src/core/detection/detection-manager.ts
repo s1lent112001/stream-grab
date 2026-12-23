@@ -12,6 +12,7 @@ import {
   type ProgressiveInfo,
   type RequestContext,
   type SubtitleTrackSummary,
+  type TrackFile,
 } from '@/core/models/detected-stream';
 import { languageKey } from '@/core/media/languages';
 import { describeDrm } from '@/core/protocols/drm';
@@ -22,8 +23,9 @@ import type { Logger } from '@/shared/utils/logger';
 import { dedupeKey, fileNameOf, parseHttpUrl, urlShape } from '@/shared/utils/url';
 import { involvesBlockedSite, isBlockedUrl } from './blocked-sites';
 import { junkMarks } from './junk-filter';
-import { MAX_REMEMBERED_PAGES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
+import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
 import type { ManifestInfo } from './manifest-inspector';
+import { isPartOf, mediaShapesOf, onlyLoadedByScript, ScriptFileChecks, withGoneStreams, withOtherKey, type StreamParts } from './script-files';
 import type { InspectionKind, InspectionOutcome } from './stream-inspector';
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
@@ -141,6 +143,12 @@ interface TabState {
   /** `liveKey`s of live manifests (and of a live master's playlists): never listed nor fetched again until the next page. */
   liveKeys: Set<string>;
   probes: number;
+  /** MP4/WebM files loaded by script (1.6.0): what was checked on this page. */
+  script: ScriptFileChecks;
+  /** Those with only a picture or only a sound track, not listed; the newest MAX_TRACK_FILES. */
+  trackFiles: TrackFile[];
+  /** HLS and DASH streams that left the list since the document loaded: their files are still not videos. */
+  goneStreams: StreamParts[];
   /** Inspections queued or running, by stream id (1.4.0: a child playlist waits for its master's, see `#scheduleInspection`). */
   inspecting: Map<string, { run: Promise<void>; waits: boolean }>;
   /** Dedupe keys the user removed; ignored until the next navigation. */
@@ -196,6 +204,9 @@ function subtitleNumber(id: string): number {
   return id.startsWith(PAGE_SUBTITLE_PREFIX) && Number.isInteger(n) && n >= 0 ? n : -1;
 }
 
+/** How a removed file loaded by script is remembered whatever its link (`dismissedKeys`). */
+const printKey = (print: string): string => `print:${print}`;
+
 export function streamIdFor(key: string): string {
   return `s${stableHash(key)}`;
 }
@@ -221,6 +232,9 @@ export function liveKey(input: string): string {
  *   one video is listed once even though the player loads several playlists.
  * - Live manifests are not listed (they cannot be downloaded yet) and their
  *   reloads are not fetched again until the next page (`#forgetLive`).
+ * - MP4/WebM files loaded by script (1.6.0) are checked before anything is
+ *   listed: only a file with picture and sound is a video, once, whatever its
+ *   links (`#handleScriptFile`); a file with one of the two is kept unlisted.
  * - Generation counter per tab: results of work started before a navigation
  *   are discarded.
  * - State is written through to the DetectionStore (debounced), so it survives
@@ -238,6 +252,8 @@ export class DetectionManager {
   readonly #onTabChanged: DetectionManagerOptions['onTabChanged'];
   readonly #now: () => number;
   readonly #limit: Limiter;
+  /** Files loaded by script have slots of their own: many small checks never hold back a manifest's. */
+  readonly #scriptLimit: Limiter = createLimiter(2);
   readonly #flushDelayMs: number;
   readonly #urlFlushDelayMs: number;
   readonly #limits: DetectionLimits;
@@ -285,6 +301,7 @@ export class DetectionManager {
         const tab = await this.#tab(tabId);
         this.#remember(tab, Number.POSITIVE_INFINITY);
         this.#startPage(tab, pageUrl);
+        tab.goneStreams = [];
         tab.listStartedAt = at ?? this.#now();
         await this.#flushNow(tab);
       })(),
@@ -348,11 +365,14 @@ export class DetectionManager {
           tab.pages = tab.pages.filter((page) => page !== restored);
           tab.pagesChanged = true;
         }
+        const carriedTracks = tab.trackFiles.filter((file) => file.lastSeen >= change.at);
         const seen = new Map(carriedFiles.map((track) => [track.id, tab.subtitleSeen.get(track.id) ?? change.at]));
         this.#startPage(tab, change.url);
         tab.pageStart = { generation: tab.generation, subtitleGeneration: tab.subtitleGeneration, at: change.at };
         tab.listStartedAt = change.at;
         tab.subtitleSeen = seen;
+        tab.trackFiles = carriedTracks;
+        if (change.kind === 'load') tab.goneStreams = [];
         if (restored) {
           for (const stream of restored.streams) tab.streams.set(stream.id, stream);
           tab.subtitleFiles = restored.subtitleFiles ?? [];
@@ -398,7 +418,12 @@ export class DetectionManager {
         const stream = tab.streams.get(streamId);
         if (!stream) return false;
         tab.streams.delete(streamId);
+        tab.goneStreams = withGoneStreams(tab.goneStreams, [stream]);
         tab.dismissedKeys.add(stream.dedupeKey);
+        if (stream.progressive?.print !== undefined) {
+          // Loaded by script (1.6.0): its other links are the same file.
+          for (const other of [...(stream.childKeys ?? []), printKey(stream.progressive.print)]) tab.dismissedKeys.add(other);
+        }
         await this.#flushNow(tab);
         return true;
       })(),
@@ -497,6 +522,10 @@ export class DetectionManager {
     if (tab.removed || this.#isBlocked(candidate.url, candidate.requestContext)) return;
     const key = dedupeKey(candidate.url);
     const id = streamIdFor(key);
+    if (candidate.match?.evidence === 'script') {
+      await this.#handleScriptFile(tab, candidate, key, id);
+      return;
+    }
     // 1.4.0: the cheap checks first, so most candidates (segments, reloads) never wait for Chrome.
     if (!this.#belongs(tab, tab.generation, candidate.timestamp) || this.#settled(tab, candidate, key, id)) return;
     if (await this.#onBlockedPage(tab)) return;
@@ -522,6 +551,130 @@ export class DetectionManager {
     }
     // Reloads of a live manifest: not listed, not fetched again.
     return tab.liveKeys.has(liveKey(candidate.url));
+  }
+
+  /**
+   * An MP4/WebM file a player loaded by script (1.6.0). Nothing is listed until its first bytes say
+   * what it is, and that waits for the manifests still being inspected: the file may be a track of
+   * one of them.
+   */
+  async #handleScriptFile(tab: TabState, candidate: DetectionCandidate, key: string, id: string): Promise<void> {
+    if (!this.#belongs(tab, tab.generation, candidate.timestamp) || this.#scriptSettled(tab, candidate, key, id)) return;
+    if (await this.#onBlockedPage(tab)) return;
+    if (!this.#belongs(tab, tab.generation, candidate.timestamp) || this.#scriptSettled(tab, candidate, key, id)) return;
+    if (tab.script.noteRunning(key, candidate)) return;
+    const generation = tab.generation;
+    await tab.script.run(key, candidate, async (newest) => {
+      const manifests = [...tab.inspecting].flatMap(([other, { run }]) => (tab.streams.get(other)?.protocol === 'progressive' ? [] : [run]));
+      await Promise.allSettled(manifests);
+      // Looked at again when its turn comes: the page may be gone, or the file known, by then.
+      const outcome = await this.#scriptLimit(async () =>
+        !this.#belongs(tab, generation, newest().timestamp) || this.#scriptSettled(tab, newest(), key, id)
+          ? undefined
+          : this.#safeInspect(candidate.url, candidate.requestContext, 'script'),
+      );
+      if (!outcome) return;
+      // Requested again meanwhile, maybe by the next page of a single-page site: the newest request counts.
+      const latest = newest();
+      if (!this.#belongs(tab, generation, latest.timestamp)) return;
+      const first = this.#belongs(tab, generation, candidate.timestamp) ? candidate : latest;
+      this.#applyScriptFile(tab, { ...latest, timestamp: first.timestamp }, latest.timestamp, key, id, outcome);
+    });
+  }
+
+  /** Whether a file loaded by script needs no check: known (then it is refreshed), ruled out, or a part of a listed stream. */
+  #scriptSettled(tab: TabState, candidate: DetectionCandidate, key: string, id: string): boolean {
+    if (tab.dismissedKeys.has(key)) return true;
+    const existing = tab.streams.get(id);
+    if (existing) {
+      this.#refresh(tab, existing, candidate);
+      return true;
+    }
+    for (const stream of tab.streams.values()) {
+      if (stream.childKeys?.includes(key) !== true) continue;
+      // Another link to a listed file: its newest signature counts, like the first link's.
+      if (stream.progressive?.print !== undefined) this.#refresh(tab, stream, candidate);
+      return true;
+    }
+    const track = tab.trackFiles.find((file) => file.key === key || file.otherKeys?.includes(key) === true);
+    if (track) {
+      track.lastSeen = Math.max(track.lastSeen, candidate.timestamp);
+      if (track.url !== candidate.url) {
+        track.url = candidate.url;
+        if (!isEmptyRequestContext(candidate.requestContext)) track.requestContext = candidate.requestContext;
+        this.#markDirty(tab);
+      }
+      return true;
+    }
+    if (tab.script.skips(candidate.url, key, this.#now(), this.#limits.retryFailedAfterMs)) return true;
+    return [...tab.streams.values(), ...tab.goneStreams].some((stream) => isPartOf(stream, candidate.url));
+  }
+
+  /** What the check of a file loaded by script found; `candidate.timestamp`: when it was first requested. */
+  #applyScriptFile(tab: TabState, candidate: DetectionCandidate, lastSeen: number, key: string, id: string, outcome: InspectionOutcome): void {
+    if (outcome.kind !== 'progressive' || !outcome.info.tracks || isBlockedUrl(outcome.finalUrl)) {
+      if (outcome.kind === 'not-manifest' && outcome.segment === true) tab.script.addSegmentShape(candidate.url);
+      tab.script.refuse(key, this.#now(), outcome.kind === 'failed');
+      if (outcome.kind === 'not-manifest' || outcome.kind === 'failed') {
+        this.#logger?.debug('Ignoring a file loaded by script', { url: candidate.url, reason: englishOf(outcome.reason) });
+      }
+      return;
+    }
+    tab.script.found();
+    // Listed, folded or found to be a stream's part while it was checked.
+    if (this.#scriptSettled(tab, candidate, key, id)) return;
+    const { info, finalUrl } = outcome;
+    const { print, tracks } = info;
+    if (print !== undefined && tab.dismissedKeys.has(printKey(print))) {
+      tab.dismissedKeys.add(key);
+      return;
+    }
+    // The same file under another link: one entry, with the newest link.
+    const samePrint = (other: ProgressiveInfo | undefined): boolean => print !== undefined && other?.print === print;
+    const listed = [...tab.streams.values()].find((stream) => samePrint(stream.progressive));
+    if (listed) {
+      listed.childKeys = withOtherKey(listed.childKeys, key);
+      this.#refresh(tab, listed, { ...candidate, timestamp: lastSeen });
+      this.#markDirty(tab);
+      return;
+    }
+    const kept = tab.trackFiles.find((file) => samePrint(file.info));
+    if (kept) {
+      kept.otherKeys = withOtherKey(kept.otherKeys, key);
+      kept.url = candidate.url;
+      kept.requestContext = candidate.requestContext;
+      kept.lastSeen = Math.max(kept.lastSeen, lastSeen);
+      this.#markDirty(tab);
+      return;
+    }
+    if (tracks?.video !== undefined && tracks.audio !== undefined) {
+      const stream = this.#addStream(tab, candidate, key, id, 'progressive', 'script', false);
+      stream.lastSeen = lastSeen;
+      this.#applyProgressive(tab, stream, info, finalUrl);
+      return;
+    }
+    tab.trackFiles.push({
+      key,
+      frameId: candidate.frameId,
+      url: candidate.url,
+      info,
+      requestContext: candidate.requestContext,
+      firstSeen: candidate.timestamp,
+      lastSeen,
+    });
+    if (tab.trackFiles.length > MAX_TRACK_FILES) {
+      const oldest = tab.trackFiles.reduce((a, b) => (b.lastSeen < a.lastSeen ? b : a));
+      tab.trackFiles = tab.trackFiles.filter((file) => file !== oldest);
+    }
+    this.#markDirty(tab);
+  }
+
+  /** Files loaded by script that turn out to be parts of a stream (its manifest was read after them). */
+  #dropParts(tab: TabState, stream: DetectedStream): void {
+    for (const other of [...tab.streams.values()]) {
+      if (other.protocol === 'progressive' && onlyLoadedByScript(other) && isPartOf(stream, other.url)) tab.streams.delete(other.id);
+    }
+    tab.trackFiles = tab.trackFiles.filter((file) => !isPartOf(stream, file.url));
   }
 
   async #handleSubtitleFile(file: SubtitleFileCandidate): Promise<void> {
@@ -733,7 +886,9 @@ export class DetectionManager {
     for (const stream of tab.streams.values()) {
       if (!oldest || stream.lastSeen < oldest.lastSeen) oldest = stream;
     }
-    if (oldest) tab.streams.delete(oldest.id);
+    if (!oldest) return;
+    tab.streams.delete(oldest.id);
+    tab.goneStreams = withGoneStreams(tab.goneStreams, [oldest]);
   }
 
   #scheduleInspection(tab: TabState, id: string): void {
@@ -865,6 +1020,10 @@ export class DetectionManager {
     } else if (this.#isChildKey(tab, stream.dedupeKey)) {
       tab.streams.delete(stream.id);
     }
+    const shapes = mediaShapesOf(info.mediaUrls ?? []);
+    if (shapes.length > 0) stream.mediaShapes = shapes;
+    else delete stream.mediaShapes;
+    this.#dropParts(tab, stream);
     this.#markDirty(tab);
   }
 
@@ -880,6 +1039,8 @@ export class DetectionManager {
   #forgetLive(tab: TabState, url: string, info: ManifestInfo): void {
     const keys = [url, ...info.childUrls].map(liveKey);
     for (const key of keys) tab.liveKeys.add(key);
+    // Its segments, also those served as MP4 (1.6.0).
+    for (const media of info.mediaUrls ?? []) tab.script.addSegmentShape(media);
     for (const other of [...tab.streams.values()]) {
       if ((other.status === 'pending' || other.status === 'error') && tab.liveKeys.has(liveKey(other.url))) tab.streams.delete(other.id);
     }
@@ -1018,6 +1179,9 @@ export class DetectionManager {
       segmentShapes: new Set(),
       liveKeys: new Set(),
       probes: 0,
+      script: new ScriptFileChecks(),
+      trackFiles: stored?.trackFiles ?? [],
+      goneStreams: [],
       inspecting: new Map(),
       dismissedKeys: new Set(),
       subtitleFiles: stored?.subtitleFiles ?? [],
@@ -1115,11 +1279,14 @@ export class DetectionManager {
 
   #clear(tab: TabState): void {
     tab.generation += 1;
+    tab.goneStreams = withGoneStreams(tab.goneStreams, tab.streams.values());
     tab.streams.clear();
     tab.probedShapes.clear();
     tab.segmentShapes.clear();
     tab.liveKeys.clear();
     tab.probes = 0;
+    tab.script = new ScriptFileChecks();
+    tab.trackFiles = [];
     tab.inspecting = new Map();
   }
 
@@ -1214,7 +1381,7 @@ export class DetectionManager {
       const pagesChanged = tab.pagesChanged;
       tab.pagesChanged = false;
       try {
-        if (streams.length === 0 && tab.subtitleFiles.length === 0 && tab.pages.length === 0) {
+        if (streams.length === 0 && tab.subtitleFiles.length === 0 && tab.trackFiles.length === 0 && tab.pages.length === 0) {
           if (tab.persisted) await this.#store.remove(tab.tabId);
           tab.persisted = false;
         } else {
@@ -1228,6 +1395,7 @@ export class DetectionManager {
           if (tab.pageUrl !== undefined) record.pageUrl = tab.pageUrl;
           // Kept also before any video is found: a player often loads its subtitles first.
           if (tab.subtitleFiles.length > 0) record.subtitleFiles = tab.subtitleFiles;
+          if (tab.trackFiles.length > 0) record.trackFiles = tab.trackFiles;
           if (tab.listKey !== undefined) record.listKey = tab.listKey;
           if (tab.listStartedAt !== undefined) record.listStartedAt = tab.listStartedAt;
           if (tab.pages.length > 0) record.pages = tab.pages;

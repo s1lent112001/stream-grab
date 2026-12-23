@@ -7,8 +7,8 @@ import { pickRequestContext, type HeaderLike } from './request-context';
  * Observes the network with chrome.webRequest (non-blocking, as MV3 allows):
  *  - onSendHeaders captures the Referer/Origin of candidate requests,
  *  - onResponseStarted classifies responses (status, Content-Type, URL):
- *    manifests, progressive MP4/WebM files played by media elements, and
- *    WebVTT files a player loads next to its video (0.7.2),
+ *    manifests, progressive MP4/WebM files played by media elements or
+ *    loaded by script (1.6.0), and WebVTT files a player loads next to its video (0.7.2),
  *  - onResponseStarted for main frames signals navigations.
  *
  * Requests that are not tied to a tab (tabId -1) are skipped: that includes
@@ -153,7 +153,7 @@ export class NetworkMonitor {
       tabId: details.tabId,
       // Requests from workers report frameId -1; attribute them to the top frame.
       frameId: Math.max(0, details.frameId),
-      url: verdict.kind === 'probe' && verdict.url !== undefined ? verdict.url : details.url,
+      url: verdict.kind !== 'manifest' && verdict.url !== undefined ? verdict.url : details.url,
       requestContext: context,
       timestamp: details.timeStamp,
     };

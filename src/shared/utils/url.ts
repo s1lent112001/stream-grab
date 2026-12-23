@@ -142,12 +142,32 @@ function signedPlaylistVideo(url: URL): number {
 export function withAllCodecs(input: string): string {
   const url = parseHttpUrl(input);
   if (!url || signedPlaylistVideo(url) < 0 || !url.searchParams.has('omit')) return input;
+  return withoutParams(url, ['omit']);
+}
+
+/** The URL without these query parameters; the rest of the query is kept byte for byte (it may be signed). */
+function withoutParams(url: URL, names: readonly string[]): string {
   const kept = url.search
     .slice(1)
     .split('&')
-    .filter((pair) => pair.split('=')[0] !== 'omit');
-  url.search = kept.length > 0 ? `?${kept.join('&')}` : '';
-  return url.href;
+    .filter((pair) => !names.includes(pair.split('=')[0] ?? ''));
+  const out = new URL(url);
+  out.search = kept.length > 0 ? `?${kept.join('&')}` : '';
+  return out.href;
+}
+
+/** Query parameters that ask for a part of a file, first and last byte (1.6.0). */
+const BYTE_RANGE_PARAMS = ['bytestart', 'byteend'] as const;
+
+/**
+ * The link to the whole file (1.6.0): some players name the part they want in the query
+ * (`bytestart=0&byteend=1278`) instead of a Range header. Servers seen so far do not sign the two
+ * parameters and answer with the whole file without them. Any other URL is returned as it is.
+ */
+export function withoutByteRange(input: string): string {
+  const url = parseHttpUrl(input);
+  if (!url || !BYTE_RANGE_PARAMS.some((name) => /^\d+$/.test(url.searchParams.get(name) ?? ''))) return input;
+  return withoutParams(url, BYTE_RANGE_PARAMS);
 }
 
 /**

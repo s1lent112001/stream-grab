@@ -1,4 +1,4 @@
-import type { ProgressiveContainer } from '@/core/models/detected-stream';
+import type { FileTracks, ProgressiveContainer } from '@/core/models/detected-stream';
 
 /**
  * What the first bytes of a progressive file say about its media (1.1.0):
@@ -14,6 +14,8 @@ import type { ProgressiveContainer } from '@/core/models/detected-stream';
  *   (PixelWidth, PixelHeight), which come before the first Cluster.
  *
  * Anything unreadable is left out: the caller treats a missing value as unknown.
+ *
+ * For a file loaded by script (1.6.0, `readFileHead`) the header also says which tracks it has.
  */
 export interface MediaHead {
   durationSec?: number;
@@ -29,7 +31,34 @@ const MAX_SIDE = 65_535;
 const MAX_ITEMS = 256;
 
 export function readMediaHead(bytes: Uint8Array, container: ProgressiveContainer): MediaHead {
-  return container === 'mp4' ? readMp4Head(bytes) : readWebmHead(bytes);
+  const { durationSec, width, height } = container === 'mp4' ? readMp4Head(new FileParts([{ at: 0, bytes }])) : readWebmHead(bytes);
+  return { ...(durationSec !== undefined ? { durationSec } : {}), ...(width !== undefined && height !== undefined ? { width, height } : {}) };
+}
+
+/** Bytes read from a file, and where they are in it. */
+export interface FilePart {
+  at: number;
+  bytes: Uint8Array;
+}
+
+/** What the header says when the tracks matter too (files loaded by script, 1.6.0). */
+export interface FileHead extends MediaHead {
+  /** The kinds of track found so far. */
+  tracks: FileTracks;
+  /** A track is encrypted (Common Encryption): the file does not play without the site's keys. */
+  encrypted?: true;
+  /** MP4: the header goes on at this byte, which is not in the parts read. */
+  missing?: number;
+}
+
+/**
+ * Reads the tracks as well as the length and picture size. An MP4's index can be hundreds of
+ * kilobytes (tables of every sample, one track after the other), while each track says what it is
+ * in its first bytes: `missing` names the next place to read, so the tables between are skipped.
+ */
+export function readFileHead(parts: readonly FilePart[], container: ProgressiveContainer, size?: number): FileHead {
+  const first = parts.find((part) => part.at === 0);
+  return container === 'mp4' ? readMp4Head(new FileParts(parts, size)) : first ? readWebmHead(first.bytes) : { tracks: {} };
 }
 
 function finish(durationSec: number | undefined, width: number | undefined, height: number | undefined): MediaHead {
@@ -54,77 +83,161 @@ interface Box {
   end: number;
 }
 
-function* children(bytes: Uint8Array, view: DataView, from: number, to: number): Generator<Box> {
-  const limit = Math.min(to, bytes.length);
+/** Random access to the parts of a file read so far; remembers the first place asked for that is in none. */
+class FileParts {
+  readonly #parts: { at: number; view: DataView }[];
+  readonly #size: number;
+  missing: number | undefined;
+
+  constructor(parts: readonly FilePart[], size?: number) {
+    this.#parts = parts.map(({ at, bytes }) => ({ at, view: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength) }));
+    this.#size = size ?? Number.POSITIVE_INFINITY;
+  }
+
+  has(at: number, length: number): boolean {
+    if (this.#find(at, length)) return true;
+    if (at + length <= this.#size) this.missing ??= at;
+    return false;
+  }
+
+  u8(at: number): number {
+    const part = this.#find(at, 1);
+    return part ? part.view.getUint8(at - part.at) : 0;
+  }
+
+  u32(at: number): number {
+    const part = this.#find(at, 4);
+    return part ? part.view.getUint32(at - part.at) : 0;
+  }
+
+  u64(at: number): number {
+    return this.u32(at) * 2 ** 32 + this.u32(at + 4);
+  }
+
+  /** A four-character code. */
+  code(at: number): string {
+    return String.fromCharCode(this.u8(at), this.u8(at + 1), this.u8(at + 2), this.u8(at + 3));
+  }
+
+  #find(at: number, length: number): { at: number; view: DataView } | undefined {
+    return this.#parts.find((part) => at >= part.at && at + length <= part.at + part.view.byteLength);
+  }
+}
+
+function* children(file: FileParts, from: number, to: number): Generator<Box> {
   let at = from;
-  for (let count = 0; count < MAX_ITEMS && at + 8 <= limit; count++) {
-    let size = view.getUint32(at);
+  for (let count = 0; count < MAX_ITEMS && at + 8 <= to && file.has(at, 8); count++) {
+    let size = file.u32(at);
     let header = 8;
     if (size === 1) {
-      if (at + 16 > bytes.length) return;
-      size = view.getUint32(at + 8) * 2 ** 32 + view.getUint32(at + 12);
+      if (!file.has(at, 16)) return;
+      size = file.u64(at + 8);
       header = 16;
     } else if (size === 0) {
       size = to - at; // runs to the end of its parent
     }
     if (size < header) return; // malformed: stop rather than loop
-    yield { type: String.fromCharCode(...bytes.subarray(at + 4, at + 8)), payload: at + header, end: at + size };
+    yield { type: file.code(at + 4), payload: at + header, end: at + size };
     at += size;
   }
 }
 
-function readMp4Head(bytes: Uint8Array): MediaHead {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const has = (at: number, length: number): boolean => at + length <= bytes.length;
-  const u64 = (at: number): number => view.getUint32(at) * 2 ** 32 + view.getUint32(at + 4);
+function child(file: FileParts, parent: Box, type: string): Box | undefined {
+  for (const box of children(file, parent.payload, parent.end)) if (box.type === type) return box;
+  return undefined;
+}
 
-  const moov = [...children(bytes, view, 0, Number.POSITIVE_INFINITY)].find((box) => box.type === 'moov');
-  if (!moov) return {};
+/** The index of the file; the media data of a fragmented one (`moof`) never comes before it. */
+function findMoov(file: FileParts): Box | undefined {
+  for (const box of children(file, 0, Number.POSITIVE_INFINITY)) {
+    if (box.type === 'moov') return box;
+    if (box.type === 'moof') return undefined;
+  }
+  return undefined;
+}
+
+/** Kind (`hdlr`) and codec (the first `stsd` entry) of a track, from its `mdia` box. */
+function trackKind(file: FileParts, mdia: Box): { kind: 'video' | 'audio'; codec: string } | undefined {
+  let kind: 'video' | 'audio' | undefined;
+  let codec = '';
+  for (const box of children(file, mdia.payload, mdia.end)) {
+    if (box.type === 'hdlr' && file.has(box.payload, 12)) {
+      const handler = file.code(box.payload + 8);
+      if (handler === 'vide') kind = 'video';
+      else if (handler === 'soun') kind = 'audio';
+      else return undefined;
+    } else if (box.type === 'minf') {
+      const stbl = child(file, box, 'stbl');
+      const stsd = stbl && child(file, stbl, 'stsd');
+      if (stsd && file.has(stsd.payload, 16)) codec = file.code(stsd.payload + 12);
+      break; // nothing after it is needed: do not ask for more bytes
+    }
+  }
+  return kind && { kind, codec };
+}
+
+function readMp4Head(file: FileParts): FileHead {
+  const tracks: FileTracks = {};
+  let encrypted = false;
   let timescale: number | undefined;
   let duration: number | undefined;
   let fragmentDuration: number | undefined;
   let fragmented = false;
   let width: number | undefined;
   let height: number | undefined;
-  for (const box of children(bytes, view, moov.payload, moov.end)) {
+  const moov = findMoov(file);
+  for (const box of moov ? children(file, moov.payload, moov.end) : []) {
     const p = box.payload;
-    if (box.type === 'mvhd' && has(p, 1)) {
-      const v1 = bytes[p] === 1;
-      if (!has(p, v1 ? 32 : 20)) continue;
-      timescale = view.getUint32(p + (v1 ? 20 : 12));
-      const raw = v1 ? u64(p + 24) : view.getUint32(p + 16);
+    if (box.type === 'mvhd' && file.has(p, 1)) {
+      const v1 = file.u8(p) === 1;
+      if (!file.has(p, v1 ? 32 : 20)) continue;
+      timescale = file.u32(p + (v1 ? 20 : 12));
+      const raw = v1 ? file.u64(p + 24) : file.u32(p + 16);
       // All ones: "unknown"; 0: a fragmented file (the fragments carry the media).
-      const unknown = v1 ? view.getUint32(p + 24) === 0xffffffff && view.getUint32(p + 28) === 0xffffffff : raw === 0xffffffff;
+      const unknown = v1 ? file.u32(p + 24) === 0xffffffff && file.u32(p + 28) === 0xffffffff : raw === 0xffffffff;
       if (!unknown && raw > 0) duration = raw;
     } else if (box.type === 'mvex') {
       fragmented = true;
-      for (const inner of children(bytes, view, p, box.end)) {
+      for (const inner of children(file, p, box.end)) {
         const q = inner.payload;
-        if (inner.type !== 'mehd' || !has(q, 1)) continue;
-        const v1 = bytes[q] === 1;
-        if (has(q, v1 ? 12 : 8)) fragmentDuration = v1 ? u64(q + 4) : view.getUint32(q + 4);
+        if (inner.type !== 'mehd' || !file.has(q, 1)) continue;
+        const v1 = file.u8(q) === 1;
+        if (file.has(q, v1 ? 12 : 8)) fragmentDuration = v1 ? file.u64(q + 4) : file.u32(q + 4);
       }
     } else if (box.type === 'trak') {
-      for (const inner of children(bytes, view, p, box.end)) {
+      let sized = false;
+      let known = false;
+      for (const inner of children(file, p, box.end)) {
         const q = inner.payload;
-        if (inner.type !== 'tkhd' || !has(q, 1)) continue;
-        // Width and height (16.16 fixed point) end the box: at 76 (version 0) or 88 (version 1).
-        const at = q + (bytes[q] === 1 ? 88 : 76);
-        if (!has(at, 8)) continue;
-        const w = Math.round(view.getUint32(at) / 65_536);
-        const h = Math.round(view.getUint32(at + 4) / 65_536);
-        // Sound tracks have no picture (0 × 0); the largest picture is the video's.
-        if (w > 0 && h > 0 && (height === undefined || h > height)) {
-          width = w;
-          height = h;
+        if (inner.type === 'tkhd' && file.has(q, 1)) {
+          sized = true;
+          // Width and height (16.16 fixed point) end the box: at 76 (version 0) or 88 (version 1).
+          const at = q + (file.u8(q) === 1 ? 88 : 76);
+          if (!file.has(at, 8)) continue;
+          const w = Math.round(file.u32(at) / 65_536);
+          const h = Math.round(file.u32(at + 4) / 65_536);
+          // Sound tracks have no picture (0 × 0); the largest picture is the video's.
+          if (w > 0 && h > 0 && (height === undefined || h > height)) {
+            width = w;
+            height = h;
+          }
+        } else if (inner.type === 'mdia') {
+          known = true;
+          const track = trackKind(file, inner);
+          if (track) tracks[track.kind] ??= track.codec;
+          if (track?.codec === 'encv' || track?.codec === 'enca') encrypted = true;
         }
+        if (sized && known) break;
       }
     }
   }
   // In a fragmented file (mvex), mvhd counts only the samples inside moov: only mehd gives the whole length.
   const units = fragmented ? (fragmentDuration !== undefined && fragmentDuration > 0 ? fragmentDuration : undefined) : duration;
   const seconds = units !== undefined && timescale !== undefined && timescale > 0 ? units / timescale : undefined;
-  return finish(seconds, width, height);
+  const head: FileHead = { ...finish(seconds, width, height), tracks };
+  if (encrypted) head.encrypted = true;
+  if (file.missing !== undefined) head.missing = file.missing;
+  return head;
 }
 
 // ---------------------------------------------------------------- WebM (EBML)
@@ -137,6 +250,11 @@ const ID = {
   duration: 0x4489,
   tracks: 0x1654ae6b,
   trackEntry: 0xae,
+  trackType: 0x83,
+  codecId: 0x86,
+  contentEncodings: 0x6d80,
+  contentEncoding: 0x6240,
+  contentEncryption: 0x5035,
   video: 0xe0,
   pixelWidth: 0xb0,
   pixelHeight: 0xba,
@@ -199,9 +317,20 @@ function float(bytes: Uint8Array, element: Element): number | undefined {
   return length === 4 ? view.getFloat32(0) : view.getFloat64(0);
 }
 
-function readWebmHead(bytes: Uint8Array): MediaHead {
+/** Whether a track's data is encrypted (ContentEncodings / ContentEncoding / ContentEncryption). */
+function encryptedTrack(bytes: Uint8Array, encodings: Element): boolean {
+  for (const encoding of elements(bytes, encodings.data, encodings.end)) {
+    if (encoding.id !== ID.contentEncoding) continue;
+    for (const field of elements(bytes, encoding.data, encoding.end)) if (field.id === ID.contentEncryption) return true;
+  }
+  return false;
+}
+
+function readWebmHead(bytes: Uint8Array): FileHead {
+  const tracks: FileTracks = {};
+  let encrypted = false;
   const segment = [...elements(bytes, 0, Number.POSITIVE_INFINITY)].find((element) => element.id === ID.segment);
-  if (!segment) return {};
+  if (!segment) return { tracks };
   let scale = 1_000_000; // nanoseconds per tick, the default
   let ticks: number | undefined;
   let width: number | undefined;
@@ -216,7 +345,12 @@ function readWebmHead(bytes: Uint8Array): MediaHead {
     } else if (element.id === ID.tracks) {
       for (const entry of elements(bytes, element.data, element.end)) {
         if (entry.id !== ID.trackEntry) continue;
+        let type: number | undefined;
+        let codec = '';
         for (const video of elements(bytes, entry.data, entry.end)) {
+          if (video.id === ID.trackType) type = unsigned(bytes, video);
+          else if (video.id === ID.codecId) codec = String.fromCharCode(...bytes.subarray(video.data, Math.min(video.end, video.data + 32))).replace(/\0+$/, '');
+          else if (video.id === ID.contentEncodings && encryptedTrack(bytes, video)) encrypted = true;
           if (video.id !== ID.video) continue;
           let w: number | undefined;
           let h: number | undefined;
@@ -229,9 +363,11 @@ function readWebmHead(bytes: Uint8Array): MediaHead {
             height = h;
           }
         }
+        if (type === 1) tracks.video ??= codec;
+        else if (type === 2) tracks.audio ??= codec;
       }
     }
   }
   const seconds = ticks !== undefined && scale > 0 ? (ticks * scale) / 1e9 : undefined;
-  return finish(seconds, width, height);
+  return { ...finish(seconds, width, height), tracks, ...(encrypted ? { encrypted: true as const } : {}) };
 }

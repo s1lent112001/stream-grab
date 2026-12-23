@@ -55,6 +55,8 @@ export interface ParsedMpd {
   audioRepresentations: Map<string, DashRepresentation>;
   /** Playlists by Representation@id, for each subtitle track. */
   subtitleRepresentations: Map<string, DashRepresentation>;
+  /** Some media files of every picture and sound representation (1.6.0, see StreamingManifest.mediaUrls). */
+  mediaUrls?: string[];
 }
 
 const BOM = new RegExp('^\\uFEFF');
@@ -180,12 +182,32 @@ export function parseMpd(text: string, url: string, now: number): ParsedMpd {
     mainRepresentations,
     audioRepresentations,
     subtitleRepresentations,
+    mediaUrls: mediaUrlsOf(manifest, url),
   };
   const duration = positiveNumber(manifest.duration);
   if (!scan.live && duration !== undefined) parsed.durationSec = duration;
   const minimumUpdatePeriodMs = nonNegativeInt(manifest.minimumUpdatePeriod);
   if (minimumUpdatePeriodMs !== undefined) parsed.minimumUpdatePeriodMs = minimumUpdatePeriodMs;
   return parsed;
+}
+
+/**
+ * Media files of every picture and sound representation (1.6.0), also those that are not offered as a
+ * quality or a track: the first segments, the last one, the initialization, or its one file.
+ */
+function mediaUrlsOf(manifest: MpdManifest, mpdUrl: string): string[] {
+  const sound = Object.values(manifest.mediaGroups?.AUDIO ?? {}).flatMap((members) => Object.values(members).flatMap((member) => member.playlists ?? []));
+  const urls = new Set<string>();
+  for (const playlist of [...(manifest.playlists ?? []), ...sound].slice(0, DASH_LIMITS.maxRepresentations)) {
+    const segments = Array.isArray(playlist.segments) ? playlist.segments : [];
+    const sources = segments.length > 0 ? [segments[0]?.map, segments[0], segments[1], segments.at(-1)] : [playlist.sidx, playlist];
+    for (const source of sources) {
+      const reference = source?.resolvedUri ?? source?.uri ?? '';
+      const url = reference === '' ? null : resolveHttpUrl(reference, mpdUrl);
+      if (url !== null) urls.add(url);
+    }
+  }
+  return [...urls];
 }
 
 /** Text tracks packed in fMP4 (`wvtt`, `stpp`/TTML) are not supported; mpd-parser lists `contentType="text"` sets as WebVTT. */

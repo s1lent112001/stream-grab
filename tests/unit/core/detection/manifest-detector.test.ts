@@ -101,7 +101,6 @@ describe('classifyResponse', () => {
     for (const url of [
       'https://cdn.example.com/hls/segment_00001.ts?token=1',
       'https://cdn.example.com/dash/video/seg-90000.m4s',
-      'https://cdn.example.com/hls/init.mp4',
       'https://cdn.example.com/hls/master.m3u8/seg1.ts',
       'https://cdn.example.com/keys/key.key',
       'https://cdn.example.com/subs/en.srt',
@@ -238,19 +237,38 @@ describe('classifyResponse: progressive files (0.3.0)', () => {
     });
   });
 
-  it('leaves XHR/fetch media (MSE segments) ignored, as before', () => {
-    expect(classifyResponse(observe('https://cdn.example/dash/video_1.mp4', { contentType: 'video/mp4' }))).toEqual({
-      kind: 'ignore',
-      reason: 'content-type',
+  it('reports files loaded by script, picture and sound, whatever their size, for a check of their bytes (1.6.0)', () => {
+    expect(classifyResponse(observe('https://cdn.example/v/42/', { contentType: 'video/mp4', contentLength: 4 * 1024 ** 3 }))).toEqual({
+      kind: 'progressive',
+      container: 'mp4',
+      evidence: 'script',
+      mimeType: 'video/mp4',
     });
-    expect(classifyResponse(observe('https://cdn.example/hls/init.mp4', { contentType: 'application/octet-stream' }))).toEqual({
-      kind: 'ignore',
-      reason: 'segment',
+    expect(classifyResponse(observe('https://cdn.example/x.webm', { resourceType: 'other', contentType: undefined }))).toEqual({
+      kind: 'progressive',
+      container: 'webm',
+      evidence: 'script',
     });
-    expect(classifyResponse(observe('https://cdn.example/x.webm', { resourceType: 'other', contentType: 'video/webm' }))).toEqual({
-      kind: 'ignore',
-      reason: 'content-type',
+    for (const [url, contentType, container] of [
+      ['https://cdn.example/a/sound', 'audio/mp4', 'mp4'],
+      ['https://cdn.example/a/sound', 'audio/webm', 'webm'],
+      ['https://cdn.example/a/sound.m4a', 'application/octet-stream', 'mp4'],
+    ] as const) {
+      expect(classifyResponse(observe(url, { contentType }))).toMatchObject({ kind: 'progressive', container, evidence: 'script' });
+    }
+    expect(classifyResponse(observe('https://cdn.example/a.mp4?id=1&bytestart=0&byteend=99&sig=a%2Bb', { contentType: 'video/mp4' }))).toMatchObject({
+      url: 'https://cdn.example/a.mp4?id=1&sig=a%2Bb',
     });
+  });
+
+  it('still ignores script-loaded media whose link shows it is a segment, and other types (1.6.0)', () => {
+    for (const url of ['https://cdn.example/v/seg-1.m4s', 'https://cdn.example/v/1.cmfv', 'https://cdn.example/v/a.mp4?range=1000-1999', 'https://cdn.example/v/subs.vtt']) {
+      expect(classifyResponse(observe(url, { contentType: 'video/mp4' }))).toEqual({ kind: 'ignore', reason: 'content-type' });
+    }
+    for (const contentType of ['video/mp2t', 'audio/mpeg', 'image/png', 'text/html']) {
+      expect(classifyResponse(observe('https://cdn.example/v/a.mp4', { contentType }))).toMatchObject({ kind: 'ignore' });
+    }
+    expect(classifyResponse(observe('https://cdn.example/v/a.mp4', { contentType: 'video/mp4', statusCode: 403 }))).toMatchObject({ kind: 'ignore' });
   });
 
   it('keeps manifests played by media elements as manifests and ignores other media types', () => {

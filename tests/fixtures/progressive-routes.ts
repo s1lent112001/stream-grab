@@ -204,6 +204,14 @@ ${videos}
 </body></html>`;
 }
 
+/** The first media segment of a fragmented MP4: from its first `moof` on. */
+export function firstFragment(file: Uint8Array): Uint8Array<ArrayBuffer> {
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  let at = 0;
+  while (at + 8 <= file.byteLength && String.fromCharCode(...file.subarray(at + 4, at + 8)) !== 'moof') at += view.getUint32(at);
+  return new Uint8Array(file.subarray(at));
+}
+
 /** A file with byte-range support, as static file servers answer. */
 export function serveFile(body: Uint8Array<ArrayBuffer>, contentType: string, range: string | undefined): FixtureResponse {
   const size = body.byteLength;
@@ -245,6 +253,7 @@ function fromFilesPage(referer: string | undefined, page = PROGRESSIVE_PAGE_PATH
 export function createProgressiveRouter(files: SyntheticFiles): (pathname: string, request?: DemoRequest) => FixtureResponse | undefined {
   const forbidden: FixtureResponse = { status: 403, contentType: 'text/plain', body: 'Forbidden: open the video on its page' };
   const slow = slowFileBytes(files);
+  const mseSegment = firstFragment(files.mp4Fragmented);
   const slowProtected = slowProtectedBytes(files);
   return (pathname, request) => {
     if (pathname === PROGRESSIVE_PAGE_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: page() };
@@ -282,7 +291,7 @@ export function createProgressiveRouter(files: SyntheticFiles): (pathname: strin
     if (/^\/files\/history\/video-\d+\.mp4$/.test(pathname)) return serveFile(files.mp4FastStart, 'video/mp4', request?.range);
     if (pathname === JUNK_PAGE_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: junkPage() };
     if (pathname === JUNK_PREVIEW_PATH || pathname === JUNK_AD_PATH) return serveFile(files.mp4FastStart, 'video/mp4', request?.range);
-    if (pathname === MSE_SEGMENT_PATH) return serveFile(files.mp4Fragmented, 'video/mp4', request?.range);
+    if (pathname === MSE_SEGMENT_PATH) return serveFile(mseSegment, 'video/mp4', request?.range);
     if (pathname === REDIRECT_TARGET_PATH) return serveFile(files.mp4Fragmented, 'video/mp4', request?.range);
     const fixture = PROGRESSIVE_FILES.find((candidate) => candidate.path === pathname);
     if (!fixture) return undefined;

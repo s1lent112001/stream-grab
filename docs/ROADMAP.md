@@ -903,6 +903,14 @@ the short videos of one platform would work (Phase 1 results).
      served as video. Fixtures for each way of loading found in Phase 1 (one of them needs cookie
      and Referer), and for DASH and HLS streams in single files, which must list exactly what they
      list today.
+     **Done 2026-12-23** (ARCHITECTURE "Files loaded by script"). Tried signed out on two platforms:
+     on A three videos with sound were listed (6 s, 11 s and 8:50) and the picture and sound files of
+     a 6-minute one kept; on C nothing listed and 12 files kept for 4 videos: two pictures and one
+     sound file each, their lengths within 0.11 s (more than the 0.04 s of A and B). A silent
+     animation in a login dialog is still listed when a media element plays it (platform A), as in 1.5.0: for 2c.
+     A second try on A showed two more things left: files of equal length (8.2 s, 12.42 s) came as an
+     H.264 and an HEVC file, probably one video in two encodings, so two rows (for 2b); and three real
+     videos of 6 to 12 s were hidden as short clips, being HEVC files under 1 MB (for 2c).
    - **2b. Pairing.** The sound file that belongs to a picture file, and the qualities of one video
      as one row, from what the requests say: the same id in the links, requests at the same moment,
      equal length. A wrong pair is worse than none: without a sure match the row says that the
@@ -910,7 +918,7 @@ the short videos of one platform would work (Phase 1 results).
      Open, decided at the start of 2b: whether to also read the qualities the player did not load
      from the page's own data.
    - **2c. The list in a feed.** Videos loaded before a URL change stay available on the page that
-     plays them; the preview-grid rule no longer hides the videos of a feed, and still hides the
+     plays them; a short video is no longer hidden for its small file alone; the preview-grid rule no longer hides the videos of a feed, and still hides the
      grids it was made for (1.2.2).
 3. **Feeds**, in two parts:
    - **3a. The video being watched** comes first, and each row has its own picture. First choice:

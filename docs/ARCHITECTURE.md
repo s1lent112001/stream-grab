@@ -1113,8 +1113,8 @@ pump: one slot ─▶ chrome.downloads.download(url, baseName.mp4|.webm) ── 
 - **Detection** (`manifest-detector.ts`, `file-inspector.ts`). `classifyResponse` reports
   `progressive` for an MP4/WebM Content-Type (`video/mp4`, `video/x-m4v`, `video/webm`), or a
   generic one with a `.mp4`/`.m4v`/`.webm` path, but only for the `media` resource type (a media
-  element's own requests), and before the manifest size cap. XHR/fetch requests for such files
-  are Media Source Extensions segments and stay ignored. The content script reports `<video src>`
+  element's own requests), and before the manifest size cap. Files loaded by XHR/fetch are handled
+  apart (see [Files loaded by script](#files-loaded-by-script-v160)). The content script reports `<video src>`
   and `<source>` files the same way. Each new candidate is inspected once: a `Range: bytes=0-65535`
   request with the page's Referer/Origin (the existing DNR rules) whose first bytes must be a
   whole file — MP4 starting with `ftyp`/`moov`/`mdat`/`free`… (and holding media data when the
@@ -1164,6 +1164,55 @@ pump: one slot ─▶ chrome.downloads.download(url, baseName.mp4|.webm) ── 
   downloads (`USER_CANCELED`, partial file deleted), which the task reports, and Retry downloads
   again; after Chrome resumes a download by itself, the file may take the URL's name instead of
   the one the extension gave (the task records the real path).
+
+### Files loaded by script (v1.6.0)
+
+Many players fetch MP4/WebM with `fetch` or XHR (also from a worker) and feed it to Media Source
+Extensions. Such a request can be a segment of a stream, a whole video, or only the picture or the
+sound of one. Phase 2a tells them apart; a picture file and a sound file are paired in Phase 2b.
+
+```
+webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evidence `script`, URL without its byte range
+  ─▶ DetectionManager.#handleScriptFile: known, removed, a segment's shape, a listed stream's part? ─▶ done
+  ─▶ wait for the manifests being inspected ─▶ inspectScriptFile (first 64 KiB, more of a long header)
+  ─▶ picture and sound: listed   one of the two: `trackFiles`, not listed   anything else: ignored
+```
+
+- **Cheap signs first** (`scriptFile` in `manifest-detector.ts`). A segment, subtitle or key
+  extension (`.m4s`, `.cmfv`, `.vtt`…) or a `range=a-b` query is never checked. `bytestart` and
+  `byteend` are cut from the link (`withoutByteRange`): what is left is the whole file.
+- **Nothing is listed before its bytes are known**, so there is no pending row and no count on the
+  badge. The state of these checks is `ScriptFileChecks` (`script-files.ts`), per page: links of one
+  URL shape are checked one after the other, and the first segment rules out the rest; after 12
+  checks in a row that found nothing the page's files are left alone; a file that could not be
+  fetched is checked twice at most. The checks have two slots of their own, so they never hold back
+  a manifest.
+- **Tracks** (`readFileHead` in `media-head.ts`). An MP4's `hdlr` and `stsd` (a WebM's TrackEntry)
+  say which tracks there are, and their codec. The index of a long MP4 is hundreds of kilobytes, one
+  track after the other: the reader names the byte it needs next and up to six ranges of 16 KiB are
+  read, not the tables between. An encrypted track, or tracks that stay unknown: not listed.
+- **One entry per file.** `print` is the size and a hash of the first 64 KiB. A link with a known
+  print (another host, a new signature) is folded under the entry (`childKeys`, `otherKeys`), which
+  takes the newest link. Without a size there is no print, and each link is a file of its own.
+- **Parts of a listed stream** (`isPartOf`). A manifest's inspection keeps the URL shapes of some of
+  its media files (`mediaShapes`: every DASH representation, the HLS playlist that was read). A file
+  of such a shape is never listed; one listed before the manifest was read is taken off, unless a
+  media element plays it too. Of an HLS master only the first variant is read: a file whose path
+  differs from that variant's in one segment, or that lies next to one of the master's playlists,
+  counts as well. A stream that leaves the list (removed, cleared, the page before on a
+  single-page site) is still recognised until the next document (`goneStreams`, in memory).
+- **`trackFiles`** (at most 60 per tab) are stored with the tab's detections, so a service-worker
+  restart does not lose or fetch them again. A new page starts without them; files the next page of a
+  single-page site asks for again are kept.
+
+Download is the progressive path above: a server that wants the page's cookie and Referer refuses
+Chrome's own download, and the engine fetches the file with both. A server that needs the Referer
+also makes each check change the header rules, which clears Chrome's back/forward cache (as for
+other files, 1.4.0).
+
+Testing: `script-files.test.ts` (unit: the manager's rules; integration: the fixture site's
+`/files/script` pages through the real classifier, inspectors and adapters), `media-head.test.ts`,
+`file-inspector.test.ts`, and one end-to-end scenario on the same pages.
 
 ### Merge fixes (v0.3.0)
 

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FILE_SNIFF_BYTES } from '@/core/detection/file-inspector';
-import { readMediaHead } from '@/core/detection/media-head';
+import { readFileHead, readMediaHead } from '@/core/detection/media-head';
 import { syntheticFiles, type SyntheticFiles } from '@tests/fixtures/media/synthetic-files';
 
 let files: SyntheticFiles;
@@ -104,6 +104,57 @@ describe('readMediaHead: MP4', () => {
     const whole = bytes(box('moov', mvhd(0, 1000, 5000), box('trak', tkhd(0, 640, 360))));
     for (let cut = 0; cut < whole.length; cut += 7) expect(() => readMediaHead(whole.subarray(0, cut), 'mp4')).not.toThrow();
     expect(readMediaHead(whole.subarray(0, 8 + 120), 'mp4')).toEqual({ durationSec: 5 });
+  });
+});
+
+/** A track as files carry it: `tkhd`, then `mdia` with its kind, codec and `table` bytes of sample tables. */
+function trak(handler: string, codec: string, table = 0, size: [number, number] = [0, 0]): number[] {
+  const hdlr = box('hdlr', u32(0), u32(0), ascii(handler), new Array<number>(12).fill(0));
+  const stbl = box('stbl', box('stsd', u32(0), u32(1), box(codec, new Array<number>(70).fill(0))), box('stsz', new Array<number>(table).fill(0)));
+  return box('trak', tkhd(0, ...size), box('mdia', box('mdhd', new Array<number>(24).fill(0)), hdlr, box('minf', stbl)));
+}
+
+describe('readFileHead: tracks (1.6.0)', () => {
+  const whole = (file: Uint8Array) => [{ at: 0, bytes: file }];
+
+  it('names the tracks of whole, picture-only and sound-only files', () => {
+    expect(readFileHead(whole(files.mp4FastStart), 'mp4')).toMatchObject({ durationSec: 2, height: 90, tracks: { video: 'avc1', audio: 'mp4a' } });
+    expect(readFileHead(whole(files.mp4Fragmented), 'mp4').tracks).toEqual({ video: 'avc1', audio: 'mp4a' });
+    expect(readFileHead(whole(files.mp4PictureOnly), 'mp4')).toEqual({ width: 160, height: 90, tracks: { video: 'avc1' } });
+    expect(readFileHead(whole(files.mp4SoundOnly), 'mp4')).toEqual({ tracks: { audio: 'mp4a' } });
+    expect(readFileHead(whole(files.webm), 'webm')).toMatchObject({ height: 90, tracks: { video: 'V_VP8', audio: 'A_OPUS' } });
+  });
+
+  it('says where to read on when a long table comes before the next track, and when the index is last', () => {
+    const file = bytes(box('ftyp', ascii('isom')), box('moov', mvhd(0, 1000, 480_000), trak('soun', 'mp4a', 100_000), trak('vide', 'avc1', 100_000, [720, 1280])), box('mdat', [1]));
+    const start = file.subarray(0, 65_536);
+    const first = readFileHead(whole(start), 'mp4', file.length);
+    expect(first).toMatchObject({ durationSec: 480, tracks: { audio: 'mp4a' } });
+    const at = first.missing ?? 0;
+    expect(at).toBeGreaterThan(100_000);
+    expect(readFileHead([{ at: 0, bytes: start }, { at, bytes: file.subarray(at, at + 1024) }], 'mp4', file.length)).toMatchObject({
+      durationSec: 480,
+      width: 720,
+      height: 1280,
+      tracks: { video: 'avc1', audio: 'mp4a' },
+    });
+    expect(readFileHead(whole(files.mp4.subarray(0, 1024)), 'mp4', files.mp4.length).missing).toBeGreaterThan(1024);
+    // The end of the file is not a place to read on.
+    expect(readFileHead(whole(files.mp4), 'mp4', files.mp4.length)).not.toHaveProperty('missing');
+  });
+
+  it('leaves out other kinds of track and marks encrypted ones', () => {
+    const head = (...tracksOf: number[][]) => readFileHead(whole(bytes(box('ftyp'), box('moov', mvhd(0, 1000, 5000), ...tracksOf))), 'mp4');
+    expect(head(trak('text', 'tx3g'), trak('vide', 'av01', 0, [640, 360])).tracks).toEqual({ video: 'av01' });
+    expect(head(trak('vide', 'encv', 0, [640, 360]), trak('soun', 'enca'))).toMatchObject({ encrypted: true });
+    const entry = (type: number, ...rest: number[][]) => element([0xae], [...element([0x83], [type]), ...rest.flat()]);
+    const webm = (...entries: number[][]) => readFileHead(whole(bytes(EBML_HEADER, segment(element([0x16, 0x54, 0xae, 0x6b], entries.flat()), CLUSTER))), 'webm');
+    expect(webm(entry(2, element([0x86], ascii('A_OPUS'))))).toEqual({ tracks: { audio: 'A_OPUS' } });
+    expect(webm(entry(1, element([0x6d, 0x80], element([0x62, 0x40], element([0x50, 0x35], [0]))))).encrypted).toBe(true);
+  });
+
+  it('survives cut data', () => {
+    for (let cut = 0; cut < 2000; cut += 13) expect(() => readFileHead(whole(files.mp4FastStart.subarray(0, cut)), 'mp4')).not.toThrow();
   });
 });
 

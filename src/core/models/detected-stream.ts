@@ -45,6 +45,41 @@ export interface ProgressiveInfo {
   /** Picture size of the video track, read from the same first bytes (MP4 `tkhd`, WebM Video element). */
   width?: number;
   height?: number;
+  /** Files loaded by script (1.6.0): the tracks its header names. Absent for a file a media element plays. */
+  tracks?: FileTracks;
+  /**
+   * Files loaded by script (1.6.0): size and hash of the first bytes. One file served from several
+   * hosts or under several signed links has one print. Absent when the server does not say the size.
+   */
+  print?: string;
+}
+
+/**
+ * The tracks of a media file by its header: the codec of each kind it has (an MP4 sample entry such
+ * as `avc1`, a WebM CodecID such as `V_VP9`), or an empty string when the header does not name it.
+ */
+export interface FileTracks {
+  video?: string;
+  audio?: string;
+}
+
+/**
+ * An MP4/WebM file a player loaded by script that holds only a picture or only a sound track
+ * (1.6.0): not a video on its own, so it is not listed.
+ */
+export interface TrackFile {
+  /** `dedupeKey` of the link it was first seen under. */
+  key: string;
+  /** Keys of other links to the same file (another host, a new signature). */
+  otherKeys?: string[];
+  /** Frame whose request loaded it. */
+  frameId: number;
+  /** The newest link, without its byte range. */
+  url: string;
+  info: ProgressiveInfo;
+  requestContext: RequestContext;
+  firstSeen: number;
+  lastSeen: number;
 }
 
 /**
@@ -54,8 +89,9 @@ export interface ProgressiveInfo {
  * - `url-hint`:     manifest format hints elsewhere in the URL (format=m3u8-aapl, ?url=…/x.m3u8)
  * - `content`:      the body was sniffed (extensionless URL with a generic Content-Type)
  * - `dom`:          a <video>/<source> element points at a manifest or media file
+ * - `script`:       a player loaded the MP4/WebM file with fetch or XHR (1.6.0)
  */
-export const DETECTION_EVIDENCE = ['content-type', 'extension', 'url-hint', 'content', 'dom'] as const;
+export const DETECTION_EVIDENCE = ['content-type', 'extension', 'url-hint', 'content', 'dom', 'script'] as const;
 export type DetectionEvidence = (typeof DETECTION_EVIDENCE)[number];
 
 /**
@@ -203,8 +239,16 @@ export interface DetectedStream {
    * before the file is inspected (they are listed in `media` once it is).
    */
   domSubtitles?: SubtitleTrackSummary[];
-  /** Dedupe keys of playlists referenced by an HLS master; they are not listed as separate videos. */
+  /**
+   * Dedupe keys of what is folded under this stream and not listed on its own: playlists referenced by
+   * an HLS master, a file's redirect target, other links to a file loaded by script (1.6.0).
+   */
   childKeys?: string[];
+  /**
+   * HLS and DASH (1.6.0): `urlShape`s of the stream's own media files, a few per track. A file of one
+   * of these shapes loaded by script is a part of this stream, not a video of its own.
+   */
+  mediaShapes?: string[];
   /** Top-level page URL when the stream was detected. */
   pageUrl?: string;
   pageTitle?: string;
