@@ -615,8 +615,10 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     // Refused without the page's cookie and Referer: listed and saved only because both are sent.
     const at = (path: string) => streams.find((stream) => new URL(stream.url).pathname === path) as DetectedStream;
     const guarded = at(SCRIPT_PROTECTED_PATH);
-    // Its picture too: the page has no player to take a frame of.
-    expect(await askPreview(ext, tabId, guarded.id)).toMatchObject({ outcome: 'ready', source: 'file-frame' });
+    // Its picture too: the page has no player to take a frame of. Not without H.264 (Chrome for Testing 116).
+    if (await ext.evaluate(() => MediaSource.isTypeSupported('video/mp4; codecs="avc1.640014"'))) {
+      expect(await askPreview(ext, tabId, guarded.id)).toMatchObject({ outcome: 'ready', source: 'file-frame' });
+    }
     const started = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests: [request(tabId, guarded)] });
     expect(started.failed).toEqual([]);
     const saved = await waitFor('the saved file', async () => {
@@ -657,8 +659,13 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await ext.close();
   });
 
-  it('lists on each page of a feed the video it plays, also when a page before loaded it (1.6.0)', async () => {
+  it('lists on each page of a feed the video it plays, also when a page before loaded it (1.6.0)', async (context) => {
     const page = await browser.newPage();
+    // Its players need H.264, which Chrome for Testing 116 does not have.
+    if (!(await page.evaluate(() => MediaSource.isTypeSupported('video/mp4; codecs="avc1.640014"')))) {
+      await page.close();
+      context.skip();
+    }
     const pageUrl = `${site.origin}${SCRIPT_FEED_PATH}/1`;
     await page.goto(pageUrl);
     await page.waitForSelector('body[data-done]', { timeout: 30_000 });
@@ -692,8 +699,13 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await ext.close();
   });
 
-  it('puts the video being watched first and gives each video of a feed its own picture (1.6.0)', async () => {
+  it('puts the video being watched first and gives each video of a feed its own picture (1.6.0)', async (context) => {
     const page = await browser.newPage();
+    // Its players need H.264, which Chrome for Testing 116 does not have.
+    if (!(await page.evaluate(() => MediaSource.isTypeSupported('video/mp4; codecs="avc1.640014"')))) {
+      await page.close();
+      context.skip();
+    }
     const pageUrl = `${site.origin}${SCRIPT_STILL_FEED_PATH}`;
     await page.goto(pageUrl);
     await page.bringToFront();

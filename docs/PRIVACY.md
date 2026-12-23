@@ -1,6 +1,6 @@
 # StreamGrab privacy policy
 
-Last updated: 4 December 2026 (StreamGrab 1.3.0)
+Last updated: 23 December 2026 (StreamGrab 1.6.0)
 
 StreamGrab is a browser extension that saves the videos a web page plays. It runs entirely in
 your browser. It has no server, no account and no analytics, and **it does not collect, sell or
@@ -55,7 +55,8 @@ deletes everything it stored; the saved video files stay where Chrome saved them
 ## What StreamGrab sends, and to whom
 
 StreamGrab only connects to the sites a page itself loads video from: to read a detected video's
-manifest, the first bytes of a video file or a subtitle file, so the video can be listed, a
+manifest, small parts of a video file (its start, sometimes its end; also of the files the
+page's player loads itself) or a subtitle file, so the video can be listed, a
 picture the page gives for a video or a small part of the video to draw its preview (opening
 the popup may do this), and to download the videos you pick. These requests carry the
 browser's own cookies for that site, as the page's player does, and the page's Referer and Origin

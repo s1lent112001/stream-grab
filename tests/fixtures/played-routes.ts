@@ -72,7 +72,7 @@ async function playMse(box, stream, name) {
   const source = new MediaSource();
   video.src = URL.createObjectURL(source);
   await new Promise((done) => source.addEventListener('sourceopen', done, { once: true }));
-  const parts = h264 ? ['${MEDIA}/v180/init.mp4', '${MEDIA}/v180/seg-0.m4s', '${MEDIA}/v180/seg-1.m4s'] : ['${MEDIA}/clip.webm'];
+  const parts = h264 ? ['${MEDIA}/v180/init.mp4', '${MEDIA}/v180/seg-0.m4s', '${MEDIA}/v180/seg-1.m4s'] : ['${MEDIA}/feed.bin'];
   const buffer = source.addSourceBuffer(h264 ? '${MP4_TYPE}' : 'video/webm; codecs="vp8, opus"');
   for (const part of parts) {
     buffer.appendBuffer(await fetch(part).then((r) => r.arrayBuffer()));

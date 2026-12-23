@@ -1,7 +1,7 @@
 # StreamGrab roadmap
 
-Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.5.0
-(GitHub and Chrome Web Store, December 2026) is the latest. Next: videos on social networks (v1.6.0).
+Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.6.0
+(videos on social networks, December 2026) is the latest.
 
 StreamGrab is built and tested by one person. There is no beta group: the release candidate is
 checked against the checklist below, and then the public Chrome Web Store listing collects real

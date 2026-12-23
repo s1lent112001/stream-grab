@@ -169,7 +169,7 @@ ${adSlot ? `<video class="ad-slot" style="${fill}"></video>` : ''}
   const source = new MediaSource();
   video.src = URL.createObjectURL(source);
   await new Promise((done) => source.addEventListener('sourceopen', done, { once: true }));
-  const parts = h264 ? ['${media}/v180/init.mp4', '${media}/v180/seg-0.m4s', '${media}/v180/seg-1.m4s'] : ['${media}/clip.webm'];
+  const parts = h264 ? ['${media}/v180/init.mp4', '${media}/v180/seg-0.m4s', '${media}/v180/seg-1.m4s'] : ['${media}/feed.bin'];
   const buffer = source.addSourceBuffer(h264 ? '${MP4_TYPE}' : 'video/webm; codecs="vp8, opus"');
   for (const part of parts) {
     buffer.appendBuffer(await fetch(part).then((r) => r.arrayBuffer()));
@@ -331,6 +331,8 @@ export function createPreviewRouter(
     const picture = /^\/previews\/pictures\/([\w-]+)\.jpg$/.exec(pathname);
     if (picture && caseOf(picture[1])) return hasLocalReferer(request.referer, PREVIEW_PAGE_PREFIX) ? ok('image/jpeg', files.picture) : forbidden;
 
+    // The WebM a player without H.264 feeds to MSE, as a segment: a whole video file would be listed (1.6.0).
+    if (pathname === '/previews/player/feed.bin') return serveFile(files.webm, 'application/octet-stream', request.range);
     const file = /^\/previews\/(poster|file|player|background\/open|background\/guarded)\/clip\.(mp4|webm)$/.exec(pathname);
     if (file) {
       // The cross-site file: its page's Referer is the page's origin only (strict-origin-when-cross-origin).

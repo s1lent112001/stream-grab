@@ -180,6 +180,21 @@ describe('files loaded by script (1.6.0)', () => {
     expect(await t.urls()).toEqual([]);
   });
 
+  it('does not list the files of a live master, also of a variant it did not read', async () => {
+    const t = setup();
+    const master = 'https://cdn.example/live/master.m3u8';
+    const children = ['https://cdn.example/live/low/index.m3u8', 'https://cdn.example/live/high/index.m3u8'];
+    const [early, later] = ['https://cdn.example/live/high/part.mp4', 'https://cdn.example/live/high/seg3.mp4'];
+    for (const url of [early, later]) t.outcomes[url] = file(url);
+    await t.seen(early);
+    expect(await t.urls()).toEqual([early]); // the manifest is not read yet
+    t.outcomes[master] = hls(['https://cdn.example/live/low/seg0.mp4'], 'master', children, true);
+    await t.manifest(master);
+    await t.seen(later);
+    await t.manager.idle();
+    expect(await t.urls()).toEqual([]);
+  });
+
   it('never lists the single-file tracks of a stream, whichever is read first', async () => {
     const t = setup();
     const master = 'https://cdn.example/m/master.m3u8';

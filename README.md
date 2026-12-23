@@ -37,6 +37,9 @@ into one file in your Downloads folder.
 
 - **Pick the quality**: every resolution the site offers, with the audio track and subtitles you
   want.
+- **Feeds and short videos**: videos a player loads by script, also with picture and sound in two
+  files, are saved as one MP4. The video you are watching comes first, named after its author and
+  caption.
 - **One file with sound**: video and audio are joined into one MP4 (or MKV when MP4 cannot hold
   them); subtitles are saved next to it as SRT or VTT, or put inside the video.
 - **Several videos at once**: they download in the background, with progress, speed and time left.
@@ -61,7 +64,7 @@ into one file in your Downloads folder.
 | --- | --- |
 | HLS (`.m3u8`) | MPEG-TS and fMP4 segments, AES-128 encryption, every quality and audio track |
 | MPEG-DASH (`.mpd`) | SegmentTemplate, SegmentList, SegmentBase; video and audio joined |
-| MP4 and WebM files | Saved as they are, byte for byte |
+| MP4 and WebM files | Saved as they are, byte for byte; a picture file and a sound file are joined into one MP4 |
 | Subtitles | WebVTT inside HLS and DASH, `<track>` files and files a player loads; saved as SRT or VTT, or inside the video |
 | Live streams, hidden segments | Recorded from the page's player as one MP4 |
 

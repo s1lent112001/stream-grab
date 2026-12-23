@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
+Videos of social networks and short-video sites: what a player loads by script. No new permission.
+
 ### Added
 
 - **Videos a player loads by script**: MP4 and WebM files that a page fetches itself (as many social

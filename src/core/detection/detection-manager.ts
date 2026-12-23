@@ -989,7 +989,7 @@ export class DetectionManager {
   }
 
   /** Files loaded by script that turn out to be parts of a stream (its manifest was read after them). */
-  #dropParts(tab: TabState, stream: DetectedStream): void {
+  #dropParts(tab: TabState, stream: StreamParts): void {
     for (const other of [...tab.streams.values()]) {
       if (other.files === undefined || !onlyLoadedByScript(other) || !other.files.some((file) => isPartOf(stream, file.url))) continue;
       // What is left of it, if anything, is grouped again.
@@ -1380,6 +1380,15 @@ export class DetectionManager {
     for (const key of keys) tab.liveKeys.add(key);
     // Its segments, also those served as MP4 (1.6.0).
     for (const media of info.mediaUrls ?? []) tab.script.addSegmentShape(media);
+    // And, as of a stream that left the list, those of the master's other variants (1.6.0).
+    const parts: StreamParts = {
+      protocol: info.protocol,
+      manifest: { role: info.role, live: true, drmSystems: info.drmSystems, encryption: info.encryption },
+      mediaShapes: mediaShapesOf(info.mediaUrls ?? []),
+      childKeys: info.childUrls.map(dedupeKey),
+    };
+    tab.goneStreams = withGoneStreams(tab.goneStreams, [parts]);
+    this.#dropParts(tab, parts);
     for (const other of [...tab.streams.values()]) {
       if ((other.status === 'pending' || other.status === 'error') && tab.liveKeys.has(liveKey(other.url))) tab.streams.delete(other.id);
     }

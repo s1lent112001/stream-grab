@@ -2707,8 +2707,8 @@ Text made in the service worker or the engine and shown later in the popup (a ta
   again), resumes with Range after a failure only when the server sends a strong ETag or Last-Modified (otherwise it starts over) and needs room for the file twice while
   Chrome saves it. Quitting Chrome normally cancels running downloads (Retry downloads again);
   resumption is Chrome's decision (server ranges and validators). Files show no resolution or
-  codecs (no FFmpeg analysis). Audio-only files, Matroska/MOV, and files fetched by script are not
-  listed; each candidate costs one 64 KiB request, so single-use links fail inspection; a server
+  codecs (no FFmpeg analysis). Audio-only files and Matroska/MOV are not
+  listed (files fetched by script: see "Files loaded by script"); each candidate costs one 64 KiB request, so single-use links fail inspection; a server
   sending a decoy of exactly the detected size is not noticed; two links redirecting to the same
   file are listed twice.
 

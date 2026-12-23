@@ -134,7 +134,7 @@ const MAX_GONE_STREAMS = 20;
  * Remembers streams that leave the list (removed, cleared, or of the page before on a single-page
  * site): their player may go on loading their files, which must not come back as videos.
  */
-export function withGoneStreams(gone: readonly StreamParts[], leaving: Iterable<DetectedStream>): StreamParts[] {
+export function withGoneStreams(gone: readonly StreamParts[], leaving: Iterable<StreamParts>): StreamParts[] {
   const parts = [...leaving]
     .filter((stream) => stream.protocol !== 'progressive' && (stream.mediaShapes !== undefined || stream.childKeys !== undefined))
     .map(({ protocol, manifest, mediaShapes, childKeys }): StreamParts => ({
