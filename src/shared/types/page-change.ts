@@ -36,6 +36,19 @@ export interface PageChange {
   at: number;
 }
 
+/** A `<video>` of the top frame started to play after such a change (1.6.0, content/player-starts.ts). */
+export interface PlayerStart {
+  /** The length of what it plays, in seconds. */
+  durationSec: number;
+  /** The size of the picture shown; absent before the first frame. */
+  width?: number;
+  height?: number;
+  /** `PageChange.at` of the change that opened the page it plays on. */
+  pageStart: number;
+  /** Epoch ms when the document started: a video found before that is of another document. */
+  documentStart: number;
+}
+
 const MAX_URL_LENGTH = 8192;
 
 /** The page a URL shows: the URL without its `#fragment`. */
@@ -54,4 +67,17 @@ export function parsePageChange(raw: unknown, now: number): PageChange | null {
   const from = typeof raw['from'] === 'string' && raw['from'].length <= MAX_URL_LENGTH ? parseHttpUrl(raw['from']) : null;
   if (from && change.kind !== 'restored' && change.kind !== 'load') change.from = from.href;
   return change;
+}
+
+/** Validates a content script's report of a video that started to play (page-controlled). */
+export function parsePlayerStart(raw: unknown): PlayerStart | null {
+  if (!isRecord(raw)) return null;
+  const positive = (value: unknown, max: number): number | undefined => (typeof value === 'number' && value > 0 && value <= max ? value : undefined);
+  const durationSec = positive(raw['durationSec'], 7 * 24 * 3600);
+  const pageStart = positive(raw['pageStart'], Number.MAX_SAFE_INTEGER);
+  const documentStart = positive(raw['documentStart'], Number.MAX_SAFE_INTEGER);
+  if (durationSec === undefined || pageStart === undefined || documentStart === undefined) return null;
+  const width = positive(raw['width'], 16384);
+  const height = positive(raw['height'], 16384);
+  return { durationSec, ...(width !== undefined && height !== undefined ? { width, height } : {}), pageStart, documentStart };
 }

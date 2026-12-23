@@ -258,3 +258,43 @@ describe('previewGrid (1.2.2)', () => {
     expect(previewGrid(live).size).toBe(0);
   });
 });
+
+describe('videos of a feed (1.6.0)', () => {
+  /** A video loaded by script, its sound in the same file (`both`), in one of its own (`pair`) or not found (`silent`). */
+  const scripted = (n: number, durationSec: number, sound: 'both' | 'pair' | 'silent', bytes = 5e6 + n): DetectedStream => {
+    const url = `https://cdn.example/video/tos/${n}x${n}/`;
+    const info: ProgressiveInfo = { container: 'mp4', durationSec, bytes, width: 576, height: 1024, tracks: sound === 'both' ? { video: 'hvc1', audio: 'mp4a' } : { video: 'hvc1' } };
+    const entry = (key: string, own: ProgressiveInfo) => ({ key, frameId: 0, url: key, info: own, requestContext: {}, requestedAt: n, firstSeen: n, lastSeen: n });
+    const files = [entry(url, info), ...(sound === 'pair' ? [entry(`${url}s`, { container: 'mp4' as const, tracks: { audio: 'mp4a' } })] : [])];
+    return file(url, info, { id: `f${n}`, evidence: ['script'], files, firstSeen: n });
+  };
+
+  it('lists a short video with sound however small its file, not a silent one', () => {
+    expect(hiddenReason(scripted(1, 8, 'both', 700_000), several)).toBeUndefined();
+    expect(hiddenReason(scripted(1, 8, 'pair', 700_000), several)).toBeUndefined();
+    expect(hiddenReason(scripted(1, 12, 'silent', 700_000), several)).toBe('short-clip');
+    // Another sign still counts.
+    expect(hiddenReason({ ...scripted(1, 8, 'both'), url: 'https://cdn.example/previews/1.mp4' }, several)).toBe('short-clip');
+  });
+
+  it('lists videos of one length loaded by script with their sound', () => {
+    const feed = [1, 2, 3, 4].map((n) => scripted(n, 15, n % 2 === 0 ? 'both' : 'pair'));
+    expect(junkMarks(feed)).toEqual(feed.map(() => undefined));
+    expect(previewGrid([1, 2, 3].map((n) => scripted(n, 15, 'silent'))).size).toBe(3);
+    // A grid of previews next to them is still one.
+    const previews = [1, 2, 3].map((n) => file(`https://cdn.example/video/tos/p${n}/`, { durationSec: 15.1, bytes: 2e6 + n, height: 1024 }, { id: `p${n}` }));
+    expect([...previewGrid([...feed, ...previews])]).toEqual([4, 5, 6]);
+  });
+
+  it('does not take the few equally long videos of a long feed for a grid', () => {
+    // Lengths spread from 5 to 65 s, as in a feed of 40 videos (a fixed linear congruential sequence).
+    let hidden = 0;
+    let seed = 7;
+    const random = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
+    for (let round = 0; round < 50; round++) {
+      const feed = Array.from({ length: 40 }, (_, n) => hls(`https://cdn.example/v/${n}a/master.m3u8`, 5 + random() * 60, [720], { id: `h${n}`, firstSeen: n }));
+      hidden += previewGrid(feed).size;
+    }
+    expect(hidden).toBe(0);
+  });
+});

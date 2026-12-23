@@ -44,6 +44,8 @@ export interface StoredTabDetections {
   listKey?: string;
   /** Epoch ms when that page's list started (1.2.1): a document that started later was not seen loading. */
   listStartedAt?: number;
+  /** Epoch ms when the tab's document started (1.6.0): the pages it opened without a new one share its videos. */
+  documentStart?: number;
   /**
    * Lists of the pages the tab showed before (1.2.1), oldest first: shown again on Back/Forward.
    * Stored under `detectionPagesKey` (1.4.0), not in the record.
@@ -396,6 +398,8 @@ export function parseStoredTabDetections(raw: unknown): StoredTabDetections | nu
   if (listKey !== undefined) data.listKey = listKey;
   const listStartedAt = finiteNumber(raw['listStartedAt']);
   if (listStartedAt !== undefined) data.listStartedAt = listStartedAt;
+  const documentStart = finiteNumber(raw['documentStart']);
+  if (documentStart !== undefined) data.documentStart = documentStart;
   return data;
 }
 

@@ -74,6 +74,11 @@ export class ScriptFileChecks {
     return moment;
   }
 
+  /** Resolves once the checks running or waiting now are over. */
+  async settled(): Promise<void> {
+    await Promise.allSettled([...this.#turns.values()]);
+  }
+
   /** Notes a newer request for a file being checked; false when it is not being checked. */
   noteRunning(key: string, candidate: DetectionCandidate): boolean {
     const running = this.#running.get(key);

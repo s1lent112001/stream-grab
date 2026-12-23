@@ -25,12 +25,13 @@ import { involvesBlockedSite, isBlockedUrl } from './blocked-sites';
 import { junkMarks } from './junk-filter';
 import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
 import type { ManifestInfo } from './manifest-inspector';
+import { lengthApart, mayPlay } from './player-match';
 import { isPartOf, mediaShapesOf, onlyLoadedByScript, ScriptFileChecks, withGoneStreams, withOtherKey, type StreamParts } from './script-files';
 import type { InspectionKind, InspectionOutcome } from './stream-inspector';
-import { fileOfVariant, groupVideoFiles, isFile, hasPicture, isLinkOf, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
+import { fileOfVariant, groupVideoFiles, isFile, hasPicture, hasSound, isLinkOf, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
-import { pageKey, type PageChange } from '@/shared/types/page-change';
+import { pageKey, type PageChange, type PlayerStart } from '@/shared/types/page-change';
 import type { PageCue, PageTextTrack } from '@/shared/types/text-tracks';
 
 /** A possible manifest or progressive file observed in a tab (network request or DOM element). */
@@ -118,8 +119,27 @@ export interface DetectionManagerOptions {
   logger?: Logger;
 }
 
+/** Videos of the pages before that one start of a player can bring into the list: the closest in length. */
+const MAX_BROUGHT_STREAMS = 3;
+
 /** Streams kept in a remembered page's list (the newest). */
 const MAX_REMEMBERED_STREAMS = 30;
+
+/** A page of the same document the tab left (1.6.0). */
+interface EarlierPage {
+  /** Its checks; those still running when it was left add to `files`. */
+  checks: ScriptFileChecks;
+  /** Files that belonged to no listed video, or whose check ended after the page was left. */
+  files: TrackFile[];
+  /** Files of videos the user removed there. */
+  removed: TrackFile[];
+}
+
+/** A video a page before loaded: its entry there, or files that were not listed there (all of them, with the entry's). */
+interface EarlierVideo {
+  row?: DetectedStream;
+  files?: TrackFile[];
+}
 
 interface TabState {
   tabId: number;
@@ -136,6 +156,10 @@ interface TabState {
    * to the list started then (`generation`), also when checking them began before the change.
    */
   pageStart: { generation: number; subtitleGeneration: number; at: number } | undefined;
+  /** Epoch ms when the tab's document started, or came back from the back/forward cache (1.6.0). */
+  documentStart: number | undefined;
+  /** What the document's pages before loaded by script that is in no remembered list (1.6.0); not stored. */
+  earlier: EarlierPage[];
   /** When the page requested each page subtitle file (by id), to tell which page it belongs to; not stored. */
   subtitleSeen: Map<string, number>;
   streams: Map<string, DetectedStream>;
@@ -220,6 +244,22 @@ function dismissedMarks(url: string, info: ProgressiveInfo, around = false): str
   const seconds = Math.round(info.durationSec);
   const lengths = around ? [seconds - 1, seconds, seconds + 1] : [seconds];
   return [...marks, ...videoIdsOf(url).flatMap((id) => lengths.map((length) => `video:${id}:${length}`))];
+}
+
+/** A checked file loaded by script; `candidate.timestamp`: when it was first requested, `moment`: when the page sent that request. */
+function trackFileOf(candidate: DetectionCandidate, lastSeen: number, key: string, info: ProgressiveInfo, finalUrl: string, moment: number | undefined): TrackFile {
+  const target = dedupeKey(finalUrl);
+  return {
+    key,
+    ...(target !== key ? { otherKeys: [target] } : {}),
+    frameId: candidate.frameId,
+    url: candidate.url,
+    info,
+    requestContext: candidate.requestContext,
+    requestedAt: moment ?? candidate.requestedAt ?? candidate.timestamp,
+    firstSeen: candidate.timestamp,
+    lastSeen,
+  };
 }
 
 export function streamIdFor(key: string): string {
@@ -318,6 +358,8 @@ export class DetectionManager {
         this.#startPage(tab, pageUrl);
         tab.goneStreams = [];
         tab.listStartedAt = at ?? this.#now();
+        tab.documentStart = tab.listStartedAt;
+        tab.earlier = [];
         await this.#flushNow(tab);
       })(),
     );
@@ -381,13 +423,22 @@ export class DetectionManager {
           tab.pagesChanged = true;
         }
         const carriedTracks = tab.trackFiles.filter((file) => file.lastSeen >= change.at);
+        const left: EarlierPage = { checks: tab.script, files: tab.trackFiles.filter((file) => file.lastSeen < change.at), removed: tab.removedFiles };
+        // Of this document only: a new one, or one back from the back/forward cache, loaded none of it.
+        tab.earlier = change.kind === 'push' || change.kind === 'traverse' ? [...tab.earlier, left].slice(-MAX_REMEMBERED_PAGES) : [];
         const seen = new Map(carriedFiles.map((track) => [track.id, tab.subtitleSeen.get(track.id) ?? change.at]));
         this.#startPage(tab, change.url);
         tab.pageStart = { generation: tab.generation, subtitleGeneration: tab.subtitleGeneration, at: change.at };
         tab.listStartedAt = change.at;
         tab.subtitleSeen = seen;
         tab.trackFiles = carriedTracks;
-        if (change.kind === 'load') tab.goneStreams = [];
+        if (change.kind === 'load') {
+          tab.goneStreams = [];
+          tab.documentStart = change.at;
+        } else if (change.kind === 'restored') {
+          // Another document of the site may have been shown in between: only what is found from now on counts.
+          tab.documentStart = change.at;
+        }
         if (restored) {
           for (const stream of restored.streams) tab.streams.set(stream.id, stream);
           tab.subtitleFiles = restored.subtitleFiles ?? [];
@@ -410,6 +461,41 @@ export class DetectionManager {
         for (const stream of carried) this.#schedulePageInfo(tab, stream.id);
         this.#logger?.debug('The tab moved to another page', { tabId, kind: change.kind, restored: restored !== undefined, carried: carried.length });
         await this.#flushNow(tab);
+      })(),
+    );
+  }
+
+  /**
+   * A video started to play on a page the tab moved to without a new document (1.6.0). A feed may
+   * have loaded it on a page before and not ask for it again: when no listed video can be the one
+   * that plays, those of the site's pages before that can be (length and picture size) are listed
+   * here too. They stay in the lists of their pages.
+   */
+  playerStarted(tabId: number, start: PlayerStart): Promise<void> {
+    return this.#track(
+      (async () => {
+        const tab = await this.#tab(tabId);
+        const left = (): boolean => tab.removed || start.pageStart < (tab.listStartedAt ?? Number.POSITIVE_INFINITY);
+        if (left()) return;
+        // What is still being checked, here or for a page before, may be what plays.
+        const running = [...tab.inspecting.values()].map(({ run }) => run);
+        await Promise.allSettled([...running, tab.script.settled(), ...tab.earlier.map((page) => page.checks.settled())]);
+        // The tab may have moved on meanwhile.
+        if (left()) return;
+        this.#regroup(tab);
+        if ([...tab.streams.values()].some((stream) => mayPlay(stream, start))) return;
+        const found = this.#earlierVideos(tab, Math.max(start.documentStart, tab.documentStart ?? 0)).flatMap((video) => {
+          const media = video.files && mediaOfFiles(video.files);
+          // One file with picture and sound is a quality without a size: its header has it.
+          const best = video.files && fileOfVariant(video.files, media?.variants[0]?.id ?? '');
+          const apart = lengthApart(media ? { media, ...(best ? { progressive: best.info } : {}) } : (video.row ?? {}), start);
+          return apart === undefined ? [] : [{ video, apart }];
+        });
+        const brought = found.sort((a, b) => a.apart - b.apart).slice(0, MAX_BROUGHT_STREAMS);
+        for (const { video } of brought) this.#bring(tab, video);
+        // This page may have loaded the sound of a picture the page before loaded.
+        this.#regroup(tab);
+        if (brought.length > 0) this.#logger?.debug('Listed what plays here from a page before', { tabId, count: brought.length });
       })(),
     );
   }
@@ -595,19 +681,28 @@ export class DetectionManager {
     if (!this.#belongs(tab, tab.generation, candidate.timestamp) || this.#scriptSettled(tab, candidate, key, id)) return;
     if (tab.script.noteRunning(key, candidate)) return;
     const generation = tab.generation;
-    await tab.script.run(key, candidate, async (newest) => {
+    const checks = tab.script;
+    /** The page that asked for the file, once the tab moved on from it inside the same document. */
+    const left = (): EarlierPage | undefined => (tab.removed ? undefined : tab.earlier.find((page) => page.checks === checks));
+    await checks.run(key, candidate, async (newest) => {
       const manifests = [...tab.inspecting].flatMap(([other, { run }]) => (tab.streams.get(other)?.protocol === 'progressive' ? [] : [run]));
       await Promise.allSettled(manifests);
       // Looked at again when its turn comes: the page may be gone, or the file known, by then.
-      const outcome = await this.#scriptLimit(async () =>
-        !this.#belongs(tab, generation, newest().timestamp) || this.#scriptSettled(tab, newest(), key, id)
-          ? undefined
-          : this.#safeInspect(candidate.url, candidate.requestContext, 'script'),
-      );
+      const outcome = await this.#scriptLimit(async () => {
+        const known = this.#belongs(tab, generation, newest().timestamp)
+          ? this.#scriptSettled(tab, newest(), key, id)
+          : !left() || checks.skips(candidate.url, key, this.#now(), this.#limits.retryFailedAfterMs) || this.#isPart(tab, candidate.url);
+        return known ? undefined : this.#safeInspect(candidate.url, candidate.requestContext, 'script');
+      });
       if (!outcome) return;
       // Requested again meanwhile, maybe by the next page of a single-page site: the newest request counts.
       const latest = newest();
-      if (!this.#belongs(tab, generation, latest.timestamp)) return;
+      if (!this.#belongs(tab, generation, latest.timestamp)) {
+        // The page was left meanwhile; a later one may play the file without asking for it again.
+        const page = left();
+        if (page) this.#applyLateFile(page, candidate, latest.timestamp, key, outcome);
+        return;
+      }
       const first = this.#belongs(tab, generation, candidate.timestamp) ? candidate : latest;
       const requestedAt = first.requestedAt ?? first.timestamp;
       this.#applyScriptFile(tab, { ...latest, timestamp: first.timestamp, requestedAt }, latest.timestamp, key, id, outcome);
@@ -621,7 +716,7 @@ export class DetectionManager {
     if (tab.dismissedKeys.has(key)) return true;
     // Any link to a file of a listed video: its newest signature counts, like the first link's.
     const entry = tab.streams.get(id);
-    const known = this.#videoWith(tab, key) ?? (entry?.files ? undefined : entry);
+    const known = this.#videoWith(tab, key) ?? (entry?.files ? undefined : entry) ?? this.#bringFileOf(tab, key);
     if (known) {
       this.#refresh(tab, known, candidate);
       return true;
@@ -638,7 +733,95 @@ export class DetectionManager {
       return true;
     }
     if (tab.script.skips(candidate.url, key, this.#now(), this.#limits.retryFailedAfterMs)) return true;
-    return [...tab.streams.values(), ...tab.goneStreams].some((stream) => isPartOf(stream, candidate.url));
+    return this.#isPart(tab, candidate.url);
+  }
+
+  /** Whether a file is a part of an HLS or DASH stream of the document. */
+  #isPart(tab: TabState, url: string): boolean {
+    return [...tab.streams.values(), ...tab.goneStreams].some((stream) => isPartOf(stream, url));
+  }
+
+  /** What the check of a file found after its page was left (1.6.0). */
+  #applyLateFile({ checks, files }: EarlierPage, candidate: DetectionCandidate, lastSeen: number, key: string, outcome: InspectionOutcome): void {
+    if (outcome.kind !== 'progressive' || !outcome.info.tracks || isBlockedUrl(outcome.finalUrl)) {
+      if (outcome.kind === 'not-manifest' && outcome.segment === true) checks.addSegmentShape(candidate.url);
+      checks.refuse(key, this.#now(), outcome.kind === 'failed');
+      return;
+    }
+    const file = trackFileOf(candidate, lastSeen, key, outcome.info, outcome.finalUrl, checks.found(key));
+    const same = file.info.print === undefined ? undefined : files.find((other) => other.info.print === file.info.print);
+    if (same) same.otherKeys = withOtherKey(same.otherKeys, key);
+    else if (files.length < MAX_TRACK_FILES) files.push(file);
+  }
+
+  /**
+   * The videos that pages before loaded since `since` (the document's start) and that may be listed on
+   * this page too: not removed here, nor in its list under another entry. The newest entry of each.
+   */
+  #earlierVideos(tab: TabState, since: number): EarlierVideo[] {
+    const site = parseHttpUrl(this.#listKey(tab) ?? '')?.origin;
+    const rows = new Map<string, DetectedStream>();
+    for (const page of tab.pages.toReversed()) {
+      // Pages opened without a new document are of one site.
+      if (site === undefined || parseHttpUrl(page.key)?.origin !== site) continue;
+      for (const stream of page.streams) if (stream.firstSeen >= since && !rows.has(stream.id)) rows.set(stream.id, stream);
+    }
+    const files: TrackFile[] = [];
+    for (const file of [...[...rows.values()].flatMap((row) => row.files ?? []), ...tab.earlier.flatMap((page) => page.files)]) {
+      if (!files.some((known) => isFile(known, { key: file.key, print: file.info.print }))) files.push(file);
+    }
+    // Removed on one page, and still in the list of another: a removal lasts until the tab moves on.
+    const removed = new Set(tab.earlier.flatMap((page) => page.removed).filter((file) => !files.some((known) => isFile(known, { key: file.key, print: file.info.print }))));
+    const moments = tab.earlier.flatMap((page) => page.checks.unknownMoments());
+    const videos: EarlierVideo[] = [...rows.values()].filter((row) => row.files === undefined).map((row) => ({ row }));
+    for (const group of groupVideoFiles([...files, ...removed], moments).videos) {
+      if (!group.listed || group.files.some((file) => removed.has(file))) continue;
+      const row = [...rows.values()].find((other) => other.files?.some((file) => hasPicture(file) && group.files.includes(file)) === true);
+      videos.push({ ...(row ? { row } : {}), files: group.files });
+    }
+    return videos.filter(({ row, files: own }) => {
+      const keys = [...(row ? [row.dedupeKey] : []), ...(own ?? []).flatMap((file) => [file.key, ...(file.otherKeys ?? [])])];
+      return !keys.some((key) => tab.dismissedKeys.has(key) || tab.streams.has(streamIdFor(key)) || this.#isChildKey(tab, key));
+    });
+  }
+
+  /**
+   * The video of a page before this file belongs to, listed here too: a player may go on with the
+   * picture of a video whose sound it loaded on the page before. Only a video with sound: a picture
+   * alone is checked again, for the page may ask for its sound at the same moment. Not after a new
+   * document: it loads everything again, and the links kept may have expired.
+   */
+  #bringFileOf(tab: TabState, key: string): DetectedStream | undefined {
+    const since = tab.documentStart;
+    const holds = (files: readonly TrackFile[] | undefined): boolean => files?.some((file) => isLinkOf(file, key)) === true;
+    if (since === undefined || !(tab.earlier.some((page) => holds(page.files)) || tab.pages.some((page) => page.streams.some((stream) => holds(stream.files))))) return undefined;
+    const video = this.#earlierVideos(tab, since).find(({ files }) => holds(files) && files?.some(hasSound) === true);
+    return video && this.#bring(tab, video);
+  }
+
+  /** Lists a video of a page before (1.2.1) on this page too; it stays in the list of its own. */
+  #bring(tab: TabState, video: EarlierVideo): DetectedStream | undefined {
+    const files = video.files && structuredClone(video.files);
+    let stream: DetectedStream | undefined;
+    if (video.row) {
+      this.#evictIfFull(tab);
+      stream = structuredClone(video.row);
+      // The page before gave these, but for the title of the element that plays it.
+      if (!stream.evidence.includes('dom')) delete stream.title;
+      delete stream.pageTitle;
+      delete stream.durationHint;
+      if (tab.pageUrl !== undefined) stream.pageUrl = tab.pageUrl;
+      tab.streams.set(stream.id, stream);
+      this.#applySubtitles(tab, stream);
+      this.#schedulePageInfo(tab, stream.id);
+    } else if (files) {
+      stream = this.#addVideo(tab, { files, listed: true });
+    }
+    if (stream && files) this.#applyFiles(tab, stream, files);
+    // What this page asked for of it is no file of its own.
+    tab.trackFiles = tab.trackFiles.filter((file) => files?.some((own) => isLinkOf(own, file.key)) !== true);
+    this.#markDirty(tab);
+    return stream;
   }
 
   /** The listed video one of whose files (loaded by script, 1.6.0) has this link. */
@@ -676,18 +859,7 @@ export class DetectionManager {
       this.#markDirty(tab);
       return;
     }
-    const target = dedupeKey(finalUrl);
-    tab.trackFiles.push({
-      key,
-      ...(target !== key ? { otherKeys: [target] } : {}),
-      frameId: candidate.frameId,
-      url: candidate.url,
-      info,
-      requestContext: candidate.requestContext,
-      requestedAt: moment ?? candidate.requestedAt ?? candidate.timestamp,
-      firstSeen: candidate.timestamp,
-      lastSeen,
-    });
+    tab.trackFiles.push(trackFileOf(candidate, lastSeen, key, info, finalUrl, moment));
     this.#regroup(tab);
     if (tab.trackFiles.length > MAX_TRACK_FILES) {
       const oldest = tab.trackFiles.reduce((a, b) => (b.lastSeen < a.lastSeen ? b : a));
@@ -1304,6 +1476,8 @@ export class DetectionManager {
       pages: stored?.pages ?? [],
       listStartedAt: stored?.listStartedAt,
       pageStart: undefined,
+      documentStart: stored?.documentStart,
+      earlier: [],
       subtitleSeen: new Map(),
       streams: new Map((stored?.streams ?? []).map((stream) => [stream.id, stream])),
       probedShapes: new Set(),
@@ -1533,6 +1707,7 @@ export class DetectionManager {
           if (tab.trackFiles.length > 0) record.trackFiles = tab.trackFiles;
           if (tab.listKey !== undefined) record.listKey = tab.listKey;
           if (tab.listStartedAt !== undefined) record.listStartedAt = tab.listStartedAt;
+          if (tab.documentStart !== undefined) record.documentStart = tab.documentStart;
           if (tab.pages.length > 0) record.pages = tab.pages;
           // A tab first written (or written again after it was emptied) writes its remembered pages too.
           // Also replaces pages a failed load left in storage (the tab then started without them).

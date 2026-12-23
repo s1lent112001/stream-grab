@@ -926,6 +926,13 @@ the short videos of one platform would work (Phase 1 results).
    - **2c. The list in a feed.** Videos loaded before a URL change stay available on the page that
      plays them; a short video is no longer hidden for its small file alone; the preview-grid rule no longer hides the videos of a feed, and still hides the
      grids it was made for (1.2.2).
+     **Done 2026-12-23** (ARCHITECTURE "The list in a feed"). None of the five platforms opens a page
+     per video by `push` in its feed, so that part is tested on the fixture site only
+     (`/files/script/feed/1`). Tried signed out on the real sites: on A no video of the feed was hidden,
+     the login animation was (2 s, 198 KB, index last), and four videos of a picture and a sound file
+     were paired, which 2b had not seen there; on C a real video of 5.5 s and 942 KB, hidden before, is
+     listed. Limits: an HLS or DASH manifest still being read when the page is left is not matched; a
+     listed video that is as long and as large as the one playing is taken for it.
 3. **Feeds**, in two parts:
    - **3a. The video being watched** comes first, and each row has its own picture. First choice:
      match the player's length (within 0.25 s) and picture size to the file's header, which needs no permission

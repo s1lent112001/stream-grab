@@ -1,5 +1,6 @@
 import type { DetectedStream, HiddenReason } from '@/core/models/detected-stream';
 import { parseHttpUrl } from '@/shared/utils/url';
+import { hasSound } from './video-files';
 
 /**
  * The junk filter (1.1.0): which detected videos are ads, thumbnails, sprite
@@ -14,7 +15,9 @@ import { parseHttpUrl } from '@/shared/utils/url';
  *   loaded it) hides a video.
  * - A short video (SHORT_CLIP_SEC or less) is hidden only with one more weak
  *   sign: a path word such as `thumb`, `preview`, `sprite`, `hover`, `ad`; a
- *   file under SMALL_FILE_BYTES; a picture SMALL_HEIGHT or lower.
+ *   file under SMALL_FILE_BYTES; a picture SMALL_HEIGHT or lower. The file's size is no sign for a
+ *   video a player loaded by script with its sound (1.6.0): the short videos of a feed are small,
+ *   and previews have no sound.
  * - A path word alone never hides a video, except while it is still being
  *   inspected (its length is not known yet), so a preview does not appear and
  *   then vanish; the inspection decides.
@@ -29,7 +32,9 @@ import { parseHttpUrl } from '@/shared/utils/url';
  *   same (within sameLengthSec, at any length: a page's real videos do not
  *   come in batches cut to one length; its previews do). Real videos cut to
  *   one length (story segments, stock clips) can be hidden too; "Show"
- *   lists them.
+ *   lists them. Since 1.6.0 one length says nothing about videos loaded by script
+ *   with their sound, nor when most of the family's videos of that picture height
+ *   have another length: in a long feed some are always equally long.
  */
 
 /** A video this long or shorter counts as short. */
@@ -149,6 +154,11 @@ function bestHeight(stream: DetectedStream): number | undefined {
   return heights.length > 0 ? Math.max(...heights) : undefined;
 }
 
+/** A video a player loaded by script (1.6.0), one of whose files has the sound. */
+function scriptedWithSound(stream: DetectedStream): boolean {
+  return stream.files?.some(hasSound) === true;
+}
+
 export interface JunkContext {
   /** No other video is listed for the page (hidden or not): it is the one the page is about. */
   onlyVideo: boolean;
@@ -167,7 +177,7 @@ export function hiddenReason(stream: DetectedStream, context: JunkContext): Hidd
   if (duration !== undefined && duration <= SHORT_CLIP_SEC) {
     const bytes = stream.progressive?.bytes;
     const height = bestHeight(stream);
-    const small = (bytes !== undefined && bytes < SMALL_FILE_BYTES) || (height !== undefined && height <= SMALL_HEIGHT);
+    const small = (bytes !== undefined && bytes < SMALL_FILE_BYTES && !scriptedWithSound(stream)) || (height !== undefined && height <= SMALL_HEIGHT);
     if (pathWord || small) return 'short-clip';
   }
   if (stream.status === 'pending' && pathWord && duration === undefined) return 'preview-path';
@@ -196,6 +206,8 @@ interface FamilyMember {
   /** File size: two URLs of one file (a token in the path) have the same. */
   bytes?: number;
   pathWord: boolean;
+  /** Loaded by script with its sound: being as long as others is no sign of a preview. */
+  anyLength: boolean;
 }
 
 /**
@@ -218,7 +230,7 @@ function familyOf(stream: DetectedStream, index: number): [string, FamilyMember]
   const host = parsed.hostname.toLowerCase();
   const video = `${host}${path.split(/([^a-z0-9]+)/).filter((part) => !QUALITY_WORD.test(part)).join('')}`;
   const durationSec = stream.media?.durationSec ?? stream.progressive?.durationSec;
-  const member: FamilyMember = { index, video, pathWord: previewPathWord(stream.url) !== undefined };
+  const member: FamilyMember = { index, video, pathWord: previewPathWord(stream.url) !== undefined, anyLength: scriptedWithSound(stream) };
   if (durationSec !== undefined) member.durationSec = durationSec;
   const height = bestHeight(stream);
   if (height !== undefined) member.height = height;
@@ -233,17 +245,26 @@ function differentVideos(members: readonly FamilyMember[]): number {
   return Math.min(paths, new Set(members.map((member) => member.bytes)).size);
 }
 
-/** The members that make a batch: FAMILY_MIN or more different videos of one picture height. */
-function batch(members: readonly FamilyMember[]): FamilyMember[] {
+/**
+ * The members that make a batch: FAMILY_MIN or more different videos of one picture height, and at
+ * least half of those `among` the family's of that height.
+ */
+function batch(members: readonly FamilyMember[], among: readonly FamilyMember[] = members): FamilyMember[] {
   const byHeight = new Map<number | undefined, FamilyMember[]>();
   for (const member of members) byHeight.set(member.height, [...(byHeight.get(member.height) ?? []), member]);
-  return [...byHeight.values()].filter((group) => differentVideos(group) >= FAMILY_MIN).flat();
+  return [...byHeight]
+    .filter(([height, group]) => {
+      const count = differentVideos(group);
+      return count >= FAMILY_MIN && count * 2 >= differentVideos(among.filter((member) => member.height === height));
+    })
+    .flatMap(([, group]) => group);
 }
 
 /**
  * Indexes of the streams that belong to a preview grid (1.2.2): FAMILY_MIN or more different
  * videos of one family and one picture height whose paths all name a preview (and are shorter
- * than LONG_HINT_SEC, or not inspected yet), or whose own lengths are all the same (any length).
+ * than LONG_HINT_SEC, or not inspected yet), or whose own lengths are all the same (any length) and
+ * are the length of half the family or more.
  * The `<video>` element's length is not used: it belongs to the frame, not to one stream.
  */
 export function previewGrid(streams: readonly DetectedStream[]): Set<number> {
@@ -259,12 +280,12 @@ export function previewGrid(streams: readonly DetectedStream[]): Set<number> {
   for (const members of families.values()) {
     const named = members.filter((member) => member.pathWord && (member.durationSec === undefined || member.durationSec < LONG_HINT_SEC));
     for (const member of batch(named)) grid.add(member.index);
-    const timed = members.filter((member) => member.durationSec !== undefined).sort((a, b) => (a.durationSec ?? 0) - (b.durationSec ?? 0));
+    const timed = members.filter((member) => member.durationSec !== undefined && !member.anyLength).sort((a, b) => (a.durationSec ?? 0) - (b.durationSec ?? 0));
     for (let start = 0; start < timed.length; start++) {
       const first = timed[start]?.durationSec ?? 0;
       let end = start;
       while (end + 1 < timed.length && (timed[end + 1]?.durationSec ?? 0) - first <= sameLengthSec(first)) end++;
-      for (const member of batch(timed.slice(start, end + 1))) grid.add(member.index);
+      for (const member of batch(timed.slice(start, end + 1), timed)) grid.add(member.index);
     }
   }
   return grid;

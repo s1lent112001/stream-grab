@@ -16,6 +16,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of guessing. Segments and tracks of a listed stream, short silent animations and subtitles are not
   listed.
 
+### Changed
+
+- **Feeds**: when a site opens a page per video without loading a new document, the video being
+  played is listed also when the page before loaded it. A short video with sound is no longer hidden
+  because its file is small, nor are videos of a feed because a few of them have the same length.
+- A small animation of the page whose MP4 index comes last is now recognised as a short clip and
+  hidden with the other ads and previews.
+
 ## [1.5.0] - 2026-12-15
 
 Eleven languages and a rating tab. No new permission.

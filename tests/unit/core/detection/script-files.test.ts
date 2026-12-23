@@ -548,3 +548,213 @@ describe('videos made of several files loaded by script (1.6.0)', () => {
     expect((await t.rows()).map((row) => row.id)).toEqual([second?.id]);
   });
 });
+
+describe('a feed that opens a page per video (1.6.0)', () => {
+  const PICTURE: FileTracks = { video: 'avc1' };
+  const SOUND: FileTracks = { audio: 'mp4a' };
+  const next = (n: number) => `https://site.example/v/${n}`;
+
+  /** The first page, opened at 1_000, loads the videos `one`, `two` (picture and sound) and `three`. */
+  async function feed() {
+    const t = setup();
+    const load = async (path: string, durationSec: number, tracks: FileTracks, timestamp: number): Promise<void> => {
+      const url = `https://cdn.example/${path}`;
+      const outcome = file(url, tracks) as { info: ProgressiveInfo };
+      outcome.info.durationSec = durationSec;
+      t.outcomes[url] = outcome as InspectionOutcome;
+      await t.seen(url, { timestamp, requestedAt: timestamp });
+    };
+    await t.manager.resetTab(1, PAGE, 1_000);
+    await load('a/one', 20, BOTH, 1_100);
+    await Promise.all([load('b/pic', 40, PICTURE, 2_000), load('b/snd', 40.03, SOUND, 2_001)]);
+    await load('c/three', 60, BOTH, 3_000);
+    await t.manager.idle();
+    const open = (n: number, at: number) => t.manager.changePage(1, { kind: 'push', url: next(n), at });
+    const plays = async (durationSec: number, pageStart: number, extra = {}) => {
+      await t.manager.playerStarted(1, { durationSec, width: 720, height: 1280, pageStart, documentStart: 1_000, ...extra });
+      await t.manager.idle();
+      return (await t.urls()).map((url) => url.slice('https://cdn.example/'.length));
+    };
+    return { ...t, load, open, plays };
+  }
+
+  it('lists the video a page plays, though it was loaded on a page before', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    expect(await t.plays(40.15, 10_000)).toEqual(['b/pic']);
+    const [stream] = await t.manager.getStreams(1);
+    expect(stream).toMatchObject({ pageUrl: next(2), status: 'ready', files: [{ url: 'https://cdn.example/b/pic' }, { url: 'https://cdn.example/b/snd' }] });
+    // The next page plays one the first page loaded; Back shows what each page listed.
+    await t.open(3, 20_000);
+    expect(await t.plays(60.1, 20_000)).toEqual(['c/three']);
+    await t.manager.changePage(1, { kind: 'traverse', url: next(2), at: 30_000 });
+    expect(await t.urls()).toEqual(['https://cdn.example/b/pic']);
+    await t.manager.changePage(1, { kind: 'traverse', url: PAGE, at: 40_000 });
+    expect(await t.urls()).toHaveLength(3);
+    expect(t.checks()).toHaveLength(4);
+  });
+
+  it('brings nothing when the page lists what plays, for another length or size, or a report of a page left', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    expect(await t.plays(45, 10_000)).toEqual([]);
+    expect(await t.plays(40, 10_000, { width: 640, height: 360 })).toEqual([]);
+    expect(await t.plays(40, 9_000)).toEqual([]);
+    await t.load('d/own', 60, BOTH, 11_000);
+    expect(await t.plays(60.1, 10_000)).toEqual(['d/own']);
+  });
+
+  it('brings no video of another document or site, and none the user removed here', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    expect(await t.plays(40, 10_000, { documentStart: 9_000 })).toEqual([]);
+    expect(await t.plays(40, 10_000)).toEqual(['b/pic']);
+    await t.manager.removeStream(1, (await t.manager.getStreams(1))[0]?.id ?? '');
+    expect(await t.plays(40, 10_000)).toEqual([]);
+    await t.manager.resetTab(1, 'https://other.example/', 20_000);
+    await t.manager.changePage(1, { kind: 'push', url: 'https://other.example/2', at: 21_000 });
+    expect(await t.plays(40, 21_000)).toEqual([]);
+  });
+
+  it('knows a video by one file: its picture asked for again keeps the sound of the page before', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    await t.seen('https://cdn.example/b/pic', { timestamp: 11_000 });
+    await t.manager.idle();
+    expect(await t.manager.getStreams(1)).toMatchObject([{ url: 'https://cdn.example/b/pic', lastSeen: 11_000, files: [{}, { url: 'https://cdn.example/b/snd' }] }]);
+    expect(t.checks()).toHaveLength(4);
+    // A new document loads everything again.
+    await t.manager.resetTab(1, PAGE, 20_000);
+    await t.seen('https://cdn.example/b/pic', { timestamp: 21_000 });
+    await t.manager.idle();
+    expect(t.checks()).toHaveLength(5);
+    expect((await t.manager.getStreams(1)).map((stream) => stream.files?.length)).toEqual([1]);
+  });
+
+  it('waits for what the page is still checking, and brings nothing when a listed one may be what plays', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    // The page's own video, as long as one of the page before.
+    const own = 'https://cdn.example/e/own';
+    let answer: (outcome: InspectionOutcome) => void = () => undefined;
+    t.outcomes[own] = new Promise((resolve) => (answer = resolve));
+    const checking = t.seen(own, { timestamp: 10_100 });
+    await vi.waitFor(() => {
+      expect(t.checks()).toContain(own);
+    });
+    const playing = t.plays(60, 10_000);
+    const outcome = file(own) as { info: ProgressiveInfo };
+    outcome.info.durationSec = 60;
+    answer(outcome as InspectionOutcome);
+    await checking;
+    expect(await playing).toEqual(['e/own']);
+
+    // A stream whose length is not known.
+    await t.open(3, 20_000);
+    const media = 'https://cdn.example/f/index.m3u8';
+    t.outcomes[media] = hls([]);
+    await t.seen(media, { match: { protocol: 'hls', evidence: 'extension' }, timestamp: 20_100 });
+    await t.manager.idle();
+    expect(await t.plays(40, 20_000)).toEqual(['f/index.m3u8']);
+  });
+
+  it('lists what was still being checked when its page was left', async () => {
+    const t = await feed();
+    const answers: Record<string, (outcome: InspectionOutcome) => void> = {};
+    const load = (path: string, tracks: FileTracks): (() => void) => {
+      const url = `https://cdn.example/${path}`;
+      t.outcomes[url] = new Promise((resolve) => (answers[url] = resolve));
+      void t.seen(url, { timestamp: 4_000, requestedAt: 4_000 });
+      const outcome = file(url, tracks) as { info: ProgressiveInfo };
+      outcome.info.durationSec = 90;
+      return () => answers[url]?.(outcome as InspectionOutcome);
+    };
+    const done = [load('g/pic', PICTURE), load('h/snd', SOUND)];
+    await vi.waitFor(() => {
+      expect(t.checks()).toHaveLength(6);
+    });
+    await t.open(2, 10_000);
+    const playing = t.plays(90.1, 10_000);
+    for (const finish of done) finish();
+    expect(await playing).toEqual(['g/pic']);
+    expect(await t.manager.getStreams(1)).toMatchObject([{ pageUrl: next(2), files: [{}, { url: 'https://cdn.example/h/snd' }], media: { durationSec: 90 } }]);
+    expect((await t.manager.getStreams(1))[0]?.media?.variants[0]?.silent).toBeUndefined();
+  });
+
+  it('keeps the sound of a page before after a worker restart, and takes the title of the page that plays', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    const restarted = setup(t.area);
+    await restarted.seen('https://cdn.example/b/pic', { timestamp: 11_000 });
+    await restarted.manager.idle();
+    expect((await restarted.manager.getStreams(1)).map((stream) => stream.files?.length)).toEqual([2]);
+    expect(restarted.checks()).toEqual([]);
+
+    let title = 'One';
+    const manager = new DetectionManager({
+      store: new SessionDetectionStore(new FakeStorageArea('session')),
+      inspect: (url) => Promise.resolve(file(url)),
+      resolvePageInfo: () => Promise.resolve({ title, pageTitle: title }),
+      flushDelayMs: 0,
+    });
+    await manager.resetTab(1, PAGE, 1_000);
+    const url = 'https://cdn.example/v';
+    await manager.handleCandidate({ tabId: 1, frameId: 0, url, match: { protocol: 'progressive', evidence: 'script' }, progressive: { container: 'mp4' }, requestContext: {}, timestamp: 1_100 });
+    await manager.idle();
+    title = 'Two';
+    await manager.changePage(1, { kind: 'push', url: next(2), at: 10_000 });
+    await manager.playerStarted(1, { durationSec: 30, pageStart: 10_000, documentStart: 1_000 });
+    await manager.idle();
+    expect(await manager.getStreams(1)).toMatchObject([{ url, title: 'Two', pageTitle: 'Two' }]);
+  });
+
+  it('checks a picture again whose sound no page loaded: this page may ask for both at once', async () => {
+    const t = await feed();
+    await t.load('p/pic', 50, PICTURE, 5_000);
+    await t.manager.idle();
+    await t.open(2, 10_000);
+    await Promise.all([t.load('p/pic', 50, PICTURE, 11_000), t.load('p/snd', 50, SOUND, 11_001)]);
+    expect(await t.plays(50.1, 10_000)).toEqual(['p/pic']);
+    const [stream] = await t.manager.getStreams(1);
+    expect(stream?.files).toHaveLength(2);
+    expect(stream?.media?.variants[0]?.silent).toBeUndefined();
+  });
+
+  it('joins the sound this page loaded to the picture of a page before, by the id in their links', async () => {
+    const t = await feed();
+    await t.load('q/pic?video_id=77001', 50, PICTURE, 5_000);
+    await t.manager.idle();
+    await t.open(2, 10_000);
+    await t.load('q/snd?video_id=77001', 50, SOUND, 11_000);
+    await t.plays(50.1, 10_000);
+    expect((await t.manager.getStreams(1)).map((stream) => [stream.files?.length, stream.media?.variants[0]?.silent])).toEqual([[2, undefined]]);
+  });
+
+  it('compares the picture size of a single file too', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    expect(await t.plays(60, 10_000, { width: 640, height: 360 })).toEqual([]);
+    expect(await t.plays(60, 10_000)).toEqual(['c/three']);
+  });
+
+  it('brings a video whole after it was removed on another page', async () => {
+    const t = await feed();
+    await t.open(2, 10_000);
+    await t.plays(40, 10_000);
+    await t.manager.removeStream(1, (await t.manager.getStreams(1))[0]?.id ?? '');
+    await t.open(3, 20_000);
+    await t.manager.changePage(1, { kind: 'traverse', url: next(2), at: 30_000 });
+    expect(await t.plays(40, 30_000)).toEqual(['b/pic']);
+    expect((await t.manager.getStreams(1))[0]?.files).toHaveLength(2);
+  });
+
+  it('brings nothing another document loaded before the page came back from the back/forward cache', async () => {
+    const t = await feed();
+    await t.manager.resetTab(1, 'https://site.example/other', 10_000);
+    await t.load('x/clip', 70, BOTH, 11_000);
+    await t.manager.idle();
+    await t.manager.changePage(1, { kind: 'restored', url: PAGE, at: 20_000 });
+    await t.open(2, 30_000);
+    expect(await t.plays(70, 30_000)).toEqual([]);
+  });
+});

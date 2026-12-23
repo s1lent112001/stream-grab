@@ -13,6 +13,7 @@
  *  - send the frame a <video> showed as it played, for its preview (1.2.4),
  *  - tell when the top frame moves to another page without loading a new
  *    document: a single-page site, Back/Forward, the back/forward cache (1.2.1),
+ *  - tell which video starts to play on such a page: the page before may have loaded it (1.6.0),
  *  - arm the player hook for "Record this video": a mark for the next load (1.3.0).
  */
 import { sendToBackground } from '@/shared/messaging/client';
@@ -21,7 +22,8 @@ import { collectFrameMetadata } from './page-metadata';
 import { armRecording } from './recording/arm-recording';
 import { capturePlayerFrame } from './player-frame';
 import { watchPlayback } from './play-capture';
-import { watchPageChanges } from './page-changes';
+import { documentStart, watchPageChanges } from './page-changes';
+import { watchPlayerStarts } from './player-starts';
 import { collectTextTracks } from './text-tracks';
 import { watchDomSources } from './video-detector';
 
@@ -40,6 +42,7 @@ function stopIfOrphaned(): void {
   if (chrome.runtime.id) return;
   watcher.stop();
   playback.stop();
+  starts?.stop();
   pages?.stop();
 }
 
@@ -51,6 +54,19 @@ const playback = watchPlayback(document, window, (frame) => {
   sendToBackground('content/playedFrame', frame).catch(stopIfOrphaned);
 });
 
+// Before the page watcher, which tells it about each new page.
+const starts =
+  window.top === window
+    ? watchPlayerStarts(
+        document,
+        window,
+        (start) => {
+          sendToBackground('content/playerStarted', start).catch(stopIfOrphaned);
+        },
+        documentStart(window),
+      )
+    : undefined;
+
 // Only the tab's page matters: a frame moving inside it is part of that page.
 const pages =
   window.top === window
@@ -58,6 +74,7 @@ const pages =
         // Another page of a single-page site has its own frames to send (a replaced URL is the same page,
         // and a new document's watcher started with it).
         if (change.kind !== 'replace' && change.kind !== 'load') playback.newPage(change.at);
+        if (change.kind === 'push' || change.kind === 'traverse') starts?.newPage(change);
         // Once the service worker started the new page's list, the sources the page shows now go into it.
         sendToBackground('content/pageChanged', change)
           .catch(stopIfOrphaned)

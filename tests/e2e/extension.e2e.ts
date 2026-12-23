@@ -63,6 +63,8 @@ import {
   SCRIPT_DASH_FILE_PATH,
   SCRIPT_DASH_PATH,
   SCRIPT_EFFECT_PATH,
+  SCRIPT_FEED_PATH,
+  SCRIPT_FEED_VIDEOS,
   SCRIPT_HLS_FILE_PATH,
   SCRIPT_HLS_PATH,
   SCRIPT_PAGE_PATH,
@@ -648,6 +650,41 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await new Promise((done) => setTimeout(done, 1000));
     expect(await stored(single.tabId)).toEqual({ listed: [SCRIPT_DASH_PATH, SCRIPT_HLS_PATH].sort(), tracks: [] });
     expect([SCRIPT_DASH_FILE_PATH, SCRIPT_HLS_FILE_PATH].flatMap(checks)).toEqual([]);
+    await page.close();
+    await ext.close();
+  });
+
+  it('lists on each page of a feed the video it plays, also when a page before loaded it (1.6.0)', async () => {
+    const page = await browser.newPage();
+    const pageUrl = `${site.origin}${SCRIPT_FEED_PATH}/1`;
+    await page.goto(pageUrl);
+    await page.waitForSelector('body[data-done]', { timeout: 30_000 });
+    const ext = await extensionPage();
+    const videos = SCRIPT_FEED_VIDEOS.map(({ files }) => files[0]);
+    const { tabId } = await detected(ext, pageUrl, videos);
+    const streams = () => ext.evaluate(async (key) => ((await chrome.storage.session.get(key))[key] as { streams: DetectedStream[] } | undefined)?.streams ?? [], `detections:${tabId}`);
+    const listIs = (step: string, paths: string[]) =>
+      waitFor(`the list after ${step}: ${paths.join(', ')}`, async () => {
+        const listed = await streams();
+        return listed.map((stream) => new URL(stream.url).pathname).sort().join() === [...paths].sort().join() ? listed : undefined;
+      }, 15_000);
+
+    const requests = () => site.requests.filter((entry) => entry.path.startsWith('/files/script/feed-media/')).length;
+    const before = requests();
+    const show = (n: number) =>
+      page.evaluate((index) => {
+        (window as unknown as { show: (n: number) => void }).show(index);
+      }, n);
+    await show(2);
+    const [second] = await listIs('the second page', [SCRIPT_FEED_VIDEOS[1].files[0]]);
+    expect(second?.files).toHaveLength(2);
+    expect(second?.pageUrl).toBe(`${site.origin}${SCRIPT_FEED_PATH}/2`);
+    await show(3);
+    await listIs('the third page', [SCRIPT_FEED_VIDEOS[2].files[0]]);
+    await page.goBack();
+    await listIs('Back', [SCRIPT_FEED_VIDEOS[1].files[0]]);
+    // Neither the page nor the extension asked for the files again.
+    expect(requests()).toBe(before);
     await page.close();
     await ext.close();
   });

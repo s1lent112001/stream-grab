@@ -403,3 +403,43 @@ describe('inspectScriptFile (1.6.0)', () => {
     expect((await inspect({ body: padded(files.mp4.subarray(0, 1024), 900_000), ranges: false })).outcome).toMatchObject({ kind: 'not-manifest' });
   });
 });
+
+describe('a small file whose index comes last (1.6.0)', () => {
+  /** The clip with `extra` more bytes of media data before its index. */
+  function longer(file: Uint8Array, extra: number): Uint8Array<ArrayBuffer> {
+    const at = Buffer.from(file.buffer, file.byteOffset, file.byteLength).indexOf('mdat') - 4;
+    const size = new DataView(file.buffer, file.byteOffset).getUint32(at);
+    const out = new Uint8Array(file.byteLength + extra);
+    out.set(file.subarray(0, at + size));
+    out.set(file.subarray(at + size), at + size + extra);
+    new DataView(out.buffer).setUint32(at, size + extra);
+    return out;
+  }
+  const url = 'https://cdn.example/a/animation.mp4';
+
+  it('reads the length there, so the page\'s animations can be told from its videos', async () => {
+    const small = serve({ body: longer(files.mp4, 150_000), ranges: true, headers: { 'content-type': 'video/mp4' } });
+    expect(await inspectProgressiveFile({ fetch: small.fetch }, url, {})).toMatchObject({ kind: 'progressive', info: { durationSec: 2, width: 160, height: 90 } });
+    expect(small.requests).toHaveLength(2);
+  });
+
+  it('keeps the file when the server gives no second part', async () => {
+    const small = serve({ body: longer(files.mp4, 150_000), ranges: true, headers: { 'content-type': 'video/mp4' } });
+    let asked = 0;
+    const fetch: FetchFunction = (input, init) => (asked++ === 0 ? small.fetch(input, init) : Promise.reject(new TypeError('Failed to fetch')));
+    const outcome = await inspectProgressiveFile({ fetch }, url, {});
+    expect(asked).toBe(2);
+    expect(outcome).toMatchObject({ kind: 'progressive', info: { container: 'mp4' } });
+  });
+
+  it('asks nothing more for a large file, or when the server sends no parts', async () => {
+    const large = serve({ body: longer(files.mp4, 1_100_000), ranges: true, headers: { 'content-type': 'video/mp4' } });
+    const whole = serve({ body: longer(files.mp4, 150_000), headers: { 'content-type': 'video/mp4' } });
+    for (const server of [large, whole]) {
+      const outcome = await inspectProgressiveFile({ fetch: server.fetch }, url, {});
+      expect(outcome).toMatchObject({ kind: 'progressive' });
+      expect(outcome).not.toHaveProperty('info.durationSec');
+      expect(server.requests).toHaveLength(1);
+    }
+  });
+});

@@ -13,6 +13,7 @@ import {
 import { errorMessage } from '@/shared/utils/errors';
 import { redactText } from '@/shared/utils/redact';
 import { fileNameOf } from '@/shared/utils/url';
+import { SMALL_FILE_BYTES } from './junk-filter';
 import { mimeEssence } from './manifest-detector';
 import { readFileHead, readMediaHead, type FileHead, type FilePart } from './media-head';
 import type { InspectionOutcome } from './stream-inspector';
@@ -354,17 +355,27 @@ async function inspectOnce(
     const fileName =
       contentDispositionFileName(response.headers.get('content-disposition')) ?? cleanFileName(fileNameOf(finalUrl) || fileNameOf(url));
     if (fileName !== undefined) info.fileName = fileName;
-    if (!script) {
-      Object.assign(info, readMediaHead(prefix, sniff.container));
-      return answered({ kind: 'progressive', info, finalUrl });
-    }
-    const head = await readWholeHead(prefix, sniff.container, bytes, async (at) => {
+    const readPart = async (at: number): Promise<Uint8Array | undefined> => {
       if (!ranged) return undefined;
       const part = await request(at, HEADER_PART_BYTES);
       if (part.status === 206) return (await readPrefix(part, HEADER_PART_BYTES)).prefix;
       await part.body?.cancel().catch(() => undefined);
       return undefined;
-    });
+    };
+    if (!script) {
+      let head = readMediaHead(prefix, sniff.container);
+      // A small file whose index comes last (1.6.0): read there, for only its length tells a real video from an animation of the page.
+      if (head.durationSec === undefined && ranged && bytes !== undefined && bytes < SMALL_FILE_BYTES) {
+        const { durationSec, width, height } = await readWholeHead(prefix, sniff.container, bytes, (at) =>
+          // The file is known already: a server that gives no second part only leaves its length unknown.
+          readPart(at).catch(() => undefined),
+        );
+        head = { ...(durationSec !== undefined ? { durationSec } : {}), ...(width !== undefined && height !== undefined ? { width, height } : {}) };
+      }
+      Object.assign(info, head);
+      return answered({ kind: 'progressive', info, finalUrl });
+    }
+    const head = await readWholeHead(prefix, sniff.container, bytes, readPart);
     const { tracks, encrypted, missing, ...media } = head;
     if (encrypted) return answered({ kind: 'not-manifest', reason: 'The file is encrypted' });
     const both = tracks.video !== undefined && tracks.audio !== undefined;

@@ -132,7 +132,7 @@ export function watchPageChanges(win: Window, report: (change: PageChange) => vo
 }
 
 /** Epoch ms when the document's navigation started, or when the page was shown if Chrome prerendered it. */
-function documentStart(win: Window, now: () => number): number {
+export function documentStart(win: Window, now: () => number = Date.now): number {
   const performance = win.performance as Performance | undefined;
   if (!performance || !Number.isFinite(performance.timeOrigin)) return now();
   const entry = performance.getEntriesByType?.('navigation')[0] as (PerformanceNavigationTiming & { activationStart?: number }) | undefined;

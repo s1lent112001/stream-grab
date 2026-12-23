@@ -1,7 +1,7 @@
 import type { StartDownloadsResult } from '@/core/download/task-service';
 import type { DownloadRequest, EngineReport, EngineWork, MediaReport, SaveRequest, TaskSource } from '@/core/models/download-task';
 import type { PreviewMakeRequest, PreviewMakeResult } from '@/core/preview/preview-job';
-import type { PageChange } from '@/shared/types/page-change';
+import type { PageChange, PlayerStart } from '@/shared/types/page-change';
 import type { DomSource, FrameMetadata, PlayedFrameReport, PlayerFrameRequest, PlayerFrameResult } from '@/shared/types/page-metadata';
 import type { RecordingStartRequest } from '@/core/recording/recording-arm';
 import type { RecordableVideo } from '@/core/recording/recordable-videos';
@@ -54,6 +54,8 @@ export type BackgroundContract = {
   'content/domSources': Exchange<{ sources: DomSource[] }, undefined>;
   /** Content script (top frame, 1.2.1): the tab moved to another page without loading a new document. */
   'content/pageChanged': Exchange<PageChange, undefined>;
+  /** Content script (top frame, 1.6.0): a `<video>` started to play on a page opened without a new document. */
+  'content/playerStarted': Exchange<PlayerStart, undefined>;
   /** Content script (1.2.4): a frame a `<video>` showed as it played, for the preview of its stream. */
   'content/playedFrame': Exchange<PlayedFrameReport, undefined>;
   /** Popup: queue downloads; each request succeeds or fails on its own. */

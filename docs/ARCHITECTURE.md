@@ -1225,6 +1225,29 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
   restart does not lose or fetch them again. A new page starts without them; files the next page of a
   single-page site asks for again are kept.
 
+**The list in a feed** (Phase 2c).
+
+- **A page per video.** A feed that calls `history.pushState` for each video loads the next ones
+  before their page is opened, and the new page's list (1.2.1) starts without them. After such a
+  change the top frame's content script (`player-starts.ts`) reports each `<video>` that *starts* to
+  play, from 3 s before the change on and once it has played for 1 s: its length, picture size, and
+  when its page and document started (`content/playerStarted`). A video that plays on from the page
+  before, and an element that names its file, are not reported. `DetectionManager.playerStarted`
+  waits for the checks still running; when no listed video can be what plays (`mayPlay`; an unknown
+  length counts as "can"), it lists the videos of the document's pages before whose length is within
+  0.25 s and one of whose qualities has that picture size (`player-match.ts`), three at most. They
+  stay in the lists of their own pages.
+- **Where it looks** (`#earlierVideos`): the remembered pages of the same document
+  (`documentStart`, stored) and `earlier`, in memory: files that were in no list when their page was
+  left, and those whose check ended later. All are grouped into videos again.
+- **One file is enough** (`#bringFileOf`): when the new page asks for the picture of such a video
+  only, the entry comes with the sound the page before loaded.
+- **Junk filter.** For a video loaded by script with its sound, the size of the file and a length
+  shared with others are no signs of a preview. A batch of one length is a preview grid only when it
+  is at least half of its family's videos of that picture height. An MP4 under 1 MB that a media element
+  plays and whose index comes last is read there too (one more request): its length tells an
+  animation of the page from a video.
+
 Download of a file with sound (or without any to add) is the progressive path above: a server that
 wants the page's cookie and Referer refuses Chrome's own download, and the engine fetches the file
 with both. A picture file with its sound file is a task of protocol `files` (`TASK_PROTOCOLS`, never a
