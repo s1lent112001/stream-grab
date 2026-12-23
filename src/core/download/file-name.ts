@@ -79,6 +79,8 @@ export function inDownloadFolder(folder: string, fileName: string): string {
  */
 export function defaultBaseName(title: string | undefined, qualityLabel?: string): string {
   const words = sanitizeBaseName(title ?? '', 100)
+    // What makes an emoji of a sign counts as a mark of a letter: "☘️" would leave an invisible word.
+    .replace(/[\uFE00-\uFE0F\u20E3]/g, '')
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim()
     .split(' ')

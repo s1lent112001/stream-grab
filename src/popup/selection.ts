@@ -103,13 +103,16 @@ export function defaultSubtitleTracks(offered: readonly SubtitleTrackSummary[], 
   return chosen;
 }
 
+/** A progressive file has one quality, the file itself: its name says nothing about it (one of several files does, 1.6.0). */
+const generatedName = (stream: DetectedStream, variant: VariantSummary): string =>
+  defaultBaseName(titleOf(stream), stream.protocol === 'progressive' && (stream.media?.variants.length ?? 0) <= 1 ? undefined : variantLabel(variant));
+
 function choiceFor(stream: DetectedStream, variant: VariantSummary, languages: readonly string[]): StreamChoice {
   return {
     variantId: variant.id,
     audioTrackIds: defaultAudioTracks(stream.protocol, variant, stream.media?.audioTracks ?? []),
     subtitleTrackIds: defaultSubtitleTracks(offeredSubtitles(stream, variant), languages),
-    // A progressive file has one quality, the file itself: its name says nothing about it (one of several files does, 1.6.0).
-    fileName: defaultBaseName(titleOf(stream), stream.protocol === 'progressive' && (stream.media?.variants.length ?? 0) <= 1 ? undefined : variantLabel(variant)),
+    fileName: generatedName(stream, variant),
     fileNameEdited: false,
   };
 }
@@ -147,6 +150,13 @@ export function withVariant(
     next.subtitleTrackIds = choice.subtitleTrackIds;
   }
   return choice.fileNameEdited ? { ...next, fileName: choice.fileName, fileNameEdited: true } : next;
+}
+
+/** The choice with the name the video has now, unless edited: a video of a feed may get its title while the popup is open (1.6.0). */
+export function withCurrentName(stream: DetectedStream, choice: StreamChoice): StreamChoice {
+  if (choice.fileNameEdited) return choice;
+  const variant = stream.media?.variants.find((candidate) => candidate.id === choice.variantId);
+  return variant ? { ...choice, fileName: generatedName(stream, variant) } : choice;
 }
 
 export function withAudioTrack(choice: StreamChoice, trackId: string, included: boolean): StreamChoice {

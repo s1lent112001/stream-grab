@@ -267,7 +267,7 @@ content script: <video>/<source> manifests ──▶ content/domSources ──�
    (1.4.0; it used to load every open tab and check again what each had left `pending`). Pages that load no new document (a single-page site, the back/forward cache)
    are reported by the content script since 1.2.1, and each page keeps its own list (see
    *Version 1.2.1* below).
-7. **Titles** (`stream-title.ts`). Exact element title for `<video src>` sources; otherwise the
+7. **Titles** (`stream-title.ts`; the videos of a feed: see "Names" below). Exact element title for `<video src>` sources; otherwise the
    frame's only `<video>` title, JSON-LD `VideoObject` name, `og:title`, the frame's document
    title (embedded players usually title it after the video), then the top page and the tab.
    Generic titles ("Player", "Video") are skipped. Content-script data is validated and bounded.
@@ -1285,6 +1285,32 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
   the list, that is about one in three): their pictures are then made from the files, and the order
   stays. A video hidden by the junk filter is neither put first nor given a picture.
 
+**Names** (Phase 3b). The page's title is the same for every video of a feed, so the title of a video is made
+from its post: "Author - caption" (`post-title.ts`; without links, without the tags at the end, 120 letters
+of caption). The file name follows from the title as always.
+
+- **Reading the post** (`content/post-text.ts`, no list of sites; the page's own JSON is not read). From the
+  `<video>` upwards, the first element that names an author: a link to `/@name`, a link whose text is
+  exactly its path (`/name`, `/name/clips/`), a heading that links to a page of the first level (these two
+  only in an item of a feed: on an ordinary page they are links of the site), or a text
+  `@name` that is no link. Links in menus do not count, and the search ends at `<main>` and at an element around a `<nav>`.
+  The caption is the first line of text after that name which is no number, date, control or one-word
+  label (a line three times as long that follows wins: "Replying to …"), up to the next name that stands on a line of its own (a comment, another
+  post). A name inside a sentence is a mention, never the author.
+- **Text beside the list.** Outside the video's own item of a list (`isListItem`, or another `<video>` in the
+  same element), the text counts only for the video being watched, once it has played, and when it names one author.
+  Measured: platform A shows the names of the current post in a panel of its own, and loads the next
+  video beside a post that has none.
+- **From the post to the row** (`post-names.ts`). `VideoElementInfo.post` comes with a frame's metadata
+  (the popup's question which video is watched) and with each played frame, so a video scrolled past keeps its name. The
+  `<video>` is matched to its row by the rule of the pictures. HLS and DASH rows are named only when the
+  frame shows several posts: a page about one video has a better title.
+- **`DetectionManager.nameStream`** sets `title` and `titleFrom: 'post'`. A title of the video's own element stays,
+  and the first post's name stays too: a feed that moves on may show the next text beside the player
+  for a moment. The same author's caption, loaded later, is added. No name is given while files loaded by script are being checked: one of them may be the player's. The name goes along to the next page of a feed.
+- **Limits.** A video that never played and has no item of its own keeps the page's title, and so do two
+  rows that fit one player. A caption of fewer than 9 letters is left out.
+
 Download of a file with sound (or without any to add) is the progressive path above: a server that
 wants the page's cookie and Referer refuses Chrome's own download, and the engine fetches the file
 with both. A picture file with its sound file is a task of protocol `files` (`TASK_PROTOCOLS`, never a
@@ -1297,7 +1323,7 @@ other files, 1.4.0).
 
 Testing: `script-files.test.ts` (unit: the manager's rules and the grouping; integration: the fixture site's
 `/files/script` pages through the real classifier, inspectors and adapters), `media-head.test.ts`,
-`file-inspector.test.ts`, and one end-to-end scenario on the same pages.
+`file-inspector.test.ts`, `post-text.test.ts`, and end-to-end scenarios on the same pages.
 
 ### Merge fixes (v0.3.0)
 

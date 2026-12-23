@@ -53,9 +53,9 @@ export const SCRIPT_FEED_PATH = '/files/script/feed';
 export const SCRIPT_STILL_FEED_PATH = `${SCRIPT_FEED_PATH}/still`;
 /** The videos of the feed: the length its header names, and its files. */
 export const SCRIPT_FEED_VIDEOS = [
-  { seconds: 9, files: ['/files/script/feed-media/one.mp4'] },
-  { seconds: 11, files: ['/files/script/feed-media/two-picture.mp4', '/files/script/feed-media/two-sound.mp4'] },
-  { seconds: 13, files: ['/files/script/feed-media/three.mp4'] },
+  { seconds: 9, author: 'mia.films', caption: 'The first video of the feed #feed #first', files: ['/files/script/feed-media/one.mp4'] },
+  { seconds: 11, author: 'noah', caption: '', files: ['/files/script/feed-media/two-picture.mp4', '/files/script/feed-media/two-sound.mp4'] },
+  { seconds: 13, author: 'lea', caption: 'Nothing ever goes as planned', files: ['/files/script/feed-media/three.mp4'] },
 ] as const;
 
 /** The file with `size` bytes of padding (a `free` box) after it: another video, as far as anyone can tell. */
@@ -138,7 +138,14 @@ function feedPage(): FixtureResponse {
     'A feed that opens a page per video without loading a new document. <button onclick="show(2)">Video 2</button> <button onclick="show(3)">Video 3</button> The first page loads every video; the popup should list on each later page the one it plays.',
     `
 const videos = ${JSON.stringify(SCRIPT_FEED_VIDEOS)};
-const players = videos.map(() => { const video = document.createElement('video'); video.muted = true; video.width = 160; document.body.append(video); return video; });
+const players = videos.map(({ author, caption }) => {
+  const item = document.createElement('article');
+  item.className = 'item';
+  item.innerHTML = '<video muted width="160"></video><div><a href="/' + author + '">' + author + '</a></div>' + (caption ? '<div>' + caption + '</div>' : '') + '<div>1,460</div>';
+  document.body.append(item);
+  return item.querySelector('video');
+});
+players.forEach((video) => { video.muted = true; });
 const type = (path) => 'video/mp4; codecs="' + (path.includes('sound') ? 'mp4a.40.2' : path.includes('picture') ? 'avc1.64000b' : 'avc1.64000b,mp4a.40.2') + '"';
 async function fill(video, files) {
   const source = new MediaSource();

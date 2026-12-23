@@ -535,6 +535,26 @@ export class DetectionManager {
     );
   }
 
+  /**
+   * The page says which post a listed video belongs to (1.6.0): its title is then the post's, instead
+   * of the page's, which every video of a feed has. A title of the video's own element stays, and so
+   * does the first post's: a feed moving on may show the next one's text beside the player for a
+   * moment. Only the same author's caption, loaded later, is added.
+   */
+  nameStream(tabId: number, streamId: string, title: string): Promise<void> {
+    return this.#track(
+      (async () => {
+        const tab = await this.#tab(tabId);
+        const stream = tab.streams.get(streamId);
+        if (!stream || stream.titleFrom === 'element') return;
+        if (stream.titleFrom === 'post' && !title.startsWith(`${stream.title ?? ''} - `)) return;
+        stream.title = title;
+        stream.titleFrom = 'post';
+        this.#markDirty(tab);
+      })(),
+    );
+  }
+
   /** The tab was closed. */
   dropTab(tabId: number): Promise<void> {
     return this.#track(
@@ -818,8 +838,8 @@ export class DetectionManager {
     if (video.row) {
       this.#evictIfFull(tab);
       stream = structuredClone(video.row);
-      // The page before gave these, but for the title of the element that plays it.
-      if (!stream.evidence.includes('dom')) delete stream.title;
+      // The page before gave these, but for the title of the element that plays it, or of its post.
+      if (stream.titleFrom === undefined) delete stream.title;
       delete stream.pageTitle;
       delete stream.durationHint;
       if (tab.pageUrl !== undefined) stream.pageUrl = tab.pageUrl;
@@ -1124,8 +1144,9 @@ export class DetectionManager {
     }
     // The element's own title wins over frame-level titles, also when the element's request was seen first
     // (a media element loads its file before the content script's debounced DOM scan reports it).
-    if (candidate.title !== undefined && stream.title !== candidate.title) {
+    if (candidate.title !== undefined && (stream.title !== candidate.title || stream.titleFrom !== 'element')) {
       stream.title = candidate.title;
+      stream.titleFrom = 'element';
       changed = true;
     }
     if (candidate.subtitles && this.#setDomSubtitles(tab, stream, candidate.subtitles)) changed = true;
@@ -1183,7 +1204,10 @@ export class DetectionManager {
       lastSeen: candidate.timestamp,
     };
     if (tab.pageUrl !== undefined) stream.pageUrl = tab.pageUrl;
-    if (candidate.title !== undefined) stream.title = candidate.title;
+    if (candidate.title !== undefined) {
+      stream.title = candidate.title;
+      stream.titleFrom = 'element';
+    }
     if (protocol === 'progressive' && candidate.progressive) stream.progressive = { ...candidate.progressive };
     if (candidate.subtitles) this.#setDomSubtitles(tab, stream, candidate.subtitles);
     tab.streams.set(id, stream);

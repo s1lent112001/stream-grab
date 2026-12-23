@@ -56,10 +56,16 @@ function setup(initial: DetectedStream[] = []) {
   let listStartedAt: number | undefined = 1000;
   let clock = 10_000;
   const cache = new MemoryCache();
-  const played = new PlayedFrames({ cache, videos: () => Promise.resolve({ listed, hidden, listStartedAt, checking }), filesChecked: () => checks, now: () => clock });
+  const names: string[] = [];
+  const named = (_tabId: number, given: readonly { streamId: string; title: string }[]) => {
+    names.push(...given.map(({ streamId, title }) => `${streamId}: ${title}`));
+    return Promise.resolve();
+  };
+  const played = new PlayedFrames({ named, cache, videos: () => Promise.resolve({ listed, hidden, listStartedAt, checking }), filesChecked: () => checks, now: () => clock });
   return {
     played,
     cache,
+    names,
     list: (streams: DetectedStream[], startedAt = listStartedAt) => {
       listed = streams;
       listStartedAt = startedAt;
@@ -106,6 +112,16 @@ describe('PlayedFrames', () => {
     played.offer(7, 0, mse([{ src: 'https://ads.example/ad.mp4' }, { src: 'https://cdn.example/clip.mp4', hasPicture: true }], 1));
     await played.idle();
     expect(cache.records.get('clip')?.status).toBe('ready');
+  });
+
+  it('names the video after its post, also one that has its picture already (1.6.0)', async () => {
+    const clip = hls('clip', { protocol: 'progressive', evidence: ['script'], media: { durationSec: 12, variants: [], audioTracks: [] } });
+    const { played, names } = setup([clip]);
+    const videos = [{ duration: 12.1, hasPicture: true, played: true, post: { author: 'Ann', caption: 'A cat' } }];
+    played.offer(7, 0, mse(videos));
+    played.offer(7, 0, mse(videos));
+    await played.idle();
+    expect(names).toEqual(['clip: Ann - A cat', 'clip: Ann - A cat']);
   });
 
   it('holds a frame until its stream is listed and inspected', async () => {

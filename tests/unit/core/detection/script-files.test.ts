@@ -615,6 +615,46 @@ describe('a feed that opens a page per video (1.6.0)', () => {
     expect(t.checks()).toHaveLength(4);
   });
 
+  it('names a video after its post, also on the next page; the name of another post changes nothing', async () => {
+    const t = await feed();
+    const id = (await t.manager.getStreams(1)).find((stream) => stream.url.endsWith('b/pic'))?.id ?? '';
+    const title = async () => (await t.manager.getStream(1, id))?.title;
+    await t.manager.nameStream(1, id, 'ann');
+    await t.manager.nameStream(1, id, 'bob - Another post');
+    expect(await title()).toBe('ann');
+    await t.manager.nameStream(1, id, 'ann - A caption');
+    expect(await title()).toBe('ann - A caption');
+    await t.open(2, 10_000);
+    await t.plays(40.15, 10_000);
+    expect(await t.manager.getStreams(1)).toMatchObject([{ title: 'ann - A caption', titleFrom: 'post', pageUrl: next(2) }]);
+  });
+
+  it('leaves the title a video element gives its video', async () => {
+    const t = setup();
+    const url = 'https://cdn.example/clip.mp4';
+    t.outcomes[url] = file(url);
+    await t.seen(url, { match: { protocol: 'progressive', evidence: 'dom' }, title: 'The clip' });
+    await t.manager.idle();
+    const [stream] = await t.manager.getStreams(1);
+    await t.manager.nameStream(1, stream?.id ?? '', 'ann - A caption');
+    expect((await t.manager.getStreams(1))[0]?.title).toBe('The clip');
+  });
+
+  it('names a file of a video element that has only its page\'s title', async () => {
+    const manager = new DetectionManager({
+      store: new SessionDetectionStore(new FakeStorageArea('session')),
+      inspect: (url) => Promise.resolve(file(url)),
+      resolvePageInfo: () => Promise.resolve({ title: 'The feed', pageTitle: 'The feed' }),
+      flushDelayMs: 0,
+    });
+    await manager.handleCandidate({ tabId: 1, frameId: 0, url: 'https://cdn.example/clip.mp4', match: { protocol: 'progressive', evidence: 'dom' }, progressive: { container: 'mp4' }, requestContext: {}, timestamp: 1 });
+    await manager.idle();
+    const [stream] = await manager.getStreams(1);
+    expect(stream?.title).toBe('The feed');
+    await manager.nameStream(1, stream?.id ?? '', 'ann - A caption');
+    expect((await manager.getStreams(1))[0]?.title).toBe('ann - A caption');
+  });
+
   it('brings nothing when the page lists what plays, for another length or size, or a report of a page left', async () => {
     const t = await feed();
     await t.open(2, 10_000);

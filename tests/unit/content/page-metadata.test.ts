@@ -134,6 +134,19 @@ describe('collectFrameMetadata', () => {
     expect(parseFrameMetadata(JSON.parse(JSON.stringify(metadata)))).toEqual(metadata);
   });
 
+  it('adds the post of a video whose length is known (1.6.0)', () => {
+    document.body.innerHTML = '<article><video></video><a href="/@ann">Ann</a><p>A caption to read</p></article>';
+    expect(collectFrameMetadata(document, window).videos[0]).not.toHaveProperty('post');
+    Object.defineProperty(document.querySelector('video'), 'duration', { value: 12 });
+    const metadata = collectFrameMetadata(document, window);
+    expect(metadata.videos[0]?.post).toEqual({ author: 'Ann', caption: 'A caption to read' });
+    expect(parseFrameMetadata(JSON.parse(JSON.stringify(metadata)))).toEqual(metadata);
+    // Page-controlled: bounded, and nothing without an author.
+    const parsed = parseFrameMetadata({ url: 'https://site.example/', videos: [{ post: { author: 'x'.repeat(100), caption: 7 } }, { post: { caption: 'c' } }] });
+    expect(parsed?.videos[0]?.post?.author).toHaveLength(60);
+    expect(parsed?.videos[1]).toEqual({});
+  });
+
   it('omits empty fields', () => {
     const metadata = collectFrameMetadata(document, window);
     expect(metadata.documentTitle).toBeUndefined();

@@ -4,6 +4,7 @@ import { errorMessage } from '@/shared/utils/errors';
 import type { Logger } from '@/shared/utils/logger';
 import type { PreviewCache } from './preview-cache';
 import { parsePreviewDataUrl, type PreviewImage } from './preview-image';
+import { postNames, type StreamName } from './post-names';
 import { readyPreview } from './preview-runner';
 import { isProtected, playedStreams, type TabVideos } from './preview-sources';
 
@@ -30,6 +31,8 @@ export interface PlayedFramesDeps {
   videos(tabId: number): Promise<TabVideos<DetectedStream> & { listStartedAt?: number | undefined }>;
   /** Resolves once the files loaded by script that are being checked now are known. */
   filesChecked(tabId: number): Promise<void>;
+  /** The page names listed videos after their posts (1.6.0). */
+  named?(tabId: number, names: readonly StreamName[]): Promise<void>;
   now(): number;
   logger?: Logger;
 }
@@ -73,7 +76,7 @@ export class PlayedFrames {
       const { listStartedAt } = videos;
       // Sent by a page being left (a navigation started, a single-page site moved on).
       if (!this.#current(frame, listStartedAt)) return;
-      if ((await this.#place(frame, videos)) !== 'hold' || this.#closed.has(tabId)) return;
+      if ((await this.#place(tabId, frame, videos)) !== 'hold' || this.#closed.has(tabId)) return;
       const held = [...(this.#held.get(tabId) ?? []).filter((kept) => this.#current(kept, listStartedAt)), frame];
       this.#held.set(tabId, held.slice(-PLAYED_HOLD_PER_TAB));
       if (videos.checking === true) this.#lookAgain(tabId);
@@ -92,7 +95,7 @@ export class PlayedFrames {
       const keep: Held[] = [];
       for (const frame of this.#held.get(tabId) ?? []) {
         if (!this.#current(frame, listStartedAt, now)) continue;
-        if ((await this.#place(frame, videos)) === 'hold') keep.push(frame);
+        if ((await this.#place(tabId, frame, videos)) === 'hold') keep.push(frame);
       }
       if (this.#closed.has(tabId)) return;
       if (keep.length > 0 && videos.checking === true) this.#lookAgain(tabId);
@@ -147,8 +150,10 @@ export class PlayedFrames {
     this.#chains.set(tabId, next);
   }
 
-  async #place(frame: Held, videos: TabVideos<DetectedStream>): Promise<Placement> {
+  async #place(tabId: number, frame: Held, videos: TabVideos<DetectedStream>): Promise<Placement> {
     const metadata: FrameMetadata = { url: '', isTopFrame: frame.frameId === 0, videos: frame.videos };
+    const names = postNames(frame.frameId, metadata, videos);
+    if (names.length > 0) await this.#deps.named?.(tabId, names);
     const matches = playedStreams(frame.frameId, metadata, frame.index, videos);
     if (matches.length === 0) return 'hold';
     if (matches.length > 1) return 'dropped';

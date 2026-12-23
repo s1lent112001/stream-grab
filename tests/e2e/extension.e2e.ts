@@ -735,6 +735,12 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
         document.querySelectorAll('video')[1]?.remove();
       });
       expect(await askPreview(ext, tabId, ids[1] ?? '')).toMatchObject({ outcome: 'ready', source: 'file-frame' });
+      // Each is named after its post, the second (never played) from what its item says beside its player.
+      const titles = async () => {
+        const { streams: now } = await detected(ext, pageUrl, paths);
+        return ids.map((id) => now.find((stream) => stream.id === id)?.title);
+      };
+      expect(await titles()).toEqual(['mia.films - The first video of the feed', 'noah', 'lea - Nothing ever goes as planned']);
 
       if (chromeMajor >= POPUP_WINDOW_CHROME) {
         const known = new Set(browser.targets());

@@ -26,6 +26,7 @@ import { listRecordableVideos, VideoFrames } from '@/core/recording/recordable-v
 import { rearmRecordingPage, startRecording, type RecordingArmDeps } from '@/core/recording/recording-arm';
 import { pictureFromResponse } from '@/core/preview/picture';
 import { PlayedFrames } from '@/core/preview/played-frames';
+import type { StreamName } from '@/core/preview/post-names';
 import { IndexedDbPreviewCache } from '@/core/preview/preview-cache';
 import { RecordingPictures } from '@/core/preview/recording-pictures';
 import { sendToContent, sendToDocument, sendToOffscreen } from '@/shared/messaging/client';
@@ -127,6 +128,9 @@ const frameMetadata = async (tabId: number, frameId: number) => {
 // A page stuck in a loop (or paused in DevTools) never answers: it must not hold a preview slot.
 const playerFrame = (tabId: number, frameId: number, request: PlayerFrameRequest) =>
   withTimeout(sendToContent(tabId, frameId, 'content/getPlayerFrame', request), CONTENT_TIMEOUT_MS);
+const nameStreams = async (tabId: number, names: readonly StreamName[]) => {
+  for (const { streamId, title } of names) await detection.manager.nameStream(tabId, streamId, title);
+};
 const tabVideos = async (tabId: number) => {
   const { hideJunk } = await getSettingsStore().load();
   // First: a check that ends before the list is read is then only waited for once more.
@@ -188,6 +192,7 @@ const played: PlayedFrames = new PlayedFrames({
     listStartedAt: await detection.manager.listStartedAt(tabId),
   }),
   filesChecked: (tabId) => detection.manager.filesChecked(tabId),
+  named: nameStreams,
   now: () => Date.now(),
   logger: log,
 });
@@ -280,7 +285,14 @@ registerMessageRouter({
   recordingPictures,
   recordableVideos: (tabId) =>
     listRecordableVideos(tabId, { frames: framesWithVideo, metadata: frameMetadata }),
-  watchedStream: (tabId) => findWatchedStream(tabId, { videos: async (id) => ({ ...(await tabVideos(id)), checking: false }), frames: framesWithVideo, metadata: frameMetadata }),
+  watchedStream: async (tabId) => {
+    const find = () => findWatchedStream(tabId, { videos: tabVideos, frames: framesWithVideo, metadata: frameMetadata, named: nameStreams });
+    const checking = await detection.manager.isCheckingFiles(tabId);
+    const streamId = await find();
+    // No name is given while files are being checked, and the popup does not ask again once it has its answer.
+    if (checking) void detection.manager.filesChecked(tabId).then(find).catch(() => undefined);
+    return streamId;
+  },
   noteVideoFrame: (tabId, frameId) => {
     void videoFrames.note(tabId, frameId).catch(() => undefined);
   },

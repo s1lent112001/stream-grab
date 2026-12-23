@@ -21,9 +21,13 @@ const clip = (id: string, durationSec: number, overrides: Partial<DetectedStream
 const playing = (duration: number, overrides: Partial<VideoElementInfo> = {}): VideoElementInfo => ({ duration, shownArea: 300_000, playing: true, played: true, ...overrides });
 const waiting = (duration: number): VideoElementInfo => ({ duration, shownArea: 40_000 });
 
-const find = (listed: DetectedStream[], frames: Record<number, VideoElementInfo[] | null>) =>
+const find = (listed: DetectedStream[], frames: Record<number, VideoElementInfo[] | null>, names: Record<string, string> = {}, checking = false) =>
   findWatchedStream(7, {
-    videos: () => Promise.resolve({ listed: listed.filter((stream) => stream.hidden === undefined), hidden: listed.filter((stream) => stream.hidden !== undefined) }),
+    named: (_tabId, given) => {
+      for (const { streamId, title } of given) names[streamId] = title;
+      return Promise.resolve();
+    },
+    videos: () => Promise.resolve({ listed: listed.filter((stream) => stream.hidden === undefined), hidden: listed.filter((stream) => stream.hidden !== undefined), checking }),
     frames: () => Promise.resolve(Object.keys(frames).map(Number)),
     metadata: (_tabId, frameId): Promise<FrameMetadata | null> => {
       const videos = frames[frameId];
@@ -38,6 +42,37 @@ describe('findWatchedStream (1.6.0)', () => {
     expect(await find(feed, { 0: [waiting(48), playing(31.1), waiting(12)] })).toBe('two');
     // One that points at its file.
     expect(await find([...feed, clip('file', 5, { evidence: ['dom'] })], { 0: [playing(5, { src: 'https://cdn.example/file' }), waiting(31)] })).toBe('file');
+  });
+
+  it('gives the listed videos the names of their posts', async () => {
+    const names: Record<string, string> = {};
+    const post = (author: string) => ({ post: { author, caption: 'A caption' } });
+    await find(feed, { 0: [{ ...waiting(48), ...post('lea') }, playing(31.1, post('noah')), waiting(12)] }, names);
+    expect(names).toEqual({ three: 'lea - A caption', two: 'noah - A caption' });
+  });
+
+  it('names the row it puts first of a video in two encodings', async () => {
+    const names: Record<string, string> = {};
+    await find([...feed, clip('two-again', 31)], { 0: [playing(31.13, { post: { author: 'noah' } }), waiting(12)] }, names);
+    expect(names).toEqual({ two: 'noah' });
+  });
+
+  it('gives no name while files are being checked: one of them may be what plays', async () => {
+    const names: Record<string, string> = {};
+    const frames = { 0: [playing(31.13, { post: { author: 'noah' } }), waiting(12)] };
+    expect(await find(feed, frames, names, true)).toBe('two');
+    expect(await find([...feed, clip('two-again', 31)], frames, names, true)).toBe('two');
+    expect(names).toEqual({});
+  });
+
+  it('names an HLS video only among several posts: a page about one has its own title', async () => {
+    const vod = (id: string, durationSec: number) => clip(id, durationSec, { protocol: 'hls', evidence: ['extension'] });
+    const names: Record<string, string> = {};
+    await find([vod('film', 600)], { 0: [playing(600, { post: { author: 'ann' } })] }, names);
+    await find([vod('film', 600), vod('again', 600)], { 0: [playing(600, { post: { author: 'ann' } })] }, names);
+    expect(names).toEqual({});
+    await find([vod('film', 600), vod('other', 90)], { 0: [playing(600, { post: { author: 'ann' } }), { duration: 90, post: { author: 'bob' } }] }, names);
+    expect(names).toEqual({ film: 'ann', other: 'bob' });
   });
 
   it('names the first of two rows of one length: one video in two encodings', async () => {

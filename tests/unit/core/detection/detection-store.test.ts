@@ -21,6 +21,7 @@ const stream: DetectedStream = {
   manifest: { role: 'presentation', live: false, drmSystems: [], encryption: 'none' },
   requestContext: { referer: 'https://site.example/' },
   title: 'A video',
+  titleFrom: 'post',
   durationHint: 30,
   firstSeen: 1,
   lastSeen: 2,

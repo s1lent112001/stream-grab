@@ -8,6 +8,7 @@ import {
   toRequest,
   defaultSubtitleTracks,
   withAudioTrack,
+  withCurrentName,
   withFileName,
   withSubtitleTrack,
   withVariant,
@@ -124,6 +125,17 @@ describe('choices', () => {
       audioTrackIds: ['audio-0'],
       fileName: 'Movie_Title_1080p',
     });
+  });
+});
+
+describe('withCurrentName (1.6.0)', () => {
+  it('follows a title that came later, unless the name was edited', () => {
+    const before = stream({ title: 'The feed' });
+    const choice = withVariant(before, defaultChoice(before, 'highest')!, 'video-1');
+    const named = stream({ title: 'Ann - A cat' });
+    expect(withCurrentName(named, choice)).toEqual({ ...choice, fileName: 'Ann_A_cat_720p' });
+    const edited = withFileName(choice, 'Mine');
+    expect(withCurrentName(named, edited)).toBe(edited);
   });
 });
 

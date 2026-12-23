@@ -23,6 +23,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Each video has its own picture** on pages with several players or with one player that shows one
   video after the other: a player is matched to its video by length and picture size. When two
   videos fit, neither takes the picture of the player.
+- **Names of the videos of a feed**: a video is named after its author and caption instead of the
+  page's title, which is the same for every video there; the file name follows. When the page does not
+  say for sure who posted it, the page's title stays.
 - **Feeds**: when a site opens a page per video without loading a new document, the video being
   played is listed also when the page before loaded it. A short video with sound is no longer hidden
   because its file is small, nor are videos of a feed because a few of them have the same length.

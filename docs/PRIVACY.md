@@ -15,7 +15,8 @@ share any data about you**.
   other requests or form data, and it does not keep or use cookies or any other header.
 - **The page itself, through a content script.** On every http(s) page it reads the page title
   and the page's title metadata (social and structured-data tags), the `<video>`, `<source>` and
-  `<track>` elements with their labels, size and duration, and the subtitle cues a player holds,
+  `<track>` elements with their labels, size and duration, the author's name and the caption shown
+  with a video, and the subtitle cues a player holds,
   so a video can be listed with a useful name and the right subtitles. It notices when a page
   loads and when it moves to another address without loading a new page (Back, Forward, a site
   that changes pages itself), and when you last clicked or pressed a key there, only to tell
@@ -84,7 +85,7 @@ Each permission the extension asks for, and why:
 | `downloads` | Saves the finished video and its subtitles to your Downloads folder and shows them there. |
 | `notifications` | Tells you when a video is saved or a download fails. |
 | Host access to `http://*/*` and `https://*/*` | Any site can play a video: the extension must see a page's media requests and fetch the video from the site that hosts it. |
-| Content script on http(s) pages | Reads the page title and the page's video, source and track elements so detected videos get a name, a duration and the right subtitles, and notices when the page moves to another address without loading, so each page lists its own videos. It never runs page code and is not injected on YouTube. |
+| Content script on http(s) pages | Reads the page title, the page's video, source and track elements, and the author and caption shown with a video, so detected videos get a name, a duration and the right subtitles, and notices when the page moves to another address without loading, so each page lists its own videos. It never runs page code and is not injected on YouTube. |
 | Recorder content scripts (no extra permission) | Declared in the manifest like the content script above, so they need only the host access already listed. Dormant until you press Record; then they pass the video data of that one page load to the extension. Not injected on YouTube; DRM-protected videos are refused. |
 
 ## Children

@@ -948,6 +948,10 @@ the short videos of one platform would work (Phase 1 results).
      and Referer works too (fixture site). Not tried on real sites: B and E, and the replay on D.
    - **3b. Names.** The file name comes from the author and the caption. New texts in all eleven
      languages.
+     **Done 2026-12-23** (ARCHITECTURE "Names"). Read from the text around the player, not from the
+     page's data. No text of the popup had to be added. Tried signed out: in the extension on A (the video being
+     watched) and C (every video of the feed), and the reading alone on the pages of B and D. Not tried: E, whose
+     author is expected in a heading that links to the profile (owner's check).
 4. **Regression and release**: check, e2e (newest Chrome and Chrome 116), each platform by hand,
    docs, GitHub Release, store upload.
 

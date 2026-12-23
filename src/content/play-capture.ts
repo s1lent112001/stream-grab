@@ -1,6 +1,5 @@
-import { pickWatched } from '@/core/detection/watched-video';
 import { METADATA_LIMITS, type PlayedFrameReport } from '@/shared/types/page-metadata';
-import { describeShown, describeVideoElement } from './page-metadata';
+import { describeVideos, watchedVideo } from './page-metadata';
 import { drawVideoFrame } from './player-frame';
 
 /**
@@ -39,12 +38,6 @@ const IDLE_TIMEOUT_MS = 1000;
 
 /** Names what the element plays: its URL, or its length for a player that hands over a `srcObject` (it has no URL). */
 const clipOf = (video: HTMLVideoElement): string => video.currentSrc || `#${Math.round(video.duration)}`;
-
-/** Whether `video` is the one of the page being watched, by the rule the popup's list uses. */
-function isWatched(doc: Document, win: Window, video: HTMLVideoElement): boolean {
-  const shown = [...doc.querySelectorAll('video')].map((element) => ({ element, ...describeShown(element, win), played: element.played.length > 0 }));
-  return pickWatched(shown)?.element === video;
-}
 
 export interface PlaybackWatcher {
   /** The top frame moved to another page of a single-page site at `at` (epoch ms): it has its own frames to send. */
@@ -155,7 +148,7 @@ export function watchPlayback(
       return;
     }
     // The page sent its share: only the video being watched now, looked at a few times (a feed may still scroll to it).
-    if (sent >= CAPTURES_PER_PAGE && !isWatched(doc, win, video)) {
+    if (sent >= CAPTURES_PER_PAGE && watchedVideo(doc, win) !== video) {
       tryAgain(video, src);
       return;
     }
@@ -167,7 +160,8 @@ export function watchPlayback(
       // Past the elements the service worker reads: it could not match it.
       if (index < 0) return;
       sent += 1;
-      report({ index, videos: videos.map((element) => describeVideoElement(doc, element)), dataUrl: result.dataUrl, pageStart });
+      // With the posts (1.6.0): a feed may take the element or its texts away before the popup opens.
+      report({ index, videos: describeVideos(doc, win), dataUrl: result.dataUrl, pageStart });
       return;
     }
     if (result.failure !== 'no-picture') {

@@ -6,6 +6,7 @@ import {
   DRM_SYSTEMS,
   ENCRYPTION_KINDS,
   HIDDEN_REASONS,
+  TITLE_ORIGINS,
   MANIFEST_ROLES,
   MEDIA_PROTOCOLS,
   PROGRESSIVE_CONTAINERS,
@@ -338,6 +339,7 @@ export function parseDetectedStream(raw: unknown): DetectedStream | null {
   for (const [key, value] of Object.entries(optional)) {
     if (value !== undefined) stream[key as keyof typeof optional] = value;
   }
+  if (stream.title !== undefined && isOneOf(raw['titleFrom'], TITLE_ORIGINS)) stream.titleFrom = raw['titleFrom'];
   const durationHint = finiteNumber(raw['durationHint']);
   if (durationHint !== undefined && durationHint > 0) stream.durationHint = durationHint;
   const inspectedAt = finiteNumber(raw['inspectedAt']);

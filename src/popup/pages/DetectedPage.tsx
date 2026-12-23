@@ -24,6 +24,7 @@ import {
   toRequest,
   type StreamChoice,
   savedExtension,
+  withCurrentName,
 } from '../selection';
 
 interface DetectedPageProps {
@@ -142,8 +143,10 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   // Tiêu đề trùng nhau (vd. nhiều stream của cùng một trang): hiện tên file manifest để phân biệt.
   const labelCounts = new Map<string, number>();
   for (const stream of streams) labelCounts.set(streamLabel(stream), (labelCounts.get(streamLabel(stream)) ?? 0) + 1);
-  const choiceOf = (stream: DetectedStream): StreamChoice | undefined =>
-    choices[stream.id] ?? defaultChoice(stream, preference, subtitles.languages);
+  const choiceOf = (stream: DetectedStream): StreamChoice | undefined => {
+    const made = choices[stream.id];
+    return made ? withCurrentName(stream, made) : defaultChoice(stream, preference, subtitles.languages);
+  };
 
   const toggle = <T,>(set: ReadonlySet<T>, value: T, include: boolean): Set<T> => {
     const next = new Set(set);

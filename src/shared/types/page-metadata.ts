@@ -37,6 +37,13 @@ export interface VideoElementInfo {
   shownArea?: number;
   playing?: boolean;
   audible?: boolean;
+  /** Who posted the video, and its caption, from the text around it (1.6.0). In a frame's metadata and a played frame's videos. */
+  post?: VideoPost;
+}
+
+export interface VideoPost {
+  author: string;
+  caption?: string;
 }
 
 /** A schema.org VideoObject in the frame's JSON-LD (1.2.0). */
@@ -146,6 +153,7 @@ export const METADATA_LIMITS = {
   /** Picture URLs (poster, thumbnailUrl, og:image): longer ones are ignored. */
   maxPictureUrlLength: 2048,
   maxOgTypeLength: 50,
+  maxAuthorLength: 60,
 } as const;
 
 /**
@@ -172,6 +180,13 @@ export function cleanText(value: unknown, maxLength: number = METADATA_LIMITS.ma
 
 function positiveNumber(value: unknown, max: number): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= max ? value : undefined;
+}
+
+function parsePost(raw: unknown): VideoPost | undefined {
+  if (!isRecord(raw)) return undefined;
+  const author = cleanText(raw['author'], METADATA_LIMITS.maxAuthorLength);
+  const caption = cleanText(raw['caption']);
+  return author === undefined ? undefined : { author, ...(caption !== undefined ? { caption } : {}) };
 }
 
 function parseVideoInfo(raw: unknown): VideoElementInfo | null {
@@ -205,6 +220,8 @@ function parseVideoInfo(raw: unknown): VideoElementInfo | null {
     if (raw['playing'] === true) info.playing = true;
     if (raw['audible'] === true) info.audible = true;
   }
+  const post = parsePost(raw['post']);
+  if (post !== undefined) info.post = post;
   return info;
 }
 

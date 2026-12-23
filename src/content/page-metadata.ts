@@ -6,7 +6,9 @@ import {
   type VideoElementInfo,
   type VideoObjectInfo,
 } from '@/shared/types/page-metadata';
+import { pickWatched } from '@/core/detection/watched-video';
 import { isRecord } from '@/shared/utils/guards';
+import { describePost } from './post-text';
 
 /**
  * Reads title information from the current frame. Only reads the DOM and
@@ -142,13 +144,34 @@ export function describeShown(video: HTMLVideoElement, win: Window): Pick<VideoE
   return { shownArea, ...(!video.paused && !video.ended ? { playing: true } : {}), ...(!video.muted && video.volume > 0 ? { audible: true } : {}) };
 }
 
+/** The one of the page being watched, by the rule the popup's list uses. */
+export function watchedVideo(doc: Document, win: Window): HTMLVideoElement | undefined {
+  return pickWatched([...doc.querySelectorAll('video')].map((element) => ({ element, ...describeShown(element, win), played: element.played.length > 0 })))?.element;
+}
+
+/** Each video of the page (at most `maxVideos`), with the post it belongs to. */
+export function describeVideos(doc: Document, win: Window): VideoElementInfo[] {
+  const watched = watchedVideo(doc, win);
+  return [...doc.querySelectorAll('video')].slice(0, METADATA_LIMITS.maxVideos).map((video) => {
+    const info = describeVideoElement(doc, video);
+    // Without a length it is matched to no video of the list.
+    if (info.duration === undefined) return info;
+    try {
+      const post = describePost(doc, win, video, video === watched);
+      return post === undefined ? info : { ...info, post };
+    } catch {
+      // Whatever a page's text is made of, previews and recording need the rest.
+      return info;
+    }
+  });
+}
+
 export function collectFrameMetadata(doc: Document, win: Window): FrameMetadata {
+  const elements = [...doc.querySelectorAll('video')];
   const metadata: FrameMetadata = {
     url: win.location.href,
     isTopFrame: win.top === win,
-    videos: [...doc.querySelectorAll('video')]
-      .slice(0, METADATA_LIMITS.maxVideos)
-      .map((video) => ({ ...describeVideoElement(doc, video), ...describeShown(video, win) })),
+    videos: describeVideos(doc, win).map((info, index) => ({ ...info, ...describeShown(elements[index]!, win) })),
   };
   const documentTitle = cleanText(doc.title);
   const socialTitle =

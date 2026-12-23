@@ -1,0 +1,283 @@
+import { cleanText, METADATA_LIMITS, type VideoPost } from '@/shared/types/page-metadata';
+
+/**
+ * Who posted a video of a feed, and its caption (1.6.0), read from the text around the `<video>`: the
+ * page's title is the same for every video of a feed. Rules for any site, no list of sites: the
+ * author is a link to a profile (`/@name`, a link whose text is its path, a heading that links to a
+ * page of the first level) or a text `@name`; the caption is the first line of text after it that is
+ * no label, date or number. Nothing that looks like an author, no answer: a wrong name is worse than
+ * the page's title.
+ */
+
+/** Never read as author or caption: controls, times, pictures. */
+const UNREAD = 'button, input, textarea, time, video, svg, script, style, noscript, [aria-hidden="true"]';
+const MENU = 'nav, [role="navigation"], [role="menu"], [role="tablist"]';
+/** Around the content of the page, not one of its videos: a name found there is the site's own. */
+const PAGE = 'main, [role="main"], nav, [role="navigation"]';
+/** "69.4K", "· 3d", "1,953", "01:42 / 02:24". */
+const COUNT = /^[\p{N}\p{P}\p{S}\s]*\p{L}{0,2}$/u;
+/** "· 2025年11月23日", "3 weeks ago", "vor 3 Wochen", "23 December 2025", "Dec 21, 2025"; not "10 tips for cats". */
+const DATE = new RegExp(
+  `^[\\p{P}\\p{S}\\s]*(?:${[
+    '(?:\\p{N}+[年月日号]\\s*)+',
+    '(?:vor |hace |há |il y a )?\\p{N}+\\s?(?:[\\p{sc=Latn}\\p{sc=Cyrl}]{1,10}|[\\p{sc=Thai}\\p{M}]{1,20})(?: (?:ago|trước|lalu|назад|atrás|temu|önce|fa))?',
+    '\\p{N}{1,2}\\.? (?:de )?\\p{L}{3,10}\\.?,?(?: de)? \\p{N}{4}',
+    '\\p{L}{3,10}\\.? \\p{N}{1,2}(?:, \\p{N}{4})?',
+  ].join('|')})(?:\\s*\\p{N}{1,2}:\\p{N}{2})?$`,
+  'u',
+);
+/** Links and texts looked at for one video: a feed's item has far fewer. */
+const MAX_LINKS = 200;
+const MAX_TEXTS = 400;
+const MAX_LEVELS = 40;
+const MAX_AUTHOR_LENGTH = 60;
+/** Shorter (a letter of a script without spaces counts twice), it is a label or a date rather than a caption. */
+const MIN_CAPTION_WIDTH = 9;
+/** A later text this many times as long is the caption: the first one was a label ("Replying to @name"). */
+const MUCH_LONGER = 3;
+/** One word up to this long in an element that acts as a button is its label ("Following"); captions can be pressed, too. */
+const MAX_LABEL_LENGTH = 13;
+
+/** First levels of a site that are nobody's page. */
+const NOBODY = /^(?:log-?in|sign-?in|sign-?up|register|accounts?|watch|video|reel)$/;
+
+interface Author {
+  /** Where its name stands. */
+  element: Element;
+  name: string;
+  /** The same for two links to one profile. */
+  key: string;
+  /**
+   * `at`: by an `@`, a name anywhere. The others may be any link of the site, and count only in a feed:
+   * `plain`, the text is the path; `heading`, a heading that links to a page of the first level.
+   */
+  by: 'at' | 'plain' | 'heading';
+}
+
+const textOf = (node: Node): string => node.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+const bare = (name: string): string => name.replace(/^@\s*/, '');
+
+const pathParts = (pathname: string): string[] =>
+  pathname
+    .split('/')
+    .filter((part) => part !== '')
+    .map((part) => {
+      try {
+        return decodeURIComponent(part);
+      } catch {
+        return part;
+      }
+    });
+
+/** A page of this site a link leads to, its path in parts. */
+function sitePage(doc: Document, link: Element): { parts: string[]; key: string } | undefined {
+  let url: URL;
+  try {
+    url = new URL(link.getAttribute('href') ?? '', doc.baseURI);
+  } catch {
+    return undefined;
+  }
+  if (url.host !== new URL(doc.baseURI).host) return undefined;
+  const parts = pathParts(url.pathname);
+  // `/profile.php?id=1`: the page is the same for everybody.
+  const id = url.searchParams.get('id');
+  return parts.length === 0 ? undefined : { parts, key: `${parts.join('/').toLowerCase()}${id === null ? '' : `?${id}`}` };
+}
+
+function linkedAuthor(doc: Document, link: Element): Author | undefined {
+  if (link.closest(MENU)) return undefined;
+  const text = textOf(link);
+  const name = bare(text);
+  if (name === '' || name.length > MAX_AUTHOR_LENGTH) return undefined;
+  const page = sitePage(doc, link);
+  if (!page || page.parts.length > 2) return undefined;
+  const { parts, key } = page;
+  const sure = text.startsWith('@') || (parts.length === 1 && /^@./.test(parts[0] ?? ''));
+  // Not the title of a page that links to itself.
+  const heading = parts.length === 1 && link.closest('h1, h2, h3, h4') !== null && parts.join('/') !== pathParts(new URL(doc.URL).pathname).join('/');
+  // By its exact letters: a menu's "Explore" leads to `/explore`.
+  const by = sure ? 'at' : name === parts[0] ? 'plain' : heading ? 'heading' : undefined;
+  return by && { element: link, name, key, by };
+}
+
+/** A name that is text only: "@name", maybe in several elements. */
+function writtenAuthor(text: Text, scope: Element): Author | undefined {
+  let element = text.parentElement;
+  if (!element || element.closest(`a, ${UNREAD}, ${MENU}`)) return undefined;
+  const named = (of: Element) => /^@\s*[^\s@#·•|][^@#·•|]*$/u.test(textOf(of)) && textOf(of).length <= MAX_AUTHOR_LENGTH;
+  while (element.parentElement && element.parentElement !== scope && scope.contains(element.parentElement) && textOf(element) === '@') element = element.parentElement;
+  if (!named(element)) return undefined;
+  const name = bare(textOf(element));
+  return { element, name, key: `@${name.toLowerCase()}`, by: 'at' };
+}
+
+function textsOf(doc: Document, scope: Element): Text[] {
+  const walker = doc.createTreeWalker(scope, 4 /* NodeFilter.SHOW_TEXT */);
+  const texts: Text[] = [];
+  while (texts.length < MAX_TEXTS && walker.nextNode()) {
+    const text = walker.currentNode as Text;
+    if (text.data.trim() !== '') texts.push(text);
+  }
+  return texts;
+}
+
+const precedes = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & 4) /* Node.DOCUMENT_POSITION_FOLLOWING */ !== 0;
+
+/** The authors named in `scope`, in document order. */
+function authorsIn(doc: Document, scope: Element, texts: readonly Text[]): Author[] {
+  const linked = [...scope.querySelectorAll('a[href]')].slice(0, MAX_LINKS).flatMap((link) => linkedAuthor(doc, link) ?? []);
+  const written = texts.filter((text) => text.data.trimStart().startsWith('@')).flatMap((text) => writtenAuthor(text, scope) ?? []);
+  return [...linked, ...written].sort((a, b) => (a.element === b.element ? 0 : precedes(a.element, b.element) ? -1 : 1));
+}
+
+const isInline = (win: Window, node: Node): boolean =>
+  node.nodeType === 3 /* TEXT_NODE */ ||
+  node.nodeType === 8 /* COMMENT_NODE: some frameworks put them between texts */ ||
+  (node.nodeType === 1 /* ELEMENT_NODE */ && /^(?:inline|contents)/.test(win.getComputedStyle(node as Element).display));
+
+/** The line of text a node is in: the pieces beside each other that no block breaks. */
+function lineOf(win: Window, node: Node): Node[] {
+  if (!isInline(win, node)) return [node];
+  let top = node;
+  while (top.parentElement && isInline(win, top.parentElement)) top = top.parentElement;
+  const line = [top];
+  for (let before = top.previousSibling; before && isInline(win, before); before = before.previousSibling) line.unshift(before);
+  for (let after = top.nextSibling; after && isInline(win, after); after = after.nextSibling) line.push(after);
+  return line;
+}
+
+/** The name is a line of its own, as over a post or a comment; one inside a sentence is a mention. */
+const standsAlone = (win: Window, { element }: Author): boolean => bare(lineOf(win, element).map(textOf).join('')) === bare(textOf(element));
+
+/** The text as it reads, without controls and the author's name; a line break is a space. */
+function readText(nodes: Iterable<Node>, own: readonly Author[]): string {
+  let out = '';
+  for (const node of nodes) {
+    if (node.nodeType === 3 /* TEXT_NODE */) out += node.textContent;
+    else if (node.nodeType === 1 /* ELEMENT_NODE */) {
+      const element = node as Element;
+      if (element.tagName === 'BR') out += ' ';
+      else if (!element.matches(UNREAD) && !own.some((author) => author.element === element)) out += readText(element.childNodes, own);
+    }
+  }
+  return out;
+}
+
+/** The letters of a name: "Ann Lee" is written "annlee" in a link. */
+const lettersOf = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** The name stands inside a sentence: words before it on its line that are neither a link to the same page nor the same name in full. */
+function isMention(win: Window, { element, name }: Author): boolean {
+  const href = element.getAttribute('href');
+  const before = lineOf(win, element).filter((node) => node === element || node.contains(element) || precedes(node, element));
+  const wordsBefore = (node: Node): string => {
+    if (node === element || !(node.contains(element) || precedes(node, element))) return '';
+    if (node.nodeType === 3 /* TEXT_NODE */) return node.textContent ?? '';
+    if (node.nodeType !== 1 /* ELEMENT_NODE */ || (node as Element).matches(UNREAD) || (href !== null && (node as Element).getAttribute('href') === href)) return '';
+    return [...node.childNodes].map(wordsBefore).join('');
+  };
+  const words = lettersOf(before.map(wordsBefore).join(''));
+  return words !== '' && words !== lettersOf(name);
+}
+
+const isShown = (element: Element): boolean => typeof element.checkVisibility !== 'function' || element.checkVisibility({ checkVisibilityCSS: true });
+
+const widthOf = (text: string): number =>
+  [...text].reduce((sum, letter) => sum + (/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u.test(letter) ? 2 : /[\p{L}\p{N}#]/u.test(letter) ? 1 : 0), 0);
+
+/** A number, a time, a date, or too short to say anything. */
+const isLabel = (text: string): boolean => COUNT.test(text) || DATE.test(text) || widthOf(text) < MIN_CAPTION_WIDTH;
+
+/** The first line after the author's name that reads as a caption, up to the next name that stands alone (another post, a comment). */
+function captionAfter(doc: Document, win: Window, scope: Element, author: Author, authors: readonly Author[], texts: readonly Text[]): string | undefined {
+  const own = authors.filter(({ key }) => key === author.key);
+  // Also a name no rule knows as one ("Bob Smith" leading to `/bob.7`): a link to a page of the first level that has its line for itself.
+  const [first] = sitePage(doc, author.element)?.parts ?? [];
+  const links = [...scope.querySelectorAll('a[href]')].slice(0, MAX_LINKS).flatMap((element): Author[] => {
+    const page = sitePage(doc, element);
+    const name = bare(textOf(element));
+    if (page?.parts.length !== 1 || page.key === author.key || (page.key === page.parts[0]?.toLowerCase() && page.parts[0] === first)) return [];
+    // One word that is not in the link is a label: "Follow" leading to `/login`.
+    const person = !NOBODY.test(page.parts[0]?.toLowerCase() ?? '') && !name.startsWith('#') && !COUNT.test(name) && !DATE.test(name) && (name.includes(' ') || page.key.includes(name.toLowerCase()));
+    return person ? [{ element, name, key: page.key, by: 'plain' }] : [];
+  });
+  const next = [...links, ...authors.filter(({ key }) => key !== author.key)]
+    .filter((other) => precedes(author.element, other.element) && standsAlone(win, other))
+    .reduce<Author | undefined>((first, other) => (first && precedes(first.element, other.element) ? first : other), undefined);
+  let caption: string | undefined;
+  let line: Node[] = [];
+  for (const text of texts) {
+    const parent = text.parentElement;
+    if (!parent || !precedes(author.element, text) || line.some((node) => node.contains(text))) continue;
+    if (next && !precedes(text, next.element)) break;
+    if (parent.closest(UNREAD) || own.some(({ element }) => element.contains(text))) continue;
+    line = lineOf(win, text);
+    const read = cleanText(readText(line, own));
+    if (read === undefined || isLabel(read) || !isShown(parent)) continue;
+    if (parent.closest('[role="button"]') && !/[\s#]/.test(read) && read.length <= MAX_LABEL_LENGTH) continue;
+    if (caption === undefined || widthOf(read) >= widthOf(caption) * MUCH_LONGER) caption = read;
+  }
+  return caption;
+}
+
+/** What is made the same way beside an element of a list. Plain `<div>`s in a row are no list. */
+const likeIt = (element: Element): Element[] =>
+  element.className === '' && !/^(?:ARTICLE|LI|SECTION)$/.test(element.tagName)
+    ? []
+    : [...(element.parentElement?.children ?? [])].filter((other) => other !== element && other.tagName === element.tagName && other.className === element.className);
+
+const isListItem = (element: Element): boolean => likeIt(element).length > 0;
+
+/** Inside a post: an `<article>`, or one of a list. */
+function inPost(scope: Element): boolean {
+  for (let element: Element | null = scope; element && !element.matches(PAGE) && element !== scope.ownerDocument.body; element = element.parentElement) {
+    if (element.tagName === 'ARTICLE' || isListItem(element)) return true;
+  }
+  return false;
+}
+
+/** Inside an item of a feed: another item has a video, or (a feed of pictures and videos) a post by someone named the same way. */
+function inFeed(doc: Document, scope: Element): boolean {
+  const isPost = (item: Element) =>
+    item.querySelector('video') !== null ||
+    (/^(?:ARTICLE|LI)$/.test(item.tagName) && [...item.querySelectorAll('a[href]')].slice(0, MAX_LINKS).some((link) => linkedAuthor(doc, link)?.by === 'plain'));
+  for (let element: Element | null = scope; element && !element.matches(PAGE) && element !== scope.ownerDocument.body; element = element.parentElement) {
+    if (likeIt(element).some(isPost)) return true;
+  }
+  return false;
+}
+
+/**
+ * The post `video` belongs to. Outside the video's own item of a list, only for the one being watched
+ * once it played, and when the text there names one author (measured: one platform keeps the names of
+ * the current post in a panel of its own, and loads the next video beside a post without one).
+ */
+export function describePost(doc: Document, win: Window, video: HTMLVideoElement, watched: boolean): VideoPost | undefined {
+  /** The text looked at is outside the video's own item. */
+  let left = false;
+  let scope = video.parentElement;
+  for (let level = 0; scope && scope !== doc.body && level < MAX_LEVELS; level += 1, scope = scope.parentElement) {
+    if (scope.matches(PAGE) || scope.querySelector(PAGE)) return undefined;
+    if (scope.querySelectorAll('video').length > 1) left = true;
+    if (left && !(watched && video.played.length > 0)) return undefined;
+    if (textOf(scope) !== '') {
+      const texts = textsOf(doc, scope);
+      // On an ordinary page a link of the site (a category, a related film) looks the same as a plain name.
+      const feed = !left && inFeed(doc, scope);
+      const authors = authorsIn(doc, scope, texts).filter(({ by }) => by === 'at' || feed);
+      const [author] = authors;
+      // Someone mentioned in the caption: the author is named further out, if at all.
+      if (author && !isMention(win, author)) {
+        const own = !left && author.by !== 'heading' && inPost(scope);
+        if (!own && authors.some((other) => other.key !== author.key && standsAlone(win, other))) return undefined;
+        const name = cleanText(author.name, METADATA_LIMITS.maxAuthorLength);
+        if (name === undefined) return undefined;
+        const caption = captionAfter(doc, win, scope, author, authors, texts);
+        return caption === undefined ? { author: name } : { author: name, caption };
+      }
+    }
+    if (isListItem(scope)) left = true;
+  }
+  return undefined;
+}
