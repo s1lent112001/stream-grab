@@ -228,6 +228,12 @@ export class RequestContextRules {
     return this.#needsContext.has(parsed.hostname) || this.appliesTo(url, context);
   }
 
+  /** Whether the host of `url` refused a plain check that the page's context got through (`ruleHelped`). */
+  refusesPlain(url: string): boolean {
+    const parsed = parseHttpUrl(url);
+    return parsed !== null && this.#needsContext.has(parsed.hostname);
+  }
+
   /** The host refused a plain check of `url` that the page's context got through: its later checks ask with the rule. */
   ruleHelped(url: string): void {
     const parsed = parseHttpUrl(url);

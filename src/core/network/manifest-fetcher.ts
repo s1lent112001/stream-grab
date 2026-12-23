@@ -23,6 +23,8 @@ export interface ContextDeps {
   ruleFirst?: (url: string, context: RequestContext) => boolean;
   /** A plain request was refused and the one with the page's context got through (RequestContextRules.ruleHelped). */
   ruleHelped?: (url: string, context: RequestContext) => void;
+  /** The host of `url` refused a plain request before (RequestContextRules.refusesPlain). */
+  refusesPlain?: (url: string) => boolean;
 }
 
 /**

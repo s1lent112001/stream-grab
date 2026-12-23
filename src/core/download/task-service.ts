@@ -2,7 +2,7 @@ import { TextError } from '@/shared/i18n/text-error';
 import { errorText, note, type Text } from '@/shared/i18n/text';
 import { BLOCKED_SITE_MESSAGE, involvesBlockedSite } from '@/core/detection/blocked-sites';
 import { fileOfVariant, hasSound, soundFileOf } from '@/core/detection/video-files';
-import { isPageSubtitleId, PROGRESSIVE_VARIANT_ID, type DetectedStream, type TrackFile, type VariantSummary } from '@/core/models/detected-stream';
+import { isEmptyRequestContext, isPageSubtitleId, PROGRESSIVE_VARIANT_ID, type DetectedStream, type TrackFile, type VariantSummary } from '@/core/models/detected-stream';
 import {
   ACTIVE_TASK_STATUSES,
   type DownloadRequest,
@@ -328,6 +328,9 @@ export class TaskService {
     const title = stream.title ?? (fileNameOf(url) || 'video');
     const wanted = request.fileName.trim() === '' ? defaultBaseName(title, severalQualities(stream) ? label : undefined) : sanitizeBaseName(request.fileName);
     const now = this.#now();
+    const context = chosen?.requestContext ?? stream.requestContext;
+    // Known to refuse Chrome's own download (1.6.0): not tried, it would save (or ask where to save) a web page first.
+    const fetch = file.needsContext === true && !isEmptyRequestContext(context) ? 'extension' : 'browser';
     const task: DownloadTask = {
       id: this.#newId(),
       createdAt: now,
@@ -336,7 +339,7 @@ export class TaskService {
       source: { protocol: 'progressive', manifestUrl: url, title, tabId: stream.tabId, streamId: stream.id },
       selection: { variantId: request.variantId, variantLabel: label, ...pictureOf(variant), audioTrackIds: [], audioTrackNames: [] },
       output: { baseName: uniqueBaseName(wanted, taken), format: settings.outputFormat },
-      progressive: { container: file.container, fetch: 'browser', ...(file.bytes !== undefined ? { bytes: file.bytes } : {}) },
+      progressive: { container: file.container, fetch, ...(file.bytes !== undefined ? { bytes: file.bytes } : {}) },
     };
     if (stream.pageUrl !== undefined) task.source.pageUrl = stream.pageUrl;
     const durationSec = file.durationSec ?? stream.durationHint;
@@ -348,7 +351,7 @@ export class TaskService {
     if (active.some((other) => isSameDownload(other, task))) {
       throw new RequestError(note('errAlreadyQueued'));
     }
-    return { task, context: chosen?.requestContext ?? stream.requestContext };
+    return { task, context };
   }
 
   /** A video whose picture and sound a player loaded as two files (1.6.0): downloaded as two tracks and merged like a stream. */

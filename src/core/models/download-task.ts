@@ -12,7 +12,8 @@ import type { RecordingEndReason } from '@/core/recording/recording-journal';
  * - `extension`: the offscreen engine fetches the file with the page's
  *   Referer/Origin (the same DNR leases as segments) and hands it to Chrome as
  *   a blob: URL, like a merged video. Used when the server refused the
- *   browser's download and the task has a request context to replay.
+ *   browser's download, or its check already showed that it would (1.6.0), and the task has a request
+ *   context to replay.
  */
 export const PROGRESSIVE_FETCHES = ['browser', 'extension'] as const;
 export type ProgressiveFetch = (typeof PROGRESSIVE_FETCHES)[number];

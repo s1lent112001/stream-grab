@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TASK_STATUSES, type DownloadTask, type TaskProgress } from '@/core/models/download-task';
+import { defaultBaseName } from '@/core/download/file-name';
 import type { MediaAnalysis } from '@/core/models/media-info';
 import {
   completedFacts,
@@ -183,6 +184,10 @@ describe('completed items', () => {
     expect(completedFacts(saved({}, MB, '/d/Lecture 3.mkv')).fileName).toBe('Lecture 3.mkv');
     expect(fileNameAddsInfo('Movie', 'Movie.mp4')).toBe(false);
     expect(fileNameAddsInfo('Phim hay', 'phim_hay_720p.mp4')).toBe(false);
+    expect(fileNameAddsInfo('Phim hay nhất – Tập Đầu', 'phim_hay_nhat_tap_dau_720p.mp4')).toBe(false);
+    // A name made from a long title is cut.
+    const long = `Ann - ${'một câu dài '.repeat(12)}`;
+    expect(fileNameAddsInfo(long, `${defaultBaseName(long, '720p')}.mp4`)).toBe(false);
   });
 
   it('falls back to the selection when no analysis is stored, and handles audio-only files', () => {

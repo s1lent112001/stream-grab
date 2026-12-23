@@ -201,6 +201,10 @@ describe('inspectProgressiveFile', () => {
     expect(acquireContext).toHaveBeenCalledWith(URL_MP4, context, expect.any(AbortSignal));
     expect(release).toHaveBeenCalledOnce();
     expect(server.sent()).toBeLessThanOrEqual(FILE_SNIFF_BYTES);
+
+    // Straight to the context because the host refused a plain check before, not for another page's rule (1.6.0).
+    const known = await inspectProgressiveFile({ fetch: server.fetch, acquireContext, ruleFirst: () => true, refusesPlain: () => true }, URL_MP4, context);
+    expect(known).toMatchObject({ kind: 'progressive', info: { needsContext: true } });
   });
 
   it('does not download a whole file whose server ignores ranges, and takes its size from Content-Length', async () => {
@@ -300,7 +304,9 @@ describe('inspectProgressiveFile', () => {
     const context = { referer: 'https://site.example/watch/1' };
     const video = serve({ body: files.mp4FastStart, ranges: true, headers: { 'content-type': 'video/mp4' } });
     const acquireContext = vi.fn(() => Promise.resolve(() => Promise.resolve()));
-    expect(await inspectProgressiveFile({ fetch: video.fetch, acquireContext }, URL_MP4, context)).toMatchObject({ kind: 'progressive' });
+    const plain = await inspectProgressiveFile({ fetch: video.fetch, acquireContext }, URL_MP4, context);
+    expect(plain).toMatchObject({ kind: 'progressive' });
+    expect(plain.kind === 'progressive' && 'needsContext' in plain.info).toBe(false);
     expect(acquireContext).not.toHaveBeenCalled();
 
     for (const refusal of [
@@ -317,7 +323,7 @@ describe('inspectProgressiveFile', () => {
       });
       const fetch = vi.fn<FetchFunction>((url, init) => (ruled ? video.fetch(url, init) : refusal.fetch(url, init)));
       const ruleHelped = vi.fn();
-      expect(await inspectProgressiveFile({ fetch, acquireContext: lease, ruleHelped }, URL_MP4, context)).toMatchObject({ kind: 'progressive' });
+      expect(await inspectProgressiveFile({ fetch, acquireContext: lease, ruleHelped }, URL_MP4, context)).toMatchObject({ kind: 'progressive', info: { needsContext: true } });
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(lease).toHaveBeenCalledOnce();
       expect(ruleHelped).toHaveBeenCalledWith(URL_MP4, context);

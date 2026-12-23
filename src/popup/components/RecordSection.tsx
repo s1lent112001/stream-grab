@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { defaultBaseName } from '@/core/download/file-name';
 import type { RecordableVideo } from '@/core/recording/recordable-videos';
 import { describeError, t } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
@@ -66,7 +67,7 @@ export function RecordSection({ tabId, liveHint, onStarted }: RecordSectionProps
       tabId,
       frameId: video.frameId,
       videoIndex: video.videoIndex,
-      ...(video.title ? { fileName: video.title } : {}),
+      ...(video.title ? { fileName: defaultBaseName(video.title) } : {}),
       ...(live ? { live: true } : speed === '1' ? {} : { rate: Number(speed) }),
     }).then(
       () => {

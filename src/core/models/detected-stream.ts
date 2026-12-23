@@ -36,6 +36,11 @@ export interface ProgressiveInfo {
   bytes?: number;
   /** The server answered a byte-range request with 206 Partial Content. */
   acceptsRanges?: boolean;
+  /**
+   * The server gave the file to a request with the page's Referer/Origin, after it refused one without
+   * them (1.6.0): Chrome's own download, which cannot send them, would save a web page instead.
+   */
+  needsContext?: boolean;
   /** Name the server suggests (Content-Disposition) or the last path segment of the URL. */
   fileName?: string;
   /**

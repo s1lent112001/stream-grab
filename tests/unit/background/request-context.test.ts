@@ -93,12 +93,15 @@ describe('RequestContextRules', () => {
     expect(rules.ruleFirst('https://example.com/a.m3u8', referer)).toBe(false);
     const release = await rules.acquire('https://example.com/b.mp4', other);
     expect(rules.ruleFirst('https://example.com/a.m3u8', referer)).toBe(true);
+    expect(rules.refusesPlain('https://example.com/a.m3u8')).toBe(false);
     // A rule of the check's own context sets what it would set itself: a plain request is fine.
     expect(rules.ruleFirst('https://example.com/a.m3u8', other)).toBe(false);
     await release();
 
     rules.ruleHelped('https://cdn.example/v/1.m3u8');
     expect(rules.ruleFirst('https://cdn.example/v/2.m3u8', referer)).toBe(true);
+    expect(rules.refusesPlain('https://cdn.example/v/2.m3u8')).toBe(true);
+    expect(rules.refusesPlain('not a url')).toBe(false);
     expect(rules.ruleFirst('https://img.cdn.example/p.jpg', referer)).toBe(false);
     expect(rules.ruleFirst('not a url', referer)).toBe(false);
     // Remembered hosts are capped, the least recently marked forgotten first.

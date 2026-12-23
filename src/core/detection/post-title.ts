@@ -1,11 +1,14 @@
+import { unstyled } from '@/core/download/file-name';
 import type { VideoPost } from '@/shared/types/page-metadata';
 
 /**
  * The title of a video of a feed (1.6.0): "Author - caption". The download's file name is made from it
- * (`defaultBaseName`), so what a name has no use for is left out: links, and the tags after the text.
+ * (`defaultBaseName`, which cuts it shorter still), so what a name has no use for is left out: links, emoji, the tags after the text.
  */
 
 const MAX_CAPTION_LENGTH = 120;
+/** Emoji and other pictures, with what joins and colours them; not the digit of a keycap ("1️⃣"). */
+const PICTURES = /(?:\p{So}|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator})(?:\u200D|\uFE0E|\uFE0F)*|\uFE0E|\uFE0F|\u20E3/gu;
 /** Also one without its scheme, as pages shorten them: "site.example/abc". */
 const LINK = /https?:\/\/\S+|(?<![\p{L}\p{N}@])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\/\S*/gu;
 const TAGS_AT_END = /(?:\s*#[\p{L}\p{N}\p{M}_]+)+\s*$/u;
@@ -23,14 +26,18 @@ function shorten(text: string): string {
   return `${(space > cut.length * 0.7 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-export function postTitle({ author, caption = '' }: VideoPost): string {
-  const text = caption
-    .replace(LINK, ' ')
+const plainly = (text: string): string =>
+  unstyled(text)
+    .replace(PICTURES, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .replace(CUT_AT_END, '');
+    .trim();
+
+export function postTitle({ author, caption = '' }: VideoPost): string {
+  // A name of emoji only is better than none.
+  const name = plainly(author) || author;
+  const text = plainly(caption.replace(LINK, ' ')).replace(CUT_AT_END, '');
   const plain = text.replace(TAGS_AT_END, '').replace(DOTS_AT_END, '').replace(/[\s:,;\-–—|]+$/u, '');
   // A caption of tags only keeps them: they say more than nothing.
   const words = shorten(plain || text);
-  return words === '' ? author : `${author} - ${words}`;
+  return words === '' ? name : `${name} - ${words}`;
 }

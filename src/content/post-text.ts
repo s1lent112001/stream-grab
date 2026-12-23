@@ -37,6 +37,8 @@ const MIN_CAPTION_WIDTH = 9;
 const MUCH_LONGER = 3;
 /** One word up to this long in an element that acts as a button is its label ("Following"); captions can be pressed, too. */
 const MAX_LABEL_LENGTH = 13;
+/** Longer, an element that acts as a button inside a line is a part of its text. */
+const MAX_BUTTON_LENGTH = 20;
 
 /** First levels of a site that are nobody's page. */
 const NOBODY = /^(?:log-?in|sign-?in|sign-?up|register|accounts?|watch|video|reel)$/;
@@ -158,6 +160,8 @@ function readText(nodes: Iterable<Node>, own: readonly Author[]): string {
     else if (node.nodeType === 1 /* ELEMENT_NODE */) {
       const element = node as Element;
       if (element.tagName === 'BR') out += ' ';
+      // "See more" at the end of the line; a caption that can be pressed is inside such an element instead.
+      else if (element.matches('[role="button"]') && textOf(element).length <= MAX_BUTTON_LENGTH) out += ' ';
       else if (!element.matches(UNREAD) && !own.some((author) => author.element === element)) out += readText(element.childNodes, own);
     }
   }

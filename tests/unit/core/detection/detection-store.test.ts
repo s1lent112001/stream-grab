@@ -110,6 +110,7 @@ describe('parseStoredTabDetections', () => {
             mimeType: 'video/webm',
             bytes: 52_428_800,
             acceptsRanges: true,
+            needsContext: true,
             fileName: 'clip.webm',
             durationSec: 12.5,
             width: 640,
@@ -121,7 +122,7 @@ describe('parseStoredTabDetections', () => {
           ...file,
           id: 'p2',
           hidden: 'spam',
-          progressive: { container: 'mp4', bytes: -5, acceptsRanges: 'yes', mimeType: 42, durationSec: 0, width: 1.5, height: '360' },
+          progressive: { container: 'mp4', bytes: -5, acceptsRanges: 'yes', needsContext: 'yes', mimeType: 42, durationSec: 0, width: 1.5, height: '360' },
         },
         { ...file, id: 'p3', progressive: { container: 'mkv' } },
         { ...file, id: 'p4' },
@@ -131,7 +132,7 @@ describe('parseStoredTabDetections', () => {
       [
         'p1',
         'short-clip',
-        { container: 'webm', mimeType: 'video/webm', bytes: 52_428_800, acceptsRanges: true, fileName: 'clip.webm', durationSec: 12.5, width: 640, height: 360 },
+        { container: 'webm', mimeType: 'video/webm', bytes: 52_428_800, acceptsRanges: true, needsContext: true, fileName: 'clip.webm', durationSec: 12.5, width: 640, height: 360 },
       ],
       ['p2', undefined, { container: 'mp4' }],
     ]);

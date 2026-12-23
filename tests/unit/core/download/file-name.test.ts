@@ -50,9 +50,26 @@ describe('defaultBaseName', () => {
     expect(defaultBaseName('  Big   Buck: Bunny! (2008) ', '720p60')).toBe('Big_Buck_Bunny_2008_720p60');
   });
 
-  it('keeps letters of any script', () => {
-    expect(defaultBaseName('Phim hay nhất – Tập 1', '1080p')).toBe('Phim_hay_nhất_Tập_1_1080p');
+  it('takes the accents off Latin letters, not their case (1.6.0)', () => {
+    expect(defaultBaseName('Phim hay nhất – Tập 1', '1080p')).toBe('Phim_hay_nhat_Tap_1_1080p');
+    expect(defaultBaseName('Đường về nhà Ở ƯỚC MƠ')).toBe('Duong_ve_nha_O_UOC_MO');
+    expect(defaultBaseName('Phim 𝗛𝗗')).toBe('Phim_HD');
+    // Also typed as letters followed by their accents.
+    expect(defaultBaseName('Tiếng Việt'.normalize('NFD'))).toBe('Tieng_Viet');
+    expect(defaultBaseName('Café Ærø – Straße, İstanbul')).toBe('Cafe_AEro_Strasse_Istanbul');
+  });
+
+  it('keeps letters of any other script, with their marks', () => {
+    expect(defaultBaseName('ガンダム Йога ก็ดี')).toBe('ガンダム_Йога_ก็ดี');
     expect(defaultBaseName('進撃の巨人 第1話', '720p')).toBe('進撃の巨人_第1話_720p');
+  });
+
+  it('cuts a long title between two words, and anywhere in a script without spaces (1.6.0)', () => {
+    const name = defaultBaseName('Một câu chuyện rất dài '.repeat(8), '720p');
+    expect(name).toMatch(/^(?:Mot_cau_chuyen_rat_dai_)+(?:Mot_)?(?:cau_)?(?:chuyen_)?(?:rat_)?720p$/);
+    expect(name.length).toBeLessThanOrEqual(85);
+    expect([...defaultBaseName('長'.repeat(200))]).toHaveLength(80);
+    expect(defaultBaseName('a'.repeat(80))).toBe('a'.repeat(80));
   });
 
   it('handles missing titles and labels', () => {

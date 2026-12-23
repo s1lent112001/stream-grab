@@ -239,6 +239,7 @@ export function parseProgressiveInfo(raw: unknown): ProgressiveInfo | undefined 
   const bytes = finiteNumber(raw['bytes']);
   if (bytes !== undefined && bytes > 0 && Number.isInteger(bytes)) info.bytes = bytes;
   if (typeof raw['acceptsRanges'] === 'boolean') info.acceptsRanges = raw['acceptsRanges'];
+  if (raw['needsContext'] === true) info.needsContext = true;
   const fileName = optionalString(raw['fileName']);
   if (fileName !== undefined && fileName.length <= 255) info.fileName = fileName;
   const durationSec = finiteNumber(raw['durationSec']);

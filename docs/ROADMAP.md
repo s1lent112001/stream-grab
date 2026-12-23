@@ -950,8 +950,9 @@ the short videos of one platform would work (Phase 1 results).
      languages.
      **Done 2026-12-23** (ARCHITECTURE "Names"). Read from the text around the player, not from the
      page's data. No text of the popup had to be added. Tried signed out: in the extension on A (the video being
-     watched) and C (every video of the feed), and the reading alone on the pages of B and D. Not tried: E, whose
-     author is expected in a heading that links to the profile (owner's check).
+     watched) and C (every video of the feed), and the reading alone on the pages of B and D. E checked by the owner:
+     videos watched or being watched have their names, those only loaded ahead keep the page's title
+     (accepted 2026-12-23). File names have no accents, and `_` between the words.
 4. **Regression and release**: check, e2e (newest Chrome and Chrome 116), each platform by hand,
    docs, GitHub Release, store upload.
 

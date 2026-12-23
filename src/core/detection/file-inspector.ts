@@ -1,6 +1,6 @@
 import { note, type Text } from '@/shared/i18n/text';
 import { documentKind } from '@/core/download/segment-fetcher';
-import type { ProgressiveContainer, ProgressiveInfo, RequestContext } from '@/core/models/detected-stream';
+import { isEmptyRequestContext, type ProgressiveContainer, type ProgressiveInfo, type RequestContext } from '@/core/models/detected-stream';
 import {
   describeFetchFailure,
   plainFirst,
@@ -249,7 +249,7 @@ export function inspectProgressiveFile(
   context: RequestContext,
   signal?: AbortSignal,
 ): Promise<InspectionOutcome> {
-  return plainFirst(deps, url, context, (acquire) => inspectOnce(deps, acquire, url, context, signal, false));
+  return inspectFile(deps, url, context, signal, false);
 }
 
 /**
@@ -262,7 +262,21 @@ export function inspectScriptFile(
   context: RequestContext,
   signal?: AbortSignal,
 ): Promise<InspectionOutcome> {
-  return plainFirst(deps, url, context, (acquire) => inspectOnce(deps, acquire, url, context, signal, true));
+  return inspectFile(deps, url, context, signal, true);
+}
+
+/** Marks a file the server refuses to a plain request (`ProgressiveInfo.needsContext`), now or at an earlier check of its host. */
+async function inspectFile(deps: FileInspectorDeps, url: string, context: RequestContext, signal: AbortSignal | undefined, script: boolean): Promise<InspectionOutcome> {
+  let needsContext = false;
+  const outcome = await plainFirst(deps, url, context, async (acquire) => {
+    // Another page's rule can also send a check straight to the context: that says nothing about the server.
+    if (acquire && deps.refusesPlain?.(url) === true) needsContext = true;
+    const attempt = await inspectOnce(deps, acquire, url, context, signal, script);
+    if (!acquire && attempt.refused) needsContext = true;
+    return attempt;
+  });
+  if (outcome.kind === 'progressive' && needsContext && !isEmptyRequestContext(context)) outcome.info.needsContext = true;
+  return outcome;
 }
 
 /** Size and hash of the first bytes: the same file under another link has the same (ProgressiveInfo.print). */

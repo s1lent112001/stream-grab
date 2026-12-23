@@ -23,14 +23,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Each video has its own picture** on pages with several players or with one player that shows one
   video after the other: a player is matched to its video by length and picture size. When two
   videos fit, neither takes the picture of the player.
-- **Names of the videos of a feed**: a video is named after its author and caption instead of the
+- **Names of the videos of a feed**: a video is named after its author and caption, without emoji, instead of the
   page's title, which is the same for every video there; the file name follows. When the page does not
   say for sure who posted it, the page's title stays.
+- **File names** made by StreamGrab no longer have accents, and a long title is cut at 80 letters:
+  "Phim hay – Tập 1" is saved as `Phim_hay_Tap_1_1080p.mp4`. The lists still show the full title. Letters of other scripts stay. A name you type is
+  kept as typed.
 - **Feeds**: when a site opens a page per video without loading a new document, the video being
   played is listed also when the page before loaded it. A short video with sound is no longer hidden
   because its file is small, nor are videos of a feed because a few of them have the same length.
 - A small animation of the page whose MP4 index comes last is now recognised as a short clip and
   hidden with the other ads and previews.
+
+### Fixed
+
+- **A web page saved before the video** (`.htm`): when a site gives a file only to its own page, Chrome's
+  download got a web page first, and asked where to save it when Chrome is set to ask for every file.
+  StreamGrab now fetches such a file the right way at once.
 
 ## [1.5.0] - 2026-12-15
 

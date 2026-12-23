@@ -426,7 +426,7 @@ popup ◀── storage change events ── Queue tab, tab count
 - **Defaults** (`core/download/variant-choice.ts`): the preferred resolution from Settings, or
   the nearest lower one (the smallest when all are taller); audio-only variants only when
   nothing else exists. Audio: the quality's default track, none for a DASH representation that
-  already carries audio. Name: `Title_Words_1080p`. Changing quality resets audio and the name,
+  already carries audio. Name: `Title_Words_1080p` (Latin letters without accents, other scripts as they are, 80 letters of the title at most; 1.6.0). The lists show the title itself. Changing quality resets audio and the name,
   unless the user edited the name.
 - **Validation in the service worker** (`core/download/task-service.ts`). The popup sends IDs,
   not URLs. Each request is checked on its own and refused with a reason when the stream is no
@@ -1151,7 +1151,9 @@ pump: one slot ─▶ chrome.downloads.download(url, baseName.mp4|.webm) ── 
   expired link refreshed from the newest detection), then hands it over with `engine/save`
   (no container, no analysis) and holds the blob: URL until the service worker drops the task;
   `startSave` saves it under the task's name. Without a context the task fails saying what the
-  server did.
+  server did. When the detection's check already got the file only with the page's context
+  (`ProgressiveInfo.needsContext`, 1.6.0), the task starts as `extension`: Chrome's own download would
+  save the page first, or ask where to save it when the user has Chrome ask for every file.
 - **Lifecycle.** Completion and interruption come through the existing `onChanged` listener
   (`#settleFile`). Interruptions keep the Chrome download's ID as `resumeId` when Chrome can
   resume it: Retry calls `chrome.downloads.resume`, otherwise it starts over (deleting the
@@ -1286,8 +1288,8 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
   stays. A video hidden by the junk filter is neither put first nor given a picture.
 
 **Names** (Phase 3b). The page's title is the same for every video of a feed, so the title of a video is made
-from its post: "Author - caption" (`post-title.ts`; without links, without the tags at the end, 120 letters
-of caption). The file name follows from the title as always.
+from its post: "Author - caption" (`post-title.ts`; without links, emoji and the tags at the end, 120 letters
+of caption at most). The file name follows from the title as always.
 
 - **Reading the post** (`content/post-text.ts`, no list of sites; the page's own JSON is not read). From the
   `<video>` upwards, the first element that names an author: a link to `/@name`, a link whose text is

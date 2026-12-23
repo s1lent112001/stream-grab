@@ -130,6 +130,11 @@ describe('describePost (1.6.0)', () => {
     expect(post()?.caption).toBe('My great clip about cats');
   });
 
+  it('leaves out a control at the end of the caption that is no <button>', () => {
+    document.body.innerHTML = '<article><video></video><div><a href="/@ann">Ann</a></div><p>A long story that starts here… <span role="button">See more</span></p></article>';
+    expect(post()?.caption).toBe('A long story that starts here…');
+  });
+
   it('tells a date from a caption that starts with a number', () => {
     const caption = (first: string, second: string) => {
       document.body.innerHTML = `<article><video></video><div><a href="/@ann">Ann</a></div><p>${first}</p><p>${second}</p></article>`;

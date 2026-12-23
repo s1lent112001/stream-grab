@@ -786,7 +786,9 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     for (const fixture of PROGRESSIVE_FILES) {
       const stream = progressive.streams.find((candidate) => new URL(candidate.url).pathname === fixture.path);
       const task = finished.find((candidate) => candidate.source.streamId === stream?.id);
-      expect(task?.progressive).toMatchObject({ container: fixture.container, fetch: fixture.path === '/files/protected.mp4' ? 'extension' : 'browser' });
+      // One host serves all of them: once it refused the protected file, files checked later count as refused to Chrome too.
+      if (fixture.path === '/files/protected.mp4') expect(stream?.progressive?.needsContext).toBe(true);
+      expect(task?.progressive).toMatchObject({ container: fixture.container, fetch: stream?.progressive?.needsContext === true ? 'extension' : 'browser' });
       const saved = task?.output.saved;
       expect(saved?.path).toMatch(new RegExp(`\\.${fixture.container}$`));
       // The original file, untouched: no remux, no FFmpeg.
@@ -796,10 +798,12 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
       expect(saved?.bytes).toBe(files[fixture.file].length);
       expect(task?.media).toBeUndefined();
     }
-    // Chrome's own download of the protected file was refused (it cannot send the Referer); the engine's fetch carried it.
+    // The check showed that the protected file needs the Referer, which Chrome's own download cannot send: the engine
+    // fetched it at once, and no web page was saved on the way (1.6.0).
     const protectedRequests = site.requests.filter((entry) => entry.path === '/files/protected.mp4' && entry.range === undefined);
-    expect(protectedRequests.some((entry) => entry.referer === undefined)).toBe(true);
-    expect(protectedRequests.some((entry) => entry.referer === filesUrl)).toBe(true);
+    expect(protectedRequests.length).toBeGreaterThan(0);
+    expect(protectedRequests.every((entry) => entry.referer === filesUrl)).toBe(true);
+    expect(await ext.evaluate(async () => (await chrome.downloads.search({})).filter((item) => /html/.test(item.mime)).length)).toBe(0);
     // The HLS stream went its usual way, merged by FFmpeg, alongside.
     const video = finished.find((task) => task.source.protocol === 'hls');
     expect(video?.media?.container).toBe('mp4');

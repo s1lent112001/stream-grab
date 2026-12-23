@@ -1,5 +1,5 @@
 import { estimateDownload, type SizeEstimate } from '@/core/download/estimate';
-import { extensionFor } from '@/core/download/file-name';
+import { extensionFor, plainText } from '@/core/download/file-name';
 import { formatBitrate, variantLabel as coreVariantLabel, type QualityLike } from '@/core/download/labels';
 import { freeBytesOf, type StorageEstimateLike } from '@/core/download/storage-space';
 import { codecLabel, containerExtension } from '@/core/media/containers';
@@ -468,17 +468,20 @@ export function formatCompletedDate(epochMs: number, locale: string = currentLoc
 
 /** Chuẩn hoá để so sánh tiêu đề với tên file: bỏ phần mở rộng, hậu tố " (1)", ký tự không phải chữ/số. */
 function comparable(text: string): string {
-  return text
-    .replace(/\.[a-z0-9]{2,4}$/i, '')
-    .replace(/\s*\(\d+\)$/, '')
+  return plainText(text.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/\s*\(\d+\)$/, ''))
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '');
 }
+
+/** Tên tự sinh bị cắt ở khoảng 80 ký tự: dài từ chừng này mà vẫn là phần đầu của tiêu đề thì chính là nó. */
+const CUT_NAME_LENGTH = 40;
 
 /** Tên file có nói thêm điều gì ngoài tiêu đề không (tên tự sinh = tiêu đề + chất lượng). */
 export function fileNameAddsInfo(title: string, fileName: string): boolean {
   const name = comparable(fileName);
   const heading = comparable(title);
+  const cut = name.replace(/\d{3,4}p\d*$/, '');
+  if (cut.length >= CUT_NAME_LENGTH && heading.startsWith(cut)) return false;
   return name.length > 0 && !(heading.length > 0 && name.startsWith(heading));
 }
 

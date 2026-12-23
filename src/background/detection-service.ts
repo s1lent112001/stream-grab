@@ -61,6 +61,7 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
     ruleHelped: (url: string) => {
       rules.ruleHelped(url);
     },
+    refusesPlain: (url: string) => rules.refusesPlain(url),
   };
   const fetcher = new ManifestFetcher(network);
   const protocols = new ProtocolRegistry().register(new HlsAdapter({ fetcher })).register(new DashAdapter({ fetcher }));

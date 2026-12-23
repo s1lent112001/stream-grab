@@ -283,6 +283,21 @@ describe('TaskService.start', () => {
     expect(failures(wrong)[0]?.message).toMatch(/no longer offered/);
   });
 
+  it('has the engine fetch a file whose server refuses Chrome, when the page context is known (1.6.0)', async () => {
+    const { service, streams, store } = await setup();
+    const file = (id: string, more: Partial<DetectedStream> = {}): DetectedStream => ({
+      ...baseStream(id, `https://cdn.example.com/${id}.mp4`),
+      protocol: 'progressive',
+      progressive: { container: 'mp4', needsContext: true },
+      media: { variants: [{ id: 'file', audioOnly: false, audioTrackIds: [] }], audioTracks: [] },
+      ...more,
+    });
+    streams.set('known', file('known'));
+    streams.set('lost', file('lost', { requestContext: {} }));
+    await service.start([request('known', { variantId: 'file' }), request('lost', { variantId: 'file' })]);
+    expect((await store.list()).map((task) => task.progressive?.fetch)).toEqual(['extension', 'browser']);
+  });
+
   it('refuses each invalid request with a reason, without failing the others', async () => {
     const { service, store } = await setup();
     const result = await service.start([
