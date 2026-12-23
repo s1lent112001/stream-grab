@@ -5,7 +5,7 @@ import type { PlayedFrameReport, PlayerFrameResult } from '@/shared/types/page-m
 const drawVideoFrame = vi.fn<(doc: Document, video: HTMLVideoElement, rejectBlank?: boolean) => PlayerFrameResult>();
 vi.mock('@/content/player-frame', () => ({ drawVideoFrame }));
 
-const { CAPTURE_AFTER_MS, CAPTURE_RETRY_MS, CAPTURE_SEEK_WAIT_MS, CAPTURE_SEEK_WAITS, CAPTURE_TRIES, CAPTURES_PER_PAGE, watchPlayback } = await import('@/content/play-capture');
+const { CAPTURE_AFTER_MS, CAPTURE_RETRY_MS, CAPTURE_SEEK_WAIT_MS, CAPTURE_SEEK_WAITS, CAPTURE_TRIES, CAPTURES_PER_FEED, CAPTURES_PER_PAGE, watchPlayback } = await import('@/content/play-capture');
 
 const WEBP = 'data:image/webp;base64,UklGRhYAAABXRUJQVlA4IAoAAAAQAAAAAAAAAAAAAA==';
 
@@ -116,6 +116,51 @@ describe('watchPlayback', () => {
     vi.runOnlyPendingTimers();
     expect(reports).toHaveLength(CAPTURES_PER_PAGE * 2);
     expect(reports.at(-1)?.pageStart).toBe(9000);
+  });
+
+  it('goes on with the video being watched in a feed, and only with that one (1.6.0)', () => {
+    /** On the screen with this size: happy-dom lays nothing out. */
+    const show = (element: HTMLVideoElement, width: number, height: number) => {
+      element.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height }) as DOMRect;
+      element.checkVisibility = () => true;
+    };
+    const videos = Array.from({ length: CAPTURES_PER_PAGE }, (_, at) => video(`blob:https://site.example/${at}`));
+    start();
+    for (const element of videos) play(element);
+    vi.advanceTimersByTime(CAPTURE_AFTER_MS);
+    vi.runOnlyPendingTimers();
+    expect(reports).toHaveLength(CAPTURES_PER_PAGE);
+
+    const watched = video('blob:https://site.example/watched');
+    const beside = video('blob:https://site.example/beside');
+    show(watched, 400, 700);
+    show(beside, 160, 90);
+    play(watched);
+    play(beside);
+    vi.advanceTimersByTime(CAPTURE_AFTER_MS + CAPTURE_RETRY_MS * (CAPTURE_TRIES + 1));
+    vi.runOnlyPendingTimers();
+    expect(reports.slice(CAPTURES_PER_PAGE).map((report) => report.index)).toEqual([CAPTURES_PER_PAGE]);
+    // The next one in the same element.
+    watched.state.src = 'blob:https://site.example/next';
+    play(watched);
+    vi.advanceTimersByTime(CAPTURE_AFTER_MS);
+    vi.runOnlyPendingTimers();
+    expect(reports).toHaveLength(CAPTURES_PER_PAGE + 2);
+    expect(CAPTURES_PER_FEED).toBeGreaterThan(CAPTURES_PER_PAGE);
+  });
+
+  it('knows the next video of a player without a URL (srcObject) by its length (1.6.0)', () => {
+    const element = video('');
+    let duration = 12;
+    Object.defineProperty(element, 'duration', { get: () => duration });
+    start();
+    for (const length of [12, 12, 31]) {
+      duration = length;
+      play(element);
+      vi.advanceTimersByTime(CAPTURE_AFTER_MS);
+      vi.runOnlyPendingTimers();
+    }
+    expect(reports).toHaveLength(2);
   });
 
   it('sends nothing due for the page left once a single-page site moved on', () => {

@@ -12,6 +12,7 @@
  *   by byte range. Only the two streams are videos.
  * - `/files/script/feed/N`: a feed that opens a page per video (`history.pushState`). The first page
  *   loads all its videos, one with picture and sound in two files, and later pages ask for nothing.
+ *   `/files/script/feed/still`: the same, for a feed that keeps one page (`play(n)` changes no URL).
  *
  * Shared by the manual server, the end-to-end tests and script-files.test.ts. Pure: the files are
  * injected. Plain relative imports only (scripts/fixture-server.ts runs this in Node).
@@ -49,6 +50,7 @@ export const SCRIPT_HLS_PATH = '/files/script/hls/master.m3u8';
 export const SCRIPT_HLS_FILE_PATH = '/files/script/hls/low/main.mp4';
 
 export const SCRIPT_FEED_PATH = '/files/script/feed';
+export const SCRIPT_STILL_FEED_PATH = `${SCRIPT_FEED_PATH}/still`;
 /** The videos of the feed: the length its header names, and its files. */
 export const SCRIPT_FEED_VIDEOS = [
   { seconds: 9, files: ['/files/script/feed-media/one.mp4'] },

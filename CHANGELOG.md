@@ -18,6 +18,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The video being watched comes first** in the Detected list, when the page says for sure which one
+  it is; otherwise the list keeps its order. Rows do not move once the pointer is on the list.
+- **Each video has its own picture** on pages with several players or with one player that shows one
+  video after the other: a player is matched to its video by length and picture size. When two
+  videos fit, neither takes the picture of the player.
 - **Feeds**: when a site opens a page per video without loading a new document, the video being
   played is listed also when the page before loaded it. A short video with sound is no longer hidden
   because its file is small, nor are videos of a feed because a few of them have the same length.

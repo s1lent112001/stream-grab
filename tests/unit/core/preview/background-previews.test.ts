@@ -109,7 +109,7 @@ function setup(
     store,
     listedStream: (_tabId, streamId) => Promise.resolve(streams.find((item) => item.id === streamId)),
     frameMetadata,
-    videosOnPage: () => Promise.resolve(streams.length),
+    videos: () => Promise.resolve({ listed: streams, hidden: [] }),
     tabState: () => Promise.resolve(options.tabState?.() ?? 'loaded'),
     busy: options.busy ?? (() => false),
     ruleApplies: options.ruleApplies ?? (() => false),

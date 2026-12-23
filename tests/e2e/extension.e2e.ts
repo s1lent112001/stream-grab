@@ -74,6 +74,7 @@ import {
   SCRIPT_QUALITY_SOUND_PATH,
   SCRIPT_SIGNED_PATHS,
   SCRIPT_SOUND_PATH,
+  SCRIPT_STILL_FEED_PATH,
   SCRIPT_STREAMS_PAGE_PATH,
   SCRIPT_WORKER_PATH,
   scriptSegmentPath,
@@ -614,6 +615,8 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     // Refused without the page's cookie and Referer: listed and saved only because both are sent.
     const at = (path: string) => streams.find((stream) => new URL(stream.url).pathname === path) as DetectedStream;
     const guarded = at(SCRIPT_PROTECTED_PATH);
+    // Its picture too: the page has no player to take a frame of.
+    expect(await askPreview(ext, tabId, guarded.id)).toMatchObject({ outcome: 'ready', source: 'file-frame' });
     const started = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests: [request(tabId, guarded)] });
     expect(started.failed).toEqual([]);
     const saved = await waitFor('the saved file', async () => {
@@ -685,6 +688,66 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await listIs('Back', [SCRIPT_FEED_VIDEOS[1].files[0]]);
     // Neither the page nor the extension asked for the files again.
     expect(requests()).toBe(before);
+    await page.close();
+    await ext.close();
+  });
+
+  it('puts the video being watched first and gives each video of a feed its own picture (1.6.0)', async () => {
+    const page = await browser.newPage();
+    const pageUrl = `${site.origin}${SCRIPT_STILL_FEED_PATH}`;
+    await page.goto(pageUrl);
+    await page.bringToFront();
+    await page.waitForSelector('body[data-done]', { timeout: 30_000 });
+    const ext = await extensionPage();
+    // The made-up videos are short and small: the junk filter, which hides them, is off.
+    const setHideJunk = (value: boolean) =>
+      ext.evaluate(
+        async (key, value) => {
+          const current = ((await chrome.storage.local.get(key))[key] as Record<string, unknown> | undefined) ?? {};
+          await chrome.storage.local.set({ [key]: { ...current, hideJunk: value } });
+        },
+        STORAGE_KEYS.settings,
+        value,
+      );
+    await setHideJunk(false);
+    try {
+      // The feed stays the tab in front: its frames are taken only while it is shown.
+      await page.bringToFront();
+      const paths = SCRIPT_FEED_VIDEOS.map(({ files }) => files[0]);
+      const { tabId, streams } = await detected(ext, pageUrl, paths);
+      const ids = paths.map((path) => streams.find((stream) => new URL(stream.url).pathname === path)?.id ?? '');
+      const watched = async () => (await send<{ streamId?: string }>(ext, 'detections/watched', { tabId })).streamId;
+      const pictures = async () => Promise.all(ids.map(async (id) => (await cachedPreview(ext, id))?.source));
+      const play = (n: number) =>
+        page.evaluate((index) => {
+          (window as unknown as { play: (n: number) => void }).play(index);
+        }, n);
+      const picturesAre = (expected: (string | undefined)[]) =>
+        waitFor(`pictures ${expected.map(String).join(', ')}`, async () => ((await pictures()).join() === expected.join() ? true : undefined), 15_000);
+
+      await picturesAre(['player', undefined, undefined]);
+      expect(await watched()).toBe(ids[0]);
+      await play(3);
+      await picturesAre(['player', undefined, 'player']);
+      expect(await watched()).toBe(ids[2]);
+      // The feed took the player of the second away before it played: its picture is made from its picture file.
+      await page.evaluate(() => {
+        document.querySelectorAll('video')[1]?.remove();
+      });
+      expect(await askPreview(ext, tabId, ids[1] ?? '')).toMatchObject({ outcome: 'ready', source: 'file-frame' });
+
+      if (chromeMajor >= POPUP_WINDOW_CHROME) {
+        const known = new Set(browser.targets());
+        const worker = await (await serviceWorker()).worker();
+        await worker?.evaluate(() => chrome.action.openPopup());
+        const popup = await (await browser.waitForTarget((target) => !known.has(target) && target.url().includes('/popup/index.html'), { timeout: 10_000 })).asPage();
+        await popup.waitForSelector('[data-stream-id]', { timeout: 15_000 });
+        expect(await popup.$$eval('[data-stream-id]', (rows) => rows.map((row) => row.getAttribute('data-stream-id')))).toEqual([ids[2], ids[0], ids[1]]);
+        await popup.close();
+      }
+    } finally {
+      await setHideJunk(true);
+    }
     await page.close();
     await ext.close();
   });

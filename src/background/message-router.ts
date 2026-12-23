@@ -27,6 +27,8 @@ export interface BackgroundContext {
   startRecording(payload: unknown): Promise<{ taskId: string; baseName: string }>;
   /** The videos of a tab the popup offers to record (1.3.0). */
   recordableVideos(tabId: number): Promise<RecordableVideo[]>;
+  /** The listed video of a tab being watched (1.6.0), when it is known for sure. */
+  watchedStream(tabId: number): Promise<string | undefined>;
   /** A frame of a tab showed a video or played: a candidate for "Record this video". */
   noteVideoFrame(tabId: number, frameId: number): void;
 }
@@ -92,6 +94,12 @@ export function registerMessageRouter(context: BackgroundContext): void {
         requireExtensionPage(sender);
         await context.detection.manager.clearTab(tabIdOf(payload));
         return undefined;
+      },
+
+      'detections/watched': async (payload, sender) => {
+        requireExtensionPage(sender);
+        const streamId = await context.watchedStream(tabIdOf(payload));
+        return streamId === undefined ? {} : { streamId };
       },
 
       'content/domSources': (payload, sender) => {

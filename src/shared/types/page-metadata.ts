@@ -29,6 +29,14 @@ export interface VideoElementInfo {
    * element (Vimeo keeps a second, empty one), which is not a video to record.
    */
   noSource?: boolean;
+  /**
+   * What tells the video being watched from the others of the page (1.6.0), only in a frame's metadata
+   * and only for an element on the screen: the part of it inside the frame's view (CSS pixels, squared),
+   * whether it plays now, whether it is not muted.
+   */
+  shownArea?: number;
+  playing?: boolean;
+  audible?: boolean;
 }
 
 /** A schema.org VideoObject in the frame's JSON-LD (1.2.0). */
@@ -81,6 +89,8 @@ export interface PlayerFrameRequest {
   index: number;
   /** The http(s) URL that element played then: the element is looked up by it if the page moved it. */
   src?: string;
+  /** Without a `src` (an MSE player): the length it showed then. Another length now is another video (1.6.0). */
+  durationSec?: number;
   /**
    * The element at `index`, whatever it plays (1.3.1, a recording's picture): any `<video>` can be
    * recorded, an MSE player or one with an http src. `src` is then ignored.
@@ -189,6 +199,12 @@ function parseVideoInfo(raw: unknown): VideoElementInfo | null {
   if (raw['hasPicture'] === true) info.hasPicture = true;
   if (raw['played'] === true) info.played = true;
   if (raw['noSource'] === true) info.noSource = true;
+  const shownArea = positiveNumber(raw['shownArea'], 1e9);
+  if (shownArea !== undefined) {
+    info.shownArea = shownArea;
+    if (raw['playing'] === true) info.playing = true;
+    if (raw['audible'] === true) info.audible = true;
+  }
   return info;
 }
 

@@ -4,7 +4,7 @@ import type { Limiter } from '@/shared/utils/concurrency';
 import { needsPreview, type PreviewCache, type PreviewRecord, type ReadyPreview } from './preview-cache';
 import { parsePlayerFrame, parsePreviewDataUrl, type PreviewImage } from './preview-image';
 import type { PreviewJob, PreviewMakeResult } from './preview-job';
-import { previewSources, type PreviewSource, type PreviewSourceKind } from './preview-sources';
+import { previewSources, type PreviewSource, type PreviewSourceKind, type TabVideos } from './preview-sources';
 
 /**
  * Makes one stream's preview in the service worker (1.2.0): reads the cache,
@@ -42,8 +42,8 @@ export interface PreviewRunnerDeps {
   findStream(streamId: string, tabId: number | undefined): Promise<DetectedStream | undefined>;
   /** Fresh metadata of one frame (null when its content script does not answer). */
   frameMetadata(tabId: number, frameId: number): Promise<FrameMetadata | null>;
-  /** Videos the tab's list shows (hidden ones not counted). */
-  videosOnPage(tabId: number): Promise<number>;
+  /** The tab's videos, once the files being checked now are known (or after a moment, with `checking`). */
+  videos(tabId: number): Promise<TabVideos>;
   /** The raw answer of the frame's content script to `content/getPlayerFrame`. */
   playerFrame(tabId: number, frameId: number, request: PlayerFrameRequest): Promise<unknown>;
   lanes: PreviewLanes;
@@ -81,14 +81,14 @@ export class PreviewRunner {
     if (cached?.status === 'ready') return 'ready';
     const stream = await deps.findStream(streamId, tabId);
     if (!stream || signal.aborted) return 'none';
-    const [frame, top, videosOnPage] = await Promise.all([
+    const [frame, top, videos] = await Promise.all([
       deps.frameMetadata(stream.tabId, stream.frameId),
       stream.frameId === 0 ? Promise.resolve(null) : deps.frameMetadata(stream.tabId, 0),
-      deps.videosOnPage(stream.tabId),
+      deps.videos(stream.tabId),
     ]);
     // The popup may have closed while the page answered (up to 2 s).
     if (signal.aborted) return 'none';
-    const sources = previewSources({ stream, frame, top: stream.frameId === 0 ? frame : top, videosOnPage });
+    const sources = previewSources({ stream, frame, top: stream.frameId === 0 ? frame : top, ...videos });
     if (!needsPreview(cached, sources)) return 'none';
 
     // Kinds that failed before are not tried again; a new kind on offer is why this runs.
@@ -120,6 +120,7 @@ export class PreviewRunner {
     if (source.kind === 'player') {
       const request: PlayerFrameRequest = { index: source.index };
       if (source.src !== undefined) request.src = source.src;
+      if (source.durationSec !== undefined) request.durationSec = source.durationSec;
       let raw: unknown;
       try {
         raw = await this.#deps.playerFrame(stream.tabId, source.frameId, request);

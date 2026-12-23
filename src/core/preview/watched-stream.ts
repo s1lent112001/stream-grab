@@ -1,0 +1,57 @@
+import { lengthOf } from '@/core/detection/player-match';
+import { pickWatched } from '@/core/detection/watched-video';
+import type { DetectedStream } from '@/core/models/detected-stream';
+import type { FrameMetadata, VideoElementInfo } from '@/shared/types/page-metadata';
+import { fitsElement, playedStreams, type TabVideos } from './preview-sources';
+
+/**
+ * The listed video of a tab being watched (1.6.0): the popup puts it first. The page says which
+ * `<video>` it is, and the rule of the previews which stream that element plays. Nothing sure, no
+ * answer: the list then keeps its order.
+ */
+export interface WatchedStreamDeps {
+  videos(tabId: number): Promise<TabVideos<DetectedStream>>;
+  /** Frames other than the top frame that showed a video in the tab. */
+  frames(tabId: number): Promise<readonly number[]>;
+  metadata(tabId: number, frameId: number): Promise<FrameMetadata | null>;
+}
+
+/** Lengths this close are of one video, loaded in two encodings (measured: equal to the millisecond). */
+const SAME_LENGTH_SEC = 0.01;
+
+type Player = VideoElementInfo & { frameId: number };
+
+/**
+ * A feed may load one video as two files, in two encodings, and nothing in their links says so: each has
+ * a row. When all that fit the player are of one length, the first of them is as good as the others.
+ * For the order only: a picture is kept, and is made from the file instead.
+ */
+function sameLength(watched: Player, players: readonly Player[], { listed, hidden = [] }: TabVideos<DetectedStream>): DetectedStream | undefined {
+  const fitting = (streams: readonly DetectedStream[]) => streams.filter((stream) => stream.frameId === watched.frameId && fitsElement(stream, watched));
+  const [first, ...others] = fitting(listed);
+  if (!first || watched.src !== undefined) return undefined;
+  const lengths = [...others, ...fitting(hidden)].map((stream) => Math.abs((lengthOf(stream) ?? 0) - (lengthOf(first) ?? 0)));
+  // Another player it fits as well may be the one that shows it.
+  const alone = players.every((player) => player === watched || player.frameId !== watched.frameId || !fitsElement(first, player));
+  return alone && lengths.every((apart) => apart <= SAME_LENGTH_SEC) ? first : undefined;
+}
+
+export async function findWatchedStream(tabId: number, deps: WatchedStreamDeps): Promise<string | undefined> {
+  const frameIds = [...new Set([0, ...(await deps.frames(tabId))])];
+  const [videos, frames] = await Promise.all([
+    deps.videos(tabId),
+    Promise.all(frameIds.map(async (frameId) => ({ frameId, metadata: await deps.metadata(tabId, frameId) }))),
+  ]);
+  const players = frames.flatMap(({ frameId, metadata }) => (metadata?.videos ?? []).map((video, index) => ({ ...video, frameId, metadata, index })));
+  const watched = pickWatched(players);
+  if (!watched?.metadata) return undefined;
+  // A frame does not know whether it is on the screen itself: an embed further down is no match for what plays here.
+  if (watched.frameId !== 0 && !(watched.playing === true && watched.audible === true)) {
+    const top = pickWatched(players.filter(({ frameId }) => frameId === 0));
+    if (top?.playing === true || top?.played === true) return undefined;
+  }
+  const streams = playedStreams(watched.frameId, watched.metadata, watched.index, videos);
+  // One video listed twice, with lengths of its own: the one of the player's length.
+  const sure = streams.length > 1 ? streams.filter((stream) => fitsElement(stream, watched)) : streams;
+  return (sure.length === 1 ? sure[0] : sameLength(watched, players, videos))?.id;
+}

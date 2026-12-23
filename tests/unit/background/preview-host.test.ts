@@ -89,7 +89,7 @@ function setup(
     lanes: { cheap: createLimiter(4), heavy: createLimiter(2) },
     findStream: options.findStream ?? (() => Promise.resolve(stream)),
     frameMetadata: options.frameMetadata ?? (() => Promise.resolve(null)),
-    videosOnPage: () => Promise.resolve(1),
+    videos: () => Promise.resolve({ listed: [stream], hidden: [] }),
     playerFrame: () => Promise.reject(new Error('no content script')),
     acquireContext,
     holdOffscreen: hold,

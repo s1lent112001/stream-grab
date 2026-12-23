@@ -1,5 +1,6 @@
+import { pickWatched } from '@/core/detection/watched-video';
 import { METADATA_LIMITS, type PlayedFrameReport } from '@/shared/types/page-metadata';
-import { describeVideoElement } from './page-metadata';
+import { describeShown, describeVideoElement } from './page-metadata';
 import { drawVideoFrame } from './player-frame';
 
 /**
@@ -11,7 +12,8 @@ import { drawVideoFrame } from './player-frame';
  *
  * Kept cheap: one capture listener for `playing` on the document (the event
  * does not bubble), one frame per element and src, taken when the page is
- * idle, at most CAPTURES_PER_PAGE per page, never while the tab is hidden
+ * idle, at most CAPTURES_PER_PAGE per page (in a feed, then only of the video
+ * being watched, up to CAPTURES_PER_FEED), never while the tab is hidden
  * (`playing` fires there too: the frame waits until the tab is shown). A
  * nearly black frame (a fade-in) is tried again a little later, a few times.
  * A locked canvas (a file from another site without CORS, DRM) is skipped.
@@ -30,8 +32,19 @@ export const CAPTURE_SEEK_WAIT_MS = 300;
 export const CAPTURE_SEEK_WAITS = 50;
 /** Frames sent per page (a page of autoplaying previews must not send dozens). */
 export const CAPTURES_PER_PAGE = 5;
+/** ...except of the video being watched (1.6.0): a feed shows one after the other on one page. */
+export const CAPTURES_PER_FEED = 60;
 /** Longest wait for an idle moment before the frame is drawn anyway (ms). */
 const IDLE_TIMEOUT_MS = 1000;
+
+/** Names what the element plays: its URL, or its length for a player that hands over a `srcObject` (it has no URL). */
+const clipOf = (video: HTMLVideoElement): string => video.currentSrc || `#${Math.round(video.duration)}`;
+
+/** Whether `video` is the one of the page being watched, by the rule the popup's list uses. */
+function isWatched(doc: Document, win: Window, video: HTMLVideoElement): boolean {
+  const shown = [...doc.querySelectorAll('video')].map((element) => ({ element, ...describeShown(element, win), played: element.played.length > 0 }));
+  return pickWatched(shown)?.element === video;
+}
 
 export interface PlaybackWatcher {
   /** The top frame moved to another page of a single-page site at `at` (epoch ms): it has its own frames to send. */
@@ -95,12 +108,12 @@ export function watchPlayback(
 
   /** `video` plays: take its frame after a moment, unless taken, due, or the page sent enough. */
   function consider(video: HTMLVideoElement, ms = CAPTURE_AFTER_MS): void {
-    if (stopped || sent >= CAPTURES_PER_PAGE || due.has(video) || isDone(video, video.currentSrc)) return;
+    if (stopped || sent >= CAPTURES_PER_FEED || due.has(video) || isDone(video, clipOf(video))) return;
     if (doc.visibilityState === 'hidden') {
       waiting.add(video);
       return;
     }
-    const src = video.currentSrc;
+    const src = clipOf(video);
     later(video, ms, () => {
       ready(video, src);
     });
@@ -108,8 +121,8 @@ export function watchPlayback(
 
   /** The moment has passed: still the same clip, still playing, the tab shown? */
   function ready(video: HTMLVideoElement, src: string): void {
-    if (stopped || sent >= CAPTURES_PER_PAGE) return;
-    if (video.currentSrc !== src) {
+    if (stopped || sent >= CAPTURES_PER_FEED) return;
+    if (clipOf(video) !== src) {
       // Another clip since: its own moment.
       consider(video);
       return;
@@ -127,7 +140,7 @@ export function watchPlayback(
 
   function take(video: HTMLVideoElement, src: string): void {
     // The page may have changed while it waited for an idle moment.
-    if (stopped || sent >= CAPTURES_PER_PAGE || video.currentSrc !== src || !plays(video)) return;
+    if (stopped || sent >= CAPTURES_PER_FEED || clipOf(video) !== src || !plays(video)) return;
     if (doc.visibilityState === 'hidden') {
       waiting.add(video);
       return;
@@ -139,6 +152,11 @@ export function watchPlayback(
       tries.set(video, { src, count: waited?.src === src ? waited.count : 0, waits });
       if (waits >= CAPTURE_SEEK_WAITS) markDone(video, src);
       else consider(video, CAPTURE_SEEK_WAIT_MS);
+      return;
+    }
+    // The page sent its share: only the video being watched now, looked at a few times (a feed may still scroll to it).
+    if (sent >= CAPTURES_PER_PAGE && !isWatched(doc, win, video)) {
+      tryAgain(video, src);
       return;
     }
     const result = drawVideoFrame(doc, video, true);
@@ -156,7 +174,12 @@ export function watchPlayback(
       markDone(video, src);
       return;
     }
-    // No picture yet, or a black one: a little later, a few times.
+    // No picture yet, or a black one.
+    tryAgain(video, src);
+  }
+
+  /** A little later, a few times. */
+  function tryAgain(video: HTMLVideoElement, src: string): void {
     const tried = tries.get(video);
     const count = (tried?.src === src ? tried.count : 0) + 1;
     tries.set(video, { src, count, waits: tried?.src === src ? tried.waits : 0 });

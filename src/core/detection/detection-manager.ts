@@ -559,6 +559,18 @@ export class DetectionManager {
     return this.#visible(tab);
   }
 
+  /** Whether files loaded by script are being checked (1.6.0), also those a page before asked for: one may be what a player shows. */
+  async isCheckingFiles(tabId: number): Promise<boolean> {
+    const tab = await this.#tab(tabId);
+    return [tab.script, ...tab.earlier.map((page) => page.checks)].some((checks) => checks.busy);
+  }
+
+  /** Resolves once the files being checked now are known. */
+  async filesChecked(tabId: number): Promise<void> {
+    const tab = await this.#tab(tabId);
+    await Promise.allSettled([tab.script.settled(), ...tab.earlier.map((page) => page.checks.settled())]);
+  }
+
   /** When the list of the tab's current page started (1.2.4: frames of an earlier page are dropped). */
   async listStartedAt(tabId: number): Promise<number | undefined> {
     return (await this.#tab(tabId)).listStartedAt;

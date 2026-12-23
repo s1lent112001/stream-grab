@@ -93,6 +93,29 @@ describe('collectFrameMetadata', () => {
     expect(collectFrameMetadata(document, window).videos[0]?.hasPicture).toBe(true);
   });
 
+  it('reports how much of a video is on the screen, whether it plays and whether it is heard (1.6.0)', () => {
+    document.body.innerHTML = '<video id="a"></video><video id="b"></video><video id="c"></video>';
+    const place = (id: string, [left, top, right, bottom]: [number, number, number, number], visible = true) => {
+      const video = document.querySelector<HTMLVideoElement>(`#${id}`)!;
+      video.getBoundingClientRect = () => ({ left, top, right, bottom }) as DOMRect;
+      video.checkVisibility = () => visible;
+      return video;
+    };
+    const { innerWidth, innerHeight } = window;
+    // Half of it above the view, and wider than it.
+    const playing = place('a', [-50, -200, innerWidth + 50, 200]);
+    Object.defineProperty(playing, 'paused', { value: false });
+    playing.muted = false;
+    playing.volume = 1;
+    place('b', [0, innerHeight, 400, innerHeight + 700]);
+    place('c', [0, 0, 400, 300], false);
+    const metadata = collectFrameMetadata(document, window);
+    const { shownArea, playing: plays, audible } = metadata.videos[0]!;
+    expect({ shownArea, plays, audible }).toEqual({ shownArea: innerWidth * 200, plays: true, audible: true });
+    expect(metadata.videos.slice(1).map((video) => 'shownArea' in video)).toEqual([false, false]);
+    expect(parseFrameMetadata(JSON.parse(JSON.stringify(metadata)))).toEqual(metadata);
+  });
+
   it('reports a video that has played some of itself (1.2.4)', () => {
     document.body.innerHTML = '<video></video>';
     const video = document.querySelector('video')!;

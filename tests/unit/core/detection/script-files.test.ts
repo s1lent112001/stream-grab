@@ -243,6 +243,27 @@ describe('files loaded by script (1.6.0)', () => {
     expect(t.checks()).toEqual([]);
   });
 
+  it('says that files are being checked, also those a page before asked for', async () => {
+    const t = setup();
+    const url = 'https://cdn.example/v/next';
+    let answer: (outcome: InspectionOutcome) => void = () => undefined;
+    t.outcomes[url] = new Promise((resolve) => (answer = resolve));
+    expect(await t.manager.isCheckingFiles(1)).toBe(false);
+    const check = t.seen(url);
+    await vi.waitFor(() => {
+      expect(t.checks()).toEqual([url]);
+    });
+    await t.manager.changePage(1, { kind: 'push', url: 'https://site.example/watch/2', from: PAGE, at: 2_000 });
+    expect(await t.manager.isCheckingFiles(1)).toBe(true);
+    let known = false;
+    const checked = t.manager.filesChecked(1).then(() => (known = true));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(known).toBe(false);
+    answer(file(url));
+    await Promise.all([check, checked]);
+    expect(await t.manager.isCheckingFiles(1)).toBe(false);
+  });
+
   it('drops a check of the page before, and keeps what the next page of a single-page site asks for too', async () => {
     const t = setup();
     const [old, shared] = ['https://cdn.example/v/old', 'https://cdn.example/w/shared'];

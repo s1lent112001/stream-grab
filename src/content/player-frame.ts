@@ -1,3 +1,4 @@
+import { PLAYER_LENGTH_SEC } from '@/core/detection/player-match';
 import { coverCrop, PREVIEW_QUALITY, PREVIEW_SIZE } from '@/core/preview/preview-image';
 import type { PlayerFrameRequest, PlayerFrameResult } from '@/shared/types/page-metadata';
 import { hasPicture, videoSrc } from './page-metadata';
@@ -17,7 +18,11 @@ function findVideo(doc: Document, request: PlayerFrameRequest): HTMLVideoElement
   if (request.byPosition === true) return at;
   // An MSE player has no http src: the element at that position counts only while it still has none
   // (an ad <video> inserted before it would shift the positions).
-  if (request.src === undefined) return at && videoSrc(doc, at) === undefined ? at : undefined;
+  if (request.src === undefined) {
+    if (!at || videoSrc(doc, at) !== undefined) return undefined;
+    // Nor when the player went on to another video, or another player of the feed took its place.
+    return request.durationSec === undefined || Math.abs(at.duration - request.durationSec) <= PLAYER_LENGTH_SEC ? at : undefined;
+  }
   const plays = (video: HTMLVideoElement) => videoSrc(doc, video) === request.src;
   return at && plays(at) ? at : videos.find(plays);
 }

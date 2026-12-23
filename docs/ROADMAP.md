@@ -940,6 +940,12 @@ the short videos of one platform would work (Phase 1 results).
      The same match for HLS and DASH rows: on platform D a replay of a live stream (1 h 20 min,
      MPEG-TS segments, so no frame can be made) had no picture, although its player has a poster:
      with several `blob:` players in the page nothing said which one is its own.
+     **Done 2026-12-23** (ARCHITECTURE "The video being watched"). Tried signed out on the real feeds: on A
+     and C the video in front comes first and each video that played got its own frame. Nothing is named
+     between two videos, or when two listed ones have nearly the same length and size (seen once on A:
+     8.20 s and 8.34 s for a player of 8.33 s). A loads some videos twice, in two encodings: the first
+     row of the two is taken. A picture made from a file that needs the page's cookie
+     and Referer works too (fixture site). Not tried on real sites: B and E, and the replay on D.
    - **3b. Names.** The file name comes from the author and the caption. New texts in all eleven
      languages.
 4. **Regression and release**: check, e2e (newest Chrome and Chrome 116), each platform by hand,

@@ -79,6 +79,77 @@ const check = async (input: Element | null | undefined) => {
   });
 };
 
+describe('Detected tab: the video being watched comes first (1.6.0)', () => {
+  const show = async (answer: unknown, streams: DetectedStream[]) => {
+    const chrome = await installPopupChrome({ activeTab: TAB, answers: { 'detections/watched': answer } });
+    const store = (list: DetectedStream[]) => chrome.session.set({ [detectionStorageKey(TAB.id)]: { version: 1, tabId: TAB.id, generation: 1, streams: list, updatedAt: 1 } });
+    await store(streams);
+    const view = await render(DetectedPage, { onShowQueue: () => undefined });
+    unmount = () => view.root.unmount();
+    const ids = () => [...view.container.querySelectorAll<HTMLElement>('[data-stream-id]')].map((row) => row.dataset.streamId);
+    const settle = (ms = 0) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const asked = () => chrome.sent.filter((message) => message.type === 'detections/watched').length;
+    return { ...chrome, view, ids, settle, asked, store: (list: DetectedStream[]) => act(() => store(list)) };
+  };
+  const three = [stream('a'), stream('b'), stream('c')];
+
+  it('puts it first and leaves the others in their order, also when more are found', async () => {
+    const page = await show({ streamId: 'c' }, three);
+    await page.settle();
+    expect(page.ids()).toEqual(['c', 'a', 'b']);
+    await page.store([...three, stream('d')]);
+    await page.settle();
+    expect(page.ids()).toEqual(['c', 'a', 'b', 'd']);
+    expect(page.asked()).toBe(1);
+  });
+
+  it('keeps the order when nothing is sure, and asks again when the list changes', async () => {
+    const page = await show({}, three);
+    await page.settle();
+    expect(page.ids()).toEqual(['a', 'b', 'c']);
+    await page.store([...three, stream('d')]);
+    await page.settle();
+    expect(page.asked()).toBe(2);
+  });
+
+  it('waits once for the page, however often the list changes, and takes the answer to an earlier question', async () => {
+    const answers: ((value: unknown) => void)[] = [];
+    const page = await show({ then: (resolve: (value: unknown) => void) => answers.push(resolve) }, three);
+    for (const id of ['d', 'e', 'f']) {
+      await page.settle(130);
+      await page.store([...three, stream(id)]);
+    }
+    expect(page.ids()).toEqual(['a', 'b', 'c', 'f']);
+    answers[0]?.({ streamId: 'b' });
+    await page.settle();
+    expect(page.ids()).toEqual(['b', 'a', 'c', 'f']);
+    // The later questions answered another way: the first row stays.
+    for (const answer of answers.slice(1)) answer({ streamId: 'c' });
+    await page.settle();
+    expect(page.ids()).toEqual(['b', 'a', 'c', 'f']);
+  });
+
+  it('does not ask for a single video', async () => {
+    const page = await show({ streamId: 'a' }, [stream('a')]);
+    expect(page.ids()).toEqual(['a']);
+    expect(page.asked()).toBe(0);
+  });
+
+  it('shows the list when the page does not answer, and moves no row once the pointer is on it', async () => {
+    let answer: (value: unknown) => void = () => undefined;
+    const page = await show(new Promise((resolve) => (answer = resolve)), three);
+    expect(page.ids()).toEqual([]);
+    await page.settle(350);
+    expect(page.ids()).toEqual(['a', 'b', 'c']);
+    act(() => {
+      page.view.container.querySelector('[data-stream-id]')?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+    });
+    answer({ streamId: 'c' });
+    await page.settle();
+    expect(page.ids()).toEqual(['a', 'b', 'c']);
+  });
+});
+
 describe('Detected tab: progressive files (0.3.0)', () => {
   it('lists MP4 and WebM files next to streams and queues them like streams, with the file extension', async () => {
     const { session, sent } = await installPopupChrome({ activeTab: TAB, answers: { 'downloads/start': { created: [], failed: [] } } });

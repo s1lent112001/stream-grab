@@ -6,7 +6,7 @@ import type { PreviewCache } from './preview-cache';
 import { parsePreviewDataUrl } from './preview-image';
 import { PREVIEW_PICTURE_TIMEOUT_MS } from './preview-job';
 import { readyPreview } from './preview-runner';
-import { previewSources, type PreviewSource } from './preview-sources';
+import { previewSources, type PreviewSource, type TabVideos } from './preview-sources';
 
 /**
  * Pictures made before the popup opens (1.2.4): when the list of a tab shows a
@@ -72,8 +72,8 @@ export interface BackgroundPreviewDeps {
   listedStream(tabId: number, streamId: string): Promise<DetectedStream | undefined>;
   /** Fresh metadata of one frame (null when its content script does not answer). */
   frameMetadata(tabId: number, frameId: number): Promise<FrameMetadata | null>;
-  /** Videos the tab's list shows (hidden ones not counted). */
-  videosOnPage(tabId: number): Promise<number>;
+  /** The tab's videos, once the files being checked now are known (or after a moment, with `checking`). */
+  videos(tabId: number): Promise<TabVideos>;
   /** Whether the tab's page has finished loading (`gone`: the tab closed). */
   tabState(tabId: number): Promise<TabLoadState>;
   /** The popup is making this stream's preview now: it is left to the popup. */
@@ -270,10 +270,10 @@ export class BackgroundPreviews {
     if (cached?.status === 'ready') return;
     const stream = await deps.listedStream(tabId, streamId);
     if (stream?.status !== 'ready') return;
-    const [frame, top, videosOnPage] = await Promise.all([
+    const [frame, top, videos] = await Promise.all([
       deps.frameMetadata(tabId, stream.frameId),
       stream.frameId === 0 ? Promise.resolve(null) : deps.frameMetadata(tabId, 0),
-      deps.videosOnPage(tabId),
+      deps.videos(tabId),
     ]);
     // The tab closed while the page answered.
     if (this.#tabs.get(tabId) !== state) return;
@@ -281,7 +281,7 @@ export class BackgroundPreviews {
     // before this (its tab still loading, the worker stopped) is queued again on the next change.
     tab.seen.add(streamId);
     this.#save(tabId, tab);
-    const sources = previewSources({ stream, frame, top: stream.frameId === 0 ? frame : top, videosOnPage });
+    const sources = previewSources({ stream, frame, top: stream.frameId === 0 ? frame : top, ...videos });
     // A video that has played shows a frame the popup takes for nothing: no request for it.
     if (sources[0]?.kind === 'player') return;
     const tried = cached?.status === 'failed' ? cached.tried : [];

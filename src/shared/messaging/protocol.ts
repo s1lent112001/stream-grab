@@ -50,6 +50,8 @@ export type BackgroundContract = {
   'detections/remove': Exchange<{ tabId: number; streamId: string }, { removed: boolean }>;
   /** Popup: clear a tab's list. */
   'detections/clear': Exchange<{ tabId: number }, undefined>;
+  /** Popup (1.6.0): which listed video of the tab is being watched; absent when nothing says so for sure. */
+  'detections/watched': Exchange<{ tabId: number }, { streamId?: string }>;
   /** Content script: manifest URLs referenced by <video>/<source> elements (validated by the receiver). */
   'content/domSources': Exchange<{ sources: DomSource[] }, undefined>;
   /** Content script (top frame, 1.2.1): the tab moved to another page without loading a new document. */

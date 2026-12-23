@@ -1248,6 +1248,43 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
   plays and whose index comes last is read there too (one more request): its length tells an
   animation of the page from a video.
 
+**The video being watched** (Phase 3a).
+
+- **Which player plays which video** (`playingVideo` in `preview-sources.ts`, for posters, player frames
+  and frames taken as a video plays). After an element that points at the stream: the one MSE player
+  whose length is within 0.25 s of the stream's and that shows one of its picture sizes, when no other
+  video of the tab, also a hidden one, fits that player (`player-match.ts`). When the sizes cannot be
+  compared, a stream whose length is not known yet counts as a rival. A file loaded by script is not
+  matched by length while others are being checked (`TabVideos.checking`): a frame taken as a video
+  plays is held until they are known, and the popup waits 2 s at most, then makes the picture from the
+  file. Then the rules of 1.2.0 (the frame's only `<video>`; one
+  listed video next to an empty ad slot), no longer for a player whose length is another video's: a
+  feed with one player gave every row the same picture. A page's one HLS or DASH video is taken
+  whatever its player's length (a manifest and what the player buffered can differ), unless a hidden
+  video has that length or one whose length is unknown. One video listed twice (lengths within 1% and
+  2 s, not two files loaded by script) keeps the player's picture in both rows. The popup asks for the
+  frame of a player of the length it saw; one that went on to another video gives none.
+- **Which player is watched** (`pickWatched` in `watched-video.ts`). `content/getMetadata` adds to each
+  `<video>` on the screen the area inside the view, and whether it plays and is heard. The only one
+  heard is the one; else the largest, and of several at least half as large the one that plays, then
+  the one that has played; two alike, or a large one nobody started beside one that plays: none. A
+  frame cannot tell whether it is on the screen itself, so a silent video in a frame does not count
+  while one of the top frame plays or has played. A paused one counts (players pause when the popup takes the
+  focus), and so does a transparent one (measured: one platform draws the picture on a canvas and
+  keeps its `<video>` at `opacity: 0`).
+- **The popup** (`useWatched`) asks `detections/watched` once it has the list; the service worker looks in
+  the top frame and the frames that showed a video (`watched-stream.ts`). The list waits up to 300 ms
+  for the answer, so it does not jump. No sure match: the order of the list stays, and it is asked
+  again when the list changes. Once the pointer or a key is on the list, its rows stay where they are.
+- **Frames as videos play** (1.2.4): after the five of a page, the video being watched is still taken, up
+  to 60 a page (`CAPTURES_PER_FEED`). A player that is given a `srcObject` has no URL: its next video is
+  known by its length.
+- **One video in two encodings** (platform A loads some so): two rows of one length. For the order, the
+  first of them is taken when nothing else fits the player; their pictures are made from the files.
+- **Limits.** Two listed videos of nearly one length and size are not told apart (estimated: with 40 videos of 10 to 60 s in
+  the list, that is about one in three): their pictures are then made from the files, and the order
+  stays. A video hidden by the junk filter is neither put first nor given a picture.
+
 Download of a file with sound (or without any to add) is the progressive path above: a server that
 wants the page's cookie and Referer refuses Chrome's own download, and the engine fetches the file
 with both. A picture file with its sound file is a task of protocol `files` (`TASK_PROTOCOLS`, never a

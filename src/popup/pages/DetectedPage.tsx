@@ -15,6 +15,7 @@ import { StreamCard } from '../components/StreamCard';
 import { useActiveTab } from '../hooks/useActiveTab';
 import { useDetections } from '../hooks/useDetections';
 import { useSettings } from '../hooks/useSettings';
+import { useWatched, watchedFirst } from '../hooks/useWatched';
 import { streamLabel } from '../format';
 import {
   defaultChoice,
@@ -68,6 +69,10 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   const tabId = tab.state === 'ready' ? tab.tabId : undefined;
   const detections = useDetections(tabId);
   const { settings, update } = useSettings();
+  // With the filter on, the hidden ads and previews sit in their own folded section after the list
+  // (1.2.2); "Select all" covers the list only.
+  const filterOn = settings?.hideJunk ?? true;
+  const watched = useWatched(tabId, detections.state === 'ready' ? listedStreams(detections.streams, filterOn) : undefined);
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [choices, setChoices] = useState<Readonly<Record<string, StreamChoice>>>({});
@@ -109,7 +114,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
       </EmptyState>
     );
   }
-  if (tab.state === 'loading' || detections.state === 'loading') return null;
+  if (tab.state === 'loading' || detections.state === 'loading' || watched.waiting) return null;
   if (detections.state === 'error') {
     return (
       <EmptyState title={t('detectedReadError')} icon="error">
@@ -118,10 +123,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     );
   }
 
-  // With the filter on, the hidden ads and previews sit in their own folded section after the list
-  // (1.2.2); "Select all" covers the list only.
-  const filterOn = settings?.hideJunk ?? true;
-  const mainStreams = listedStreams(detections.streams, filterOn);
+  const mainStreams = watchedFirst(listedStreams(detections.streams, filterOn), watched.streamId);
   const hiddenStreams = filterOn ? detections.streams.filter((stream) => stream.hidden !== undefined) : [];
   const hiddenCount = hiddenStreams.length;
   const streams = showHidden ? [...mainStreams, ...hiddenStreams] : mainStreams;
@@ -314,7 +316,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
             onClear={clear}
             busy={busy}
           />
-          <div ref={list} className="min-h-0 flex-1 overflow-y-auto pb-2">
+          <div ref={list} onPointerMove={watched.hold} onKeyDown={watched.hold} className="min-h-0 flex-1 overflow-y-auto pb-2">
             {mainStreams.length > 0 ? (
               <ul className="space-y-0.5">{mainStreams.map(card)}</ul>
             ) : (

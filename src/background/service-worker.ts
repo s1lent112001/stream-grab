@@ -19,6 +19,7 @@ import { TaskStore } from '@/core/download/task-store';
 import { OpfsOutputFiles } from '@/core/media/output-files';
 import { PARTIAL_DIRECTORY } from '@/core/download/partial-files';
 import { listedStreams } from '@/core/detection/junk-filter';
+import { findWatchedStream } from '@/core/preview/watched-stream';
 import { BackgroundPreviews, parseBackgroundTabRecord } from '@/core/preview/background-previews';
 import { RECORDING_PORT_PREFIX } from '@/core/recording/recording-protocol';
 import { listRecordableVideos, VideoFrames } from '@/core/recording/recordable-videos';
@@ -53,9 +54,9 @@ self.addEventListener('unhandledrejection', (event) => {
 
 const detection = startDetectionService({
   // Called after startup, once a tab's list is saved: `background` exists by then.
-  onListChanged: (tabId, listed, listStartedAt) => {
+  onListChanged: (tabId, listed) => {
     background.listChanged(tabId, listed);
-    played.listChanged(tabId, listed, listStartedAt);
+    played.listChanged(tabId);
   },
 });
 const taskStore = new TaskStore(chrome.storage.local, chrome.storage.session);
@@ -126,8 +127,19 @@ const frameMetadata = async (tabId: number, frameId: number) => {
 // A page stuck in a loop (or paused in DevTools) never answers: it must not hold a preview slot.
 const playerFrame = (tabId: number, frameId: number, request: PlayerFrameRequest) =>
   withTimeout(sendToContent(tabId, frameId, 'content/getPlayerFrame', request), CONTENT_TIMEOUT_MS);
-const videosOnPage = async (tabId: number) =>
-  listedStreams(await detection.manager.getStreams(tabId), (await getSettingsStore().load()).hideJunk).length;
+const tabVideos = async (tabId: number) => {
+  const { hideJunk } = await getSettingsStore().load();
+  // First: a check that ends before the list is read is then only waited for once more.
+  const checking = await detection.manager.isCheckingFiles(tabId);
+  const streams = await detection.manager.getStreams(tabId);
+  const listed = listedStreams(streams, hideJunk);
+  return { listed, hidden: streams.filter((stream) => !listed.includes(stream)), checking };
+};
+/** For the popup's pictures: a player may show a file still being checked, which a short wait makes known. */
+const checkedVideos = async (tabId: number) => {
+  await withTimeout(detection.manager.filesChecked(tabId), CONTENT_TIMEOUT_MS).catch(() => undefined);
+  return tabVideos(tabId);
+};
 
 // Pictures made before the popup opens (1.2.4): posters and page pictures of listed videos, one at a time.
 const backgroundKey = (tabId: number) => `backgroundPictures:${tabId}`;
@@ -145,7 +157,7 @@ const background: BackgroundPreviews = new BackgroundPreviews({
     return listedStreams([stream], (await getSettingsStore().load()).hideJunk)[0];
   },
   frameMetadata,
-  videosOnPage,
+  videos: checkedVideos,
   tabState: async (tabId) => {
     try {
       return (await chrome.tabs.get(tabId)).status === 'complete' ? 'loaded' : 'loading';
@@ -171,10 +183,11 @@ const background: BackgroundPreviews = new BackgroundPreviews({
 // Frames of videos as they played (1.2.4), sent by the content scripts: kept as the previews of their streams.
 const played: PlayedFrames = new PlayedFrames({
   cache: previewCache,
-  listed: async (tabId) => ({
-    streams: listedStreams(await detection.manager.getStreams(tabId), (await getSettingsStore().load()).hideJunk),
+  videos: async (tabId) => ({
+    ...(await tabVideos(tabId)),
     listStartedAt: await detection.manager.listStartedAt(tabId),
   }),
+  filesChecked: (tabId) => detection.manager.filesChecked(tabId),
   now: () => Date.now(),
   logger: log,
 });
@@ -221,7 +234,7 @@ const previews: PreviewHost = new PreviewHost({
   findStream: async (streamId, tabId) =>
     (tabId === undefined ? undefined : await getStream(tabId, streamId).catch(() => undefined)) ?? (await findStreams(streamId))[0],
   frameMetadata,
-  videosOnPage,
+  videos: checkedVideos,
   playerFrame,
   acquireContext: (url, context) => detection.rules.acquire(url, context),
   holdOffscreen: holdOffscreenDocument,
@@ -252,6 +265,11 @@ onOffscreenReleased(() => {
   void downloads.pump();
 });
 
+/** Frames of a tab that may hold its player, besides the top frame. */
+const framesWithVideo = async (tabId: number) => [
+  ...new Set([...(await videoFrames.list(tabId)), ...(await detection.manager.getStreams(tabId)).map((stream) => stream.frameId)]),
+];
+
 registerMessageRouter({
   startedAt,
   detection,
@@ -261,12 +279,8 @@ registerMessageRouter({
   played,
   recordingPictures,
   recordableVideos: (tabId) =>
-    listRecordableVideos(tabId, {
-      frames: async (id) => [
-        ...new Set([...(await videoFrames.list(id)), ...(await detection.manager.getStreams(id)).map((stream) => stream.frameId)]),
-      ],
-      metadata: frameMetadata,
-    }),
+    listRecordableVideos(tabId, { frames: framesWithVideo, metadata: frameMetadata }),
+  watchedStream: (tabId) => findWatchedStream(tabId, { videos: async (id) => ({ ...(await tabVideos(id)), checking: false }), frames: framesWithVideo, metadata: frameMetadata }),
   noteVideoFrame: (tabId, frameId) => {
     void videoFrames.note(tabId, frameId).catch(() => undefined);
   },

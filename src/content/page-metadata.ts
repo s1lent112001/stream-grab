@@ -131,13 +131,24 @@ export function hasPicture(video: HTMLVideoElement): boolean {
   return video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0;
 }
 
+/** How the element is on the screen now (1.6.0). Reads the layout: not for every scan of the page. */
+export function describeShown(video: HTMLVideoElement, win: Window): Pick<VideoElementInfo, 'shownArea' | 'playing' | 'audible'> {
+  const { left, top, right, bottom } = video.getBoundingClientRect();
+  const width = Math.min(right, win.innerWidth) - Math.max(left, 0);
+  const height = Math.min(bottom, win.innerHeight) - Math.max(top, 0);
+  const shownArea = width > 0 && height > 0 ? Math.round(width * height) : 0;
+  // A spare player the page hides. Not one that is only transparent: some players draw the picture on a canvas over it.
+  if (shownArea === 0 || !video.checkVisibility({ checkVisibilityCSS: true })) return {};
+  return { shownArea, ...(!video.paused && !video.ended ? { playing: true } : {}), ...(!video.muted && video.volume > 0 ? { audible: true } : {}) };
+}
+
 export function collectFrameMetadata(doc: Document, win: Window): FrameMetadata {
   const metadata: FrameMetadata = {
     url: win.location.href,
     isTopFrame: win.top === win,
     videos: [...doc.querySelectorAll('video')]
       .slice(0, METADATA_LIMITS.maxVideos)
-      .map((video) => describeVideoElement(doc, video)),
+      .map((video) => ({ ...describeVideoElement(doc, video), ...describeShown(video, win) })),
   };
   const documentTitle = cleanText(doc.title);
   const socialTitle =

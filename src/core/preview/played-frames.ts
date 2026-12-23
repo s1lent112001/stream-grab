@@ -5,12 +5,12 @@ import type { Logger } from '@/shared/utils/logger';
 import type { PreviewCache } from './preview-cache';
 import { parsePreviewDataUrl, type PreviewImage } from './preview-image';
 import { readyPreview } from './preview-runner';
-import { isProtected, playingVideo, pointsAt } from './preview-sources';
+import { isProtected, playedStreams, type TabVideos } from './preview-sources';
 
 /**
  * Frames of videos as they played (1.2.4), sent by the content scripts: each is
  * matched to the listed stream its `<video>` plays, by the same rules the popup
- * uses for the player frame (`playingVideo`), and cached as that stream's
+ * uses for the player frame (`playedStreams`), and cached as that stream's
  * preview unless it has one. A frame whose stream is not listed yet (still
  * being found or inspected) is held in memory for its tab until it is, at most
  * HOLD_PER_TAB a tab for HOLD_MS. A frame of a page older than the tab's list
@@ -26,8 +26,10 @@ export const PLAYED_HOLD_MS = 5 * 60_000;
 
 export interface PlayedFramesDeps {
   cache: PreviewCache;
-  /** The videos the tab's list shows now (hidden ones left out), and when that list's page started. */
-  listed(tabId: number): Promise<{ streams: readonly DetectedStream[]; listStartedAt?: number | undefined }>;
+  /** The tab's videos now, and when the page of its list started. */
+  videos(tabId: number): Promise<TabVideos<DetectedStream> & { listStartedAt?: number | undefined }>;
+  /** Resolves once the files loaded by script that are being checked now are known. */
+  filesChecked(tabId: number): Promise<void>;
   now(): number;
   logger?: Logger;
 }
@@ -51,6 +53,8 @@ export class PlayedFrames {
   readonly #held = new Map<number, Held[]>();
   /** Tabs closed: a frame placed while its tab closed is not held. */
   readonly #closed = new Set<number>();
+  /** Tabs whose running file checks are waited for. */
+  readonly #checking = new Set<number>();
   /** Work per tab, chained: a frame and a list change never interleave. */
   readonly #chains = new Map<number, Promise<void>>();
 
@@ -65,29 +69,33 @@ export class PlayedFrames {
     if (this.#closed.has(tabId)) return;
     const frame: Held = { frameId, index: report.index, videos: report.videos, image, pageStart: report.pageStart, at: this.#deps.now() };
     this.#chain(tabId, async () => {
-      const { streams, listStartedAt } = await this.#deps.listed(tabId);
+      const videos = await this.#deps.videos(tabId);
+      const { listStartedAt } = videos;
       // Sent by a page being left (a navigation started, a single-page site moved on).
       if (!this.#current(frame, listStartedAt)) return;
-      if ((await this.#place(frame, streams)) !== 'hold' || this.#closed.has(tabId)) return;
+      if ((await this.#place(frame, videos)) !== 'hold' || this.#closed.has(tabId)) return;
       const held = [...(this.#held.get(tabId) ?? []).filter((kept) => this.#current(kept, listStartedAt)), frame];
       this.#held.set(tabId, held.slice(-PLAYED_HOLD_PER_TAB));
+      if (videos.checking === true) this.#lookAgain(tabId);
     });
   }
 
-  /**
-   * The tab's list changed: `listed` are the videos it shows, `listStartedAt` when its page started.
-   * Frames held from before that are of another page.
-   */
-  listChanged(tabId: number, listed: readonly DetectedStream[], listStartedAt?: number): void {
+  /** The tab's list changed: frames held may have their stream now. Those of the page before are dropped. */
+  listChanged(tabId: number): void {
     // A frame being placed now may still be held.
     if (!this.#held.has(tabId) && !this.#chains.has(tabId)) return;
     this.#chain(tabId, async () => {
+      if (!this.#held.has(tabId)) return;
+      const videos = await this.#deps.videos(tabId);
+      const { listStartedAt } = videos;
       const now = this.#deps.now();
       const keep: Held[] = [];
       for (const frame of this.#held.get(tabId) ?? []) {
         if (!this.#current(frame, listStartedAt, now)) continue;
-        if ((await this.#place(frame, listed)) === 'hold') keep.push(frame);
+        if ((await this.#place(frame, videos)) === 'hold') keep.push(frame);
       }
+      if (this.#closed.has(tabId)) return;
+      if (keep.length > 0 && videos.checking === true) this.#lookAgain(tabId);
       if (keep.length > 0) this.#held.set(tabId, keep);
       else this.#held.delete(tabId);
     });
@@ -109,6 +117,19 @@ export class PlayedFrames {
     while (this.#chains.size > 0) await Promise.all([...this.#chains.values()]);
   }
 
+  /** The files being checked may be what the frames held show, or prove that they are not: a check that lists nothing changes no list. */
+  #lookAgain(tabId: number): void {
+    if (this.#checking.has(tabId)) return;
+    this.#checking.add(tabId);
+    void this.#deps
+      .filesChecked(tabId)
+      .catch(() => undefined)
+      .then(() => {
+        this.#checking.delete(tabId);
+        this.listChanged(tabId);
+      });
+  }
+
   /** Of the tab's current page, and not held too long. */
   #current(frame: Held, listStartedAt: number | undefined, now = this.#deps.now()): boolean {
     return now - frame.at < PLAYED_HOLD_MS && (listStartedAt === undefined || frame.pageStart >= listStartedAt);
@@ -126,16 +147,9 @@ export class PlayedFrames {
     this.#chains.set(tabId, next);
   }
 
-  async #place(frame: Held, listed: readonly DetectedStream[]): Promise<Placement> {
+  async #place(frame: Held, videos: TabVideos<DetectedStream>): Promise<Placement> {
     const metadata: FrameMetadata = { url: '', isTopFrame: frame.frameId === 0, videos: frame.videos };
-    const video = frame.videos[frame.index];
-    // The element points at the stream, or the popup's rules would take it for that stream's player
-    // (they take the first element pointing at it: a second one, a hover preview of the same file, counts too).
-    const matches = listed.filter(
-      (stream) =>
-        stream.frameId === frame.frameId &&
-        ((video !== undefined && pointsAt(video, stream)) || playingVideo(stream, metadata, listed.length)?.index === frame.index),
-    );
+    const matches = playedStreams(frame.frameId, metadata, frame.index, videos);
     if (matches.length === 0) return 'hold';
     if (matches.length > 1) return 'dropped';
     const stream = matches[0]!;

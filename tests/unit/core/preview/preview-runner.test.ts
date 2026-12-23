@@ -66,7 +66,7 @@ function setup(
     cache,
     findStream: () => Promise.resolve(options.stream === null ? undefined : (options.stream ?? stream())),
     frameMetadata: options.frameMetadata ?? (() => Promise.resolve(options.frame === undefined ? page() : options.frame)),
-    videosOnPage: () => Promise.resolve(1),
+    videos: () => Promise.resolve({ listed: [options.stream ?? stream()], hidden: [] }),
     playerFrame,
     lanes: options.lanes ?? { cheap: createLimiter(4), heavy: createLimiter(2) },
     make,

@@ -53,6 +53,16 @@ describe('capturePlayerFrame', () => {
     expect(capturePlayerFrame(document, { index: 1 })).toEqual({ dataUrl: WEBP });
   });
 
+  it('takes no MSE player that shows another video than it did (1.6.0)', () => {
+    document.body.innerHTML = '<video></video>';
+    const player = document.querySelector('video')!;
+    showPicture(player);
+    let duration = 31.1;
+    Object.defineProperty(player, 'duration', { get: () => duration });
+    expect(capturePlayerFrame(document, { index: 0, durationSec: 31 })).toEqual({ dataUrl: WEBP });
+    for (duration of [48.2, Number.NaN, Number.POSITIVE_INFINITY]) expect(capturePlayerFrame(document, { index: 0, durationSec: 31 })).toEqual({ failure: 'not-found' });
+  });
+
   it("finds a recording's video by position only, whatever it plays (1.3.1)", () => {
     document.body.innerHTML = '<video src="https://a.example/other.mp4"></video><video src="https://a.example/clip.mp4"></video>';
     const [, clip] = document.querySelectorAll('video');

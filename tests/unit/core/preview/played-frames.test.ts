@@ -50,16 +50,36 @@ const mse = (videos: VideoElementInfo[] = [{ hasPicture: true, played: true }], 
 
 function setup(initial: DetectedStream[] = []) {
   let listed = initial;
+  let hidden: DetectedStream[] = [];
+  let checking = false;
+  let checks: Promise<void> = Promise.resolve();
   let listStartedAt: number | undefined = 1000;
   let clock = 10_000;
   const cache = new MemoryCache();
-  const played = new PlayedFrames({ cache, listed: () => Promise.resolve({ streams: listed, listStartedAt }), now: () => clock });
+  const played = new PlayedFrames({ cache, videos: () => Promise.resolve({ listed, hidden, listStartedAt, checking }), filesChecked: () => checks, now: () => clock });
   return {
     played,
     cache,
     list: (streams: DetectedStream[], startedAt = listStartedAt) => {
       listed = streams;
       listStartedAt = startedAt;
+    },
+    /** Files are being checked until the returned function is called. */
+    check: () => {
+      let done: () => void = () => undefined;
+      checking = true;
+      checks = new Promise((resolve) => {
+        done = () => {
+          checking = false;
+          resolve();
+        };
+      });
+      return () => {
+        done();
+      };
+    },
+    hide: (streams: DetectedStream[]) => {
+      hidden = streams;
     },
     tick: (ms: number) => {
       clock += ms;
@@ -95,30 +115,34 @@ describe('PlayedFrames', () => {
     expect(played.heldCount(7)).toBe(1);
     const pending = hls('s1', { status: 'pending' });
     list([pending]);
-    played.listChanged(7, [pending], 1000);
+    list([pending], 1000);
+    played.listChanged(7);
     await played.idle();
     expect(cache.records.size).toBe(0);
     expect(played.heldCount(7)).toBe(1);
-    played.listChanged(7, [hls('s1')], 1000);
+    list([hls('s1')], 1000);
+    played.listChanged(7);
     await played.idle();
     expect(cache.records.get('s1')?.status).toBe('ready');
     expect(played.heldCount(7)).toBe(0);
   });
 
   it('drops held frames of an earlier page, and frames held too long', async () => {
-    const { played, cache, tick } = setup([]);
+    const { played, cache, tick, list } = setup([]);
     played.offer(7, 0, mse());
     await played.idle();
     tick(1000);
     // The tab moved to another page (a single-page site): its new list started after the frame's page.
-    played.listChanged(7, [hls('next')], 6000);
+    list([hls('next')], 6000);
+    played.listChanged(7);
     await played.idle();
     expect(cache.records.size).toBe(0);
     expect(played.heldCount(7)).toBe(0);
     played.offer(7, 0, mse());
     await played.idle();
     tick(PLAYED_HOLD_MS);
-    played.listChanged(7, [hls('late')], 1000);
+    list([hls('late')], 1000);
+    played.listChanged(7);
     await played.idle();
     expect(cache.records.size).toBe(0);
     expect(played.heldCount(7)).toBe(0);
@@ -175,7 +199,8 @@ describe('PlayedFrames', () => {
     played.offer(7, 0, mse([{ hasPicture: true }], 0, 5000));
     await played.idle();
     expect(played.heldCount(7)).toBe(0);
-    played.listChanged(7, [hls('next')], 6000);
+    list([hls('next')], 6000);
+    played.listChanged(7);
     await played.idle();
     expect(cache.records.size).toBe(0);
     // The new page's own frame.
@@ -197,5 +222,65 @@ describe('PlayedFrames', () => {
     played.offer(9, 0, mse());
     await played.idle();
     expect(played.heldCount(9)).toBe(0);
+  });
+
+  it('gives each video of a feed its own frame, also from one player that shows them all (1.6.0)', async () => {
+    const clip = (id: string, durationSec: number) => hls(id, { protocol: 'progressive', evidence: ['script'], media: { durationSec, variants: [], audioTracks: [] } });
+    const { played, cache, list } = setup([clip('one', 12)]);
+    const shows = (duration: number) => mse([{ duration, hasPicture: true, played: true }]);
+    // The player moved on; its video is not listed yet: held, not given to the one before.
+    played.offer(7, 0, shows(31.1));
+    await played.idle();
+    expect(cache.records.size).toBe(0);
+    expect(played.heldCount(7)).toBe(1);
+    const both = [clip('one', 12), clip('two', 31)];
+    list(both);
+    list(both, 1000);
+    played.listChanged(7);
+    await played.idle();
+    expect([...cache.records.keys()]).toEqual(['two']);
+    played.offer(7, 0, shows(12.05));
+    await played.idle();
+    expect([...cache.records.keys()]).toEqual(['two', 'one']);
+  });
+
+  it('keeps the frame of an ad the junk filter hides from the film it plays before (1.6.0)', async () => {
+    const film = hls('film', { media: { durationSec: 3600, variants: [], audioTracks: [] } });
+    const { played, cache, hide } = setup([film]);
+    hide([hls('ad', { media: { durationSec: 30, variants: [], audioTracks: [] }, hidden: 'ad-host' })]);
+    played.offer(7, 0, mse([{ duration: 30, hasPicture: true, played: true }]));
+    await played.idle();
+    expect(cache.records.size).toBe(0);
+    played.offer(7, 0, mse([{ duration: 3600.1, hasPicture: true, played: true }]));
+    await played.idle();
+    expect([...cache.records.keys()]).toEqual(['film']);
+  });
+
+  it('holds a frame while files are being checked, and gives it to the video it shows once they are known (1.6.0)', async () => {
+    const clip = (id: string, durationSec: number) => hls(id, { protocol: 'progressive', evidence: ['script'], media: { durationSec, variants: [], audioTracks: [] } });
+    const [one, two] = [clip('one', 15), clip('two', 15.1)];
+    const { played, cache, list, check } = setup([one]);
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await played.idle();
+    };
+    const done = check();
+    played.offer(7, 0, mse([{ duration: 15.1, hasPicture: true, played: true }]));
+    await played.idle();
+    expect(played.heldCount(7)).toBe(1);
+    // The check found a second video of that length: neither gets the frame.
+    list([one, two]);
+    done();
+    await settle();
+    expect(cache.records.size).toBe(0);
+    // It found nothing, and so changed no list: the frame is looked at again all the same.
+    list([one]);
+    const nothing = check();
+    played.listChanged(7);
+    await played.idle();
+    nothing();
+    await settle();
+    expect([...cache.records.keys()]).toEqual(['one']);
+    expect(played.heldCount(7)).toBe(0);
   });
 });
