@@ -36,7 +36,9 @@ export function chooseVariant(
   preference: ResolutionPreference,
 ): VariantSummary | undefined {
   const video = variants.filter((variant) => !variant.audioOnly);
-  const candidates = video.length > 0 ? video : [...variants];
+  // Without sound only when nothing else exists (1.6.0).
+  const withSound = video.filter((variant) => variant.silent !== true);
+  const candidates = withSound.length > 0 ? withSound : video.length > 0 ? video : [...variants];
   if (candidates.length === 0) return undefined;
   if (preference === 'highest') return candidates[0];
   if (preference === 'lowest') return candidates[candidates.length - 1];

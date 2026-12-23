@@ -2,7 +2,7 @@ import type { DetectedStream } from '@/core/models/detected-stream';
 import { t } from '@/shared/i18n/i18n';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
 import { subtitleDestination } from '../format';
-import { offeredSubtitles, withAudioTrack, withFileName, withSubtitleTrack, type StreamChoice } from '../selection';
+import { isMergedFiles, offeredSubtitles, withAudioTrack, withFileName, withSubtitleTrack, type StreamChoice } from '../selection';
 import { ProtocolBadge } from './Badge';
 
 interface StreamOptionsProps {
@@ -80,7 +80,7 @@ export function StreamOptions({ id, stream, choice, onChange, extension, subtitl
                 </label>
               ))}
             </div>
-            <p className="mt-1 text-tech text-muted">{subtitleDestination(stream.protocol, subtitles.mode, subtitles.format)}</p>
+            <p className="mt-1 text-tech text-muted">{subtitleDestination(isMergedFiles(stream, choice) ? 'files' : stream.protocol, subtitles.mode, subtitles.format)}</p>
           </div>
         </fieldset>
       )}

@@ -22,7 +22,7 @@ export interface SubtitleCuesOptions {
   media: MediaAnalysis;
   layout: readonly TrackLayout[];
   /** HLS cues are timed by X-TIMESTAMP-MAP, DASH cues from the start of their period. */
-  protocol: 'hls' | 'dash';
+  protocol: 'hls' | 'dash' | 'files';
   /** Per ffprobe command. */
   timeoutMs?: number;
   /** Media tracks already prepared by the analysis (Analysed.prepared); others are read from storage. */

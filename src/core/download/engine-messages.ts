@@ -16,6 +16,8 @@ import {
   type MediaTaskSpec,
   type PageSubtitleFile,
   type SaveRequest,
+  type SourceFile,
+  type SourceFiles,
   type SubtitleFileRequest,
   type TaskProgress,
   type TrackProgress,
@@ -62,6 +64,25 @@ function parseContext(raw: unknown): RequestContext {
   return context;
 }
 
+function parseSourceFile(raw: unknown): SourceFile | undefined {
+  if (!isRecord(raw)) return undefined;
+  const key = str(raw['key']);
+  const url = str(raw['url']);
+  if (key === undefined || url === undefined || !parseHttpUrl(url) || !isOneOf(raw['container'], PROGRESSIVE_CONTAINERS)) return undefined;
+  const print = str(raw['print'], 64);
+  return { key, url, container: raw['container'], ...(print !== undefined ? { print } : {}) };
+}
+
+/** The two files of a `files` task (1.6.0), from a message or the task store. */
+export function parseSourceFiles(raw: unknown): SourceFiles | undefined {
+  if (!isRecord(raw)) return undefined;
+  const video = parseSourceFile(raw['video']);
+  const audio = parseSourceFile(raw['audio']);
+  if (!video || !audio) return undefined;
+  const durationSec = nonNegative(raw['durationSec']);
+  return { video, audio, ...(durationSec !== undefined && durationSec > 0 ? { durationSec } : {}) };
+}
+
 export function parseEngineTaskSpec(raw: unknown): EngineTaskSpec | null {
   if (!isRecord(raw) || !isRecord(raw['variant'])) return null;
   const taskId = str(raw['taskId'], 64);
@@ -75,6 +96,8 @@ export function parseEngineTaskSpec(raw: unknown): EngineTaskSpec | null {
   const file = isRecord(raw['file']) ? raw['file'] : undefined;
   const container = file?.['container'];
   if ((protocol === 'progressive') !== isOneOf(container, PROGRESSIVE_CONTAINERS)) return null;
+  const files = protocol === 'files' ? parseSourceFiles(raw['files']) : undefined;
+  if (protocol === 'files' && !files) return null;
   const variant: EngineTaskSpec['variant'] = { id: variantId };
   const height = nonNegative(raw['variant']['height']);
   const bandwidth = nonNegative(raw['variant']['bandwidth']);
@@ -117,6 +140,7 @@ export function parseEngineTaskSpec(raw: unknown): EngineTaskSpec | null {
     const bytes = nonNegative(file?.['bytes']);
     spec.file = { container, ...(bytes !== undefined && bytes > 0 ? { bytes } : {}) };
   }
+  if (files) spec.files = files;
   const run = nonNegative(raw['run']);
   if (run !== undefined && Number.isInteger(run) && run > 0) spec.run = run;
   const recording = protocol === 'player' ? parseRecordingOptions(raw['recording']) : undefined;
@@ -138,7 +162,7 @@ export function parseMediaTaskSpec(raw: unknown): MediaTaskSpec | null {
   if (taskId === undefined || raw['job'] !== 'process' || !isOneOf(raw['format'], OUTPUT_FORMATS)) return null;
   const spec: MediaTaskSpec = { taskId, job: 'process', format: raw['format'], title: typeof raw['title'] === 'string' ? raw['title'].slice(0, 500) : '' };
   const subtitles = raw['subtitles'];
-  if (isRecord(subtitles) && (subtitles['protocol'] === 'hls' || subtitles['protocol'] === 'dash') && isOneOf(subtitles['format'], SUBTITLE_FORMATS)) {
+  if (isRecord(subtitles) && isOneOf(subtitles['protocol'], ['hls', 'dash', 'files'] as const) && isOneOf(subtitles['format'], SUBTITLE_FORMATS)) {
     // A spec from before the mode existed saves files, as it did.
     spec.subtitles = { protocol: subtitles['protocol'], format: subtitles['format'], mode: isOneOf(subtitles['mode'], SUBTITLE_MODES) ? subtitles['mode'] : 'file' };
   }

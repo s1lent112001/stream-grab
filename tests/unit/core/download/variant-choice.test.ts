@@ -14,6 +14,12 @@ const v = (id: string, height: number | undefined, extra: Partial<VariantSummary
 const LADDER = [v('2160', 2160), v('1080', 1080), v('720', 720), v('480', 480), v('audio', undefined, { audioOnly: true })];
 
 describe('chooseVariant', () => {
+  it('takes a quality without sound only when there is no other (1.6.0)', () => {
+    const silent = v('silent', 1080, { silent: true });
+    for (const preference of ['highest', 'lowest', '1080'] as const) expect(chooseVariant([v('360', 360), silent], preference)?.id).toBe('360');
+    expect(chooseVariant([silent], 'highest')?.id).toBe('silent');
+  });
+
   it('picks the highest or lowest video quality', () => {
     expect(chooseVariant(LADDER, 'highest')?.id).toBe('2160');
     expect(chooseVariant(LADDER, 'lowest')?.id).toBe('480');

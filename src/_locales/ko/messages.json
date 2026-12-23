@@ -1029,6 +1029,9 @@
   "cardDownload": {
     "message": "다운로드"
   },
+  "cardSilentNote": {
+    "message": "이 화질의 소리를 찾지 못했습니다. 동영상이 소리 없이 저장됩니다."
+  },
   "cardLiveNote": {
     "message": "라이브 스트림: 라이브 스트림 다운로드는 아직 지원되지 않습니다."
   },

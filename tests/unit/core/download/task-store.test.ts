@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_STORED_TASKS, mergeStoredTasks, parseStoredTasks, StoredTasksMerger, TaskStore } from '@/core/download/task-store';
+import { parseTask, MAX_STORED_TASKS, mergeStoredTasks, parseStoredTasks, StoredTasksMerger, TaskStore } from '@/core/download/task-store';
 import { STORAGE_KEYS } from '@/shared/constants';
 import type { DownloadTask } from '@/core/models/download-task';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
@@ -135,6 +135,14 @@ describe('parseStoredTasks', () => {
       ['hls', undefined],
     ]);
     expect(tasks[0]).toEqual(file);
+  });
+
+  it('keeps the two files of a video, and drops such a task without them (1.6.0)', () => {
+    const file = (name: string) => ({ key: `https://a.example/${name}`, url: `https://a.example/${name}?t=1`, container: 'mp4' as const });
+    const task = makeTask('pair', { source: { ...makeTask('x').source, protocol: 'files' }, files: { video: file('v'), audio: file('a'), durationSec: 9 } });
+    expect(parseTask(JSON.parse(JSON.stringify(task)))).toEqual(task);
+    const { files: _files, ...without } = task;
+    expect(parseTask(without)).toBeNull();
   });
 
   it('keeps media processing progress and analyses, and drops damaged ones', async () => {

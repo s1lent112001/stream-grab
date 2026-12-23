@@ -28,6 +28,28 @@ export interface SyntheticFiles {
   picture: Uint8Array<ArrayBuffer>;
 }
 
+/**
+ * A fragmented MP4 whose header names its whole length (`mvex/mehd`), as packagers for streaming
+ * sites write it and FFmpeg does not. The boxes after the header move; fragments made with
+ * default_base_moof do not mind.
+ */
+export function withLength(file: Uint8Array, milliseconds: number): Uint8Array<ArrayBuffer> {
+  const text = Buffer.from(file.buffer, file.byteOffset, file.byteLength);
+  const [moov, mvex] = [text.indexOf('moov') - 4, text.indexOf('mvex') - 4];
+  if (moov < 0 || mvex < 0) throw new Error('Not a fragmented MP4');
+  const mehd = new Uint8Array(16);
+  new DataView(mehd.buffer).setUint32(0, 16);
+  mehd.set([0x6d, 0x65, 0x68, 0x64], 4);
+  new DataView(mehd.buffer).setUint32(12, milliseconds);
+  const out = new Uint8Array(file.byteLength + 16);
+  out.set(file.subarray(0, mvex + 8));
+  out.set(mehd, mvex + 8);
+  out.set(file.subarray(mvex + 8), mvex + 24);
+  const view = new DataView(out.buffer);
+  for (const box of [moov, mvex]) view.setUint32(box, view.getUint32(box) + 16);
+  return out;
+}
+
 let cache: Promise<SyntheticFiles> | undefined;
 
 export function syntheticFiles(): Promise<SyntheticFiles> {
@@ -72,8 +94,8 @@ async function generate(): Promise<SyntheticFiles> {
     mp4: read('/clip.mp4'),
     mp4FastStart: read('/fast.mp4'),
     mp4Fragmented: read('/frag.mp4'),
-    mp4PictureOnly: read('/picture.mp4'),
-    mp4SoundOnly: read('/sound.mp4'),
+    mp4PictureOnly: withLength(read('/picture.mp4'), 2000),
+    mp4SoundOnly: withLength(read('/sound.mp4'), 2021),
     webm: read('/clip.webm'),
     picture: read('/picture.jpg'),
   };

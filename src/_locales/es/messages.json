@@ -1094,6 +1094,9 @@
   "cardDownload": {
     "message": "Descargar"
   },
+  "cardSilentNote": {
+    "message": "No se encontró el sonido de esta calidad: el vídeo se guardará sin sonido."
+  },
   "cardLiveNote": {
     "message": "Directo: aún no se pueden descargar transmisiones en directo."
   },

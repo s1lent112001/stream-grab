@@ -15,8 +15,7 @@ import { SyncPartialFiles } from '@/core/download/partial-files';
 import { estimateSize } from '@/core/download/estimate';
 import { diskFullMessage } from '@/core/download/storage-space';
 import type { MediaSegment } from '@/core/models/media-segment';
-import type { RequestContext } from '@/core/models/detected-stream';
-import type { EngineReport, EngineTaskSpec, SaveRequest } from '@/core/models/download-task';
+import type { EngineReport, EngineTaskSpec, SaveRequest, TaskSource } from '@/core/models/download-task';
 import { ManifestFetcher } from '@/core/network/manifest-fetcher';
 import { DashAdapter } from '@/core/protocols/dash/dash-adapter';
 import { HlsAdapter } from '@/core/protocols/hls/hls-adapter';
@@ -49,7 +48,7 @@ function setup(site: FakeMediaSite, overrides: Partial<DownloadManagerDeps> = {}
   const storage: SegmentStorage = overrides.storage ?? new IndexedDbSegmentStorage(new IDBFactory());
   const reports: EngineReport[] = [];
   const released: string[] = [];
-  const state: { fresh: { manifestUrl: string; context: RequestContext } | null } = { fresh: null };
+  const state: { fresh: TaskSource | null } = { fresh: null };
   const manager = new DownloadManager({
     protocols: () => {
       const fetcher = new ManifestFetcher({ fetch: site.fetch });
@@ -680,6 +679,42 @@ describe('DownloadManager', () => {
       expect(outcome()).toEqual({ status: 'downloaded' });
       expect(await storage.listParts('t1', 'main')).toHaveLength(160);
       expect(await storage.listParts('t1', 'audio-0')).toHaveLength(160);
+    });
+  });
+
+  describe('scenario: a picture file and a sound file (1.6.0)', () => {
+    const PICTURE = `${BASE}picture`;
+    const SOUND = `${BASE}sound`;
+    const source = (url: string) => ({ key: url, url, container: 'mp4' as const });
+    const files = (query = '') => ({ video: source(`${PICTURE}${query}`), audio: source(`${SOUND}${query}`), durationSec: 8 });
+    const twoFiles = (query = '') => spec({ protocol: 'files', manifestUrl: `${PICTURE}${query}`, variant: { id: 'f1' }, audioTrackIds: [], files: files(query) });
+
+    it('downloads both as tracks, cut into ranges', async () => {
+      const site = new FakeMediaSite();
+      site.serve(PICTURE, bodyFor(PICTURE, 2500)).serve(SOUND, bodyFor(SOUND, 600));
+      const { manager, outcome, stored, storage } = setup(site, { chunkSize: 1000 });
+      manager.sync([twoFiles()]);
+      await manager.idle();
+      expect(outcome()).toEqual({ status: 'downloaded' });
+      expect(await stored('main')).toEqual(bodyFor(PICTURE, 2500));
+      expect(await stored('audio')).toEqual(bodyFor(SOUND, 600));
+      expect((await storage.getPlan('t1'))?.layout).toMatchObject([
+        { trackId: 'main', trackType: 'main', segments: 3, container: 'fmp4', durationSec: 8 },
+        { trackId: 'audio', trackType: 'audio', segments: 1, container: 'fmp4', durationSec: 8 },
+      ]);
+    });
+
+    it('takes the newest links of both when one expired, also when only the sound has a new one', async () => {
+      const site = new FakeMediaSite();
+      site.serve(PICTURE, bodyFor(PICTURE, 500)).serve(`${SOUND}?new`, bodyFor(SOUND, 600));
+      const { manager, outcome, state, stored } = setup(site, { chunkSize: 1000 });
+      const fresh = files();
+      fresh.audio.url = `${SOUND}?new`;
+      state.fresh = { manifestUrl: PICTURE, context: {}, files: fresh };
+      manager.sync([twoFiles()]);
+      await manager.idle();
+      expect(outcome()).toEqual({ status: 'downloaded' });
+      expect(await stored('audio')).toEqual(bodyFor(SOUND, 600));
     });
   });
 

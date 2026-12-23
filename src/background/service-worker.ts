@@ -11,6 +11,7 @@
  *  - Long-running work (downloads) runs in the offscreen document; this worker
  *    coordinates and is restarted by Chrome whenever a message arrives.
  */
+import type { FileRef } from '@/core/detection/video-files';
 import { DownloadCoordinator } from '@/core/download/download-coordinator';
 import { IndexedDbSegmentStorage } from '@/core/download/download-storage';
 import { TaskService } from '@/core/download/task-service';
@@ -60,11 +61,12 @@ const detection = startDetectionService({
 const taskStore = new TaskStore(chrome.storage.local, chrome.storage.session);
 const getStream = (tabId: number, streamId: string) => detection.manager.getStream(tabId, streamId);
 /** The same video in any open tab (tab IDs change after a browser restart; stream IDs do not). */
-const findStreams = async (streamId: string) => {
+const findStreams = async (streamId: string, file?: FileRef) => {
   const tabs = await chrome.tabs.query({});
   return detection.manager.findStreams(
     streamId,
     tabs.flatMap((tab) => (tab.id === undefined ? [] : [tab.id])),
+    file,
   );
 };
 const tasks = new TaskService({

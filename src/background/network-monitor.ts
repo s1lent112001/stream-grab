@@ -1,6 +1,6 @@
 import type { DetectionCandidate, SubtitleFileCandidate } from '@/core/detection/detection-manager';
 import { classifyResponse, OBSERVED_RESOURCE_TYPES } from '@/core/detection/manifest-detector';
-import { isEmptyRequestContext, type RequestContext } from '@/core/models/detected-stream';
+import type { RequestContext } from '@/core/models/detected-stream';
 import { pickRequestContext, type HeaderLike } from './request-context';
 
 /**
@@ -45,8 +45,8 @@ export const MEDIA_REQUEST_FILTER: chrome.webRequest.RequestFilter = {
 };
 export const NAVIGATION_FILTER: chrome.webRequest.RequestFilter = { urls: HTTP_URLS, types: ['main_frame'] };
 
-/** In-flight requests whose context is remembered until their response starts. */
-const MAX_PENDING_CONTEXTS = 2000;
+/** In-flight requests remembered until their response starts. */
+const MAX_PENDING_REQUESTS = 2000;
 
 function headerValue(headers: readonly HeaderLike[] | undefined, name: string): string | undefined {
   return headers?.find((header) => header.name.toLowerCase() === name)?.value;
@@ -62,7 +62,8 @@ export class NetworkMonitor {
   readonly #api: WebRequestApi;
   readonly #sink: NetworkMonitorSink;
   readonly #extensionOrigin: string;
-  readonly #contexts = new Map<string, RequestContext>();
+  /** Requests waiting for their response: what the page sent with them, and when. */
+  readonly #sent = new Map<string, { context: RequestContext; at: number }>();
   #enabled = false;
   #navigationRegistered = false;
 
@@ -98,7 +99,7 @@ export class NetworkMonitor {
       this.#api.onSendHeaders.removeListener(this.#onSendHeaders);
       this.#api.onResponseStarted.removeListener(this.#onResponseStarted);
       this.#api.onErrorOccurred.removeListener(this.#onErrorOccurred);
-      this.#contexts.clear();
+      this.#sent.clear();
     }
   }
 
@@ -114,19 +115,19 @@ export class NetworkMonitor {
 
   readonly #onSendHeaders = (details: chrome.webRequest.OnSendHeadersDetails): void => {
     if (!this.#isObservable(details)) return;
-    const context = pickRequestContext(details.requestHeaders);
-    if (isEmptyRequestContext(context)) return;
-    if (this.#contexts.size >= MAX_PENDING_CONTEXTS) {
-      const oldest = this.#contexts.keys().next();
-      if (!oldest.done) this.#contexts.delete(oldest.value);
+    if (this.#sent.size >= MAX_PENDING_REQUESTS) {
+      const oldest = this.#sent.keys().next();
+      if (!oldest.done) this.#sent.delete(oldest.value);
     }
-    // Redirect hops reuse the request ID; the last hop's headers win.
-    this.#contexts.set(details.requestId, context);
+    // Redirect hops reuse the request ID; the last hop's headers win, and the first one's time.
+    const at = this.#sent.get(details.requestId)?.at ?? details.timeStamp;
+    this.#sent.set(details.requestId, { context: pickRequestContext(details.requestHeaders), at });
   };
 
   readonly #onResponseStarted = (details: chrome.webRequest.OnResponseStartedDetails): void => {
-    const context = this.#contexts.get(details.requestId) ?? {};
-    this.#contexts.delete(details.requestId);
+    const sent = this.#sent.get(details.requestId);
+    const context = sent?.context ?? {};
+    this.#sent.delete(details.requestId);
     if (!this.#isObservable(details)) return;
 
     const verdict = classifyResponse({
@@ -160,13 +161,14 @@ export class NetworkMonitor {
     if (verdict.kind === 'manifest') candidate.match = { protocol: verdict.protocol, evidence: verdict.evidence };
     if (verdict.kind === 'progressive') {
       candidate.match = { protocol: 'progressive', evidence: verdict.evidence };
+      if (sent && verdict.evidence === 'script') candidate.requestedAt = sent.at;
       candidate.progressive = { container: verdict.container, ...(verdict.mimeType !== undefined ? { mimeType: verdict.mimeType } : {}) };
     }
     this.#sink.candidate(candidate);
   };
 
   readonly #onErrorOccurred = (details: chrome.webRequest.OnErrorOccurredDetails): void => {
-    this.#contexts.delete(details.requestId);
+    this.#sent.delete(details.requestId);
   };
 
   readonly #onNavigation = (details: chrome.webRequest.OnResponseStartedDetails): void => {

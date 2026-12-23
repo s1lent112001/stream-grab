@@ -1094,6 +1094,9 @@
   "cardDownload": {
     "message": "Download"
   },
+  "cardSilentNote": {
+    "message": "Für diese Qualität wurde kein Ton gefunden: Das Video wird ohne Ton gespeichert."
+  },
   "cardLiveNote": {
     "message": "Livestream: Livestreams lassen sich noch nicht herunterladen."
   },

@@ -1169,13 +1169,14 @@ pump: one slot ─▶ chrome.downloads.download(url, baseName.mp4|.webm) ── 
 
 Many players fetch MP4/WebM with `fetch` or XHR (also from a worker) and feed it to Media Source
 Extensions. Such a request can be a segment of a stream, a whole video, or only the picture or the
-sound of one. Phase 2a tells them apart; a picture file and a sound file are paired in Phase 2b.
+sound of one. First each file is checked, then the files are grouped into videos.
 
 ```
 webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evidence `script`, URL without its byte range
   ─▶ DetectionManager.#handleScriptFile: known, removed, a segment's shape, a listed stream's part? ─▶ done
   ─▶ wait for the manifests being inspected ─▶ inspectScriptFile (first 64 KiB, more of a long header)
-  ─▶ picture and sound: listed   one of the two: `trackFiles`, not listed   anything else: ignored
+  ─▶ tracks known: #regroup (groupVideoFiles over all files of the page)   anything else: ignored
+  ─▶ a video: one row with `files`   a file of no video: `trackFiles`, not listed
 ```
 
 - **Cheap signs first** (`scriptFile` in `manifest-detector.ts`). A segment, subtitle or key
@@ -1201,16 +1202,40 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
   differs from that variant's in one segment, or that lies next to one of the master's playlists,
   counts as well. A stream that leaves the list (removed, cleared, the page before on a
   single-page site) is still recognised until the next document (`goneStreams`, in memory).
+- **Which files are one video** (`video-files.ts`). Decided again from all files whenever one is
+  added, so the order of the checks does not matter. A wrong pair is worse than none; two signs count:
+  - *One id in the links*: a parameter named like a video's id (`vid`, `video_id`, `asset_id`), or such
+    a field in a parameter that is base64 JSON. Empty ids (`null`) are skipped. An id whose files
+    differ by more than 1 s names something else and is not used; of several ids the one that the
+    fewest files share, but more than one, is taken (an app's id is on every file).
+  - *One moment and one length*, for links without an id: requests at most 300 ms apart (measured 0.3
+    to 1.5 ms; `requestedAt`, from `onSendHeaders`), lengths within 0.15 s, same frame, and each the
+    other's only match (or the only one within 20 ms). Not while a file of that moment is still being
+    checked or could not be fetched, and a video the user removed still counts as a rival.
+
+  Two files with sound and no id are never merged, even of one length.
+- **Rows** (`#regroup`, `#applyFiles`). A row keeps its id while its picture file stays with it.
+  `DetectedStream.files` holds every file; `media.variants` the qualities, those without any sound last
+  and marked `silent` (the popup says so, and defaults avoid them). `url` and `progressive` are the best
+  quality's. A picture file waits unlisted while files are being checked. One without an id, without
+  any possible sound and shorter than 10 s is an effect of the page and stays in `trackFiles`.
+- **Qualities the player did not load** are not read from the page's own data: players seen so far
+  either load the start of every quality, or offer what they load.
 - **`trackFiles`** (at most 60 per tab) are stored with the tab's detections, so a service-worker
   restart does not lose or fetch them again. A new page starts without them; files the next page of a
   single-page site asks for again are kept.
 
-Download is the progressive path above: a server that wants the page's cookie and Referer refuses
-Chrome's own download, and the engine fetches the file with both. A server that needs the Referer
+Download of a file with sound (or without any to add) is the progressive path above: a server that
+wants the page's cookie and Referer refuses Chrome's own download, and the engine fetches the file
+with both. A picture file with its sound file is a task of protocol `files` (`TASK_PROTOCOLS`, never a
+detected stream's): `DownloadTask.files` names both, `DownloadManager.#planFiles` makes a `main` and an
+`audio` track of them, cut into ranges like any single-file track, and the merge is that of a stream.
+An expired link is renewed from the detected video that has the same file (by link, else by
+`print`), whatever that row's id is: it depends on the quality the page loaded first. A server that needs the Referer
 also makes each check change the header rules, which clears Chrome's back/forward cache (as for
 other files, 1.4.0).
 
-Testing: `script-files.test.ts` (unit: the manager's rules; integration: the fixture site's
+Testing: `script-files.test.ts` (unit: the manager's rules and the grouping; integration: the fixture site's
 `/files/script` pages through the real classifier, inspectors and adapters), `media-head.test.ts`,
 `file-inspector.test.ts`, and one end-to-end scenario on the same pages.
 

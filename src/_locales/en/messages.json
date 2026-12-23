@@ -1319,6 +1319,10 @@
     "message": "Download",
     "description": "Button that downloads one video. One word."
   },
+  "cardSilentNote": {
+    "message": "No sound was found for this quality: the video will be saved without sound.",
+    "description": "Note under a detected video when only its picture was found, not its sound."
+  },
   "cardLiveNote": {
     "message": "Live stream: downloading live streams is not supported yet.",
     "description": "Note under a live stream in the Detected list."

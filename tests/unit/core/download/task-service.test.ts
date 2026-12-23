@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeManifest } from '@/core/detection/manifest-inspector';
+import { mediaOfFiles } from '@/core/detection/video-files';
 import { parseDownloadRequests, TaskService } from '@/core/download/task-service';
 import { TaskStore } from '@/core/download/task-store';
 import type { DetectedStream } from '@/core/models/detected-stream';
@@ -207,6 +208,46 @@ describe('TaskService.start', () => {
     await service.start([request('mp4', { variantId: 'file' })]);
     const [task] = await store.list();
     expect(task?.selection.durationSec).toBe(42);
+  });
+
+  it('queues a quality of a video made of several files: merged with its sound, or the one file as it is (1.6.0)', async () => {
+    const { service, store, streams } = await setup();
+    const file = (name: string, tracks: { video?: string; audio?: string }, height?: number) => ({
+      key: `https://cdn.example.com/${name}`,
+      frameId: 0,
+      url: `https://cdn.example.com/${name}?sig=1`,
+      info: { container: 'mp4' as const, bytes: 4_000_000, durationSec: 40, tracks, ...(height !== undefined ? { width: 720, height } : {}) },
+      requestContext: { referer: `https://site.example/${name}` },
+      requestedAt: 1,
+      firstSeen: 1,
+      lastSeen: 1,
+    });
+    const files = [file('high', { video: 'avc1' }, 1280), file('whole', { video: 'avc1', audio: 'mp4a' }, 640), file('sound', { audio: 'mp4a' })];
+    const listed = (id: string, list: typeof files) =>
+      baseStream(id, list[0]?.url ?? '', { protocol: 'progressive', progressive: { container: 'mp4' }, files: list, media: mediaOfFiles(list), title: 'Clip' });
+    streams.set('several', listed('several', files));
+    streams.set('silent', listed('silent', [file('mute', { video: 'avc1' }, 720)]));
+    const variants = streams.get('several')?.media?.variants ?? [];
+    expect(variants.map((variant) => variant.height)).toEqual([1280, 640]);
+    const ask = (streamId: string, variantId = ''): DownloadRequest => ({ tabId: 3, streamId, variantId, audioTrackIds: [], fileName: '' });
+    const result = await service.start([
+      ask('several', variants[0]?.id),
+      ask('several', variants[1]?.id),
+      ask('silent', streams.get('silent')?.media?.variants[0]?.id),
+      ask('several', 'gone'),
+    ]);
+    expect(failures(result)).toMatchObject([{ streamId: 'several' }]);
+    const tasks = await store.list();
+    expect(tasks.find((task) => task.source.protocol === 'files')).toMatchObject({
+      source: { manifestUrl: 'https://cdn.example.com/high?sig=1' },
+      selection: { variantLabel: '1280p', height: 1280, durationSec: 40 },
+      files: { video: { url: 'https://cdn.example.com/high?sig=1' }, audio: { url: 'https://cdn.example.com/sound?sig=1' }, durationSec: 40 },
+    });
+    for (const name of ['whole', 'mute']) {
+      const task = tasks.find((candidate) => candidate.source.manifestUrl.includes(`/${name}`));
+      expect(task).toMatchObject({ source: { protocol: 'progressive' }, progressive: { container: 'mp4', fetch: 'browser', bytes: 4_000_000 } });
+      expect(task).not.toHaveProperty('files');
+    }
   });
 
   it('queues progressive files (0.3.0): the original file in its own container, fetched by Chrome first', async () => {

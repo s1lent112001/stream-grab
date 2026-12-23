@@ -22,6 +22,7 @@ import {
   selectAllState,
   toRequest,
   type StreamChoice,
+  savedExtension,
 } from '../selection';
 
 interface DetectedPageProps {
@@ -225,7 +226,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
       onToggleExpanded={() => {
         setExpanded((previous) => toggle(previous, stream.id, !previous.has(stream.id)));
       }}
-      extension={stream.progressive ? `.${stream.progressive.container}` : extension}
+      extension={savedExtension(stream, choiceOf(stream), extension)}
       subtitles={subtitles}
       onDownload={() => {
         startDownloads([stream.id]);

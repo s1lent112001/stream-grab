@@ -21,6 +21,7 @@ import { NodeFfmpegRunner } from '@tests/fakes/ffmpeg-node';
 import { FakeMediaSite } from '@tests/fakes/media-site';
 import { serveDash, serveHls, serveMuxedHls, SYNTHETIC_BASE } from '@tests/fakes/synthetic-site';
 import { makeTask } from '@tests/fakes/tasks';
+import { syntheticFiles } from '@tests/fixtures/media/synthetic-files';
 import { syntheticMedia, type SyntheticMedia } from '@tests/fixtures/media/synthetic-media';
 
 /**
@@ -174,6 +175,28 @@ describe('media pipeline (real downloads, real FFmpeg, saved files)', () => {
       expect(await storage.taskIds()).toEqual([]);
     });
     expect(notifier.shown.map((shown) => shown.kind)).toEqual(['completed', 'completed', 'completed']);
+  });
+
+  it('merges a picture file and a sound file a player loaded by script (1.6.0)', async () => {
+    const files = await syntheticFiles();
+    const site = new FakeMediaSite();
+    const [picture, sound] = ['https://cdn.example/a/picture', 'https://cdn.example/a/sound'] as const;
+    site.serve(picture, files.mp4PictureOnly, 'video/mp4').serve(sound, files.mp4SoundOnly, 'video/mp4');
+    const { finished, files: saved, store, coordinator } = pipeline(site);
+    const source = (url: string) => ({ key: url, url, container: 'mp4' as const });
+    const task = makeTask('pair', {
+      source: { protocol: 'files', manifestUrl: picture, title: 'Pair', tabId: 1, streamId: 'pair' },
+      selection: { variantId: 'f1', variantLabel: '90p', audioTrackIds: [], audioTrackNames: [], durationSec: 2.021 },
+      output: { baseName: 'pair', format: 'auto' },
+      files: { video: source(picture), audio: source(sound), durationSec: 2.021 },
+    });
+    await store.add([{ task, context: {} }]);
+    await coordinator.pump();
+    const [done] = await finished();
+    expect(done).toMatchObject({ status: 'completed', output: { saved: { path: '/Downloads/pair.mp4' } } });
+    const probe = await probeSaved((await saved.bytesOf('pair.mp4')) ?? new Uint8Array(), 'pair.mp4');
+    expect(probe.streams.map((stream) => stream['codec_name'])).toEqual(['h264', 'aac']);
+    expect(duration(probe)).toBeCloseTo(2, 0);
   });
 
   it('merges a single media playlist of muxed audio and video', async () => {

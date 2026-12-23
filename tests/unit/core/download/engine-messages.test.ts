@@ -4,6 +4,7 @@ import {
   parseEngineWork,
   parseMediaAnalysis,
   parseMediaReport,
+  parseEngineTaskSpec,
   parseMediaTaskSpec,
   parseSaveRequest,
   parseTaskIds,
@@ -154,6 +155,16 @@ describe('engine messages', () => {
     expect(parseSaveRequest({ ...request, url: 'blob:chrome-extension://other/0b6f' }, origin)).toBeNull();
     expect(parseSaveRequest({ ...request, container: 'exe' }, origin)).toBeNull();
     expect(parseSaveRequest({ ...request, media: { tracks: 'x' } }, origin)).toBeNull();
+  });
+
+  it('carries the two files of a video, and drops a spec without both (1.6.0)', () => {
+    const file = (name: string) => ({ key: `https://a.example/${name}`, url: `https://a.example/${name}?t=1`, container: 'mp4' });
+    const files = { video: file('v'), audio: file('a'), durationSec: 9 };
+    const raw = { taskId: 't', protocol: 'files', manifestUrl: file('v').url, variant: { id: 'f1' }, audioTrackIds: [], concurrency: 4, files };
+    expect(parseEngineTaskSpec(raw)).toMatchObject({ protocol: 'files', files });
+    expect(parseEngineTaskSpec({ ...raw, files: { video: files.video } })).toBeNull();
+    expect(parseEngineTaskSpec({ ...raw, files: { ...files, audio: { ...files.audio, url: 'file:///a' } } })).toBeNull();
+    expect(parseEngineTaskSpec({ ...raw, protocol: 'hls' })).not.toHaveProperty('files');
   });
 
   it('carries progressive file specs only with their container, and saves of files without container or analysis (0.3.0)', () => {

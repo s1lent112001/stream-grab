@@ -14,9 +14,10 @@ export type MediaProtocol = (typeof MEDIA_PROTOCOLS)[number];
 
 /**
  * What a download task is made from: a listed video (MEDIA_PROTOCOLS), or `player` (1.3.0): what the
- * page's own player appends, recorded; never a detected stream.
+ * page's own player appends, recorded; or `files` (1.6.0): a picture file and a sound file of a
+ * `progressive` stream, merged. Neither is ever a detected stream's protocol.
  */
-export const TASK_PROTOCOLS = [...MEDIA_PROTOCOLS, 'player'] as const;
+export const TASK_PROTOCOLS = [...MEDIA_PROTOCOLS, 'player', 'files'] as const;
 export type TaskProtocol = (typeof TASK_PROTOCOLS)[number];
 
 export const PROGRESSIVE_CONTAINERS = ['mp4', 'webm'] as const;
@@ -64,8 +65,8 @@ export interface FileTracks {
 }
 
 /**
- * An MP4/WebM file a player loaded by script that holds only a picture or only a sound track
- * (1.6.0): not a video on its own, so it is not listed.
+ * An MP4/WebM file a player loaded by script (1.6.0): a whole video, or only its picture or its
+ * sound. Kept with the video it belongs to (`DetectedStream.files`), else with the tab, not listed.
  */
 export interface TrackFile {
   /** `dedupeKey` of the link it was first seen under. */
@@ -78,6 +79,8 @@ export interface TrackFile {
   url: string;
   info: ProgressiveInfo;
   requestContext: RequestContext;
+  /** When the page first sent a request for it (epoch ms): the picture and the sound of a video are asked for together. */
+  requestedAt: number;
   firstSeen: number;
   lastSeen: number;
 }
@@ -156,6 +159,8 @@ export interface VariantSummary {
   audioTrackIds: string[];
   /** Subtitle tracks that may be saved with this quality (0.7.0). */
   subtitleTrackIds?: string[];
+  /** A picture file loaded by script for which no sound file was found (1.6.0): saved without sound. */
+  silent?: true;
 }
 
 export interface AudioTrackSummary {
@@ -232,8 +237,13 @@ export interface DetectedStream {
   manifest?: ManifestSummary;
   /** Qualities, duration and audio tracks from the parsed manifest (a progressive file: its one variant). */
   media?: MediaSummary;
-  /** Progressive files only. */
+  /** Progressive files only. With `files`: the file `url` names. */
   progressive?: ProgressiveInfo;
+  /**
+   * Progressive files loaded by script (1.6.0): every file of the video, one per quality and its
+   * sound (core/detection/video-files.ts). `media` lists the qualities.
+   */
+  files?: TrackFile[];
   /**
    * Progressive files (0.7.0): the `<track>` subtitles its <video> element last reported, kept from
    * before the file is inspected (they are listed in `media` once it is).

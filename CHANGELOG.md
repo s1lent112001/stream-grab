@@ -9,10 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Videos a player loads by script**: an MP4 or WebM file with picture and sound that a page fetches
-  itself (as many social networks and short-video sites do) is now listed and can be downloaded, one
-  row per file. Segments and tracks of a listed stream, silent animations and subtitles are not listed.
-  Videos whose picture and sound come in two files are not listed yet.
+- **Videos a player loads by script**: MP4 and WebM files that a page fetches itself (as many social
+  networks and short-video sites do) are now listed and can be downloaded, one row per video. When the
+  picture and the sound are two files, they are downloaded together and merged; the qualities the
+  player loaded are offered in one row. When no sound can be found for sure, the row says so instead
+  of guessing. Segments and tracks of a listed stream, short silent animations and subtitles are not
+  listed.
 
 ## [1.5.0] - 2026-12-15
 

@@ -15,6 +15,7 @@ import { EXPIRED_LINK_MESSAGE } from '@/core/download/download-manager';
 import { containerMimeType } from '@/core/media/containers';
 import type { SegmentStorage, StoredSummary } from '@/core/download/download-storage';
 import { TaskStore } from '@/core/download/task-store';
+import { isFile } from '@/core/detection/video-files';
 import type { DetectedStream, RequestContext } from '@/core/models/detected-stream';
 import type { DownloadTask, EngineTaskSpec, EngineWork, MediaProgress, MediaTaskSpec, TaskProgress } from '@/core/models/download-task';
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings/settings';
@@ -146,7 +147,8 @@ async function setup(
     getSettings: () => Promise.resolve({ ...DEFAULT_SETTINGS, ...options.settings }),
     getStream: (tabId, streamId) =>
       Promise.resolve(options.streams?.find((stream) => stream.tabId === tabId && stream.id === streamId)),
-    findStreams: (streamId) => Promise.resolve((options.elsewhere ?? []).filter((stream) => stream.id === streamId)),
+    findStreams: (streamId, file) =>
+      Promise.resolve((options.elsewhere ?? []).filter((stream) => stream.id === streamId || (file && stream.files?.some((own) => isFile(own, file))))),
     now: () => 5000,
     newLeaseId: () => `lease-${++lease}`,
     delay: () => Promise.resolve(),
@@ -705,6 +707,41 @@ describe('DownloadCoordinator', () => {
     expect((await store.list())[0]?.source.manifestUrl).toBe('https://cdn.example.com/master.m3u8?token=fresh');
     await expect(coordinator.freshSource('other')).resolves.toBeNull();
     await expect(coordinator.freshSource('missing')).resolves.toBeNull();
+  });
+
+  it('renews both links of a video made of two files, by the file each came from (1.6.0)', async () => {
+    const link = (name: string, token: string) => `https://cdn.example.com/${name}?token=${token}`;
+    const key = (name: string) => `https://cdn.example.com/${name}`;
+    const file = (name: string, referer: string) => ({ key: key(name), url: link(name, 'fresh'), info: { container: 'mp4' }, requestContext: { referer } });
+    const stream = {
+      id: 's1',
+      tabId: 3,
+      protocol: 'progressive',
+      url: link('high', 'fresh'), // another quality than the task's is the listed one
+      requestContext: { referer: 'https://site.example/high' },
+      files: [file('high', 'https://site.example/high'), file('low', 'https://site.example/low'), file('sound', 'https://site.example/low')],
+    } as DetectedStream;
+    const source = (name: string) => ({ key: key(name), url: link(name, 'old'), container: 'mp4' as const });
+    const task = makeTask('t', {
+      source: { ...makeTask('x').source, protocol: 'files', manifestUrl: link('low', 'old') },
+      files: { video: source('low'), audio: source('sound'), durationSec: 30 },
+    });
+    const { coordinator, store } = await setup([{ task }], { streams: [stream] });
+    const files = { video: { ...source('low'), url: link('low', 'fresh') }, audio: { ...source('sound'), url: link('sound', 'fresh') }, durationSec: 30 };
+    await expect(coordinator.freshSource('t')).resolves.toEqual({ manifestUrl: link('low', 'fresh'), context: { referer: 'https://site.example/low' }, files });
+    expect((await store.list())[0]).toMatchObject({ source: { manifestUrl: link('low', 'fresh') }, files });
+  });
+
+  it('finds a video of two files again after a reload, under another id and links signed anew (1.6.0)', async () => {
+    const source = (name: string) => ({ key: `https://cdn.example.com/old/${name}`, url: `https://cdn.example.com/old/${name}`, container: 'mp4' as const, print: `print ${name}` });
+    const file = (name: string) => {
+      const url = `https://cdn.example.com/new/${name}`;
+      return { key: url, url, info: { container: 'mp4', print: `print ${name}` }, requestContext: {} };
+    };
+    const stream = { id: 'another', tabId: 8, protocol: 'progressive', url: file('v').url, requestContext: {}, files: [file('v'), file('a')], lastSeen: 1 } as unknown as DetectedStream;
+    const task = makeTask('t', { source: { ...makeTask('x').source, protocol: 'files', manifestUrl: source('v').url }, files: { video: source('v'), audio: source('a') } });
+    const { coordinator } = await setup([{ task }], { elsewhere: [stream] });
+    await expect(coordinator.freshSource('t')).resolves.toMatchObject({ files: { video: { url: file('v').url }, audio: { url: file('a').url } } });
   });
 
   it('deletes stored segments of removed tasks', async () => {

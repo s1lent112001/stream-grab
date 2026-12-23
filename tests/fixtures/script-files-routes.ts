@@ -5,8 +5,9 @@
  *
  * - `/files/script`: videos in one file with sound (Range headers, needing the page's cookie and
  *   Referer; the byte range in the query, from a worker; one file from two hosts under two signed
- *   links), and what must not be listed: a picture file and its sound file, a silent effect,
- *   subtitles, segments.
+ *   links); videos whose picture and sound are two files: one linked by the moment of the requests
+ *   (needing cookie and Referer), one by an id in the links, with two qualities; and what must not be
+ *   listed: a silent effect, subtitles, segments.
  * - `/files/script/streams`: a DASH and an HLS stream whose tracks are single files with sound, read
  *   by byte range. Only the two streams are videos.
  *
@@ -29,6 +30,11 @@ export const SCRIPT_WORKER_PATH = '/files/script/worker/AQNf3x.mp4';
 export const SCRIPT_SIGNED_PATHS = ['/files/script/cdn/0a1b2c/6a5f/clip-42/', '/files/script/cdn/9f8e7d/6b60/clip-42/'] as const;
 export const SCRIPT_PICTURE_PATH = '/files/script/split/AQMpicture.mp4';
 export const SCRIPT_SOUND_PATH = '/files/script/split/AQOsound.mp4';
+/** One id for all three files, in base64 JSON as seen on real sites; two of them loaded in the same instant as other files. */
+export const SCRIPT_QUALITY_PATHS = ['/files/script/split/BQhigh.mp4', '/files/script/split/BQlow.mp4'] as const;
+export const SCRIPT_QUALITY_SOUND_PATH = '/files/script/split/BQsound.mp4';
+/** The query of a file's link: what the player says about it. */
+export const scriptIdQuery = (tag: string): string => `efg=${btoa(`{"vencode_tag":"${tag}","video_id":null,"xpv_asset_id":17841400000000123,"duration_s":2}`).replace(/=+$/, '')}`;
 export const SCRIPT_EFFECT_PATH = '/files/script/effect/hearts';
 export const SCRIPT_CAPTIONS_PATH = '/files/script/captions/7301';
 export const scriptSegmentPath = (n: number): string => `/files/script/chunks/${n}.mp4`;
@@ -53,7 +59,7 @@ const LOAD = `
 // As a Media Source player: the start of the file, then the next parts.
 const ranges = [[0, 1278], [1279, 4095], [4096, 8191]];
 const load = async (url) => { for (const [a, b] of ranges) await fetch(url, { headers: { Range: 'bytes=' + a + '-' + b } }).then((r) => r.arrayBuffer()); };
-const loadParts = async (url) => { for (const [a, b] of ranges) await fetch(url + '?_nc_gid=x&bytestart=' + a + '&byteend=' + b + '&oh=s').then((r) => r.arrayBuffer()); };
+const loadParts = async (url, query = '_nc_gid=x') => { for (const [a, b] of ranges) await fetch(url + '?' + query + '&bytestart=' + a + '&byteend=' + b + '&oh=s').then((r) => r.arrayBuffer()); };
 `;
 
 const html = (title: string, text: string, script: string): FixtureResponse => ({
@@ -68,7 +74,7 @@ function page(): FixtureResponse {
   const segments = Array.from({ length: SEGMENTS }, (_, n) => scriptSegmentPath(n));
   return html(
     'StreamGrab files loaded by script',
-    'Nothing plays here: the page loads files the way Media Source players do. The popup should list three videos, and not the picture and sound files, the effect, the subtitles or the segments.',
+    'Nothing plays here: the page loads files the way Media Source players do. The popup should list five videos, two of them made of a picture file and a sound file, and not the effect, the subtitles or the segments.',
     `
 document.cookie = '${SCRIPT_COOKIE}; path=/files/script';
 (async () => {
@@ -78,7 +84,17 @@ document.cookie = '${SCRIPT_COOKIE}; path=/files/script';
   await new Promise((done) => { worker.onmessage = done; });
   await load('${SCRIPT_SIGNED_PATHS[0]}');
   await load('http://localhost:' + location.port + '${SCRIPT_SIGNED_PATHS[1]}').catch(() => load('${SCRIPT_SIGNED_PATHS[1]}'));
-  await Promise.all([loadParts('${SCRIPT_PICTURE_PATH}'), loadParts('${SCRIPT_SOUND_PATH}')]);
+  // Nothing else within the moment that links a picture to its sound.
+  const pause = () => new Promise((done) => setTimeout(done, 600));
+  await pause();
+  await Promise.all([load('${SCRIPT_PICTURE_PATH}'), load('${SCRIPT_SOUND_PATH}')]);
+  await pause();
+  await Promise.all(${JSON.stringify([
+    [SCRIPT_QUALITY_PATHS[1], scriptIdQuery('dash_low')],
+    [SCRIPT_QUALITY_PATHS[0], scriptIdQuery('dash_high')],
+    [SCRIPT_QUALITY_SOUND_PATH, scriptIdQuery('dash_audio')],
+  ])}.map(([path, query]) => loadParts(path, query)));
+  await pause();
   await load('${SCRIPT_EFFECT_PATH}');
   await fetch('${SCRIPT_CAPTIONS_PATH}').then((r) => r.text());
   for (const url of ${JSON.stringify(segments)}) await fetch(url).then((r) => r.arrayBuffer());
@@ -125,6 +141,9 @@ main.mp4
 
 const VTT = 'WEBVTT\n\n00:00.000 --> 00:01.000\nHello\n';
 
+/** Need the page's cookie and Referer. */
+const GUARDED = new Set<string>([SCRIPT_PROTECTED_PATH, SCRIPT_PICTURE_PATH, SCRIPT_SOUND_PATH]);
+
 export function createScriptFilesRouter(files: SyntheticFiles): (pathname: string, request?: DemoRequest) => FixtureResponse | undefined {
   const bodies = new Map<string, Uint8Array<ArrayBuffer>>([
     [SCRIPT_PROTECTED_PATH, paddedMp4(files.mp4FastStart, 100)],
@@ -132,6 +151,9 @@ export function createScriptFilesRouter(files: SyntheticFiles): (pathname: strin
     ...SCRIPT_SIGNED_PATHS.map((path): [string, Uint8Array<ArrayBuffer>] => [path, paddedMp4(files.mp4FastStart, 300)]),
     [SCRIPT_PICTURE_PATH, files.mp4PictureOnly],
     [SCRIPT_SOUND_PATH, files.mp4SoundOnly],
+    [SCRIPT_QUALITY_PATHS[0], paddedMp4(files.mp4PictureOnly, 3000)],
+    [SCRIPT_QUALITY_PATHS[1], paddedMp4(files.mp4PictureOnly, 60)],
+    [SCRIPT_QUALITY_SOUND_PATH, paddedMp4(files.mp4SoundOnly, 60)],
     [SCRIPT_EFFECT_PATH, paddedMp4(files.mp4PictureOnly, 50)],
     [SCRIPT_CAPTIONS_PATH, new TextEncoder().encode(VTT)],
     ...Array.from({ length: SEGMENTS }, (_, n): [string, Uint8Array<ArrayBuffer>] => [scriptSegmentPath(n), firstFragment(files.mp4Fragmented)]),
@@ -147,7 +169,7 @@ export function createScriptFilesRouter(files: SyntheticFiles): (pathname: strin
     if (/^\/files\/script\/hls\/(?:low|high)\/index\.m3u8$/.test(pathname)) return text('application/vnd.apple.mpegurl', MEDIA);
     const body = bodies.get(pathname);
     if (!body) return undefined;
-    if (pathname === SCRIPT_PROTECTED_PATH && !(request?.referer?.endsWith(SCRIPT_PAGE_PATH) === true && request.cookie?.includes(SCRIPT_COOKIE) === true)) {
+    if (GUARDED.has(pathname) && !(request?.referer?.endsWith(SCRIPT_PAGE_PATH) === true && request.cookie?.includes(SCRIPT_COOKIE) === true)) {
       return { status: 403, contentType: 'text/plain', body: 'Forbidden' };
     }
     const query = new URLSearchParams(request?.search);

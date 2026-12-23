@@ -68,6 +68,8 @@ import {
   SCRIPT_PAGE_PATH,
   SCRIPT_PICTURE_PATH,
   SCRIPT_PROTECTED_PATH,
+  SCRIPT_QUALITY_PATHS,
+  SCRIPT_QUALITY_SOUND_PATH,
   SCRIPT_SIGNED_PATHS,
   SCRIPT_SOUND_PATH,
   SCRIPT_STREAMS_PAGE_PATH,
@@ -584,13 +586,13 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await ext.close();
   });
 
-  it('lists the videos a player loads by script, not their parts, and downloads one that needs cookie and Referer (1.6.0)', async () => {
+  it('lists the videos a player loads by script, also of a picture file and a sound file, and downloads them with cookie and Referer (1.6.0)', async () => {
     const pageUrl = `${site.origin}${SCRIPT_PAGE_PATH}`;
     const page = await browser.newPage();
     await page.goto(pageUrl);
     await page.waitForSelector('body[data-done]', { timeout: 30_000 });
     const ext = await extensionPage();
-    const videos = [SCRIPT_PROTECTED_PATH, SCRIPT_WORKER_PATH, SCRIPT_SIGNED_PATHS[1]];
+    const videos = [SCRIPT_PROTECTED_PATH, SCRIPT_WORKER_PATH, SCRIPT_SIGNED_PATHS[1], SCRIPT_PICTURE_PATH, SCRIPT_QUALITY_PATHS[0]];
     const { tabId, streams } = await detected(ext, pageUrl, videos);
     const stored = (id: number) =>
       ext.evaluate(async (key) => {
@@ -601,14 +603,15 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     // Every check is over once the last segment was looked at: the first one's bytes ruled out the others.
     await waitFor('the segment checked', () => Promise.resolve(site.requests.some((entry) => entry.path === scriptSegmentPath(0) && entry.range === 'bytes=0-65535') ? true : undefined));
     await new Promise((done) => setTimeout(done, 1000));
-    expect(await stored(tabId)).toEqual({ listed: [...videos].sort(), tracks: [SCRIPT_EFFECT_PATH, SCRIPT_PICTURE_PATH, SCRIPT_SOUND_PATH].sort() });
+    expect(await stored(tabId)).toEqual({ listed: [...videos].sort(), tracks: [SCRIPT_EFFECT_PATH] });
     const checks = (path: string) => site.requests.filter((entry) => entry.path === path && entry.range === 'bytes=0-65535');
     expect(checks(SCRIPT_WORKER_PATH)).toHaveLength(1);
     expect(checks(SCRIPT_CAPTIONS_PATH).length).toBeLessThanOrEqual(2);
     expect([1, 2, 3, 4].flatMap((n) => checks(scriptSegmentPath(n)))).toEqual([]);
 
     // Refused without the page's cookie and Referer: listed and saved only because both are sent.
-    const guarded = streams.find((stream) => new URL(stream.url).pathname === SCRIPT_PROTECTED_PATH) as DetectedStream;
+    const at = (path: string) => streams.find((stream) => new URL(stream.url).pathname === path) as DetectedStream;
+    const guarded = at(SCRIPT_PROTECTED_PATH);
     const started = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests: [request(tabId, guarded)] });
     expect(started.failed).toEqual([]);
     const saved = await waitFor('the saved file', async () => {
@@ -618,6 +621,24 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     });
     expect(Buffer.compare(readFileSync(saved), paddedMp4((await syntheticFiles()).mp4FastStart, 100))).toBe(0);
     expect(site.requests.some((entry) => entry.path === SCRIPT_PROTECTED_PATH && entry.range === undefined && entry.referer === pageUrl && entry.cookie?.includes(SCRIPT_COOKIE) === true)).toBe(true);
+
+    // A picture file and its sound file, both needing cookie and Referer, are saved as one video; the qualities of one id are one video.
+    const [pair, several] = [at(SCRIPT_PICTURE_PATH), at(SCRIPT_QUALITY_PATHS[0])];
+    const filesOf = (stream: DetectedStream) => (stream.files ?? []).map((file) => new URL(file.url).pathname).sort();
+    expect(filesOf(pair)).toEqual([SCRIPT_PICTURE_PATH, SCRIPT_SOUND_PATH].sort());
+    expect(filesOf(several)).toEqual([...SCRIPT_QUALITY_PATHS, SCRIPT_QUALITY_SOUND_PATH].sort());
+    expect(several.media?.variants.map((variant) => variant.silent ?? false)).toEqual([false, false]);
+    const merged = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests: [request(tabId, pair), request(tabId, several)] });
+    expect(merged.failed).toEqual([]);
+    for (const { taskId } of merged.created) {
+      const path = await waitFor('the merged file', async () => {
+        const task = (await tasks(ext)).find((candidate) => candidate.id === taskId);
+        if (task?.status === 'failed') throw new Error(englishOf(task.statusMessage ?? ''));
+        return task?.status === 'completed' ? task.output.saved?.path : undefined;
+      });
+      const probe = await probeFile(path);
+      expect(probe?.streams.map((stream) => `${stream.kind}:${stream.codec}`)).toEqual(['video:h264', 'audio:aac']);
+    }
 
     // Streams whose player reads one MP4 by byte range are listed as before, without that file.
     const streamsUrl = `${site.origin}${SCRIPT_STREAMS_PAGE_PATH}`;

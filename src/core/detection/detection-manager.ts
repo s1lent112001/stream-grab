@@ -27,6 +27,7 @@ import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type Stored
 import type { ManifestInfo } from './manifest-inspector';
 import { isPartOf, mediaShapesOf, onlyLoadedByScript, ScriptFileChecks, withGoneStreams, withOtherKey, type StreamParts } from './script-files';
 import type { InspectionKind, InspectionOutcome } from './stream-inspector';
+import { fileOfVariant, groupVideoFiles, isFile, hasPicture, isLinkOf, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
 import { pageKey, type PageChange } from '@/shared/types/page-change';
@@ -43,6 +44,8 @@ export interface DetectionCandidate {
   progressive?: ProgressiveInfo;
   requestContext: RequestContext;
   timestamp: number;
+  /** When the page sent the request (`timestamp`: when its response started). */
+  requestedAt?: number;
   /** Title known exactly for this URL (its own <video> element); wins over frame-level titles. */
   title?: string;
   /** Progressive files (0.7.0): WebVTT `<track>` elements of the referencing <video>. */
@@ -145,8 +148,10 @@ interface TabState {
   probes: number;
   /** MP4/WebM files loaded by script (1.6.0): what was checked on this page. */
   script: ScriptFileChecks;
-  /** Those with only a picture or only a sound track, not listed; the newest MAX_TRACK_FILES. */
+  /** Those that belong to no listed video; the newest MAX_TRACK_FILES. */
   trackFiles: TrackFile[];
+  /** Files of videos the user removed: never listed, but still rivals for the sound of a picture of the same moment (not stored). */
+  removedFiles: TrackFile[];
   /** HLS and DASH streams that left the list since the document loaded: their files are still not videos. */
   goneStreams: StreamParts[];
   /** Inspections queued or running, by stream id (1.4.0: a child playlist waits for its master's, see `#scheduleInspection`). */
@@ -204,8 +209,18 @@ function subtitleNumber(id: string): number {
   return id.startsWith(PAGE_SUBTITLE_PREFIX) && Number.isInteger(n) && n >= 0 ? n : -1;
 }
 
-/** How a removed file loaded by script is remembered whatever its link (`dismissedKeys`). */
-const printKey = (print: string): string => `print:${print}`;
+/**
+ * How a removed video loaded by script is remembered whatever its links and qualities (`dismissedKeys`):
+ * by the file's print, and by the id in its link together with its length (an id may name something else
+ * than the video). `around`: also the seconds next to its length, which its other files may round to.
+ */
+function dismissedMarks(url: string, info: ProgressiveInfo, around = false): string[] {
+  const marks = info.print === undefined ? [] : [`print:${info.print}`];
+  if (info.durationSec === undefined) return marks;
+  const seconds = Math.round(info.durationSec);
+  const lengths = around ? [seconds - 1, seconds, seconds + 1] : [seconds];
+  return [...marks, ...videoIdsOf(url).flatMap((id) => lengths.map((length) => `video:${id}:${length}`))];
+}
 
 export function streamIdFor(key: string): string {
   return `s${stableHash(key)}`;
@@ -233,8 +248,8 @@ export function liveKey(input: string): string {
  * - Live manifests are not listed (they cannot be downloaded yet) and their
  *   reloads are not fetched again until the next page (`#forgetLive`).
  * - MP4/WebM files loaded by script (1.6.0) are checked before anything is
- *   listed: only a file with picture and sound is a video, once, whatever its
- *   links (`#handleScriptFile`); a file with one of the two is kept unlisted.
+ *   listed (`#handleScriptFile`), then grouped into videos: a picture file with
+ *   its sound file, the qualities of one video (`#regroup`, video-files.ts).
  * - Generation counter per tab: results of work started before a navigation
  *   are discarded.
  * - State is written through to the DetectionStore (debounced), so it survives
@@ -420,9 +435,13 @@ export class DetectionManager {
         tab.streams.delete(streamId);
         tab.goneStreams = withGoneStreams(tab.goneStreams, [stream]);
         tab.dismissedKeys.add(stream.dedupeKey);
-        if (stream.progressive?.print !== undefined) {
-          // Loaded by script (1.6.0): its other links are the same file.
-          for (const other of [...(stream.childKeys ?? []), printKey(stream.progressive.print)]) tab.dismissedKeys.add(other);
+        // Loaded by script (1.6.0): its other files and links are the same video.
+        tab.removedFiles = [...tab.removedFiles, ...(stream.files ?? [])].slice(-MAX_TRACK_FILES);
+        // A mark other files of the page have too names no video.
+        const others = new Set([...tab.streams.values()].flatMap((other) => other.files ?? []).flatMap((file) => dismissedMarks(file.url, file.info)));
+        for (const file of stream.files ?? []) {
+          const marks = dismissedMarks(file.url, file.info, true).filter((mark) => !others.has(mark));
+          for (const mark of [file.key, ...(file.otherKeys ?? []), ...marks]) tab.dismissedKeys.add(mark);
         }
         await this.#flushNow(tab);
         return true;
@@ -467,14 +486,19 @@ export class DetectionManager {
   }
 
   /**
-   * Copies of one stream in any of `tabIds` (1.4.0). Tabs this worker has loaded answer from memory;
+   * Copies of one stream in any of `tabIds` (1.4.0), or of the video that has `file` among its files
+   * (1.6.0: its id is that of the quality the page loaded first, another one after a reload). Tabs this worker has loaded answer from memory;
    * the others from one read of their stored lists, which loads no tab state and starts no
    * inspection (it used to load every open tab, checking again what each left pending).
    */
-  async findStreams(streamId: string, tabIds: readonly number[]): Promise<DetectedStream[]> {
+  async findStreams(streamId: string, tabIds: readonly number[], file?: FileRef): Promise<DetectedStream[]> {
+    const find = (streams: Iterable<DetectedStream>): DetectedStream | undefined => {
+      const list = [...streams];
+      return (file && list.find((stream) => stream.files?.some((own) => isFile(own, file)))) ?? list.find((stream) => stream.id === streamId);
+    };
     const inMemory = async (tabId: number): Promise<DetectedStream | undefined> => {
       const tab = await this.#tabs.get(tabId);
-      const stream = tab && !tab.removed ? tab.streams.get(streamId) : undefined;
+      const stream = tab && !tab.removed ? find(tab.streams.values()) : undefined;
       return stream ? structuredClone(stream) : undefined;
     };
     const found: DetectedStream[] = [];
@@ -496,7 +520,7 @@ export class DetectionManager {
       // Loaded while the store answered: its list in memory may be newer than the one written.
       const stream = this.#tabs.has(tabId)
         ? await inMemory(tabId)
-        : stored.find((data) => data.tabId === tabId)?.streams.find((candidate) => candidate.id === streamId);
+        : find(stored.find((data) => data.tabId === tabId)?.streams ?? []);
       if (stream) found.push(stream);
     }
     return found;
@@ -541,7 +565,14 @@ export class DetectionManager {
 
   /** Whether the candidate needs nothing more: skipped, or a listed stream that was refreshed. */
   #settled(tab: TabState, candidate: DetectionCandidate, key: string, id: string): boolean {
-    if (tab.dismissedKeys.has(key) || this.#isChildKey(tab, key)) return true;
+    if (tab.dismissedKeys.has(key)) return true;
+    // A file of a listed video, whichever it is (1.6.0): its element may name the video.
+    const video = this.#videoWith(tab, key);
+    if (video) {
+      this.#refresh(tab, video, candidate);
+      return true;
+    }
+    if (this.#isChildKey(tab, key)) return true;
     // Segments of one stream share a URL shape: once one was found to be a segment, skip the rest.
     if (candidate.match?.protocol === 'progressive' && (!candidate.progressive || tab.segmentShapes.has(urlShape(candidate.url)))) return true;
     const existing = tab.streams.get(id);
@@ -578,25 +609,25 @@ export class DetectionManager {
       const latest = newest();
       if (!this.#belongs(tab, generation, latest.timestamp)) return;
       const first = this.#belongs(tab, generation, candidate.timestamp) ? candidate : latest;
-      this.#applyScriptFile(tab, { ...latest, timestamp: first.timestamp }, latest.timestamp, key, id, outcome);
+      const requestedAt = first.requestedAt ?? first.timestamp;
+      this.#applyScriptFile(tab, { ...latest, timestamp: first.timestamp, requestedAt }, latest.timestamp, key, id, outcome);
     });
+    // Files may have waited for this check: it could have found the other half of a video.
+    if (!tab.removed) this.#regroup(tab);
   }
 
   /** Whether a file loaded by script needs no check: known (then it is refreshed), ruled out, or a part of a listed stream. */
   #scriptSettled(tab: TabState, candidate: DetectionCandidate, key: string, id: string): boolean {
     if (tab.dismissedKeys.has(key)) return true;
-    const existing = tab.streams.get(id);
-    if (existing) {
-      this.#refresh(tab, existing, candidate);
+    // Any link to a file of a listed video: its newest signature counts, like the first link's.
+    const entry = tab.streams.get(id);
+    const known = this.#videoWith(tab, key) ?? (entry?.files ? undefined : entry);
+    if (known) {
+      this.#refresh(tab, known, candidate);
       return true;
     }
-    for (const stream of tab.streams.values()) {
-      if (stream.childKeys?.includes(key) !== true) continue;
-      // Another link to a listed file: its newest signature counts, like the first link's.
-      if (stream.progressive?.print !== undefined) this.#refresh(tab, stream, candidate);
-      return true;
-    }
-    const track = tab.trackFiles.find((file) => file.key === key || file.otherKeys?.includes(key) === true);
+    if (this.#isChildKey(tab, key)) return true;
+    const track = tab.trackFiles.find((file) => isLinkOf(file, key));
     if (track) {
       track.lastSeen = Math.max(track.lastSeen, candidate.timestamp);
       if (track.url !== candidate.url) {
@@ -610,6 +641,12 @@ export class DetectionManager {
     return [...tab.streams.values(), ...tab.goneStreams].some((stream) => isPartOf(stream, candidate.url));
   }
 
+  /** The listed video one of whose files (loaded by script, 1.6.0) has this link. */
+  #videoWith(tab: TabState, key: string): DetectedStream | undefined {
+    for (const stream of tab.streams.values()) if (stream.files?.some((file) => isLinkOf(file, key))) return stream;
+    return undefined;
+  }
+
   /** What the check of a file loaded by script found; `candidate.timestamp`: when it was first requested. */
   #applyScriptFile(tab: TabState, candidate: DetectionCandidate, lastSeen: number, key: string, id: string, outcome: InspectionOutcome): void {
     if (outcome.kind !== 'progressive' || !outcome.info.tracks || isBlockedUrl(outcome.finalUrl)) {
@@ -620,48 +657,38 @@ export class DetectionManager {
       }
       return;
     }
-    tab.script.found();
+    const moment = tab.script.found(key);
     // Listed, folded or found to be a stream's part while it was checked.
     if (this.#scriptSettled(tab, candidate, key, id)) return;
     const { info, finalUrl } = outcome;
-    const { print, tracks } = info;
-    if (print !== undefined && tab.dismissedKeys.has(printKey(print))) {
+    const marks = dismissedMarks(candidate.url, info);
+    if (marks.some((mark) => tab.dismissedKeys.has(mark))) {
       tab.dismissedKeys.add(key);
       return;
     }
     // The same file under another link: one entry, with the newest link.
-    const samePrint = (other: ProgressiveInfo | undefined): boolean => print !== undefined && other?.print === print;
-    const listed = [...tab.streams.values()].find((stream) => samePrint(stream.progressive));
-    if (listed) {
-      listed.childKeys = withOtherKey(listed.childKeys, key);
-      this.#refresh(tab, listed, { ...candidate, timestamp: lastSeen });
+    const files = [...tab.trackFiles, ...[...tab.streams.values()].flatMap((stream) => stream.files ?? [])];
+    const same = info.print === undefined ? undefined : files.find((file) => file.info.print === info.print);
+    if (same) {
+      same.otherKeys = withOtherKey(same.otherKeys, key);
+      for (const stream of tab.streams.values()) if (stream.files?.includes(same)) this.#noteLinks(stream, stream.files);
+      this.#scriptSettled(tab, { ...candidate, timestamp: lastSeen }, key, id);
       this.#markDirty(tab);
       return;
     }
-    const kept = tab.trackFiles.find((file) => samePrint(file.info));
-    if (kept) {
-      kept.otherKeys = withOtherKey(kept.otherKeys, key);
-      kept.url = candidate.url;
-      kept.requestContext = candidate.requestContext;
-      kept.lastSeen = Math.max(kept.lastSeen, lastSeen);
-      this.#markDirty(tab);
-      return;
-    }
-    if (tracks?.video !== undefined && tracks.audio !== undefined) {
-      const stream = this.#addStream(tab, candidate, key, id, 'progressive', 'script', false);
-      stream.lastSeen = lastSeen;
-      this.#applyProgressive(tab, stream, info, finalUrl);
-      return;
-    }
+    const target = dedupeKey(finalUrl);
     tab.trackFiles.push({
       key,
+      ...(target !== key ? { otherKeys: [target] } : {}),
       frameId: candidate.frameId,
       url: candidate.url,
       info,
       requestContext: candidate.requestContext,
+      requestedAt: moment ?? candidate.requestedAt ?? candidate.timestamp,
       firstSeen: candidate.timestamp,
       lastSeen,
     });
+    this.#regroup(tab);
     if (tab.trackFiles.length > MAX_TRACK_FILES) {
       const oldest = tab.trackFiles.reduce((a, b) => (b.lastSeen < a.lastSeen ? b : a));
       tab.trackFiles = tab.trackFiles.filter((file) => file !== oldest);
@@ -669,12 +696,104 @@ export class DetectionManager {
     this.#markDirty(tab);
   }
 
+  /**
+   * Makes the listed videos follow the files loaded by script (1.6.0): which files are one video is
+   * decided again from all of them. A video keeps its entry (its id, title and picture) while a picture
+   * file of it stays with it; entries that turn out to be one video become the older one.
+   */
+  #regroup(tab: TabState): void {
+    const rows = [...tab.streams.values()].filter((stream) => stream.files !== undefined).sort((a, b) => a.firstSeen - b.firstSeen);
+    if (rows.length === 0 && tab.trackFiles.length === 0) return;
+    const removed = new Set(tab.removedFiles);
+    const { videos, rest } = groupVideoFiles([...rows.flatMap((row) => row.files ?? []), ...tab.trackFiles, ...removed], tab.script.unknownMoments());
+    const left = new Set(rows);
+    const waiting: TrackFile[] = [];
+    // By picture, never by sound alone: a sound moves to another video when a pair is corrected.
+    const holds = (video: VideoGroup, row: DetectedStream, own: boolean): boolean =>
+      video.files.some((file) => hasPicture(file) && (own ? file.key === row.dedupeKey : row.files?.includes(file) === true));
+    const rowOf = (video: VideoGroup): DetectedStream | undefined =>
+      rows.find((row) => left.has(row) && holds(video, row, true)) ??
+      rows.find((row) => left.has(row) && holds(video, row, false) && !videos.some((other) => other !== video && holds(other, row, true)));
+    const listed: { video: VideoGroup; row: DetectedStream | undefined }[] = [];
+    for (const video of videos) {
+      if (video.files.some((file) => removed.has(file))) {
+        waiting.push(...video.files);
+        continue;
+      }
+      const row = rowOf(video);
+      // Not listed as a video without sound while its sound file may still be waiting for its check.
+      const unsure = !video.listed || (tab.script.busy && mediaOfFiles(video.files).variants.every((variant) => variant.silent === true));
+      if (!row && unsure) {
+        waiting.push(...video.files);
+        continue;
+      }
+      if (row) left.delete(row);
+      listed.push({ video, row });
+    }
+    tab.trackFiles = [...rest, ...waiting].filter((file) => !removed.has(file));
+    for (const row of left) {
+      tab.streams.delete(row.id);
+      this.#markDirty(tab);
+    }
+    for (const { video, row } of listed) {
+      const stream = row ?? this.#addVideo(tab, video);
+      if (stream) this.#applyFiles(tab, stream, video.files);
+      else tab.trackFiles.push(...video.files);
+    }
+  }
+
+  /** A new entry for files loaded by script that are one video. */
+  #addVideo(tab: TabState, { files }: VideoGroup): DetectedStream | undefined {
+    const first = files.find((file) => hasPicture(file) && !tab.streams.has(streamIdFor(file.key)));
+    if (!first) return undefined;
+    const { frameId, url, requestContext, firstSeen } = first;
+    const candidate: DetectionCandidate = { tabId: tab.tabId, frameId, url, requestContext, timestamp: firstSeen };
+    return this.#addStream(tab, candidate, first.key, streamIdFor(first.key), 'progressive', 'script', false);
+  }
+
+  /** Lists a video's files as its qualities; the entry's own link is the best quality's. */
+  #applyFiles(tab: TabState, stream: DetectedStream, files: TrackFile[]): void {
+    const media = mediaOfFiles(files);
+    const best = fileOfVariant(files, media.variants[0]?.id ?? '');
+    if (!best) return;
+    const known = stream.files;
+    if (known?.length === files.length && files.every((file) => known.includes(file))) return;
+    stream.files = files;
+    stream.url = best.url;
+    stream.requestContext = best.requestContext;
+    stream.progressive = best.info;
+    stream.media = media;
+    this.#applySubtitles(tab, stream);
+    this.#noteLinks(stream, files);
+    stream.firstSeen = Math.min(...files.map((file) => file.firstSeen));
+    stream.lastSeen = Math.max(stream.lastSeen, ...files.map((file) => file.lastSeen));
+    stream.status = 'ready';
+    delete stream.statusMessage;
+    stream.inspectedAt = this.#now();
+    // A media element may have loaded one of them before the player's script did.
+    for (const other of [...tab.streams.values()]) {
+      if (other !== stream && other.files === undefined && other.protocol === 'progressive' && stream.childKeys?.includes(other.dedupeKey) === true) tab.streams.delete(other.id);
+    }
+    this.#markDirty(tab);
+  }
+
+  /** Folds every link of the video's files under its entry, so none is listed on its own. */
+  #noteLinks(stream: DetectedStream, files: readonly TrackFile[]): void {
+    const childKeys = [...new Set(files.flatMap((file) => [file.key, ...(file.otherKeys ?? [])]))].filter((key) => key !== stream.dedupeKey);
+    if (childKeys.length > 0) stream.childKeys = childKeys;
+    else delete stream.childKeys;
+  }
+
   /** Files loaded by script that turn out to be parts of a stream (its manifest was read after them). */
   #dropParts(tab: TabState, stream: DetectedStream): void {
     for (const other of [...tab.streams.values()]) {
-      if (other.protocol === 'progressive' && onlyLoadedByScript(other) && isPartOf(stream, other.url)) tab.streams.delete(other.id);
+      if (other.files === undefined || !onlyLoadedByScript(other) || !other.files.some((file) => isPartOf(stream, file.url))) continue;
+      // What is left of it, if anything, is grouped again.
+      tab.trackFiles.push(...other.files);
+      tab.streams.delete(other.id);
     }
     tab.trackFiles = tab.trackFiles.filter((file) => !isPartOf(stream, file.url));
+    this.#regroup(tab);
   }
 
   async #handleSubtitleFile(file: SubtitleFileCandidate): Promise<void> {
@@ -788,7 +907,19 @@ export class DetectionManager {
   #refresh(tab: TabState, stream: DetectedStream, candidate: DetectionCandidate): void {
     stream.lastSeen = Math.max(stream.lastSeen, candidate.timestamp);
     let changed = false;
-    if (stream.url !== candidate.url) {
+    if (stream.files) {
+      // One of the video's files (1.6.0): its own link is renewed, and the entry's when it is the listed one.
+      const key = dedupeKey(candidate.url);
+      const file = stream.files.find((other) => isLinkOf(other, key));
+      if (file) {
+        const isListed = file.url === stream.url;
+        file.lastSeen = Math.max(file.lastSeen, candidate.timestamp);
+        changed = file.url !== candidate.url;
+        file.url = candidate.url;
+        if (!isEmptyRequestContext(candidate.requestContext) && candidate.match?.evidence !== 'dom') file.requestContext = candidate.requestContext;
+        if (isListed) stream.url = candidate.url;
+      }
+    } else if (stream.url !== candidate.url) {
       stream.url = candidate.url;
       changed = true;
     }
@@ -1181,6 +1312,7 @@ export class DetectionManager {
       probes: 0,
       script: new ScriptFileChecks(),
       trackFiles: stored?.trackFiles ?? [],
+      removedFiles: [],
       goneStreams: [],
       inspecting: new Map(),
       dismissedKeys: new Set(),
@@ -1204,6 +1336,8 @@ export class DetectionManager {
     for (const stream of tab.streams.values()) {
       if (stream.status === 'pending') this.#scheduleInspection(tab, stream.id);
     }
+    // Picture files that waited for a check the restart ended.
+    if (tab.trackFiles.length > 0) this.#regroup(tab);
     return tab;
   }
 
@@ -1287,6 +1421,7 @@ export class DetectionManager {
     tab.probes = 0;
     tab.script = new ScriptFileChecks();
     tab.trackFiles = [];
+    tab.removedFiles = [];
     tab.inspecting = new Map();
   }
 

@@ -2,7 +2,7 @@ import { errorText, note, pluralNote, type Text } from '@/shared/i18n/text';
 import { TextError } from '@/shared/i18n/text-error';
 import { isPageSubtitleId, type RequestContext } from '@/core/models/detected-stream';
 import type { ProgressiveContainer } from '@/core/models/detected-stream';
-import type { EngineReport, EngineTaskSpec, FailureReason, RecordingProgress, SaveRequest, TaskProgress } from '@/core/models/download-task';
+import type { EngineReport, EngineTaskSpec, FailureReason, RecordingProgress, SaveRequest, SourceFiles, TaskProgress, TaskSource } from '@/core/models/download-task';
 import { RecordingSession, type RecordingPort } from '@/core/recording/recording-session';
 import type { TrackLayout } from '@/core/models/media-info';
 import type { MediaSegment } from '@/core/models/media-segment';
@@ -57,7 +57,7 @@ export interface DownloadManagerDeps {
   /** `fetch` for the task's segment and key requests (applies its request context). */
   fetchFor(taskId: string): FetchFunction;
   /** Latest manifest URL and context for the task (the page may have re-signed its link); null if unknown. */
-  freshSource(taskId: string): Promise<{ manifestUrl: string; context: RequestContext } | null>;
+  freshSource(taskId: string): Promise<TaskSource | null>;
   /** Drops the task's request-context rules (task finished, or its context changed). */
   releaseContexts(taskId: string): Promise<void>;
   report(report: EngineReport): void;
@@ -418,14 +418,14 @@ export class DownloadManager {
   async #initialPlan(run: Run, signal: AbortSignal): Promise<Planned> {
     const { spec } = run;
     try {
-      return await this.#plan(spec, spec.manifestUrl, spec.context, signal);
+      return await this.#plan(spec, sourceOf(spec), signal);
     } catch (error) {
       if (!(error instanceof TaskFailure) || error.reason !== 'expired') throw error;
       const fresh = await this.#deps.freshSource(spec.taskId).catch(() => null);
-      if (!fresh || (fresh.manifestUrl === spec.manifestUrl && sameContext(fresh.context, spec.context))) throw error;
+      if (!fresh || sameSource(fresh, sourceOf(spec))) throw error;
       run.refreshes += 1;
       await this.#deps.releaseContexts(spec.taskId).catch(() => undefined); // the context may have changed
-      return await this.#plan(spec, fresh.manifestUrl, fresh.context, signal);
+      return await this.#plan(spec, fresh, signal);
     }
   }
 
@@ -609,8 +609,7 @@ export class DownloadManager {
       run.refreshing = (async () => {
         const fresh = await this.#deps.freshSource(run.spec.taskId).catch(() => null);
         if (fresh) await this.#deps.releaseContexts(run.spec.taskId); // context may have changed; rules are re-acquired lazily
-        const source = fresh ?? { manifestUrl: run.spec.manifestUrl, context: run.spec.context };
-        const { segments } = await this.#plan(run.spec, source.manifestUrl, source.context, signal);
+        const { segments } = await this.#plan(run.spec, fresh ?? sourceOf(run.spec), signal);
         if (planSignature(segments) !== planSignature(run.plan)) {
           // Stored segments belong to the old version: useless for any later run.
           throw new TaskFailure(VIDEO_CHANGED_MESSAGE, { discardData: true });
@@ -931,7 +930,9 @@ export class DownloadManager {
   }
 
   /** Manifest → chosen variant and audio tracks → ordered segment list and its layout. */
-  async #plan(spec: EngineTaskSpec, manifestUrl: string, context: RequestContext, signal: AbortSignal): Promise<Planned> {
+  async #plan(spec: EngineTaskSpec, source: TaskSource, signal: AbortSignal): Promise<Planned> {
+    if (spec.protocol === 'files') return this.#planFiles(spec, source.files ?? spec.files, signal);
+    const { manifestUrl, context } = source;
     if (spec.protocol === 'progressive' || spec.protocol === 'player') throw new TaskFailure('Internal error: this task has no manifest.');
     const adapter = this.#deps.protocols(spec.taskId).forProtocol(spec.protocol);
     if (!adapter) throw new TaskFailure(note('errProtocolUnsupported', spec.protocol.toUpperCase()));
@@ -955,6 +956,26 @@ export class DownloadManager {
       }
       throw new TaskFailure(errorText(error), { cause: error });
     }
+  }
+
+  /** A picture file and a sound file loaded by script (1.6.0): two tracks, each one whole file cut into ranges. */
+  async #planFiles(spec: EngineTaskSpec, files: SourceFiles | undefined, signal: AbortSignal): Promise<Planned> {
+    if (!files) throw new TaskFailure('Internal error: this task has no files.');
+    const track = (trackId: string, trackType: 'main' | 'audio', { url, container }: SourceFiles['video']): MediaSegment => ({
+      id: `${trackId}:0`,
+      trackId,
+      trackType,
+      index: 0,
+      kind: 'media',
+      url,
+      duration: files.durationSec ?? 0,
+      discontinuity: 0,
+      container: container === 'webm' ? 'webm' : 'fmp4',
+    });
+    const media = [track('main', 'main', files.video), track('audio', 'audio', files.audio)];
+    const pageFiles = pageSubtitleTracks(spec, media);
+    const segments = await this.#splitSingleFiles(spec.taskId, [...media, ...pageFiles.segments], signal);
+    return { segments, layout: buildLayout(segments, [], pageFiles.tracks) };
   }
 
   /**
@@ -1134,6 +1155,14 @@ function pageSubtitleTracks(spec: EngineTaskSpec, segments: readonly MediaSegmen
       return track;
     }),
   };
+}
+
+function sourceOf(spec: EngineTaskSpec): TaskSource {
+  return { manifestUrl: spec.manifestUrl, context: spec.context, ...(spec.files ? { files: spec.files } : {}) };
+}
+
+function sameSource(a: TaskSource, b: TaskSource): boolean {
+  return a.manifestUrl === b.manifestUrl && a.files?.audio.url === b.files?.audio.url && sameContext(a.context, b.context);
 }
 
 function sameContext(a: RequestContext, b: RequestContext): boolean {

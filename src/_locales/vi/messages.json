@@ -1029,6 +1029,9 @@
   "cardDownload": {
     "message": "Tải xuống"
   },
+  "cardSilentNote": {
+    "message": "Không tìm thấy âm thanh cho chất lượng này: video sẽ được lưu không có tiếng."
+  },
   "cardLiveNote": {
     "message": "Luồng trực tiếp: chưa hỗ trợ tải luồng trực tiếp."
   },

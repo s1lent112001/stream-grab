@@ -22,6 +22,7 @@ import {
 import type { RemovableKeyValueArea } from '@/shared/storage/storage-area';
 import { isOneOf, isRecord } from '@/shared/utils/guards';
 import { parseHttpUrl } from '@/shared/utils/url';
+import { MAX_VIDEO_FILES } from './video-files';
 
 /**
  * Detections of one tab as persisted in chrome.storage.session: in memory only,
@@ -37,7 +38,7 @@ export interface StoredTabDetections {
   streams: DetectedStream[];
   /** WebVTT files the page loaded on its own (0.7.2), ids `page-N`; also listed in the streams' media summaries. */
   subtitleFiles?: SubtitleTrackSummary[];
-  /** Files with only a picture or only a sound track, loaded by script (1.6.0); not listed. */
+  /** Files loaded by script (1.6.0) that belong to no listed video. */
   trackFiles?: TrackFile[];
   /** The page `streams` belong to (1.2.1): its URL without the `#fragment`. */
   listKey?: string;
@@ -59,7 +60,7 @@ export interface StoredPage {
   subtitleFiles?: SubtitleTrackSummary[];
 }
 
-/** Track files kept per tab, the newest (1.6.0): a feed loads several qualities of each video. */
+/** Files of no listed video kept per tab, the newest (1.6.0): a feed loads several of each video. */
 export const MAX_TRACK_FILES = 60;
 /** Shapes of a stream's own media files kept with it. */
 export const MAX_MEDIA_SHAPES = 60;
@@ -189,6 +190,7 @@ function parseVariantSummary(raw: unknown): VariantSummary | null {
   }
   const videoCodec = optionalString(raw['videoCodec']);
   const audioCodec = optionalString(raw['audioCodec']);
+  if (raw['silent'] === true) summary.silent = true;
   if (videoCodec !== undefined) summary.videoCodec = videoCodec;
   if (audioCodec !== undefined) summary.audioCodec = audioCodec;
   return summary;
@@ -263,7 +265,8 @@ function parseTrackFile(raw: unknown): TrackFile | null {
   const firstSeen = finiteNumber(raw['firstSeen']);
   const lastSeen = finiteNumber(raw['lastSeen']);
   if (key === undefined || url === null || !info?.tracks || frameId === undefined || firstSeen === undefined || lastSeen === undefined) return null;
-  const file: TrackFile = { key, frameId, url: url.href, info, requestContext: parseRequestContext(raw['requestContext']), firstSeen, lastSeen };
+  const requestedAt = finiteNumber(raw['requestedAt']) ?? firstSeen;
+  const file: TrackFile = { key, frameId, url: url.href, info, requestContext: parseRequestContext(raw['requestContext']), requestedAt, firstSeen, lastSeen };
   const otherKeys = stringList(raw['otherKeys']);
   if (otherKeys.length > 0) file.otherKeys = otherKeys;
   return file;
@@ -352,6 +355,10 @@ export function parseDetectedStream(raw: unknown): DetectedStream | null {
     const progressive = parseProgressiveInfo(raw['progressive']);
     if (!progressive) return null;
     stream.progressive = progressive;
+    if (Array.isArray(raw['files'])) {
+      const files = raw['files'].slice(0, MAX_VIDEO_FILES).map(parseTrackFile).filter((file) => file !== null);
+      if (files.length > 0) stream.files = files;
+    }
     if (Array.isArray(raw['domSubtitles'])) {
       const subtitles = raw['domSubtitles']
         .slice(0, MAX_SUMMARY_ITEMS)

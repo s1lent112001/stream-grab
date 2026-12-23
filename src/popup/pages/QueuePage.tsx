@@ -291,7 +291,7 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
         </p>
         <p className="mt-0.5 flex min-w-0 items-center gap-2 text-meta text-muted">
           <span className="min-w-0 flex-1 truncate">
-            <ProtocolBadge protocol={task.source.protocol} container={task.progressive?.container} />
+            <ProtocolBadge protocol={task.source.protocol} container={(task.progressive ?? task.files?.video)?.container} />
             {meta && ` · ${meta}`}
           </span>
           <Badge tone={view.tone}>{view.label}</Badge>

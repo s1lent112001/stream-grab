@@ -26,6 +26,33 @@ export interface ProgressiveTaskInfo {
   resumeId?: number;
 }
 
+/** One of the two files of a `files` task (1.6.0). */
+export interface SourceFile {
+  /** `dedupeKey` of the link it was found under: the page's current link to it is looked up by this. */
+  key: string;
+  url: string;
+  container: ProgressiveContainer;
+  /** `ProgressiveInfo.print`: finds the file again when the page signs its links anew. */
+  print?: string;
+}
+
+/** A video whose picture and sound are two files (1.6.0, protocol `files`): downloaded as two tracks and merged. */
+export interface SourceFiles {
+  video: SourceFile;
+  audio: SourceFile;
+  /** Seconds, by the files' headers. */
+  durationSec?: number;
+}
+
+/** Where a task's video is now: the page's newest link (a task's own may have expired). */
+export interface TaskSource {
+  /** The manifest, or the (picture) file. */
+  manifestUrl: string;
+  context: RequestContext;
+  /** Protocol `files` only. */
+  files?: SourceFiles;
+}
+
 /**
  * Lifecycle of a download task:
  *   queued → downloading → downloaded → processing → completed
@@ -216,6 +243,8 @@ export interface DownloadTask {
   run?: number;
   /** Progressive files only (0.3.0): no segments, no FFmpeg; the original file is saved as it is. */
   progressive?: ProgressiveTaskInfo;
+  /** Protocol `files` only (1.6.0): the picture file (also `source.manifestUrl`) and the sound file. */
+  files?: SourceFiles;
   /** Recorded from the page's player (1.3.0, protocol `player`): what the page records. */
   recording?: RecordingTaskInfo;
 }
@@ -298,6 +327,8 @@ export interface EngineTaskSpec {
   /** Simultaneous segment requests (Settings, 1–16). */
   concurrency: number;
   file?: { container: ProgressiveContainer; bytes?: number };
+  /** Protocol `files` (1.6.0): the picture file and the sound file. */
+  files?: SourceFiles;
   /** Protocol `player` (1.3.0): the recording's chosen start and end, and its limits. */
   recording?: RecordingOptions;
   /** The task's run (DownloadTask.run): an engine re-sends a run's outcome rather than start that run again. */
@@ -370,7 +401,7 @@ export interface MediaTaskSpec {
   /** Written into the file's metadata. */
   title: string;
   /** Subtitle tracks were downloaded with the segments (0.7.0): how to time them, and the file format to write. */
-  subtitles?: { protocol: 'hls' | 'dash'; format: SubtitleFormat; mode: SubtitleMode };
+  subtitles?: { protocol: 'hls' | 'dash' | 'files'; format: SubtitleFormat; mode: SubtitleMode };
   /** A recording from the player (1.3.0): it cannot be recorded again, so its data is never discarded. */
   recording?: true;
 }

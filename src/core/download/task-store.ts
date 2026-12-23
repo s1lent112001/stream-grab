@@ -24,7 +24,7 @@ import { OUTPUT_FORMATS, SUBTITLE_FORMATS, SUBTITLE_MODES } from '@/shared/setti
 import type { RemovableKeyValueArea } from '@/shared/storage/storage-area';
 import { isOneOf, isRecord } from '@/shared/utils/guards';
 import { parseHttpUrl } from '@/shared/utils/url';
-import { parseMediaAnalysis, parseMediaProgress, parseTrackProgress } from './engine-messages';
+import { parseMediaAnalysis, parseMediaProgress, parseSourceFiles, parseTrackProgress } from './engine-messages';
 
 /**
  * Persistence of download tasks.
@@ -385,6 +385,12 @@ export function parseTask(raw: unknown): DownloadTask | null {
     const progressive = parseProgressiveTask(raw['progressive']);
     if (!progressive) return null;
     task.progressive = progressive;
+  }
+  if (protocol === 'files') {
+    // Two files, or nothing to download.
+    const files = parseSourceFiles(raw['files']);
+    if (!files) return null;
+    task.files = files;
   }
   if (protocol === 'player') {
     // A recording always knows which player it records.

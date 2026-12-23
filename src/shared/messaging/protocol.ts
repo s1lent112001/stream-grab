@@ -1,6 +1,5 @@
 import type { StartDownloadsResult } from '@/core/download/task-service';
-import type { RequestContext } from '@/core/models/detected-stream';
-import type { DownloadRequest, EngineReport, EngineWork, MediaReport, SaveRequest } from '@/core/models/download-task';
+import type { DownloadRequest, EngineReport, EngineWork, MediaReport, SaveRequest, TaskSource } from '@/core/models/download-task';
 import type { PreviewMakeRequest, PreviewMakeResult } from '@/core/preview/preview-job';
 import type { PageChange } from '@/shared/types/page-change';
 import type { DomSource, FrameMetadata, PlayedFrameReport, PlayerFrameRequest, PlayerFrameResult } from '@/shared/types/page-metadata';
@@ -85,7 +84,7 @@ export type BackgroundContract = {
   'engine/acquireContext': Exchange<{ taskId: string; url: string }, { leaseId: string | null }>;
   'engine/releaseContext': Exchange<{ leaseId: string }, undefined>;
   /** Engine: the freshest manifest URL and context for a task (the page may have re-signed its link). */
-  'engine/freshSource': Exchange<{ taskId: string }, { manifestUrl: string; context: RequestContext } | null>;
+  'engine/freshSource': Exchange<{ taskId: string }, TaskSource | null>;
   /** Preview maker (offscreen, 1.2.0): apply the previewed stream's Referer/Origin to requests to `url`'s host. */
   'preview/acquireContext': Exchange<{ previewId: string; url: string }, { leaseId: string | null }>;
   'preview/releaseContext': Exchange<{ leaseId: string }, undefined>;

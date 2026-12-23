@@ -915,8 +915,14 @@ the short videos of one platform would work (Phase 1 results).
      as one row, from what the requests say: the same id in the links, requests at the same moment,
      equal length. A wrong pair is worse than none: without a sure match the row says that the
      sound is missing. The download is one task with two tracks, through the existing merge to MP4.
-     Open, decided at the start of 2b: whether to also read the qualities the player did not load
-     from the page's own data.
+     **Done 2026-12-23** (ARCHITECTURE "Files loaded by script"). Decided: the page's own data is not
+     read; C loads the start of every quality anyway. Links measured first: A and B have no id, and ask
+     for picture and sound 0.3 to 1.5 ms apart; C asks for four videos within 8 ms, so only the id in the
+     link counts there. Tried signed out: on C four videos of two qualities each, every one with its
+     sound, and one downloaded and merged; on A the files with sound are listed. Not tried on the real
+     sites: a pair on A or B in the extension (none came up in the feed; the fixture has one), and E.
+     Two files with sound of one length and no id (A, maybe one video in two encodings) stay two rows:
+     nothing in the links says they are one.
    - **2c. The list in a feed.** Videos loaded before a URL change stay available on the page that
      plays them; a short video is no longer hidden for its small file alone; the preview-grid rule no longer hides the videos of a feed, and still hides the
      grids it was made for (1.2.2).

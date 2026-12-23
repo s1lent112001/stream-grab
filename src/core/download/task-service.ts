@@ -1,12 +1,14 @@
 import { TextError } from '@/shared/i18n/text-error';
 import { errorText, note, type Text } from '@/shared/i18n/text';
 import { BLOCKED_SITE_MESSAGE, involvesBlockedSite } from '@/core/detection/blocked-sites';
-import { isPageSubtitleId, PROGRESSIVE_VARIANT_ID, type DetectedStream } from '@/core/models/detected-stream';
+import { fileOfVariant, hasSound, soundFileOf } from '@/core/detection/video-files';
+import { isPageSubtitleId, PROGRESSIVE_VARIANT_ID, type DetectedStream, type TrackFile, type VariantSummary } from '@/core/models/detected-stream';
 import {
   ACTIVE_TASK_STATUSES,
   type DownloadRequest,
   type DownloadTask,
   type RecordingTaskInfo,
+  type SourceFile,
   type TaskSubtitle,
 } from '@/core/models/download-task';
 import type { StreamingManifest } from '@/core/models/streaming-manifest';
@@ -225,7 +227,13 @@ export class TaskService {
         break;
     }
     if (stream.manifest?.live) throw new RequestError(note('errLiveNotYet'));
-    if (stream.protocol === 'progressive') return this.#prepareFile(request, stream, settings, taken, active);
+    if (stream.protocol === 'progressive') {
+      const picture = stream.files ? fileOfVariant(stream.files, request.variantId) : undefined;
+      if (stream.files && !picture) throw new RequestError(note('errQualityGoneChooseAgain'));
+      const sound = stream.files && picture && !hasSound(picture) ? soundFileOf(stream.files) : undefined;
+      if (picture && sound) return this.#prepareFiles(request, stream, picture, sound, settings, taken, active);
+      return this.#prepareFile(request, stream, picture, settings, taken, active);
+    }
 
     const adapter = this.#deps.protocols.forProtocol(stream.protocol);
     if (!adapter) throw new RequestError(note('errProtocolUnsupported', stream.protocol.toUpperCase()));
@@ -294,34 +302,39 @@ export class TaskService {
    * A progressive file (MP4/WebM, 0.3.0): there is no manifest to read again,
    * the detection describes the file. One "quality" (the file itself), no
    * audio tracks; it is saved in its own container, whatever the output format.
+   * `chosen`: the file of a video with several (1.6.0), with sound or without any to add.
    */
   #prepareFile(
     request: DownloadRequest,
     stream: DetectedStream,
+    chosen: TrackFile | undefined,
     settings: Settings,
     taken: ReadonlySet<string>,
     active: readonly DownloadTask[],
   ): { task: DownloadTask; context: DetectedStream['requestContext'] } {
-    const file = stream.progressive;
+    const file = chosen?.info ?? stream.progressive;
+    const url = chosen?.url ?? stream.url;
     if (!file) throw new RequestError(note('errVideoUnavailable'));
-    if (request.variantId !== PROGRESSIVE_VARIANT_ID || request.audioTrackIds.length > 0) {
+    const variant = stream.media?.variants.find((candidate) => candidate.id === request.variantId);
+    if ((!chosen && request.variantId !== PROGRESSIVE_VARIANT_ID) || request.audioTrackIds.length > 0) {
       throw new RequestError(note('errQualityGoneChooseAgain'));
     }
     const subtitles = chosenSubtitles(
       request.subtitleTrackIds,
       (stream.media?.subtitleTracks ?? []).filter((track) => track.url !== undefined).map((track) => taskSubtitle(track)),
-      stream.media?.variants.find((variant) => variant.id === PROGRESSIVE_VARIANT_ID)?.subtitleTrackIds ?? [],
+      variant?.subtitleTrackIds ?? [],
     );
-    const title = stream.title ?? (fileNameOf(stream.url) || 'video');
-    const wanted = request.fileName.trim() === '' ? defaultBaseName(title) : sanitizeBaseName(request.fileName);
+    const label = variantLabel(variant ?? { audioOnly: false });
+    const title = stream.title ?? (fileNameOf(url) || 'video');
+    const wanted = request.fileName.trim() === '' ? defaultBaseName(title, severalQualities(stream) ? label : undefined) : sanitizeBaseName(request.fileName);
     const now = this.#now();
     const task: DownloadTask = {
       id: this.#newId(),
       createdAt: now,
       updatedAt: now,
       status: 'queued',
-      source: { protocol: 'progressive', manifestUrl: stream.url, title, tabId: stream.tabId, streamId: stream.id },
-      selection: { variantId: PROGRESSIVE_VARIANT_ID, variantLabel: variantLabel({ audioOnly: false }), audioTrackIds: [], audioTrackNames: [] },
+      source: { protocol: 'progressive', manifestUrl: url, title, tabId: stream.tabId, streamId: stream.id },
+      selection: { variantId: request.variantId, variantLabel: label, ...pictureOf(variant), audioTrackIds: [], audioTrackNames: [] },
       output: { baseName: uniqueBaseName(wanted, taken), format: settings.outputFormat },
       progressive: { container: file.container, fetch: 'browser', ...(file.bytes !== undefined ? { bytes: file.bytes } : {}) },
     };
@@ -335,7 +348,54 @@ export class TaskService {
     if (active.some((other) => isSameDownload(other, task))) {
       throw new RequestError(note('errAlreadyQueued'));
     }
-    return { task, context: stream.requestContext };
+    return { task, context: chosen?.requestContext ?? stream.requestContext };
+  }
+
+  /** A video whose picture and sound a player loaded as two files (1.6.0): downloaded as two tracks and merged like a stream. */
+  #prepareFiles(
+    request: DownloadRequest,
+    stream: DetectedStream,
+    picture: TrackFile,
+    sound: TrackFile,
+    settings: Settings,
+    taken: ReadonlySet<string>,
+    active: readonly DownloadTask[],
+  ): { task: DownloadTask; context: DetectedStream['requestContext'] } {
+    if (request.audioTrackIds.length > 0) throw new RequestError(note('errAudioGone'));
+    const variant = stream.media?.variants.find((candidate) => candidate.id === request.variantId);
+    const subtitles = chosenSubtitles(
+      request.subtitleTrackIds,
+      (stream.media?.subtitleTracks ?? []).filter((track) => track.url !== undefined).map((track) => taskSubtitle(track)),
+      variant?.subtitleTrackIds ?? [],
+    );
+    const label = variantLabel(variant ?? { audioOnly: false });
+    const title = stream.title ?? (fileNameOf(picture.url) || 'video');
+    const wanted = request.fileName.trim() === '' ? defaultBaseName(title, severalQualities(stream) ? label : undefined) : sanitizeBaseName(request.fileName);
+    const now = this.#now();
+    const file = ({ key, url, info }: TrackFile): SourceFile => ({ key, url, container: info.container, ...(info.print !== undefined ? { print: info.print } : {}) });
+    const task: DownloadTask = {
+      id: this.#newId(),
+      createdAt: now,
+      updatedAt: now,
+      status: 'queued',
+      source: { protocol: 'files', manifestUrl: picture.url, title, tabId: stream.tabId, streamId: stream.id },
+      selection: { variantId: request.variantId, variantLabel: label, ...pictureOf(variant), audioTrackIds: [], audioTrackNames: [] },
+      output: { baseName: uniqueBaseName(wanted, taken), format: settings.outputFormat },
+      files: { video: file(picture), audio: file(sound) },
+    };
+    if (stream.pageUrl !== undefined) task.source.pageUrl = stream.pageUrl;
+    const durationSec = stream.media?.durationSec;
+    if (durationSec !== undefined) {
+      task.selection.durationSec = durationSec;
+      if (task.files) task.files.durationSec = durationSec;
+    }
+    if (subtitles.length > 0) {
+      task.selection.subtitles = subtitles;
+      task.output.subtitleFormat = settings.subtitleFormat;
+      task.output.subtitleMode = settings.subtitleMode;
+    }
+    if (active.some((other) => isSameDownload(other, task))) throw new RequestError(note('errAlreadyQueued'));
+    return { task, context: picture.requestContext };
   }
 
   /** The variant the popup listed under `variantId`, matched in the current manifest. */
@@ -345,6 +405,15 @@ export class TaskService {
     if (!variant) throw new RequestError(note('errQualityGoneChooseAgain'));
     return variant;
   }
+}
+
+/** Several files to choose from (1.6.0): the file name then says which one. */
+const severalQualities = (stream: DetectedStream): boolean => (stream.media?.variants.length ?? 0) > 1;
+
+/** The picture size and bitrate a listed quality names, for the task's selection. */
+function pictureOf(variant: VariantSummary | undefined): Pick<DownloadTask['selection'], 'width' | 'height' | 'bandwidth'> {
+  const { width, height, bandwidth } = variant ?? {};
+  return { ...(width !== undefined ? { width } : {}), ...(height !== undefined ? { height } : {}), ...(bandwidth !== undefined ? { bandwidth } : {}) };
 }
 
 function taskSubtitle(track: { id: string; name: string; language?: string; forced?: boolean; url?: string; offsetSec?: number }): TaskSubtitle {

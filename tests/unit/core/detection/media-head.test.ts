@@ -120,8 +120,8 @@ describe('readFileHead: tracks (1.6.0)', () => {
   it('names the tracks of whole, picture-only and sound-only files', () => {
     expect(readFileHead(whole(files.mp4FastStart), 'mp4')).toMatchObject({ durationSec: 2, height: 90, tracks: { video: 'avc1', audio: 'mp4a' } });
     expect(readFileHead(whole(files.mp4Fragmented), 'mp4').tracks).toEqual({ video: 'avc1', audio: 'mp4a' });
-    expect(readFileHead(whole(files.mp4PictureOnly), 'mp4')).toEqual({ width: 160, height: 90, tracks: { video: 'avc1' } });
-    expect(readFileHead(whole(files.mp4SoundOnly), 'mp4')).toEqual({ tracks: { audio: 'mp4a' } });
+    expect(readFileHead(whole(files.mp4PictureOnly), 'mp4')).toEqual({ durationSec: 2, width: 160, height: 90, tracks: { video: 'avc1' } });
+    expect(readFileHead(whole(files.mp4SoundOnly), 'mp4')).toEqual({ durationSec: 2.021, tracks: { audio: 'mp4a' } });
     expect(readFileHead(whole(files.webm), 'webm')).toMatchObject({ height: 90, tracks: { video: 'V_VP8', audio: 'A_OPUS' } });
   });
 

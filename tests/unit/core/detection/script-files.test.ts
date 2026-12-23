@@ -79,19 +79,27 @@ describe('files loaded by script (1.6.0)', () => {
     expect(t.badge.at(-1)).toBe(1);
   });
 
-  it('keeps a picture file and a sound file unlisted, also across a worker restart', async () => {
+  it('lists a picture file and its sound file as one video, also across a worker restart', async () => {
     const t = setup();
     const [picture, sound] = ['https://cdn.example/a/picture', 'https://cdn.example/a/sound'];
     t.outcomes[picture] = file(picture, { video: 'hvc1' });
     t.outcomes[sound] = file(sound, { audio: 'mp4a' });
     await Promise.all([t.seen(picture), t.seen(sound)]);
     await t.manager.idle();
-    expect(await t.urls()).toEqual([]);
-    expect(t.badge.every((count) => count === 0)).toBe(true);
-    expect((await t.stored())?.trackFiles).toMatchObject([
-      { url: picture, info: { tracks: { video: 'hvc1' }, durationSec: 30, print: `print of ${picture}` }, requestContext: { referer: PAGE } },
-      { url: sound, info: { tracks: { audio: 'mp4a' } } },
+    expect(t.badge.every((count) => count <= 1)).toBe(true);
+    expect((await t.stored())?.trackFiles).toBeUndefined();
+    expect((await t.stored())?.streams).toMatchObject([
+      {
+        url: picture,
+        childKeys: [sound],
+        media: { durationSec: 30, variants: [{ height: 1280, videoCodec: 'hvc1', audioCodec: 'mp4a' }] },
+        files: [
+          { url: picture, info: { tracks: { video: 'hvc1' }, durationSec: 30, print: `print of ${picture}` }, requestContext: { referer: PAGE } },
+          { url: sound, info: { tracks: { audio: 'mp4a' } } },
+        ],
+      },
     ]);
+    expect((await t.manager.getStreams(1))[0]?.media?.variants[0]?.silent).toBeUndefined();
 
     const restarted = setup(t.area);
     await restarted.seen(picture, { timestamp: 3_000 });
@@ -116,10 +124,10 @@ describe('files loaded by script (1.6.0)', () => {
     expect(await t.urls()).toHaveLength(2); // without a size nothing says it is the same file
     expect(t.checks()).toEqual([first, second, unknownSize]);
 
-    // The same for a track file.
+    // The same for a file that is not listed: a sound without its picture.
     const [p1, p2] = ['https://a.example/s1/pic', 'https://b.example/s2/pic'];
-    t.outcomes[p1] = file(p1, { video: 'avc1' }, 'pic');
-    t.outcomes[p2] = file(p2, { video: 'avc1' }, 'pic');
+    t.outcomes[p1] = file(p1, { audio: 'mp4a' }, 'pic');
+    t.outcomes[p2] = file(p2, { audio: 'mp4a' }, 'pic');
     await t.seen(p1);
     await t.seen(p2);
     await t.manager.idle();
@@ -197,7 +205,7 @@ describe('files loaded by script (1.6.0)', () => {
     const late = setup();
     const media = 'https://cdn.example/n/index.m3u8';
     late.outcomes[high] = file(high);
-    late.outcomes[low] = file(low, { video: 'avc1' });
+    late.outcomes[low] = file(low, { audio: 'mp4a' });
     late.outcomes[media] = hls([high, low]);
     await late.seen(high);
     await late.seen(low);
@@ -318,12 +326,225 @@ describe('files loaded by script (1.6.0)', () => {
     expect(await t.manager.getStreams(1)).toMatchObject([{ url: `${b}?token=2`, lastSeen: 1_100 }]);
 
     const [p, q] = ['https://a.example/s1/pic', 'https://b.example/s2/pic'];
-    t.outcomes[p] = file(p, { video: 'avc1' }, 'pic');
-    t.outcomes[`${q}?token=1`] = file(q, { video: 'avc1' }, 'pic');
+    t.outcomes[p] = file(p, { audio: 'mp4a' }, 'pic');
+    t.outcomes[`${q}?token=1`] = file(q, { audio: 'mp4a' }, 'pic');
     await t.seen(p);
     await t.seen(`${q}?token=1`);
     await t.seen(`${q}?token=2`);
     await t.manager.idle();
     expect((await t.stored())?.trackFiles).toMatchObject([{ key: p, url: `${q}?token=2` }]);
+  });
+});
+
+const linkId = (id: string, tag = 'x'): string => `efg=${btoa(JSON.stringify({ tag, video_id: null, app_media_id: 936619743392459, xpv_asset_id: `asset${id}` })).replace(/=+$/, '')}`;
+
+describe('videos made of several files loaded by script (1.6.0)', () => {
+  /** The file as the page asks for it: its tracks, length and the moment of the request. */
+  const page = () => {
+    const t = setup();
+    const add = (path: string, tracks: FileTracks, at: number, info: Partial<ProgressiveInfo> = {}): Promise<void> => {
+      const url = `https://cdn.example/${path}`;
+      const outcome = file(url, tracks);
+      if (outcome.kind === 'progressive') Object.assign(outcome.info, info);
+      t.outcomes[url] = outcome;
+      return t.seen(url, { timestamp: at + 50, requestedAt: at });
+    };
+    const rows = async () => {
+      await t.manager.idle();
+      return (await t.manager.getStreams(1)).map((stream) => ({
+        id: stream.id,
+        files: (stream.files ?? []).map((entry) => new URL(entry.url).pathname.slice(1)),
+        silent: stream.media?.variants.map((variant) => variant.silent === true),
+        heights: stream.media?.variants.map((variant) => variant.height),
+      }));
+    };
+    return { ...t, add, rows };
+  };
+  const PICTURE: FileTracks = { video: 'avc1' };
+  const SOUND: FileTracks = { audio: 'mp4a' };
+
+  it('puts the qualities and the sound of one id together, whatever the moment and the order', async () => {
+    const t = page();
+    // Four files of two videos of one length, all asked for at once.
+    await Promise.all([
+      t.add(`a/low?${linkId('1', 'low')}`, PICTURE, 1_000, { height: 640, bytes: 500 }),
+      t.add(`b/pic?${linkId('2')}`, PICTURE, 1_000),
+      t.add(`b/snd?${linkId('2', 'audio')}`, SOUND, 1_000, { durationSec: 30.11 }),
+      t.add(`a/snd?${linkId('1', 'audio')}`, SOUND, 1_000, { durationSec: 30.11 }),
+    ]);
+    const before = await t.rows();
+    expect(before.map((row) => [...row.files].sort()).sort()).toEqual([['a/low', 'a/snd'], ['b/pic', 'b/snd']]);
+    const first = before.find((row) => row.files.includes('a/low'));
+    await t.add(`a/high?${linkId('1', 'high')}`, PICTURE, 60_000);
+    const after = await t.rows();
+    expect(after.find((row) => row.files.includes('a/high'))).toMatchObject({ id: first?.id, heights: [1280, 640], silent: [false, false] });
+    expect(after).toHaveLength(2);
+  });
+
+  it('goes by the next id in a link when the first names no video', async () => {
+    const t = page();
+    for (const [id, durationSec] of [['1', 30], ['2', 90]] as const) {
+      await t.add(`${id}/pic?${linkId(id)}`, PICTURE, 1_000, { durationSec });
+      await t.add(`${id}/snd?${linkId(id, 'audio')}`, SOUND, 1_000, { durationSec: durationSec + 0.13 });
+    }
+    expect((await t.rows()).map((row) => row.files)).toEqual([['1/pic', '1/snd'], ['2/pic', '2/snd']]);
+  });
+
+  it('takes no id that files of different lengths share for the id of a video', async () => {
+    const t = page();
+    await t.add('one?media_id=12345', BOTH, 1_000, { durationSec: 20 });
+    await t.add('two?media_id=12345', BOTH, 2_000, { durationSec: 90 });
+    expect((await t.rows()).map((row) => row.files)).toEqual([['one'], ['two']]);
+  });
+
+  it('pairs files without an id by moment and length, and says when the sound is missing rather than guess', async () => {
+    const t = page();
+    await t.add('p1', PICTURE, 1_000);
+    await t.add('s1', SOUND, 1_002, { durationSec: 30.04 });
+    await t.add('p2', PICTURE, 5_000);
+    await t.add('s2', SOUND, 5_001);
+    expect((await t.rows()).map((row) => [row.files, row.silent])).toEqual([[['p1', 's1'], [false]], [['p2', 's2'], [false]]]);
+
+    // Two videos of one length in the same instant: which sound belongs to which cannot be told.
+    const unsure = page();
+    for (const [path, tracks] of [['p1', PICTURE], ['s1', SOUND], ['p2', PICTURE], ['s2', SOUND]] as const) await unsure.add(path, tracks, 1_000);
+    expect((await unsure.rows()).map((row) => [row.files, row.silent])).toEqual([[['p1'], [true]], [['p2'], [true]]]);
+
+    // Another length, another moment, another frame: no pair.
+    const apart = page();
+    await apart.add('p1', PICTURE, 1_000);
+    await apart.add('s1', SOUND, 1_002, { durationSec: 30.4 });
+    await apart.add('s2', SOUND, 1_800);
+    expect((await apart.rows()).map((row) => [row.files, row.silent])).toEqual([[['p1'], [true]]]);
+  });
+
+  it('takes the closest sound when two videos of one length are asked for one after the other', async () => {
+    const t = page();
+    await t.add('p1', PICTURE, 1_000);
+    await t.add('p2', PICTURE, 1_200);
+    await t.add('s2', SOUND, 1_201);
+    await t.add('s1', SOUND, 1_001);
+    expect((await t.rows()).map((row) => row.files)).toEqual([['p1', 's1'], ['p2', 's2']]);
+  });
+
+  it('never lists a picture file while its sound is being checked, nor a short silent effect', async () => {
+    const t = page();
+    let answer: (outcome: InspectionOutcome) => void = () => undefined;
+    const sound = 'https://cdn.example/x/sound';
+    t.outcomes[sound] = new Promise((resolve) => (answer = resolve));
+    const checking = t.seen(sound, { requestedAt: 1_001 });
+    await t.add('y/picture', PICTURE, 1_000);
+    expect(await t.urls()).toEqual([]);
+    answer(file(sound, SOUND));
+    await checking;
+    expect(await t.rows()).toMatchObject([{ files: ['y/picture', 'x/sound'], silent: [false] }]);
+    await t.add('effect', PICTURE, 9_000, { durationSec: 3 });
+    expect(await t.rows()).toHaveLength(1);
+  });
+
+  /** The file's check ends when told to. */
+  const slow = (t: ReturnType<typeof page>, path: string) => {
+    const url = `https://cdn.example/${path}`;
+    let answer: (outcome: InspectionOutcome) => void = () => undefined;
+    t.outcomes[url] = new Promise((resolve) => (answer = resolve));
+    return { url, answer: (outcome: InspectionOutcome) => { answer(outcome); } };
+  };
+
+  it('lists no pair while a file of the same moment is being checked, nor when that one could not be fetched', async () => {
+    const t = page();
+    const real = slow(t, 'x/s1');
+    const checking = t.seen(real.url, { requestedAt: 1_001 });
+    await t.add('y/p1', PICTURE, 1_000);
+    await t.add('z/s2', SOUND, 1_100);
+    expect(await t.urls()).toEqual([]);
+    real.answer(file(real.url, SOUND));
+    await checking;
+    expect((await t.rows()).map((row) => row.files)).toEqual([['y/p1', 'x/s1']]);
+
+    const failing = page();
+    const gone = slow(failing, 'x/s1');
+    const failed = failing.seen(gone.url, { requestedAt: 1_001 });
+    await failing.add('y/p1', PICTURE, 1_000);
+    await failing.add('z/s2', SOUND, 1_100);
+    gone.answer(FAILED);
+    await failed;
+    expect((await failing.rows()).map((row) => [row.files, row.silent])).toEqual([[['y/p1'], [true]]]);
+    // Asked for again later and fetched: it belongs to the moment of its first request.
+    failing.outcomes[gone.url] = file(gone.url, SOUND);
+    failing.at(20_000);
+    await failing.seen(gone.url, { timestamp: 20_000, requestedAt: 20_000 });
+    expect((await failing.rows()).map((row) => row.files)).toEqual([['y/p1', 'x/s1']]);
+  });
+
+  it('keeps each entry with its own picture when a pair is corrected', async () => {
+    const t = page();
+    await t.add('p1', PICTURE, 1_000);
+    await t.add('s2', SOUND, 1_201);
+    const [wrong] = await t.rows();
+    expect(wrong?.files).toEqual(['p1', 's2']); // the only match so far
+    await t.add('p2', PICTURE, 1_200);
+    await t.add('s1', SOUND, 1_001);
+    const rows = await t.rows();
+    expect(rows.map((row) => row.files)).toEqual([['p1', 's1'], ['p2', 's2']]);
+    expect(rows[0]?.id).toBe(wrong?.id);
+  });
+
+  it('does not give the sound of a removed video to another one', async () => {
+    const t = page();
+    await t.add('p1', PICTURE, 1_000);
+    await t.add('p2', PICTURE, 1_000);
+    await t.add('s', SOUND, 1_000);
+    const [, second] = await t.rows();
+    await t.manager.removeStream(1, second?.id ?? '');
+    await t.add('other', BOTH, 9_000);
+    expect((await t.rows()).map((row) => [row.files, row.silent])).toEqual([[['p1'], [true]], [['other'], [false]]]);
+  });
+
+  it('lists a picture file whose sound was being checked when the worker stopped', async () => {
+    const t = page();
+    const sound = slow(t, 'x/s1');
+    void t.seen(sound.url, { requestedAt: 1_001 });
+    await t.add('y/p1', PICTURE, 1_000);
+    await vi.waitFor(async () => {
+      expect((await t.stored())?.trackFiles).toHaveLength(1);
+    });
+    const restarted = setup(t.area);
+    expect(await restarted.manager.getStreams(1)).toMatchObject([{ files: [{ key: 'https://cdn.example/y/p1' }] }]);
+  });
+
+  it('takes the title of a media element that plays any of the files, and finds the video by any of them', async () => {
+    const t = page();
+    await t.add(`a/low?${linkId('1', 'low')}`, PICTURE, 1_000, { height: 640 });
+    await t.add(`a/high?${linkId('1', 'high')}`, PICTURE, 1_000);
+    const high = `https://cdn.example/a/high?${linkId('1', 'high')}`;
+    await t.seen(high, { match: { protocol: 'progressive', evidence: 'dom' }, title: 'The clip', timestamp: 2_000 });
+    const [stream] = await t.manager.getStreams(1);
+    expect(stream).toMatchObject({ title: 'The clip', evidence: ['script', 'dom'], url: high });
+    const byPrint = await t.manager.findStreams('another id', [1], { key: 'https://cdn.example/signed/anew', print: `print of ${high}` });
+    expect(byPrint.map((found) => found.id)).toEqual([stream?.id]);
+    expect(await t.manager.findStreams('another id', [1], { key: 'https://cdn.example/none' })).toEqual([]);
+  });
+
+  it('never merges two files with sound that only have the same length', async () => {
+    const t = page();
+    await t.add('one', { video: 'avc1', audio: 'mp4a' }, 1_000);
+    await t.add('two', { video: 'hvc1', audio: 'mp4a' }, 1_001);
+    expect((await t.rows()).map((row) => row.files)).toEqual([['one'], ['two']]);
+  });
+
+  it('keeps a removed video away, also its other qualities, and renews the link of the file asked for', async () => {
+    const t = page();
+    await t.add(`a/pic?${linkId('1')}`, PICTURE, 1_000);
+    await t.add(`a/snd?${linkId('1', 's')}`, SOUND, 1_000);
+    await t.add(`b/pic?${linkId('2')}&token=1`, PICTURE, 2_000);
+    await t.add(`b/snd?${linkId('2', 's')}&token=1`, SOUND, 2_000);
+    await t.seen(`https://cdn.example/b/snd?${linkId('2', 's')}&token=2`, { timestamp: 3_000 });
+    const [first, second] = await t.manager.getStreams(1);
+    expect(second?.url).toContain('/b/pic?');
+    expect(second?.files?.map((entry) => entry.url.slice(-7))).toEqual(['token=1', 'token=2']);
+    await t.manager.removeStream(1, first?.id ?? '');
+    await t.add(`a/high?${linkId('1', 'high')}`, PICTURE, 4_000);
+    await t.seen(`https://cdn.example/a/snd?${linkId('1', 's')}`, { timestamp: 4_100 });
+    expect((await t.rows()).map((row) => row.id)).toEqual([second?.id]);
   });
 });

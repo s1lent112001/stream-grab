@@ -1029,6 +1029,9 @@
   "cardDownload": {
     "message": "下载"
   },
+  "cardSilentNote": {
+    "message": "未找到此画质的声音：视频将以无声方式保存。"
+  },
   "cardLiveNote": {
     "message": "直播：暂不支持下载直播。"
   },

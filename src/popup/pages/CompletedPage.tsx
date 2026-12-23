@@ -39,7 +39,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
           </p>
         )}
         <p className="mt-1 truncate text-control text-ink tabular-nums">
-          <ProtocolBadge protocol={task.source.protocol} container={task.progressive?.container} />
+          <ProtocolBadge protocol={task.source.protocol} container={(task.progressive ?? task.files?.video)?.container} />
           {facts.primary.length > 0 && ` · ${facts.primary.join(' · ')}`}
         </p>
         {facts.secondary.length > 0 && (

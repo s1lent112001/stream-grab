@@ -30,6 +30,7 @@ const PROTOCOL_NAMES: Record<TaskProtocol, MessageKey> = {
   dash: 'protoDash',
   progressive: 'protoFile',
   player: 'protoPlayer',
+  files: 'protoFile',
 };
 const CONTAINER_LABELS: Record<ProgressiveContainer, string> = { mp4: 'MP4', webm: 'WebM' };
 
@@ -38,9 +39,9 @@ const CONTAINER_LABELS: Record<ProgressiveContainer, string> = { mp4: 'MP4', web
  * trong dòng kỹ thuật hoặc bảng Options, kế thừa cỡ và màu của dòng đó, giữ tooltip tên đầy đủ.
  */
 export function ProtocolBadge({ protocol, container }: { protocol: TaskProtocol; container?: ProgressiveContainer | undefined }) {
-  const label =
-    protocol === 'progressive' ? (container ? CONTAINER_LABELS[container] : t('protoLabelFile')) : protocol === 'player' ? t('protoLabelRecorded') : protocol.toUpperCase();
-  const title = protocol === 'progressive' && container ? t('protoFileContainer', CONTAINER_LABELS[container]) : t(PROTOCOL_NAMES[protocol]);
+  const file = protocol === 'progressive' || protocol === 'files';
+  const label = file ? (container ? CONTAINER_LABELS[container] : t('protoLabelFile')) : protocol === 'player' ? t('protoLabelRecorded') : protocol.toUpperCase();
+  const title = file && container ? t('protoFileContainer', CONTAINER_LABELS[container]) : t(PROTOCOL_NAMES[protocol]);
   return (
     <span title={title} className="shrink-0">
       {label}

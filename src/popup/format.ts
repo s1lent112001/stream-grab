@@ -3,7 +3,7 @@ import { extensionFor } from '@/core/download/file-name';
 import { formatBitrate, variantLabel as coreVariantLabel, type QualityLike } from '@/core/download/labels';
 import { freeBytesOf, type StorageEstimateLike } from '@/core/download/storage-space';
 import { codecLabel, containerExtension } from '@/core/media/containers';
-import type { DetectedStream, EncryptionKind, MediaProtocol, VariantSummary } from '@/core/models/detected-stream';
+import type { DetectedStream, EncryptionKind, TaskProtocol, VariantSummary } from '@/core/models/detected-stream';
 import type { DownloadTask, MediaProgress, TaskProgress, TaskStatus } from '@/core/models/download-task';
 import type { MediaAnalysis, MediaStreamInfo } from '@/core/models/media-info';
 import { codecDisplayName } from '@/core/protocols/codecs';
@@ -529,7 +529,7 @@ export function completedFacts(task: DownloadTask): CompletedFacts {
 }
 
 /** Where a stream's chosen subtitles go, from Settings (0.7.0). A progressive file is never merged: always files. */
-export function subtitleDestination(protocol: MediaProtocol, mode: SubtitleMode, format: SubtitleFormat): string {
+export function subtitleDestination(protocol: TaskProtocol, mode: SubtitleMode, format: SubtitleFormat): string {
   const name = format === 'srt' ? 'SRT' : 'WebVTT';
   if (protocol === 'progressive' || mode === 'file') return t('subtitlesSaved', name);
   if (mode === 'embed') return t('subtitlesEmbedded');

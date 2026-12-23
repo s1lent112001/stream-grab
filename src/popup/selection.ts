@@ -1,5 +1,6 @@
 import { defaultBaseName } from '@/core/download/file-name';
 import { variantLabel } from '@/core/download/labels';
+import { fileOfVariant, hasSound, soundFileOf } from '@/core/detection/video-files';
 import { chooseVariant, defaultAudioTracks } from '@/core/download/variant-choice';
 import { languageKey } from '@/core/media/languages';
 import type { DetectedStream, SubtitleTrackSummary, VariantSummary } from '@/core/models/detected-stream';
@@ -44,6 +45,19 @@ export interface StreamChoice {
 
 function titleOf(stream: DetectedStream): string {
   return stream.title ?? (fileNameOf(stream.url) || 'video');
+}
+
+/** The chosen quality comes as a picture file and a sound file (1.6.0): merged like a stream, not saved as it is. */
+export function isMergedFiles(stream: DetectedStream, choice: StreamChoice | undefined): boolean {
+  const picture = stream.files && choice ? fileOfVariant(stream.files, choice.variantId) : undefined;
+  return stream.files !== undefined && picture !== undefined && !hasSound(picture) && soundFileOf(stream.files) !== undefined;
+}
+
+/** The extension a video is saved with: a plain file keeps its own, anything merged gets the one from Settings. */
+export function savedExtension(stream: DetectedStream, choice: StreamChoice | undefined, merged: string): string {
+  if (!stream.progressive || isMergedFiles(stream, choice)) return merged;
+  const chosen = stream.files && choice ? fileOfVariant(stream.files, choice.variantId) : undefined;
+  return `.${(chosen?.info ?? stream.progressive).container}`;
 }
 
 /** The subtitle tracks a quality offers, in the stream's order. */
@@ -94,8 +108,8 @@ function choiceFor(stream: DetectedStream, variant: VariantSummary, languages: r
     variantId: variant.id,
     audioTrackIds: defaultAudioTracks(stream.protocol, variant, stream.media?.audioTracks ?? []),
     subtitleTrackIds: defaultSubtitleTracks(offeredSubtitles(stream, variant), languages),
-    // A progressive file has one quality, the file itself: its name says nothing about it.
-    fileName: defaultBaseName(titleOf(stream), stream.protocol === 'progressive' ? undefined : variantLabel(variant)),
+    // A progressive file has one quality, the file itself: its name says nothing about it (one of several files does, 1.6.0).
+    fileName: defaultBaseName(titleOf(stream), stream.protocol === 'progressive' && (stream.media?.variants.length ?? 0) <= 1 ? undefined : variantLabel(variant)),
     fileNameEdited: false,
   };
 }

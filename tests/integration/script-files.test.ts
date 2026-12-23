@@ -23,9 +23,12 @@ import {
   SCRIPT_PAGE_PATH,
   SCRIPT_PICTURE_PATH,
   SCRIPT_PROTECTED_PATH,
+  SCRIPT_QUALITY_PATHS,
+  SCRIPT_QUALITY_SOUND_PATH,
   SCRIPT_SIGNED_PATHS,
   SCRIPT_SOUND_PATH,
   SCRIPT_WORKER_PATH,
+  scriptIdQuery,
   scriptSegmentPath,
 } from '@tests/fixtures/script-files-routes';
 
@@ -92,35 +95,46 @@ function createPipeline() {
       ...(verdict.kind === 'progressive' ? { progressive: { container: verdict.container } } : {}),
       requestContext: { referer: PAGE },
       timestamp: ++clock,
+      requestedAt: clock,
     });
   };
+  const wait = (): number => (clock += 1_000);
   const listed = async () => {
     await manager.idle();
     return (await manager.getStreams(1)).map((stream) => new URL(stream.url).pathname);
   };
-  return { manager, store, load, listed, requests };
+  return { manager, store, load, listed, requests, wait };
 }
 
 describe('files loaded by script on the fixture site (1.6.0)', () => {
-  it('lists the videos in one file, once each, and nothing else', async () => {
-    const { load, listed, manager, store, requests } = createPipeline();
+  it('lists the videos, in one file or in several, once each, and nothing else', async () => {
+    const { load, listed, manager, store, requests, wait } = createPipeline();
     await load(SCRIPT_PROTECTED_PATH);
     await load(`${SCRIPT_WORKER_PATH}?_nc_gid=x&bytestart=0&byteend=1278&oh=s`);
     await load(`${SCRIPT_WORKER_PATH}?_nc_gid=x&bytestart=1279&byteend=4095&oh=s`);
     for (const path of SCRIPT_SIGNED_PATHS) await load(path);
-    await load(`${SCRIPT_PICTURE_PATH}?bytestart=0&byteend=1278`);
-    await load(`${SCRIPT_SOUND_PATH}?bytestart=0&byteend=1278`);
+    wait();
+    await load(SCRIPT_PICTURE_PATH);
+    await load(SCRIPT_SOUND_PATH);
+    wait();
+    await load(`${SCRIPT_QUALITY_PATHS[1]}?${scriptIdQuery('low')}&bytestart=0&byteend=1278`);
+    await load(`${SCRIPT_QUALITY_SOUND_PATH}?${scriptIdQuery('audio')}&bytestart=0&byteend=1278`);
+    wait();
+    await load(`${SCRIPT_QUALITY_PATHS[0]}?${scriptIdQuery('high')}&bytestart=0&byteend=1278`);
+    wait();
     await load(SCRIPT_EFFECT_PATH);
     await load(SCRIPT_CAPTIONS_PATH);
     for (let n = 0; n < 4; n++) await load(scriptSegmentPath(n));
 
-    expect(await listed()).toEqual([SCRIPT_PROTECTED_PATH, SCRIPT_WORKER_PATH, SCRIPT_SIGNED_PATHS[1]]);
-    const [guarded, worker] = await manager.getStreams(1);
+    expect(await listed()).toEqual([SCRIPT_PROTECTED_PATH, SCRIPT_WORKER_PATH, SCRIPT_SIGNED_PATHS[1], SCRIPT_PICTURE_PATH, SCRIPT_QUALITY_PATHS[0]]);
+    const [guarded, worker, , pair, qualities] = await manager.getStreams(1);
+    expect(pair?.media).toMatchObject({ durationSec: 2.021, variants: [{ height: 90, videoCodec: 'avc1', audioCodec: 'mp4a' }] });
+    expect(qualities?.media?.variants).toHaveLength(2);
+    expect(qualities?.files?.map((file) => new URL(file.url).pathname).sort()).toEqual([...SCRIPT_QUALITY_PATHS, SCRIPT_QUALITY_SOUND_PATH].sort());
+    expect([...(pair?.media?.variants ?? []), ...(qualities?.media?.variants ?? [])].some((variant) => variant.silent)).toBe(false);
     expect(guarded?.progressive).toMatchObject({ durationSec: 2, width: 160, height: 90, tracks: { video: 'avc1', audio: 'mp4a' } });
     expect(worker?.url).toBe(`${ORIGIN}${SCRIPT_WORKER_PATH}?_nc_gid=x&oh=s`);
     expect((await store.load(1))?.trackFiles?.map((file) => [new URL(file.url).pathname, file.info.tracks])).toEqual([
-      [SCRIPT_PICTURE_PATH, { video: 'avc1' }],
-      [SCRIPT_SOUND_PATH, { audio: 'mp4a' }],
       [SCRIPT_EFFECT_PATH, { video: 'avc1' }],
     ]);
     // One check per file (the guarded one refused first), one for all the segments.

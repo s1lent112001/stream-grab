@@ -1029,6 +1029,9 @@
   "cardDownload": {
     "message": "Unduh"
   },
+  "cardSilentNote": {
+    "message": "Suara untuk kualitas ini tidak ditemukan: video akan disimpan tanpa suara."
+  },
   "cardLiveNote": {
     "message": "Siaran live: mengunduh siaran live belum didukung."
   },

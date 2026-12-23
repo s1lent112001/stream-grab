@@ -21,9 +21,9 @@ export class ScriptFileChecks {
   /** URL shapes of files that are segments of a stream. */
   readonly #segmentShapes = new Set<string>();
   /** Files that are not listed, by dedupe key: how often they could not be fetched, or never to be checked again. */
-  readonly #refused = new Map<string, { failures: number; at: number }>();
-  /** Checks waiting or running, by dedupe key: the newest request for the file. */
-  readonly #running = new Map<string, DetectionCandidate>();
+  readonly #refused = new Map<string, { failures: number; at: number; failedMoment?: number }>();
+  /** Checks waiting or running, by dedupe key: the newest request for the file, and when it was first asked for. */
+  readonly #running = new Map<string, { newest: DetectionCandidate; moment: number }>();
   /** The last check of each URL shape. */
   readonly #turns = new Map<string, Promise<void>>();
   #misses = 0;
@@ -42,18 +42,43 @@ export class ScriptFileChecks {
   /** The check found no file to keep. `failed`: it could not be fetched, which may pass. */
   refuse(key: string, now: number, failed: boolean): void {
     this.#misses += 1;
-    const failures = failed ? (this.#refused.get(key)?.failures ?? 0) + 1 : MAX_FAILED_CHECKS;
-    this.#refused.set(key, { failures, at: now });
+    const before = this.#refused.get(key);
+    const failedMoment = failed ? (before?.failedMoment ?? this.#running.get(key)?.moment) : undefined;
+    this.#refused.set(key, {
+      failures: failed ? (before?.failures ?? 0) + 1 : MAX_FAILED_CHECKS,
+      at: now,
+      ...(failedMoment !== undefined ? { failedMoment } : {}),
+    });
+    this.#running.delete(key);
   }
 
-  found(): void {
+  /**
+   * When the page asked for files whose tracks are not known: being checked, or not fetched. One of
+   * them may be the sound or the picture of a file asked for at the same moment.
+   */
+  unknownMoments(): number[] {
+    return [...[...this.#running.values()].map(({ moment }) => moment), ...[...this.#refused.values()].flatMap(({ failedMoment }) => failedMoment ?? [])];
+  }
+
+  /** Whether files are being checked, or wait for it: one of them may be the sound of a picture file. */
+  get busy(): boolean {
+    return this.#running.size > 0;
+  }
+
+  /** The check found the file's tracks; returns when the page first asked for it, also when that check failed. */
+  found(key: string): number | undefined {
     this.#misses = 0;
+    const moment = this.#refused.get(key)?.failedMoment ?? this.#running.get(key)?.moment;
+    this.#refused.delete(key);
+    this.#running.delete(key);
+    return moment;
   }
 
   /** Notes a newer request for a file being checked; false when it is not being checked. */
   noteRunning(key: string, candidate: DetectionCandidate): boolean {
-    if (!this.#running.has(key)) return false;
-    this.#running.set(key, candidate);
+    const running = this.#running.get(key);
+    if (!running) return false;
+    running.newest = candidate;
     return true;
   }
 
@@ -61,14 +86,15 @@ export class ScriptFileChecks {
   run(key: string, candidate: DetectionCandidate, check: (newest: () => DetectionCandidate) => Promise<void>): Promise<void> {
     const shape = urlShape(candidate.url);
     const before = this.#turns.get(shape);
-    this.#running.set(key, candidate);
+    const running = { newest: candidate, moment: candidate.requestedAt ?? candidate.timestamp };
+    this.#running.set(key, running);
     const turn = (async () => {
       await before?.catch(() => undefined);
-      await check(() => this.#running.get(key) ?? candidate);
+      await check(() => running.newest);
     })();
     this.#turns.set(shape, turn);
     const done = (): void => {
-      this.#running.delete(key);
+      if (this.#running.get(key) === running) this.#running.delete(key);
       if (this.#turns.get(shape) === turn) this.#turns.delete(shape);
     };
     return turn.finally(done);

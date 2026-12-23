@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DetectedStream } from '@/core/models/detected-stream';
+import { mediaOfFiles } from '@/core/detection/video-files';
+import type { DetectedStream, TrackFile } from '@/core/models/detected-stream';
 import {
   defaultChoice,
   downloadAvailability,
@@ -10,6 +11,8 @@ import {
   withFileName,
   withSubtitleTrack,
   withVariant,
+  isMergedFiles,
+  savedExtension,
 } from '@/popup/selection';
 
 const stream = (overrides: Partial<DetectedStream> = {}): DetectedStream => ({
@@ -192,5 +195,28 @@ describe('selectAllState', () => {
     expect(selectAllState(['a', 'b'], new Set())).toBe('none');
     expect(selectAllState(['a', 'b'], new Set(['a']))).toBe('some');
     expect(selectAllState(['a', 'b'], new Set(['a', 'b', 'gone']))).toBe('all');
+  });
+});
+
+describe('a video of several files (1.6.0)', () => {
+  const file = (key: string, container: 'mp4' | 'webm', tracks: { video?: string; audio?: string }, height?: number): TrackFile => ({
+    key, url: key, frameId: 0, info: { container, tracks, ...(height !== undefined ? { height } : {}) }, requestContext: {}, requestedAt: 1, firstSeen: 1, lastSeen: 1,
+  });
+  const video = (files: TrackFile[]) => stream({ protocol: 'progressive', progressive: files[0]?.info ?? { container: 'mp4' }, files, media: mediaOfFiles(files) });
+
+  it('is saved as the chosen file, or merged when its picture and sound are two files', () => {
+    const several = video([file('a', 'webm', { video: 'V_VP9', audio: 'A_OPUS' }, 1080), file('b', 'mp4', { video: 'avc1', audio: 'mp4a' }, 360)]);
+    const best = defaultChoice(several, 'highest');
+    const small = defaultChoice(several, 'lowest');
+    expect([best, small].map((choice) => savedExtension(several, choice, '.mkv'))).toEqual(['.webm', '.mp4']);
+    expect(best?.fileName).toContain('1080p');
+
+    const pair = video([file('p', 'mp4', { video: 'avc1' }, 720), file('s', 'mp4', { audio: 'mp4a' })]);
+    const choice = defaultChoice(pair, 'highest');
+    expect(isMergedFiles(pair, choice)).toBe(true);
+    expect(savedExtension(pair, choice, '.mkv')).toBe('.mkv');
+    const silent = video([file('p', 'mp4', { video: 'avc1' }, 720)]);
+    expect(savedExtension(silent, defaultChoice(silent, 'highest'), '.mkv')).toBe('.mp4');
+    expect(silent.media?.variants[0]?.silent).toBe(true);
   });
 });

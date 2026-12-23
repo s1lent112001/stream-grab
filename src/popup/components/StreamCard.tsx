@@ -197,6 +197,7 @@ export function StreamCard(props: StreamCardProps) {
       )}
 
       {stream.statusMessage && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{textOf(stream.statusMessage)}</p>}
+      {ready && variant?.silent === true && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{t('cardSilentNote')}</p>}
       {stream.status === 'ready' && stream.manifest?.live && (
         <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{t('cardLiveNote')}</p>
       )}
