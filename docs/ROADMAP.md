@@ -27,6 +27,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.4.1 | Fixes after 1.4.0: the frame of a short looping video, the quality-change warning's text, a wider and shorter popup (480 × 520) (below) |
 | v1.5.0 | Eleven languages with a Language setting, and a rating tab that appears after 5 downloads (below); the next store update |
 | v1.6.0 | Social networks: videos whose player loads MP4 / WebM files by script, also with picture and sound in two files, saved as one MP4; the video being watched comes first in the list (below) |
+| v1.6.1 | Fixes after 1.6.0: every quality of a video and its sound, from the data the page keeps beside its player; the overall progress bar counts bytes; upright videos named as players do; long feeds folded (below) |
 | v1.7.0 | Proposed, decided after v1.6.0: a download button on the video itself (below) |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
@@ -955,6 +956,98 @@ the short videos of one platform would work (Phase 1 results).
      (accepted 2026-12-23). File names have no accents, and `_` between the words.
 4. **Regression and release**: check, e2e (newest Chrome and Chrome 116), each platform by hand,
    docs, GitHub Release, store upload.
+
+**v1.6.1: all qualities, the right sound, the overall bar, long feeds** (agreed 2026-12-24; one session per phase).
+Three reports on platform A with 1.6.0, one on D, and one on feeds:
+
+- **The overall bar stays at 0.0%.** `overallProgress` weighs downloads by segments, and a file saved
+  whole is one segment, done only at the end. Every such download is affected, on any site.
+- **One quality only.** Only files the player loaded are listed (decision of Phase 2b).
+- **"No sound was found" for a video that has sound.** Without an id in the links, picture and sound
+  are paired only when they are asked for within 300 ms. Two cases give it (the 1.6.0 function run on
+  measured numbers): a picture file loaded later than the sound (another quality chosen), and any
+  other file asked for within 300 ms of the pair that is still being checked or could not be fetched.
+  Which one the report was is not known.
+
+  Survey of 2026-12-24 with the 1.6.0 build, signed out: B, 16 pairs in several runs, one of them
+  (63 s) listed without sound for up to 9 s although its sound file was known, then paired; C, 8 rows, all with
+  sound (paired by id, so neither case applies); A, three pairs in the feed, all with sound. E: no missing sound
+  seen (owner). D is HLS and was not run.
+  A again, scrolled fast (a video every 0.9 to 3 s): in two of three runs one of 7 to 10 listed videos had no
+  sound 3.5 s after the last step; not seen again in nine shorter runs, which met no pair at all, so the
+  cause is open. Phase 1 starts by finding it. Signed out, A stops after about ten videos: longer scrolling was not measured.
+- **An upright video has other quality names than its player** (D: 378p to 1658p in the popup, 320p to
+  1400p in the player). `variantLabel` names a quality by its height, players by the shorter side:
+  720 x 1280 is "1280p" in the popup. `chooseVariant` compares heights too, so a preferred resolution
+  of 1080p takes a lower quality of an upright video than it should. On every site.
+- **A long feed fills the list.** A tab keeps up to 100 videos, oldest first, and every one stays listed.
+  A row takes about 4 KB of session storage (measured), so a full tab takes about 0.4 MB, 1.3 MB with the lists of the
+  pages before; Chrome gives all tabs 10 MB together (estimate: 7 or 8 such tabs).
+
+Measured 2026-12-24, signed out, in the page itself (not from the extension): a page built with React keeps
+the player's data in the properties of the elements around the `<video>`, also in a feed.
+
+| Platform | Beside the player | Read |
+|---|---|---|
+| A | A list of picture qualities (up to 5: single MP4s and picture files) and a list of sound files | 3 elements up for the qualities, 5 at most for the sound; about 220 objects. All 4 qualities and both sounds of a one-hour video answered 206 |
+| B | One list with picture and sound files, and one of up to 14 encodings, up to 2160p | 2 elements up, 11 to 18 ms with a plain search |
+| C | A complete DASH manifest as text: 7 to 9 qualities and the sound, plus two single MP4s | 1 element up, about 100 objects, 1 ms |
+| E | Not measured (cannot be opened); expected to be as C. Its player has no quality menu, yet 1.6.0 already lists several qualities (owner, 2026-12-24) | Whether some are missing: for the owner to check after 3b |
+
+The links match the files seen on the network by path on A, B and C, so the data of the right video
+is found by a link, without a site's name or field names. This replaces the decision of 2b not to
+read the page's data. D is HLS and has all its qualities already.
+
+1. **The bar, quality names, and sound without page data.**
+   - Overall percentage = bytes received / total bytes of the running downloads, so a large video
+     counts for more than a small one. The total of each is `estimateSize`, as in its row (declared
+     size, else an estimate). No estimate yet: bitrate x length of the chosen quality; without those the download is left
+     out of both sums, and when that leaves none the text is "Preparing". One running
+     download shows its row's percentage, so the two lines agree. 100% only when everything is in.
+   - A quality is named, and compared with the preferred resolution, by the shorter side of its picture (by its height
+     when the width is not known). Wide videos keep their names. The order of the list, `matchVariant` and the junk
+     filter stay as they are; names of tasks already saved are not changed.
+   - Two more signs for a pair when the links have no id: picture and sound file in the same folder
+     (`<id>/media-video-…`, `<id>/media-audio-…`) with equal lengths; and a picture file that comes
+     later, of the length of exactly one video already paired in that frame (a change of quality).
+     Two candidates: no pair, as today.
+   - A file nearby that is unchecked or failed no longer breaks a pair of the same folder, or one asked for within
+     20 ms with equal lengths and no other candidate. While its check runs, the row does not say that the sound is missing.
+   - A quality without sound is marked as a warning, and is never the default when the video has
+     one with sound.
+2. **Long feeds** (decided by the owner 2026-12-24: fold, not delete). Before the page's data, which makes each row larger.
+   - The popup of a feed shows the video being watched, then the 10 newest, newest first. Older ones are folded in a
+     section "Videos scrolled past (N)", opened with a click, like the section of hidden videos. "Select all" covers
+     the open list only. Pages that are no feed keep their list as it is. Texts in all eleven languages.
+   - At most 50 videos per tab (100 today). The one that leaves is the oldest, never the one being
+     watched nor one with an unfinished download (its link may have to be renewed from the list).
+   - When session storage is nearly full, or a save fails, the remembered lists of pages left go first, then the
+     oldest videos; the list being shown is never lost.
+   - Tests: a feed of 200 videos and several such tabs; session storage and the time to open the popup, before and after.
+3. **Reading the page's data.**
+   - **3a. The reader.** The script already in the page's world (`record-hook.js`, asleep until
+     now) answers one question of the content script: which media links stand beside this `<video>`.
+     It wraps nothing and changes nothing; no new permission. It searches upwards from the `<video>`
+     with limits on elements, depth, objects and time, for lists of links and for a DASH manifest as text.
+     Asked once when a video plays, and when the popup opens.
+     The answer is data of a page and is not trusted: it counts only when one of its links is a file
+     this tab really loaded; other links are used only on the hosts of that file or its registrable
+     domain, over HTTPS; sizes and counts are limited. Otherwise a page could have the extension
+     send requests with the cookies of another site. Privacy text and store answers are checked.
+   - **3b. From data to qualities.** The files of one answer are one video: the strongest sign in
+     `groupVideoFiles`, before the id and the moment. A file the player did not load is
+     read (its first 64 KB) before it is offered: tracks, picture size, and a length equal to the
+     video's. Only for the video being watched and for rows the popup shows, few at a time, so a
+     feed does not cost hundreds of requests. One entry per height and codec (B names 14 encodings).
+     A manifest as text goes through the DASH parser. The two rows of one video in two encodings
+     (known limit of 1.6.0) become one. Links that expired are read again from the page on Retry.
+4. **Regression and release.** Other bugs found while testing any phase are fixed in this version; a large one is discussed first. Unit and fixture tests for each shape of data (lists, separate sound
+   list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
+   without React; check, e2e on the newest Chrome and Chrome 116. By hand: A, B and C signed out, E by the owner,
+   and the one-hour video of the report at 1080p with its sound. Docs, GitHub Release, store upload.
+
+Limits known now: a page that keeps no data beside its player lists what the player loaded, as in
+1.6.0. A site may change its data at any time; the list then falls back to the same.
 
 **v1.7.0: a button on the video (proposed)**. A small download button over the video in the feed,
 which saves the best quality without opening the popup; can be turned off. Decided after v1.6.0:
