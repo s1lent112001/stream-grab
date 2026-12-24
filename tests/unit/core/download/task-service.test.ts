@@ -240,7 +240,7 @@ describe('TaskService.start', () => {
     const tasks = await store.list();
     expect(tasks.find((task) => task.source.protocol === 'files')).toMatchObject({
       source: { manifestUrl: 'https://cdn.example.com/high?sig=1' },
-      selection: { variantLabel: '1280p', height: 1280, durationSec: 40 },
+      selection: { variantLabel: '720p', height: 1280, durationSec: 40 },
       files: { video: { url: 'https://cdn.example.com/high?sig=1' }, audio: { url: 'https://cdn.example.com/sound?sig=1' }, durationSec: 40 },
     });
     for (const name of ['whole', 'mute']) {

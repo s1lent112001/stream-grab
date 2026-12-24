@@ -20,7 +20,7 @@ import { createLimiter, type Limiter } from '@/shared/utils/concurrency';
 import { errorMessage } from '@/shared/utils/errors';
 import { stableHash } from '@/shared/utils/hash';
 import type { Logger } from '@/shared/utils/logger';
-import { dedupeKey, fileNameOf, parseHttpUrl, urlShape } from '@/shared/utils/url';
+import { dedupeKey, fileNameOf, parseHttpUrl, urlShape, withoutByteRange } from '@/shared/utils/url';
 import { involvesBlockedSite, isBlockedUrl } from './blocked-sites';
 import { junkMarks } from './junk-filter';
 import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
@@ -28,7 +28,7 @@ import type { ManifestInfo } from './manifest-inspector';
 import { lengthApart, mayPlay } from './player-match';
 import { isPartOf, mediaShapesOf, onlyLoadedByScript, ScriptFileChecks, withGoneStreams, withOtherKey, type StreamParts } from './script-files';
 import type { InspectionKind, InspectionOutcome } from './stream-inspector';
-import { fileOfVariant, groupVideoFiles, isFile, hasPicture, hasSound, isLinkOf, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
+import { fileOfVariant, groupVideoFiles, isFile, hasPicture, hasSound, isLikelyHalfOf, isLinkOf, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
 import { pageKey, type PageChange, type PlayerStart } from '@/shared/types/page-change';
@@ -61,6 +61,15 @@ export interface SubtitleFileCandidate {
   url: string;
   requestContext: RequestContext;
   timestamp: number;
+}
+
+/** A request by script that has no answer (1.6.1): still waiting for it, or cut off by the page. */
+export interface UnansweredRequest {
+  frameId: number;
+  url: string;
+  requestContext: RequestContext;
+  /** When the page sent it. */
+  at: number;
 }
 
 export interface PageInfo {
@@ -103,6 +112,8 @@ export interface DetectionManagerOptions {
    * navigation may be missing (worker restarted, extension updated) or stale (prerender, back/forward cache).
    */
   getTabUrl?: (tabId: number) => Promise<string | undefined>;
+  /** The tab's requests by script without an answer (1.6.1): one may be the sound of a picture file. */
+  unansweredRequests?: (tabId: number) => UnansweredRequest[];
   /** When to ask the player for its cues after a page subtitle file was found (it adds them after loading it). */
   cueCheckDelaysMs?: readonly number[];
   /** Called after a tab's detections were persisted (badge updates); `listStartedAt`: when its page's list started. */
@@ -301,6 +312,7 @@ export class DetectionManager {
   readonly #inspect: DetectionManagerOptions['inspect'];
   readonly #resolvePageInfo: DetectionManagerOptions['resolvePageInfo'];
   readonly #getTabUrl: DetectionManagerOptions['getTabUrl'];
+  readonly #unansweredRequests: DetectionManagerOptions['unansweredRequests'];
   readonly #inspectSubtitle: DetectionManagerOptions['inspectSubtitle'];
   readonly #readTextTracks: DetectionManagerOptions['readTextTracks'];
   readonly #cueCheckDelaysMs: readonly number[];
@@ -323,6 +335,7 @@ export class DetectionManager {
     this.#inspect = options.inspect;
     this.#resolvePageInfo = options.resolvePageInfo;
     this.#getTabUrl = options.getTabUrl;
+    this.#unansweredRequests = options.unansweredRequests;
     this.#inspectSubtitle = options.inspectSubtitle;
     this.#readTextTracks = options.readTextTracks;
     this.#cueCheckDelaysMs = options.cueCheckDelaysMs ?? [1_000, 3_000, 8_000, 20_000, 60_000];
@@ -458,6 +471,7 @@ export class DetectionManager {
           // Checks started for the page before were dropped with it.
           if (stream.status === 'pending') this.#scheduleInspection(tab, stream.id);
         }
+        this.#noteSoundChecks(tab);
         for (const stream of carried) this.#schedulePageInfo(tab, stream.id);
         this.#logger?.debug('The tab moved to another page', { tabId, kind: change.kind, restored: restored !== undefined, carried: carried.length });
         await this.#flushNow(tab);
@@ -712,11 +726,16 @@ export class DetectionManager {
     if (await this.#onBlockedPage(tab)) return;
     if (!this.#belongs(tab, tab.generation, candidate.timestamp) || this.#scriptSettled(tab, candidate, key, id)) return;
     if (tab.script.noteRunning(key, candidate)) return;
+    await this.#checkScriptFile(tab, candidate, key, id);
+  }
+
+  /** Checks a file loaded by script; it counts as being checked from the call on. */
+  async #checkScriptFile(tab: TabState, candidate: DetectionCandidate, key: string, id: string): Promise<void> {
     const generation = tab.generation;
     const checks = tab.script;
     /** The page that asked for the file, once the tab moved on from it inside the same document. */
     const left = (): EarlierPage | undefined => (tab.removed ? undefined : tab.earlier.find((page) => page.checks === checks));
-    await checks.run(key, candidate, async (newest) => {
+    const check = checks.run(key, candidate, async (newest) => {
       const manifests = [...tab.inspecting].flatMap(([other, { run }]) => (tab.streams.get(other)?.protocol === 'progressive' ? [] : [run]));
       await Promise.allSettled(manifests);
       // Looked at again when its turn comes: the page may be gone, or the file known, by then.
@@ -739,6 +758,8 @@ export class DetectionManager {
       const requestedAt = first.requestedAt ?? first.timestamp;
       this.#applyScriptFile(tab, { ...latest, timestamp: first.timestamp, requestedAt }, latest.timestamp, key, id, outcome);
     });
+    this.#noteSoundChecks(tab);
+    await check;
     // Files may have waited for this check: it could have found the other half of a video.
     if (!tab.removed) this.#regroup(tab);
   }
@@ -804,9 +825,9 @@ export class DetectionManager {
     }
     // Removed on one page, and still in the list of another: a removal lasts until the tab moves on.
     const removed = new Set(tab.earlier.flatMap((page) => page.removed).filter((file) => !files.some((known) => isFile(known, { key: file.key, print: file.info.print }))));
-    const moments = tab.earlier.flatMap((page) => page.checks.unknownMoments());
+    const unknown = tab.earlier.flatMap((page) => page.checks.unknownFiles());
     const videos: EarlierVideo[] = [...rows.values()].filter((row) => row.files === undefined).map((row) => ({ row }));
-    for (const group of groupVideoFiles([...files, ...removed], moments).videos) {
+    for (const group of groupVideoFiles([...files, ...removed], unknown).videos) {
       if (!group.listed || group.files.some((file) => removed.has(file))) continue;
       const row = [...rows.values()].find((other) => other.files?.some((file) => hasPicture(file) && group.files.includes(file)) === true);
       videos.push({ ...(row ? { row } : {}), files: group.files });
@@ -850,6 +871,7 @@ export class DetectionManager {
       stream = this.#addVideo(tab, { files, listed: true });
     }
     if (stream && files) this.#applyFiles(tab, stream, files);
+    this.#noteSoundChecks(tab);
     // What this page asked for of it is no file of its own.
     tab.trackFiles = tab.trackFiles.filter((file) => files?.some((own) => isLinkOf(own, file.key)) !== true);
     this.#markDirty(tab);
@@ -901,15 +923,65 @@ export class DetectionManager {
   }
 
   /**
+   * Checks what the page asked for together with a picture file and has no answer to (1.6.1). A feed
+   * scrolled fast cuts off the requests of the video it leaves; when the picture was answered and the
+   * sound was not, nothing else says that the video has sound.
+   */
+  #askForSounds(tab: TabState): void {
+    const silent = [...tab.streams.values()].filter((stream) => stream.files !== undefined && !stream.files.some(hasSound));
+    const pictures = [...tab.trackFiles, ...silent.flatMap((stream) => stream.files ?? [])].filter((file) => hasPicture(file) && !hasSound(file));
+    if (pictures.length === 0) return;
+    for (const request of this.#unansweredRequests?.(tab.tabId) ?? []) {
+      const fitting = pictures.filter((file) => isLikelyHalfOf(file, request) && this.#belongs(tab, tab.generation, file.firstSeen));
+      const url = withoutByteRange(request.url);
+      const key = dedupeKey(url);
+      if (fitting.length === 0 || this.#isBlocked(url, request.requestContext)) continue;
+      const known =
+        tab.dismissedKeys.has(key) || this.#videoWith(tab, key) !== undefined || tab.trackFiles.some((file) => isLinkOf(file, key)) || this.#isChildKey(tab, key);
+      if (known || tab.script.isRunning(key) || tab.script.skips(url, key, this.#now(), this.#limits.retryFailedAfterMs) || this.#isPart(tab, url)) continue;
+      const picture = fitting.find((file) => tab.script.askOnce(key, file.key));
+      if (!picture) continue;
+      const candidate: DetectionCandidate = {
+        tabId: tab.tabId,
+        frameId: request.frameId,
+        url,
+        match: { protocol: 'progressive', evidence: 'script' },
+        requestContext: request.requestContext,
+        // Of the list its picture is in.
+        timestamp: picture.firstSeen,
+        requestedAt: request.at,
+      };
+      void this.#track(this.#checkScriptFile(tab, candidate, key, streamIdFor(key)));
+    }
+  }
+
+  /** Marks the videos without sound whose sound may be among the files being checked (1.6.1). */
+  #noteSoundChecks(tab: TabState): void {
+    for (const stream of tab.streams.values()) {
+      const pending = stream.files !== undefined && !stream.files.some(hasSound) && stream.files.some((file) => tab.script.mayComplete(file));
+      if (pending === (stream.soundPending === true)) continue;
+      if (pending) stream.soundPending = true;
+      else delete stream.soundPending;
+      this.#markDirty(tab);
+    }
+  }
+
+  /**
    * Makes the listed videos follow the files loaded by script (1.6.0): which files are one video is
    * decided again from all of them. A video keeps its entry (its id, title and picture) while a picture
    * file of it stays with it; entries that turn out to be one video become the older one.
    */
   #regroup(tab: TabState): void {
+    this.#askForSounds(tab);
+    this.#groupFiles(tab);
+    this.#noteSoundChecks(tab);
+  }
+
+  #groupFiles(tab: TabState): void {
     const rows = [...tab.streams.values()].filter((stream) => stream.files !== undefined).sort((a, b) => a.firstSeen - b.firstSeen);
     if (rows.length === 0 && tab.trackFiles.length === 0) return;
     const removed = new Set(tab.removedFiles);
-    const { videos, rest } = groupVideoFiles([...rows.flatMap((row) => row.files ?? []), ...tab.trackFiles, ...removed], tab.script.unknownMoments());
+    const { videos, rest } = groupVideoFiles([...rows.flatMap((row) => row.files ?? []), ...tab.trackFiles, ...removed], tab.script.unknownFiles());
     const left = new Set(rows);
     const waiting: TrackFile[] = [];
     // By picture, never by sound alone: a sound moves to another video when a pair is corrected.
@@ -1557,6 +1629,7 @@ export class DetectionManager {
     }
     // Picture files that waited for a check the restart ended.
     if (tab.trackFiles.length > 0) this.#regroup(tab);
+    else this.#noteSoundChecks(tab);
     return tab;
   }
 

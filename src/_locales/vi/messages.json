@@ -319,6 +319,15 @@
   "qualitySingle": {
     "message": "Một chất lượng"
   },
+  "qualityNoSound": {
+    "message": "$QUALITY$ · không có tiếng",
+    "placeholders": {
+      "quality": {
+        "content": "$1",
+        "example": "1080p"
+      }
+    }
+  },
   "audioTrackNames_other": {
     "message": "$COUNT$ track âm thanh: $NAMES$",
     "placeholders": {

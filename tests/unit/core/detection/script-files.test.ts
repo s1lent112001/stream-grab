@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DetectionManager, type DetectionCandidate } from '@/core/detection/detection-manager';
+import { DetectionManager, type DetectionCandidate, type UnansweredRequest } from '@/core/detection/detection-manager';
 import { SessionDetectionStore } from '@/core/detection/detection-store';
 import { MAX_SCRIPT_MISSES } from '@/core/detection/script-files';
 import type { InspectionKind, InspectionOutcome } from '@/core/detection/stream-inspector';
@@ -30,10 +30,12 @@ function setup(area = new FakeStorageArea('session')) {
   let clock = 1_000;
   const inspect = vi.fn((url: string, _context: unknown, _kind: InspectionKind) => Promise.resolve(outcomes[url] ?? FAILED));
   const badge: number[] = [];
+  const unanswered: UnansweredRequest[] = [];
   const manager = new DetectionManager({
     store: new SessionDetectionStore(area),
     inspect,
     resolvePageInfo: () => Promise.resolve({}),
+    unansweredRequests: () => unanswered,
     onTabChanged: (_tabId, streams) => badge.push(streams.length),
     now: () => clock,
     flushDelayMs: 0,
@@ -53,7 +55,7 @@ function setup(area = new FakeStorageArea('session')) {
   const urls = async (): Promise<string[]> => (await manager.getStreams(1)).map((stream) => stream.url);
   const checks = (): string[] => inspect.mock.calls.filter((call) => call[2] === 'script').map((call) => call[0]);
   const stored = async () => (await new SessionDetectionStore(area).load(1)) ?? undefined;
-  return { manager, outcomes, inspect, seen, manifest, urls, checks, badge, stored, area, at: (time: number) => (clock = time) };
+  return { manager, outcomes, inspect, seen, manifest, urls, checks, badge, stored, area, unanswered, at: (time: number) => (clock = time) };
 }
 
 describe('files loaded by script (1.6.0)', () => {
@@ -510,6 +512,92 @@ describe('videos made of several files loaded by script (1.6.0)', () => {
     failing.at(20_000);
     await failing.seen(gone.url, { timestamp: 20_000, requestedAt: 20_000 });
     expect((await failing.rows()).map((row) => row.files)).toEqual([['y/p1', 'x/s1']]);
+  });
+
+  it('does not say that the sound is missing while a file of that moment or folder is being checked (1.6.1)', async () => {
+    const t = page();
+    const pending = async () => (await t.manager.getStreams(1)).map((stream) => [stream.media?.variants[0]?.silent === true, stream.soundPending === true]);
+    await t.add('o8R5PmAeRI/p1', PICTURE, 1_000);
+    await t.add('b/p2', PICTURE, 50_000, { durationSec: 90 });
+    expect(await pending()).toEqual([[true, false], [true, false]]);
+    // Asked for long after its picture: only the folder says that it may be its sound.
+    const late = slow(t, 'o8R5PmAeRI/s1');
+    const checking = t.seen(late.url, { timestamp: 60_000, requestedAt: 60_000 });
+    await vi.waitFor(async () => {
+      expect(await pending()).toEqual([[true, true], [true, false]]);
+    });
+    late.answer(file(late.url, SOUND));
+    await checking;
+    expect(await pending()).toEqual([[false, false], [true, false]]);
+    // Not found after all: now the row says so.
+    const failing = slow(t, 'c/s2');
+    const failed = t.seen(failing.url, { timestamp: 60_000, requestedAt: 50_100 });
+    await vi.waitFor(async () => {
+      expect((await pending())[1]).toEqual([true, true]);
+    });
+    failing.answer(FAILED);
+    await failed;
+    expect((await pending())[1]).toEqual([true, false]);
+  });
+
+  it('checks the sound whose request the page cut off before its answer, once (1.6.1)', async () => {
+    const t = page();
+    const sound = 'https://cdn.example/tos/b/sound';
+    t.outcomes[sound] = file(sound, SOUND);
+    const cut = (url: string, at: number, frameId = 0) => t.unanswered.push({ url, at, frameId, requestContext: { referer: PAGE } });
+    cut(`${sound}?bytestart=0&byteend=900`, 1_001);
+    cut('https://cdn.example/tos/b/later', 1_100); // another moment
+    cut('https://cdn.example/report', 1_000); // no path like the picture's
+    cut('https://api.example/tos/b/list', 1_000);
+    cut('https://cdn.example/tos/b/other', 1_000, 3);
+    await t.add('tos/a/picture', PICTURE, 1_000);
+    expect(await t.rows()).toMatchObject([{ files: ['tos/a/picture', 'tos/b/sound'], silent: [false] }]);
+    expect(t.badge.every((count) => count <= 1)).toBe(true);
+    await t.add('other', BOTH, 9_000);
+    await t.rows();
+    expect(t.checks()).toEqual(['https://cdn.example/tos/a/picture', sound, 'https://cdn.example/other']);
+
+    // Not fetched: the picture is listed without sound, and nothing is asked for again and again.
+    const refused = page();
+    refused.unanswered.push({ url: sound, at: 1_001, frameId: 0, requestContext: {} });
+    await refused.add('tos/a/picture', PICTURE, 1_000);
+    await refused.add('other', BOTH, 9_000);
+    expect(await refused.rows()).toMatchObject([{ files: ['tos/a/picture'], silent: [true] }, { files: ['other'] }]);
+    expect(refused.checks().filter((url) => url === sound)).toHaveLength(1);
+  });
+
+  it('checks a cut-off request once even when its file is forgotten again, and few for one picture (1.6.1)', async () => {
+    const t = page();
+    const cut = (path: string) => t.unanswered.push({ url: `https://cdn.example/tos/${path}`, at: 1_001, frameId: 0, requestContext: {} });
+    cut('b/sound');
+    const sound = file('https://cdn.example/tos/b/sound', SOUND);
+    if (sound.kind === 'progressive') sound.info.durationSec = 45; // of another video
+    t.outcomes['https://cdn.example/tos/b/sound'] = sound;
+    await t.add('tos/a/picture', PICTURE, 1_000);
+    // More loose files than are kept: the oldest go.
+    for (let n = 0; n < 70; n++) await t.add(`loose/${n}x/${'abcdefghij'[n % 10]}${n}`, SOUND, 100_000 + n * 1_000, { durationSec: 100 + n });
+    await t.rows();
+    expect(t.checks().filter((url) => url.endsWith('/tos/b/sound'))).toHaveLength(1);
+
+    // Clips loaded in one instant, the first really without sound: each has its own share of checks.
+    const clips = page();
+    for (let n = 0; n < 6; n++) clips.unanswered.push({ url: `https://cdn.example/tos/s${n}/sound`, at: 1_001, frameId: 0, requestContext: {} });
+    for (let n = 0; n < 6; n++) await clips.add(`tos/p${n}/picture`, PICTURE, 1_000, { durationSec: 30 + n });
+    await clips.rows();
+    expect(clips.checks().filter((url) => url.endsWith('/sound'))).toHaveLength(6);
+
+    // Requests that are no media: a few are looked at, and the page's own videos are still listed.
+    const busy = page();
+    for (let n = 0; n < 15; n++) {
+      const url = `https://cdn.example/tos/c/${'abcdefghijklmno'[n]}`;
+      busy.outcomes[url] = SEGMENT;
+      busy.unanswered.push({ url, at: 1_001, frameId: 0, requestContext: {} });
+    }
+    await busy.add('tos/a/picture', PICTURE, 1_000);
+    await busy.rows();
+    expect(busy.checks()).toHaveLength(4);
+    await busy.add('tos/a/video', BOTH, 9_000);
+    expect((await busy.rows()).map((row) => row.files)).toEqual([['tos/a/picture'], ['tos/a/video']]);
   });
 
   it('keeps each entry with its own picture when a pair is corrected', async () => {

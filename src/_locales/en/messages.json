@@ -397,6 +397,16 @@
     "message": "Single quality",
     "description": "Quality name of a video that offers only one quality and does not say which."
   },
+  "qualityNoSound": {
+    "message": "$QUALITY$ · no sound",
+    "description": "A quality in the drop-down whose sound was not found; $QUALITY$ is its name (1080p). As short as possible: the drop-down is about 140 px wide.",
+    "placeholders": {
+      "quality": {
+        "content": "$1",
+        "example": "1080p"
+      }
+    }
+  },
   "audioTrackNames_one": {
     "message": "$COUNT$ audio track: $NAMES$",
     "description": "Details of a detected video: how many audio tracks (languages) it has, then their names separated by slashes. Singular form.",

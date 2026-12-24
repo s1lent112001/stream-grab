@@ -163,7 +163,7 @@ export function StreamCard(props: StreamCardProps) {
             }}
             className="max-w-36"
           >
-            {qualityOptions(variants).map((option) => (
+            {qualityOptions(variants, stream.soundPending).map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
               </option>
@@ -197,7 +197,10 @@ export function StreamCard(props: StreamCardProps) {
       )}
 
       {stream.statusMessage && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{textOf(stream.statusMessage)}</p>}
-      {ready && variant?.silent === true && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{t('cardSilentNote')}</p>}
+      {/* Còn đang kiểm tra file có thể là tiếng của video thì chưa nói là thiếu tiếng (1.6.1). */}
+      {ready && variant?.silent === true && stream.soundPending !== true && (
+        <p className={`${WIDE} mt-2 rounded-field bg-warning-surface px-2.5 py-[7px] text-meta text-warning`}>{t('cardSilentNote')}</p>
+      )}
       {stream.status === 'ready' && stream.manifest?.live && (
         <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{t('cardLiveNote')}</p>
       )}

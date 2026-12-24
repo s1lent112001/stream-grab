@@ -60,6 +60,8 @@ import {
   paddedMp4,
   SCRIPT_CAPTIONS_PATH,
   SCRIPT_COOKIE,
+  SCRIPT_CUT_PAGE_PATH,
+  SCRIPT_CUT_PATHS,
   SCRIPT_DASH_FILE_PATH,
   SCRIPT_DASH_PATH,
   SCRIPT_EFFECT_PATH,
@@ -655,6 +657,20 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await new Promise((done) => setTimeout(done, 1000));
     expect(await stored(single.tabId)).toEqual({ listed: [SCRIPT_DASH_PATH, SCRIPT_HLS_PATH].sort(), tracks: [] });
     expect([SCRIPT_DASH_FILE_PATH, SCRIPT_HLS_FILE_PATH].flatMap(checks)).toEqual([]);
+    await page.close();
+    await ext.close();
+  });
+
+  it('finds the sound of a video whose sound request the page cut off before its answer (1.6.1)', async () => {
+    const pageUrl = `${site.origin}${SCRIPT_CUT_PAGE_PATH}`;
+    const page = await browser.newPage();
+    await page.goto(pageUrl);
+    await page.waitForSelector('body[data-done]', { timeout: 30_000 });
+    const ext = await extensionPage();
+    const { streams } = await detected(ext, pageUrl, [SCRIPT_CUT_PATHS[0]]);
+    expect(streams[0]?.files?.map((file) => new URL(file.url).pathname)).toEqual([...SCRIPT_CUT_PATHS]);
+    expect(streams[0]?.media?.variants.map((variant) => variant.silent ?? false)).toEqual([false]);
+    expect(streams[0]?.soundPending).toBeUndefined();
     await page.close();
     await ext.close();
   });

@@ -319,6 +319,15 @@
   "qualitySingle": {
     "message": "단일 화질"
   },
+  "qualityNoSound": {
+    "message": "$QUALITY$ · 소리 없음",
+    "placeholders": {
+      "quality": {
+        "content": "$1",
+        "example": "1080p"
+      }
+    }
+  },
   "audioTrackNames_other": {
     "message": "오디오 트랙 $COUNT$개: $NAMES$",
     "placeholders": {

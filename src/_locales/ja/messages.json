@@ -319,6 +319,15 @@
   "qualitySingle": {
     "message": "単一画質"
   },
+  "qualityNoSound": {
+    "message": "$QUALITY$ · 音声なし",
+    "placeholders": {
+      "quality": {
+        "content": "$1",
+        "example": "1080p"
+      }
+    }
+  },
   "audioTrackNames_other": {
     "message": "音声トラック $COUNT$ 件: $NAMES$",
     "placeholders": {

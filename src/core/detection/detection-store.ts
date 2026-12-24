@@ -345,6 +345,7 @@ export function parseDetectedStream(raw: unknown): DetectedStream | null {
   if (durationHint !== undefined && durationHint > 0) stream.durationHint = durationHint;
   const inspectedAt = finiteNumber(raw['inspectedAt']);
   if (inspectedAt !== undefined) stream.inspectedAt = inspectedAt;
+  if (raw['soundPending'] === true) stream.soundPending = true;
   if (isOneOf(raw['hidden'], HIDDEN_REASONS)) stream.hidden = raw['hidden'];
   const manifest = parseManifestSummary(raw['manifest']);
   if (manifest) stream.manifest = manifest;

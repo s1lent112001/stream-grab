@@ -7,6 +7,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Qualities of upright videos** are named as players name them, by the shorter side of the picture:
+  720 x 1280 is "720p", no longer "1280p". The preferred resolution in Settings goes by the same
+  number, so it no longer takes a lower quality of an upright video than it should.
+- **A quality without sound** is marked "no sound" in the list of qualities, with a warning under the video.
+
+### Fixed
+
+- **The overall progress in the Queue** stayed at 0.0% while files were saved whole. It is now the bytes
+  received out of all bytes of the running downloads, so a large video counts for more than a small one.
+- **"No sound was found" for videos that have sound**: when a feed is scrolled fast and the page gives up
+  its request for the sound, when another quality is chosen in the player, and when another file is
+  loaded at the same moment. While a file that may be the sound is being checked, the row no longer
+  says that the sound is missing.
+
 ## [1.6.0] - 2026-12-23
 
 Videos of social networks and short-video sites: what a player loads by script. No new permission.

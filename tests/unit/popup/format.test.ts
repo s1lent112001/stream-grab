@@ -67,6 +67,10 @@ describe('popup formatting', () => {
   it('labels variants by resolution, high frame rate, bitrate or audio-only', () => {
     expect(variantLabel({ height: 1080, audioOnly: false })).toBe('1080p');
     expect(variantLabel({ height: 720, frameRate: 59.94, audioOnly: false })).toBe('720p60');
+    // An upright picture goes by its shorter side (1.6.1); by its height when the width is not known.
+    expect(variantLabel({ width: 720, height: 1280, audioOnly: false })).toBe('720p');
+    expect(variantLabel({ width: 1920, height: 800, audioOnly: false })).toBe('800p');
+    expect(variantLabel({ height: 1280, audioOnly: false })).toBe('1280p');
     expect(variantLabel({ bandwidth: 900_000, audioOnly: false })).toBe('900 kbps');
     expect(variantLabel({ bandwidth: 64_000, audioOnly: true })).toBe('Audio only');
     expect(variantLabel({ audioOnly: false })).toBe('Single quality');
@@ -187,26 +191,60 @@ describe('popup formatting', () => {
     });
   });
 
-  it('combines running downloads into one overall progress, never rounding up to 100%', () => {
-    const progress = (segmentsDone: number, segmentsTotal: number, bytesPerSecond: number) => ({
-      segmentsTotal,
-      segmentsDone,
-      bytes: 0,
-      bytesPerSecond,
-      percent: 0,
-      retries: 0,
-      startedAt: 1,
+  describe('the overall progress of the running downloads (1.6.1)', () => {
+    const MB = 1_000_000;
+    /** A file saved whole: one segment, done only at the end. */
+    const file = (bytes: number, size: number | undefined, extra = {}): Partial<DownloadTask> => ({
+      status: 'downloading',
+      progress: {
+        segmentsTotal: 1,
+        segmentsDone: 0,
+        bytes,
+        bytesPerSecond: 1000,
+        percent: size === undefined ? 0 : Math.floor((bytes / size) * 1000) / 10,
+        retries: 0,
+        startedAt: 1,
+        tracks: [{ trackId: 'file', segmentsTotal: 1, segmentsDone: 0, bytes, ...(size === undefined ? {} : { declaredBytes: size }) }],
+        ...extra,
+      },
     });
-    expect(overallProgress([makeTask('q')])).toEqual({ running: 0, percent: undefined, bytesPerSecond: 0 });
-    expect(overallProgress([makeTask('b', { status: 'downloading' })])).toEqual({ running: 1, percent: undefined, bytesPerSecond: 0 });
-    expect(
-      overallProgress([
-        makeTask('a', { status: 'downloading', progress: progress(214, 300, 1000) }),
-        makeTask('b', { status: 'downloading' }), // still planning
-        makeTask('done', { status: 'downloaded', progress: progress(10, 10, 0) }), // not running any more
-      ]),
-    ).toEqual({ running: 2, percent: 71.3, bytesPerSecond: 1000 });
-    expect(overallProgress([makeTask('a', { status: 'downloading', progress: progress(9999, 10000, 0) })]).percent).toBe(99.9);
+    const planning = (id: string, selection: Partial<DownloadTask['selection']> = {}) =>
+      makeTask(id, { status: 'downloading', selection: { variantId: 'v', variantLabel: '1080p', audioTrackIds: [], audioTrackNames: [], ...selection } });
+
+    it('counts bytes, so a large video counts for more than a small one', () => {
+      const small = makeTask('small', file(20 * MB, 20 * MB));
+      const large = makeTask('large', file(100 * MB, 980 * MB));
+      expect(overallProgress([small, large])).toEqual({ running: 2, percent: 12, bytesPerSecond: 2000 });
+      const waiting = makeTask('q');
+      const saved = makeTask('done', { ...file(5 * MB, 5 * MB), status: 'downloaded' });
+      expect(overallProgress([waiting, saved])).toEqual({ running: 0, percent: undefined, bytesPerSecond: 0 });
+      expect(overallProgress([small, large, waiting, saved]).percent).toBe(12);
+    });
+
+    it('shows the percentage of the row when one download is running', () => {
+      expect(overallProgress([makeTask('a', file(5 * MB, 20 * MB))]).percent).toBe(25);
+      const segments = file(9 * MB, undefined, { segmentsTotal: 300, segmentsDone: 214, percent: 71.3 });
+      expect(overallProgress([makeTask('a', segments)]).percent).toBe(71.3);
+      expect(overallProgress([planning('a')])).toEqual({ running: 1, percent: undefined, bytesPerSecond: 0 });
+      // From an earlier run, not confirmed yet: the row says that it prepares.
+      expect(overallProgress([makeTask('a', file(5 * MB, 20 * MB, { stale: true }))]).percent).toBeUndefined();
+    });
+
+    it('takes bitrate x length while there is no estimate, and leaves out what says nothing of its size', () => {
+      const known = makeTask('a', file(50 * MB, 100 * MB));
+      // 8 Mbit/s for 100 s: 100 MB.
+      expect(overallProgress([known, planning('b', { bandwidth: 8_000_000, durationSec: 100 })]).percent).toBe(25);
+      expect(overallProgress([known, planning('b')])).toMatchObject({ running: 2, percent: 50 });
+      expect(overallProgress([known, makeTask('b', file(70 * MB, undefined))]).percent).toBe(50);
+      expect(overallProgress([planning('a'), planning('b')])).toEqual({ running: 2, percent: undefined, bytesPerSecond: 0 });
+    });
+
+    it('says 100% only when everything is in', () => {
+      const done = (id: string) => makeTask(id, file(20 * MB, 20 * MB, { segmentsDone: 1, percent: 100 }));
+      expect(overallProgress([done('a'), makeTask('b', file(99_999, 100_000))]).percent).toBe(99.9);
+      expect(overallProgress([done('a'), planning('b')]).percent).toBe(99.9); // left out of the sum, and not in
+      expect(overallProgress([done('a'), done('b')]).percent).toBe(100);
+    });
   });
 
   it('falls back to the duration hint and hides "single quality"', () => {

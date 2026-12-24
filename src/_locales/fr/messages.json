@@ -337,6 +337,15 @@
   "qualitySingle": {
     "message": "Qualité unique"
   },
+  "qualityNoSound": {
+    "message": "$QUALITY$ · sans son",
+    "placeholders": {
+      "quality": {
+        "content": "$1",
+        "example": "1080p"
+      }
+    }
+  },
   "audioTrackNames_one": {
     "message": "$COUNT$ piste audio : $NAMES$",
     "placeholders": {

@@ -8,6 +8,8 @@
  *   links); videos whose picture and sound are two files: one linked by the moment of the requests
  *   (needing cookie and Referer), one by an id in the links, with two qualities; and what must not be
  *   listed: a silent effect, subtitles, segments.
+ * - `/files/script/cut`: a feed scrolled fast (1.6.1): the picture file is answered, and the request
+ *   for its sound file, sent with it, is cut off before the answer.
  * - `/files/script/streams`: a DASH and an HLS stream whose tracks are single files with sound, read
  *   by byte range. Only the two streams are videos.
  * - `/files/script/feed/N`: a feed that opens a page per video (`history.pushState`). The first page
@@ -38,6 +40,9 @@ export const SCRIPT_QUALITY_PATHS = ['/files/script/split/BQhigh.mp4', '/files/s
 export const SCRIPT_QUALITY_SOUND_PATH = '/files/script/split/BQsound.mp4';
 /** The query of a file's link: what the player says about it. */
 export const scriptIdQuery = (tag: string): string => `efg=${btoa(`{"vencode_tag":"${tag}","video_id":null,"xpv_asset_id":17841400000000123,"duration_s":2}`).replace(/=+$/, '')}`;
+/** 12 s: long enough to be a video even without its sound. The page's own request for the sound is answered late. */
+export const SCRIPT_CUT_PAGE_PATH = '/files/script/cut';
+export const SCRIPT_CUT_PATHS = ['/files/script/cut-media/p7/picture', '/files/script/cut-media/s9/sound'] as const;
 export const SCRIPT_EFFECT_PATH = '/files/script/effect/hearts';
 export const SCRIPT_CAPTIONS_PATH = '/files/script/captions/7301';
 export const scriptSegmentPath = (n: number): string => `/files/script/chunks/${n}.mp4`;
@@ -110,6 +115,22 @@ document.cookie = '${SCRIPT_COOKIE}; path=/files/script';
   await load('${SCRIPT_EFFECT_PATH}');
   await fetch('${SCRIPT_CAPTIONS_PATH}').then((r) => r.text());
   for (const url of ${JSON.stringify(segments)}) await fetch(url).then((r) => r.arrayBuffer());
+  document.body.dataset.done = 'true';
+})();`,
+  );
+}
+
+function cutPage(): FixtureResponse {
+  return html(
+    'StreamGrab sound cut off',
+    'The page asks for a picture file and its sound file together, and leaves the video before the sound is answered. The popup should list one video, with sound.',
+    `
+(async () => {
+  const leave = new AbortController();
+  const sound = fetch('${SCRIPT_CUT_PATHS[1]}', { headers: { Range: 'bytes=0-1278' }, signal: leave.signal }).catch(() => undefined);
+  await fetch('${SCRIPT_CUT_PATHS[0]}', { headers: { Range: 'bytes=0-1278' } }).then((r) => r.arrayBuffer());
+  leave.abort();
+  await sound;
   document.body.dataset.done = 'true';
 })();`,
   );
@@ -209,6 +230,8 @@ export function createScriptFilesRouter(files: SyntheticFiles): (pathname: strin
     [SCRIPT_QUALITY_PATHS[0], paddedMp4(files.mp4PictureOnly, 3000)],
     [SCRIPT_QUALITY_PATHS[1], paddedMp4(files.mp4PictureOnly, 60)],
     [SCRIPT_QUALITY_SOUND_PATH, paddedMp4(files.mp4SoundOnly, 60)],
+    [SCRIPT_CUT_PATHS[0], feedTrack(files.mp4PictureOnly, 12)],
+    [SCRIPT_CUT_PATHS[1], feedTrack(files.mp4SoundOnly, 12)],
     [SCRIPT_EFFECT_PATH, paddedMp4(files.mp4PictureOnly, 50)],
     [SCRIPT_CAPTIONS_PATH, new TextEncoder().encode(VTT)],
     ...Array.from({ length: SEGMENTS }, (_, n): [string, Uint8Array<ArrayBuffer>] => [scriptSegmentPath(n), firstFragment(files.mp4Fragmented)]),
@@ -224,6 +247,7 @@ export function createScriptFilesRouter(files: SyntheticFiles): (pathname: strin
   const text = (contentType: string, body: string): FixtureResponse => ({ status: 200, contentType, body });
   return (pathname, request) => {
     if (pathname === SCRIPT_PAGE_PATH) return page();
+    if (pathname === SCRIPT_CUT_PAGE_PATH) return cutPage();
     if (pathname === SCRIPT_STREAMS_PAGE_PATH) return streamsPage();
     if (pathname.startsWith(`${SCRIPT_FEED_PATH}/`)) return feedPage();
     if (pathname === SCRIPT_DASH_PATH) return text('application/dash+xml', MPD);
@@ -238,6 +262,7 @@ export function createScriptFilesRouter(files: SyntheticFiles): (pathname: strin
     const start = query.get('bytestart');
     const end = query.get('byteend');
     const response = start !== null && end !== null ? { status: 200, contentType: 'video/mp4', body: body.subarray(Number(start), Number(end) + 1) } : serveFile(body, 'video/mp4', request?.range);
-    return { ...response, headers: { ...response.headers, 'access-control-allow-origin': '*' } };
+    const late = pathname === SCRIPT_CUT_PATHS[1] && request?.range === 'bytes=0-1278' ? { delayMs: 10_000 } : {};
+    return { ...response, ...late, headers: { ...response.headers, 'access-control-allow-origin': '*' } };
   };
 }

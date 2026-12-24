@@ -974,8 +974,8 @@ Three reports on platform A with 1.6.0, one on D, and one on feeds:
   sound (paired by id, so neither case applies); A, three pairs in the feed, all with sound. E: no missing sound
   seen (owner). D is HLS and was not run.
   A again, scrolled fast (a video every 0.9 to 3 s): in two of three runs one of 7 to 10 listed videos had no
-  sound 3.5 s after the last step; not seen again in nine shorter runs, which met no pair at all, so the
-  cause is open. Phase 1 starts by finding it. Signed out, A stops after about ten videos: longer scrolling was not measured.
+  sound 3.5 s after the last step; not seen again in nine shorter runs, which met no pair at all. Cause found in
+  Phase 1: the page cut off the request for the sound before its answer. Signed out, A stops after about ten videos: longer scrolling was not measured.
 - **An upright video has other quality names than its player** (D: 378p to 1658p in the popup, 320p to
   1400p in the player). `variantLabel` names a quality by its height, players by the shorter side:
   720 x 1280 is "1280p" in the popup. `chooseVariant` compares heights too, so a preferred resolution
@@ -1015,6 +1015,22 @@ read the page's data. D is HLS and has all its qualities already.
      20 ms with equal lengths and no other candidate. While its check runs, the row does not say that the sound is missing.
    - A quality without sound is marked as a warning, and is never the default when the video has
      one with sound.
+
+   **Done 2026-12-25** (ARCHITECTURE "Files loaded by script").
+   - The open cause: on A a feed scrolled fast asked for the picture and the sound of a video in the same
+     millisecond; the picture was answered, the request for the sound was cut off without an answer. The
+     extension sees a file only when its response starts. Such requests are now remembered, and one
+     sent within 20 ms of a picture file without sound, to the same host and with a path like it, is checked
+     once. Seen on A with the new build: a video paired although every request for its sound was cut off.
+   - On A the picture and the sound of a video are mostly in one folder (4 of 5 pairs), on B never.
+   - Added to the agreed signs, against wrong pairs (feeds are full of clips of one length): a folder counts
+     only when it is named like an id and all its files are of one length; a quality chosen
+     later must have the shape (width : height) of the video and a size of its own, and a whole file or a
+     video without sound of that length is a second candidate; a file of the same 20 ms that is still
+     being checked is waited for.
+   - Known limits until Phase 3b: a clip of another size whose sound was never seen may join a clip of its
+     length; two qualities in the folder of one sound file, asked for at other moments, have no pair.
+   - Not covered: a sound cut off on a page the tab has already left (a feed that opens a page per video).
 2. **Long feeds** (decided by the owner 2026-12-24: fold, not delete). Before the page's data, which makes each row larger.
    - The popup of a feed shows the video being watched, then the 10 newest, newest first. Older ones are folded in a
      section "Videos scrolled past (N)", opened with a click, like the section of hidden videos. "Select all" covers

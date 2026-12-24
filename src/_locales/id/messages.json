@@ -319,6 +319,15 @@
   "qualitySingle": {
     "message": "Satu kualitas"
   },
+  "qualityNoSound": {
+    "message": "$QUALITY$ · tanpa suara",
+    "placeholders": {
+      "quality": {
+        "content": "$1",
+        "example": "1080p"
+      }
+    }
+  },
   "audioTrackNames_other": {
     "message": "$COUNT$ trek audio: $NAMES$",
     "placeholders": {

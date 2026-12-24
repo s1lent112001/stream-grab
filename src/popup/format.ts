@@ -1,4 +1,4 @@
-import { estimateDownload, type SizeEstimate } from '@/core/download/estimate';
+import { estimateDownload, estimateSize, type SizeEstimate } from '@/core/download/estimate';
 import { extensionFor, plainText } from '@/core/download/file-name';
 import { formatBitrate, variantLabel as coreVariantLabel, type QualityLike } from '@/core/download/labels';
 import { freeBytesOf, type StorageEstimateLike } from '@/core/download/storage-space';
@@ -197,28 +197,51 @@ export function storageLine(estimate: StorageEstimateLike, reserveBytes: number)
 
 export interface OverallProgress {
   running: number;
-  /** Undefined while no running download knows its segment count yet. */
+  /** Undefined while the size of no running download is known, not even as an estimate. */
   percent: number | undefined;
   bytesPerSecond: number;
 }
 
-/** Combined progress of the running downloads, weighted by segment count. */
+/** The total bytes of a running download for the overall bar: the declared size, an estimate, or bitrate x length. */
+function totalBytesOf({ progress, progressive, selection }: DownloadTask): number | undefined {
+  const known = (progress && estimateSize(progress)?.total) ?? progressive?.bytes;
+  if (known !== undefined && known > 0) return known;
+  const { bandwidth, durationSec } = selection;
+  const guess = bandwidth !== undefined && durationSec !== undefined ? (bandwidth / 8) * durationSec : 0;
+  // Already past the guess: it says nothing any more.
+  return guess > (progress?.bytes ?? 0) ? guess : undefined;
+}
+
+/** Whether everything of a running download is in. */
+const isAllIn = ({ progress }: DownloadTask): boolean => progress !== undefined && progress.segmentsTotal > 0 && progress.segmentsDone >= progress.segmentsTotal;
+
+/**
+ * Combined progress of the running downloads: bytes received of all their bytes (1.6.1), so a large
+ * video counts for more than a small one. One without any idea of its size is left out of both. A
+ * single download shows the percentage of its row.
+ */
 export function overallProgress(tasks: readonly DownloadTask[]): OverallProgress {
-  let running = 0;
-  let done = 0;
-  let total = 0;
-  let bytesPerSecond = 0;
-  for (const task of tasks) {
-    // A recording from the player (1.3.0) has no percentage: it has its own row, not a place in this total.
-    if (task.status !== 'downloading' || task.source.protocol === 'player') continue;
-    running += 1;
-    done += task.progress?.segmentsDone ?? 0;
-    total += task.progress?.segmentsTotal ?? 0;
-    bytesPerSecond += task.progress?.bytesPerSecond ?? 0;
+  // A recording from the player (1.3.0) has no percentage: it has its own row, not a place in this total.
+  const running = tasks.filter((task) => task.status === 'downloading' && task.source.protocol !== 'player');
+  const bytesPerSecond = running.reduce((sum, task) => sum + (task.progress?.bytesPerSecond ?? 0), 0);
+  const [only] = running;
+  if (only && running.length === 1) {
+    const { progress } = only;
+    // As in the row: nothing before the segments are counted, nor while the progress is that of an earlier run.
+    return { running: 1, percent: progress && progress.segmentsTotal > 0 && !progress.stale ? progress.percent : undefined, bytesPerSecond };
   }
-  // Floored like each task's own percentage, so 100% only shows once everything is in.
-  const percent = total === 0 ? undefined : Math.floor((done / total) * 1000) / 10;
-  return { running, percent, bytesPerSecond };
+  let received = 0;
+  let total = 0;
+  for (const task of running) {
+    const size = totalBytesOf(task);
+    if (size === undefined) continue;
+    received += Math.min(task.progress?.bytes ?? 0, size);
+    total += size;
+  }
+  if (total === 0) return { running: running.length, percent: undefined, bytesPerSecond };
+  // Floored like each task's own percentage; 100% only once everything is in, also what is left out here.
+  const percent = running.every(isAllIn) ? 100 : Math.min(99.9, Math.floor((received / total) * 1000) / 10);
+  return { running: running.length, percent, bytesPerSecond };
 }
 
 export type Tone = 'neutral' | 'progress' | 'accent' | 'success' | 'warning' | 'danger';
@@ -418,14 +441,16 @@ export function downloadStats(progress: TaskProgress, timing: { now: number; rep
 
 /**
  * Nhãn gọn cho ô chọn chất lượng: "1080p", "720p60"; bitrate chỉ thêm khi
- * hai chất lượng trùng nhãn (vd. hai bản 720p) để vẫn phân biệt được.
+ * hai chất lượng trùng nhãn (vd. hai bản 720p) để vẫn phân biệt được. Bản không có tiếng ghi rõ
+ * "1080p · no sound" (1.6.1), trừ khi còn đang kiểm tra (`soundPending`).
  */
-export function qualityOptions(variants: readonly VariantSummary[]): { id: string; label: string }[] {
+export function qualityOptions(variants: readonly VariantSummary[], soundPending = false): { id: string; label: string }[] {
   const labels = variants.map(variantLabel);
   return variants.map((variant, index) => {
     const label = labels[index] ?? '';
     const shared = labels.filter((other) => other === label).length > 1;
-    return { id: variant.id, label: shared && variant.bandwidth !== undefined && !variant.audioOnly ? `${label} · ${formatBitrate(variant.bandwidth)}` : label };
+    const name = shared && variant.bandwidth !== undefined && !variant.audioOnly ? `${label} · ${formatBitrate(variant.bandwidth)}` : label;
+    return { id: variant.id, label: variant.silent === true && !soundPending ? t('qualityNoSound', name) : name };
   });
 }
 
@@ -507,7 +532,11 @@ export function completedFacts(task: DownloadTask): CompletedFacts {
   const audio = audioTracks[0]?.streams.find((stream) => stream.kind === 'audio');
 
   let resolution = task.selection.variantLabel;
-  if (video?.height !== undefined) resolution = variantLabel({ height: video.height, frameRate: video.frameRate, audioOnly: false });
+  if (video?.height !== undefined) {
+    // An upright video saved before 1.6.1 goes by its height, as it was named then (its file too).
+    const byHeight = task.selection.variantLabel.startsWith(`${video.height}p`);
+    resolution = variantLabel({ width: byHeight ? undefined : video.width, height: video.height, frameRate: video.frameRate, audioOnly: false });
+  }
   else if (media && !video && audio) resolution = t('qualityAudioOnly');
   const durations = media?.tracks.map((track) => track.durationSec ?? 0).filter((value) => value > 0) ?? [];
   const duration = durations.length > 0 ? Math.max(...durations) : task.selection.durationSec;

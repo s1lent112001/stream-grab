@@ -76,6 +76,7 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
     },
     inspectSubtitle: (url, context) => inspectSubtitleFile(network, url, context),
     readTextTracks: async (tabId, frameId) => parseTextTracks(await sendToContent(tabId, frameId, 'content/getTextTracks')),
+    unansweredRequests: (tabId) => monitor.unanswered(tabId),
     getTabUrl: async (tabId) => (await chrome.tabs.get(tabId)).url,
     resolvePageInfo: createPageInfoResolver({
       getTab: async (tabId) => {

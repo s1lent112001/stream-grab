@@ -1,6 +1,7 @@
 import type { AudioTrackSummary, MediaProtocol, VariantSummary } from '@/core/models/detected-stream';
 import type { VideoVariant } from '@/core/models/video-variant';
 import type { ResolutionPreference } from '@/shared/settings/settings';
+import { shorterSide } from './labels';
 
 export interface VariantRef {
   id: string;
@@ -27,8 +28,9 @@ export function matchVariant(variants: readonly VideoVariant[], wanted: VariantR
 
 /**
  * Variant matching the preferred resolution: `highest`/`lowest`, or the
- * best variant at or below the preferred height ("falls back to the nearest
- * lower one"); if every variant is taller, the smallest one. Audio-only
+ * best variant at or below the preferred resolution ("falls back to the nearest
+ * lower one"), by the shorter side of its picture like its name (1.6.1); if
+ * every variant is larger, the smallest one. Audio-only
  * variants are only chosen when nothing else exists. `variants` is best first.
  */
 export function chooseVariant(
@@ -44,11 +46,9 @@ export function chooseVariant(
   if (preference === 'lowest') return candidates[candidates.length - 1];
 
   const target = Number(preference);
-  const withHeight = candidates.filter((variant) => variant.height !== undefined);
-  if (withHeight.length === 0) return candidates[0];
-  const atOrBelow = withHeight.filter((variant) => (variant.height ?? 0) <= target);
-  if (atOrBelow.length > 0) return atOrBelow[0];
-  return withHeight[withHeight.length - 1];
+  const sized = candidates.filter((variant) => variant.height !== undefined);
+  if (sized.length === 0) return candidates[0];
+  return sized.find((variant) => (shorterSide(variant) ?? 0) <= target) ?? sized[sized.length - 1];
 }
 
 /**

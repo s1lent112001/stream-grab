@@ -1,19 +1,27 @@
 import { PROGRESSIVE_VARIANT_ID, type MediaSummary, type TrackFile, type VariantSummary } from '@/core/models/detected-stream';
 import { stableHash } from '@/shared/utils/hash';
-import { parseHttpUrl } from '@/shared/utils/url';
+import { parseHttpUrl, pathExtension } from '@/shared/utils/url';
+import { scriptFile } from './manifest-detector';
 
 /**
  * Which files loaded by script are one video (1.6.0): its qualities, and the sound file that belongs
  * to its picture files. Pure rules over everything the page loaded, run again whenever a file is
  * added, so the order in which files were checked does not matter.
  *
- * A wrong pair is worse than none (the sound of another video), so only two signs count:
+ * A wrong pair is worse than none (the sound of another video), so only these signs count:
  *
  * 1. **One id in the links**: a parameter named like a video's id (`vid`, `video_id`, `asset_id`), or
  *    such a field in a parameter that carries base64 JSON. Files of one id are one video.
- * 2. **One moment and one length**, for links without an id: a player asks for the picture and the
- *    sound of a video together (measured: 0.3 to 1.5 ms apart). Only when each is the other's only
- *    match: a feed may load several videos at once, some of one length.
+ * 2. **One folder and one length** (1.6.1), for links without an id: `<id>/media-video-1` and
+ *    `<id>/media-audio-1`, asked for at any time. Only a folder named like an id, and not one whose
+ *    files differ in length: it holds the files of many videos.
+ * 3. **One moment and one length**, for links without an id: a player asks for the picture and the
+ *    sound of a video together (measured: 0.3 to 1.5 ms apart).
+ * 4. **A change of quality** (1.6.1): a picture file asked for later than the pair of a video, of
+ *    its length and shape but another size, joins it. Not when another video of the frame would do as well.
+ *
+ * Signs 2 and 3 count only when each file is the other's only match: a feed may load several videos
+ * at once, some of one length.
  *
  * Two files with sound and no id are never merged, even of one length: feeds are full of videos cut
  * to the same length.
@@ -27,6 +35,8 @@ const SAME_LENGTH_SEC = 0.15;
 const SAME_MOMENT_MS = 300;
 /** The same when several files of one length were asked for within SAME_MOMENT_MS. */
 const SAME_INSTANT_MS = 20;
+/** How much the width : height of two qualities of one video may differ (sizes are rounded to even numbers). */
+const SAME_SHAPE = 0.03;
 /** A picture without any sign of sound this short (seconds) is an effect or an animation of the page. */
 const EFFECT_SEC = 10;
 /** Files kept with one video: its best sound file and the newest others. */
@@ -122,24 +132,141 @@ interface Unit {
   files: TrackFile[];
 }
 
+/**
+ * Whether a folder is named like an id: letters and digits mixed (`o8R5PmAe…`, a UUID, a hash) or a long
+ * number, not a word (`videos`), a date (`20251224`) or a word with a number (`videos-2024`).
+ */
+function isIdName(name: string): boolean {
+  const text = name.replace(/[-_]/g, '');
+  // A long number, or a long name of small and capital letters with few digits.
+  if (/^\d{15,}$/.test(text) || /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])[a-zA-Z\d]{24,}$/.test(name)) return true;
+  return /^[a-z\d]{8,}$/i.test(text) && (text.match(/[a-z](?=\d)|\d(?=[a-z])/gi) ?? []).length >= 3;
+}
+
+/**
+ * Host and path of the folder a file lies in, when the folder is named like an id. A `/` at the end
+ * of the path belongs to the file's own name.
+ */
+export function folderOfFile(input: string): string | undefined {
+  const url = parseHttpUrl(input);
+  const path = url?.pathname.replace(/\/+$/, '') ?? '';
+  const folder = path.slice(0, Math.max(0, path.lastIndexOf('/')));
+  return url && isIdName(folder.slice(folder.lastIndexOf('/') + 1)) ? `${url.host}${folder}` : undefined;
+}
+
+/** A request whose file is not known yet. */
+export interface AskedFile {
+  url: string;
+  frameId: number;
+  /** When the page sent it. */
+  at: number;
+}
+
+/** A file whose tracks are not known: being checked, or not fetched. */
+export interface UnknownFile extends AskedFile {
+  checking: boolean;
+}
+
+const near = (file: TrackFile, asked: AskedFile, ms: number): boolean => asked.frameId === file.frameId && Math.abs(asked.at - file.requestedAt) <= ms;
+
+/** Whether a file not known yet may be the sound of a picture file, by its request alone: of one moment, or in one folder. */
+export function mayBelongTogether(file: TrackFile, asked: AskedFile): boolean {
+  if (near(file, asked, SAME_MOMENT_MS)) return true;
+  const folder = folderOfFile(file.url);
+  return asked.frameId === file.frameId && folder !== undefined && folderOfFile(asked.url) === folder;
+}
+
+/**
+ * Whether a request the page cut off, or that has no answer yet, was for the other half of a picture
+ * file: sent in the same instant (measured: 0 to 3 ms apart), to the same host, with a path as deep
+ * that shares a folder's name with the picture's (not `/api/like` next to `/clips/a`), and not for a
+ * file whose link shows that it is something else.
+ */
+export function isLikelyHalfOf(file: TrackFile, asked: AskedFile): boolean {
+  if (!near(file, asked, SAME_INSTANT_MS)) return false;
+  const [own, other] = [parseHttpUrl(file.url), parseHttpUrl(asked.url)];
+  if (!own || own.host !== other?.host || !HALF_EXTENSIONS.has(pathExtension(other)) || scriptFile(other, 'video/mp4') === null) return false;
+  const [path, otherPath] = [own.pathname.split('/'), other.pathname.split('/')];
+  const names = path.length - (path.at(-1) === '' ? 2 : 1);
+  return path.length === otherPath.length && path.slice(0, names).some((part, index) => part !== '' && part === otherPath[index]);
+}
+
+/** Extensions a picture or sound file may have; many have none. */
+const HALF_EXTENSIONS = new Set(['', 'mp4', 'm4a', 'm4v', 'webm']);
+
+/** The folder of each file, when it may hold one video: all its files are of one length. */
+function byFolder(files: readonly TrackFile[]): Map<TrackFile, string> {
+  const folders = new Map<string, TrackFile[]>();
+  for (const file of files) {
+    const folder = folderOfFile(file.url);
+    if (folder !== undefined) folders.set(folder, [...(folders.get(folder) ?? []), file]);
+  }
+  const usable = [...folders].filter(([, group]) => {
+    const lengths = group.map((file) => file.info.durationSec ?? NaN);
+    return Math.max(...lengths) - Math.min(...lengths) <= SAME_VIDEO_SEC;
+  });
+  return new Map(usable.flatMap(([folder, group]) => group.map((file): [TrackFile, string] => [file, folder])));
+}
+
+type Folders = ReadonlyMap<TrackFile, string>;
+
+/** The pairs of a picture file and a sound file of one frame and one length in two units; none when they cannot be one video. */
+function sameLength(picture: Unit, sound: Unit): [TrackFile, TrackFile][] {
+  if (picture.id !== undefined && sound.id !== undefined) return []; // two ids: two videos
+  return picture.files.flatMap((a) =>
+    sound.files.flatMap((b): [TrackFile, TrackFile][] => (a.frameId === b.frameId && closeInLength(a, b, SAME_LENGTH_SEC) ? [[a, b]] : [])),
+  );
+}
+
+const inOneFolder = (folders: Folders, picture: Unit, sound: Unit): boolean =>
+  picture.id === undefined &&
+  sound.id === undefined &&
+  sameLength(picture, sound).some(([a, b]) => folders.has(a) && folders.get(a) === folders.get(b));
+
 /** Milliseconds between the requests of the closest picture and sound of one length; undefined when they cannot be one video. */
 function apart(picture: Unit, sound: Unit): number | undefined {
-  if (picture.id !== undefined && sound.id !== undefined) return undefined; // two ids: two videos
-  const gaps = picture.files.flatMap((a) =>
-    sound.files.flatMap((b) => (a.frameId === b.frameId && closeInLength(a, b, SAME_LENGTH_SEC) ? [Math.abs(a.requestedAt - b.requestedAt)] : [])),
-  );
-  const gap = Math.min(...gaps);
+  const gap = Math.min(...sameLength(picture, sound).map(([a, b]) => Math.abs(a.requestedAt - b.requestedAt)));
   return gap <= SAME_MOMENT_MS ? gap : undefined;
 }
 
+interface Match {
+  unit: Unit;
+  /** Asked for in the same instant, with nothing else of that moment and length: it needs no other proof. */
+  certain: boolean;
+}
+
 /** The only unit `gap` accepts, or the only one of the same instant when it accepts several. */
-function onlyMatch(units: readonly Unit[], gap: (unit: Unit) => number | undefined): Unit | undefined {
+function onlyMatch(units: readonly Unit[], gap: (unit: Unit) => number | undefined): Match | undefined {
   const near = units.flatMap((unit) => {
     const ms = gap(unit);
     return ms === undefined ? [] : [{ unit, ms }];
   });
-  const close = near.length > 1 ? near.filter(({ ms }) => ms <= SAME_INSTANT_MS) : near;
-  return close.length === 1 ? close[0]?.unit : undefined;
+  const instant = near.filter(({ ms }) => ms <= SAME_INSTANT_MS);
+  const [match, ...others] = near.length > 1 ? instant : near;
+  return match && others.length === 0 ? { unit: match.unit, certain: near.length === 1 && instant.length === 1 } : undefined;
+}
+
+const only = <T>(items: readonly T[]): T | undefined => (items.length === 1 ? items[0] : undefined);
+
+/** Whether a picture may be another quality of a video: a picture of its frame, length and shape was asked for before. */
+function mayBeQualityOf(picture: Unit, video: Unit): boolean {
+  const shape = ({ info }: TrackFile): number => (info.width !== undefined && info.height !== undefined ? info.width / info.height : NaN);
+  return picture.files.every((late) =>
+    video.files.some(
+      (file) =>
+        hasPicture(file) &&
+        file.frameId === late.frameId &&
+        file.requestedAt < late.requestedAt &&
+        closeInLength(file, late, SAME_LENGTH_SEC) &&
+        Math.abs(shape(file) / shape(late) - 1) <= SAME_SHAPE,
+    ),
+  );
+}
+
+/** Whether the pictures all differ in size, as the qualities of a video do; clips of a feed mostly have one size. */
+function differInSize(files: readonly TrackFile[]): boolean {
+  const sizes = files.filter(hasPicture).map(({ info }) => `${info.width}x${info.height}`);
+  return new Set(sizes).size === sizes.length;
 }
 
 function mostUseful(files: TrackFile[]): TrackFile[] {
@@ -151,12 +278,16 @@ function mostUseful(files: TrackFile[]): TrackFile[] {
 
 /**
  * The videos among the files, oldest first, and the files that are no video on their own.
- * `unknown`: when the page asked for files whose tracks are not known; next to one of them a moment
- * proves nothing, for it may be the real other half.
+ * `unknown`: files the page asked for whose tracks are not known: one of them may be the real other
+ * half. Next to one, a moment proves something only for two files of the same instant that nothing
+ * else matches, also none still being checked (1.6.1).
  */
-export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly number[] = []): { videos: VideoGroup[]; rest: TrackFile[] } {
-  const disputed = (unit: Unit): boolean => unit.files.some((file) => unknown.some((moment) => Math.abs(file.requestedAt - moment) <= SAME_MOMENT_MS));
+export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly UnknownFile[] = []): { videos: VideoGroup[]; rest: TrackFile[] } {
+  const some = (unit: Unit, test: (file: TrackFile, other: UnknownFile) => boolean): boolean => unit.files.some((file) => unknown.some((other) => test(file, other)));
+  const disputed = (unit: Unit): boolean => some(unit, (file, other) => near(file, other, SAME_MOMENT_MS));
+  const undecided = (unit: Unit): boolean => some(unit, (file, other) => other.checking && near(file, other, SAME_INSTANT_MS));
   const ids = byId(files);
+  const folders = byFolder(files);
   const named = new Set([...ids.values()].flat());
   const units: Unit[] = [
     ...[...ids].map(([id, group]) => ({ id, files: group })),
@@ -165,15 +296,43 @@ export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly n
   const silent = units.filter((unit) => !unit.files.some(hasSound));
   const sounds = units.filter((unit) => unit.files.every(isSoundOnly));
   const pairs = new Map<Unit, Unit>();
+  // A folder says more than a moment, so its pairs are made first and are no rivals of the others.
   for (const picture of silent) {
-    const sound = onlyMatch(sounds, (unit) => apart(picture, unit));
-    if (sound && !disputed(picture) && !disputed(sound) && onlyMatch(silent, (unit) => apart(unit, sound)) === picture) pairs.set(picture, sound);
+    const sound = only(sounds.filter((unit) => inOneFolder(folders, picture, unit)));
+    if (sound && only(silent.filter((unit) => inOneFolder(folders, unit, sound))) === picture) pairs.set(picture, sound);
   }
+  const inFolder = new Set([...pairs].flat());
+  const alone = silent.filter((unit) => !inFolder.has(unit));
+  const free = sounds.filter((unit) => !inFolder.has(unit));
+  for (const picture of alone) {
+    const sound = onlyMatch(free, (unit) => apart(picture, unit));
+    const back = sound && onlyMatch(alone, (unit) => apart(unit, sound.unit));
+    if (!sound || back?.unit !== picture) continue;
+    if ((sound.certain && back.certain && !undecided(picture) && !undecided(sound.unit)) || (!disputed(picture) && !disputed(sound.unit))) pairs.set(picture, sound.unit);
+  }
+  // A quality chosen later. Not next to a file that may be its own sound.
+  const withSound = units.filter((unit) => pairs.has(unit) || (unit.files.some(hasPicture) && unit.files.some(isSoundOnly)));
+  const candidates = alone.filter(
+    (picture) =>
+      !pairs.has(picture) &&
+      picture.id === undefined &&
+      !some(picture, mayBelongTogether) &&
+      !sounds.some((sound) => apart(picture, sound) !== undefined) &&
+      withSound.some((video) => mayBeQualityOf(picture, video)),
+  );
+  const others = units.filter((unit) => unit.files.some(hasPicture) && !candidates.includes(unit));
+  const later = new Map<Unit, TrackFile[]>();
+  for (const picture of candidates) {
+    const video = only(others.filter((unit) => mayBeQualityOf(picture, unit)));
+    if (video && withSound.includes(video)) later.set(video, [...(later.get(video) ?? []), ...picture.files]);
+  }
+  for (const [video, added] of later) if (!differInSize([...video.files, ...added])) later.delete(video);
+  const joined = new Set([...later.values()].flat());
   const paired = new Set(pairs.values());
   const videos: VideoGroup[] = [];
   const rest: TrackFile[] = [];
   for (const unit of units) {
-    if (paired.has(unit)) continue;
+    if (paired.has(unit) || unit.files.some((file) => joined.has(file))) continue;
     if (!unit.files.some(hasPicture)) {
       rest.push(...unit.files);
       continue;
@@ -182,7 +341,7 @@ export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly n
     const lone = !sound && unit.id === undefined && !unit.files.some(hasSound);
     const short = unit.files.every((file) => file.info.durationSec === undefined || file.info.durationSec < EFFECT_SEC);
     const maybeSound = lone && sounds.some((other) => !paired.has(other) && apart(unit, other) !== undefined);
-    videos.push({ files: mostUseful([...unit.files, ...(sound?.files ?? [])]), listed: !(lone && short && !maybeSound) });
+    videos.push({ files: mostUseful([...unit.files, ...(sound?.files ?? []), ...(later.get(unit) ?? [])]), listed: !(lone && short && !maybeSound) });
   }
   const seen = (group: VideoGroup): number => Math.min(...group.files.map((file) => file.firstSeen));
   return { videos: videos.sort((a, b) => seen(a) - seen(b)), rest };

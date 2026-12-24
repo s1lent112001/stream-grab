@@ -210,6 +210,25 @@ describe('NetworkMonitor', () => {
     expect(candidates[0]?.requestContext).toEqual({});
   });
 
+  it('remembers the requests by script that have no answer, waiting or cut off by the page (1.6.1)', () => {
+    const send = (requestId: string, overrides: Partial<chrome.webRequest.WebRequestDetails> = {}) =>
+      api.onSendHeaders.emit({ ...base({ requestId, url: `https://cdn.example/${requestId}`, ...overrides }), requestHeaders: [{ name: 'Referer', value: 'https://site.example/' }] });
+    const fail = (requestId: string, error: string) => api.onErrorOccurred.emit({ ...base({ requestId }), error, fromCache: false });
+    for (const id of ['cut', 'waiting', 'answered', 'blocked']) send(id);
+    send('element', { type: 'media' });
+    send('elsewhere', { tabId: 8 });
+    fail('cut', 'net::ERR_ABORTED');
+    fail('blocked', 'net::ERR_BLOCKED_BY_CLIENT');
+    api.onResponseStarted.emit(response({ requestId: 'answered' }));
+    fail('answered', 'net::ERR_ABORTED');
+    expect(monitor.unanswered(7)).toMatchObject([
+      { url: 'https://cdn.example/cut', frameId: 0, at: 5_000, requestContext: { referer: 'https://site.example/' } },
+      { url: 'https://cdn.example/waiting' },
+    ]);
+    monitor.setEnabled(false);
+    expect(monitor.unanswered(7)).toEqual([]);
+  });
+
   it('reports top-frame navigations, not subframes, prerenders or failed loads', () => {
     const nav = (overrides: Partial<chrome.webRequest.OnResponseStartedDetails>) =>
       response({ type: 'main_frame', url: 'https://site.example/next', ...overrides }, 'text/html');

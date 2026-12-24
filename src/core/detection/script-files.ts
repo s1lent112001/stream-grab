@@ -1,7 +1,9 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
+import type { TrackFile } from '@/core/models/detected-stream';
 import { parseHttpUrl, urlShape } from '@/shared/utils/url';
 import type { DetectionCandidate } from './detection-manager';
 import { MAX_MEDIA_SHAPES } from './detection-store';
+import { mayBelongTogether, type AskedFile, type UnknownFile } from './video-files';
 
 /**
  * MP4/WebM files a player loads by script (1.6.0): what the detection manager remembers about them
@@ -16,16 +18,29 @@ import { MAX_MEDIA_SHAPES } from './detection-store';
 export const MAX_SCRIPT_MISSES = 12;
 /** Times a file that could not be fetched is checked; the page must ask for it again in between. */
 const MAX_FAILED_CHECKS = 2;
+/** Requests without an answer checked for one picture file (1.6.1). */
+const MAX_ASKED_PER_PICTURE = 3;
+
+/** A check waiting or running: the newest request for the file, and when it was first asked for. */
+interface RunningCheck {
+  newest: DetectionCandidate;
+  moment: number;
+}
+
+const askedOf = ({ newest, moment }: RunningCheck): AskedFile => ({ url: newest.url, frameId: newest.frameId, at: moment });
 
 export class ScriptFileChecks {
   /** URL shapes of files that are segments of a stream. */
   readonly #segmentShapes = new Set<string>();
   /** Files that are not listed, by dedupe key: how often they could not be fetched, or never to be checked again. */
-  readonly #refused = new Map<string, { failures: number; at: number; failedMoment?: number }>();
+  readonly #refused = new Map<string, { failures: number; at: number; failed?: AskedFile }>();
   /** Checks waiting or running, by dedupe key: the newest request for the file, and when it was first asked for. */
-  readonly #running = new Map<string, { newest: DetectionCandidate; moment: number }>();
+  readonly #running = new Map<string, RunningCheck>();
   /** The last check of each URL shape. */
   readonly #turns = new Map<string, Promise<void>>();
+  /** Requests the page got no answer to that were checked for a picture file (1.6.1): their keys, and how many per picture. */
+  readonly #asked = new Set<string>();
+  readonly #askedFor = new Map<string, number>();
   #misses = 0;
 
   /** Whether the file needs no check: found to be something else, or not worth asking again yet. */
@@ -39,25 +54,47 @@ export class ScriptFileChecks {
     this.#segmentShapes.add(urlShape(url));
   }
 
+  /**
+   * Whether a request without an answer may be checked for a picture file: each once, whatever comes of
+   * it (the file may be known, refused or forgotten again later), and few for one picture.
+   */
+  askOnce(key: string, pictureKey: string): boolean {
+    const count = this.#askedFor.get(pictureKey) ?? 0;
+    if (this.#asked.has(key) || count >= MAX_ASKED_PER_PICTURE) return false;
+    this.#asked.add(key);
+    this.#askedFor.set(pictureKey, count + 1);
+    return true;
+  }
+
   /** The check found no file to keep. `failed`: it could not be fetched, which may pass. */
   refuse(key: string, now: number, failed: boolean): void {
-    this.#misses += 1;
+    // A guess of the extension says nothing about the page's files.
+    if (!this.#asked.has(key)) this.#misses += 1;
     const before = this.#refused.get(key);
-    const failedMoment = failed ? (before?.failedMoment ?? this.#running.get(key)?.moment) : undefined;
+    const running = this.#running.get(key);
+    const asked = failed ? (before?.failed ?? (running && askedOf(running))) : undefined;
     this.#refused.set(key, {
       failures: failed ? (before?.failures ?? 0) + 1 : MAX_FAILED_CHECKS,
       at: now,
-      ...(failedMoment !== undefined ? { failedMoment } : {}),
+      ...(asked ? { failed: asked } : {}),
     });
     this.#running.delete(key);
   }
 
   /**
-   * When the page asked for files whose tracks are not known: being checked, or not fetched. One of
+   * The files the page asked for whose tracks are not known: being checked, or not fetched. One of
    * them may be the sound or the picture of a file asked for at the same moment.
    */
-  unknownMoments(): number[] {
-    return [...[...this.#running.values()].map(({ moment }) => moment), ...[...this.#refused.values()].flatMap(({ failedMoment }) => failedMoment ?? [])];
+  unknownFiles(): UnknownFile[] {
+    return [
+      ...[...this.#running.values()].map((running) => ({ ...askedOf(running), checking: true })),
+      ...[...this.#refused.values()].flatMap(({ failed }) => (failed ? [{ ...failed, checking: false }] : [])),
+    ];
+  }
+
+  /** Whether one of the files being checked may be the other half of this one: of its moment, or in its folder (1.6.1). */
+  mayComplete(file: TrackFile): boolean {
+    return [...this.#running.values()].some((running) => mayBelongTogether(file, askedOf(running)));
   }
 
   /** Whether files are being checked, or wait for it: one of them may be the sound of a picture file. */
@@ -68,7 +105,7 @@ export class ScriptFileChecks {
   /** The check found the file's tracks; returns when the page first asked for it, also when that check failed. */
   found(key: string): number | undefined {
     this.#misses = 0;
-    const moment = this.#refused.get(key)?.failedMoment ?? this.#running.get(key)?.moment;
+    const moment = this.#refused.get(key)?.failed?.at ?? this.#running.get(key)?.moment;
     this.#refused.delete(key);
     this.#running.delete(key);
     return moment;
@@ -77,6 +114,10 @@ export class ScriptFileChecks {
   /** Resolves once the checks running or waiting now are over. */
   async settled(): Promise<void> {
     await Promise.allSettled([...this.#turns.values()]);
+  }
+
+  isRunning(key: string): boolean {
+    return this.#running.has(key);
   }
 
   /** Notes a newer request for a file being checked; false when it is not being checked. */

@@ -31,6 +31,14 @@ describe('chooseVariant', () => {
     expect(chooseVariant(LADDER, '360')?.id).toBe('480'); // nothing lower: the smallest
   });
 
+  it('goes by the shorter side of an upright video (1.6.1)', () => {
+    const upright = [v('1658', 2948, { width: 1658 }), v('1080', 1920, { width: 1080 }), v('720', 1280, { width: 720 }), v('378', 672, { width: 378 })];
+    expect(chooseVariant(upright, '1080')?.id).toBe('1080');
+    expect(chooseVariant(upright, '720')?.id).toBe('720');
+    expect(chooseVariant(upright, '480')?.id).toBe('378');
+    expect(chooseVariant(upright, 'highest')?.id).toBe('1658');
+  });
+
   it('falls back to the best variant when no resolution is declared', () => {
     expect(chooseVariant([v('a', undefined, { bandwidth: 3 }), v('b', undefined, { bandwidth: 1 })], '720')?.id).toBe('a');
   });

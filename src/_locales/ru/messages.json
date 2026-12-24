@@ -373,6 +373,15 @@
   "qualitySingle": {
     "message": "Одно качество"
   },
+  "qualityNoSound": {
+    "message": "$QUALITY$ · без звука",
+    "placeholders": {
+      "quality": {
+        "content": "$1",
+        "example": "1080p"
+      }
+    }
+  },
   "audioTrackNames_one": {
     "message": "$COUNT$ аудиодорожка: $NAMES$",
     "placeholders": {

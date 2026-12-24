@@ -424,8 +424,11 @@ popup ◀── storage change events ── Queue tab, tab count
   and its own Download button; "Download selected (n)" queues the selection, each with its own
   choice (layout since 0.2.0, see [Popup progress, estimates and layout](#popup-progress-estimates-and-layout-v020)).
 - **Defaults** (`core/download/variant-choice.ts`): the preferred resolution from Settings, or
-  the nearest lower one (the smallest when all are taller); audio-only variants only when
-  nothing else exists. Audio: the quality's default track, none for a DASH representation that
+  the nearest lower one (the smallest when all are larger); audio-only variants only when
+  nothing else exists. Qualities are named, and compared with the preferred resolution, by the shorter
+  side of the picture (1.6.1, `shorterSide`; by the height when the width is not known), as players
+  name upright videos. The order of the list and `matchVariant` go by the height as before, and a task
+  saved before 1.6.1 keeps its name. Audio: the quality's default track, none for a DASH representation that
   already carries audio. Name: `Title_Words_1080p` (Latin letters without accents, other scripts as they are, 80 letters of the title at most; 1.6.0). The lists show the title itself. Changing quality resets audio and the name,
   unless the user edited the name.
 - **Validation in the service worker** (`core/download/task-service.ts`). The popup sends IDs,
@@ -1072,6 +1075,11 @@ popup `estimateDownload`):
   yet (just planned, or just resumed) is not called stalled.
 - Live streams never reach the engine (refused when queued and when planned); a progress without
   a segment count has no estimate and no ETA.
+- *Overall bar* (`overallProgress`, 1.6.1): bytes received / total bytes of the running downloads. The
+  total of each is its size estimate, else the file's declared size, else bitrate x length of the chosen quality; one
+  without any of these is left out of both sums ("preparing" when none is left). A single download
+  shows its row's percentage. 100% only when everything of every running download is in. A recording
+  from the player is not counted.
 
 **Popup view model** (`popup/format.ts`): `downloadStats` turns a progress into the strings of a
 Queue item; `taskPhase` maps the seven stored statuses onto the six the user sees (Pending,
@@ -1205,20 +1213,42 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
   counts as well. A stream that leaves the list (removed, cleared, the page before on a
   single-page site) is still recognised until the next document (`goneStreams`, in memory).
 - **Which files are one video** (`video-files.ts`). Decided again from all files whenever one is
-  added, so the order of the checks does not matter. A wrong pair is worse than none; two signs count:
+  added, so the order of the checks does not matter. A wrong pair is worse than none; four signs count:
   - *One id in the links*: a parameter named like a video's id (`vid`, `video_id`, `asset_id`), or such
     a field in a parameter that is base64 JSON. Empty ids (`null`) are skipped. An id whose files
     differ by more than 1 s names something else and is not used; of several ids the one that the
     fewest files share, but more than one, is taken (an app's id is on every file).
   - *One moment and one length*, for links without an id: requests at most 300 ms apart (measured 0.3
     to 1.5 ms; `requestedAt`, from `onSendHeaders`), lengths within 0.15 s, same frame, and each the
-    other's only match (or the only one within 20 ms). Not while a file of that moment is still being
-    checked or could not be fetched, and a video the user removed still counts as a rival.
+    other's only match (or the only one within 20 ms). Next to a file of that moment that is
+    still being checked or could not be fetched, only a pair within 20 ms without any other candidate
+    counts (1.6.1); a file of the same 20 ms still being checked is a candidate until it is known. A video the user removed still counts as a rival.
+  - *One folder and one length* (1.6.1), for links without an id: `<id>/media-video-1` and
+    `<id>/media-audio-1`, at any moment. Only a folder named like an id (letters and
+    digits mixed, or a long number; not a word or a date), and not one whose files differ in length by
+    more than 1 s (it holds many videos). Looked at before the moment.
+  - *A change of quality* (1.6.1): a picture file without a pair, asked for later than the pair of
+    the only video of its frame, length (0.15 s) and shape (width : height within 3 %), joins that
+    video. Its size must differ from the video's other pictures and from other pictures that would join:
+    clips of a feed cut to one length mostly have one size. Not when a sound file of its own moment is
+    known, being checked or not fetched. A clip of another size whose sound was never seen can still
+    join a clip of its length; the data beside the player (Phase 3) is to replace this sign.
 
   Two files with sound and no id are never merged, even of one length.
+- **A sound cut off before its answer** (1.6.1). Files are seen when their response starts. A feed
+  scrolled fast cuts off the requests of the video it leaves; measured: picture and sound asked for in
+  the same millisecond, the picture answered, the sound given up without an answer, so the video was
+  listed without sound. `NetworkMonitor.unanswered` keeps the requests by script that wait for their
+  answer or that the page aborted (the newest 200 of the last minute, in memory). `#askForSounds` checks, like any other
+  file, those sent within 20 ms of a picture file without sound, to the same host, with as deep a path that
+  shares a folder's name with the picture's and no extension of something else (`isLikelyHalfOf`): each
+  once, three per picture at most (`askOnce`), and not counted when they turn out to be no media. Not on
+  a page the tab already left.
 - **Rows** (`#regroup`, `#applyFiles`). A row keeps its id while its picture file stays with it.
   `DetectedStream.files` holds every file; `media.variants` the qualities, those without any sound last
-  and marked `silent` (the popup says so, and defaults avoid them). `url` and `progressive` are the best
+  and marked `silent` (the popup warns, "1080p · no sound", and defaults avoid them). While a file of the
+  moment or folder of a silent picture file is being checked, the row has `soundPending` and the popup
+  says nothing yet (1.6.1). `url` and `progressive` are the best
   quality's. A picture file waits unlisted while files are being checked. One without an id, without
   any possible sound and shorter than 10 s is an effect of the page and stays in `trackFiles`.
 - **Qualities the player did not load** are not read from the page's own data: players seen so far

@@ -1,6 +1,5 @@
-import type { DetectionCandidate, SubtitleFileCandidate } from '@/core/detection/detection-manager';
+import type { DetectionCandidate, SubtitleFileCandidate, UnansweredRequest } from '@/core/detection/detection-manager';
 import { classifyResponse, OBSERVED_RESOURCE_TYPES } from '@/core/detection/manifest-detector';
-import type { RequestContext } from '@/core/models/detected-stream';
 import { pickRequestContext, type HeaderLike } from './request-context';
 
 /**
@@ -47,6 +46,14 @@ export const NAVIGATION_FILTER: chrome.webRequest.RequestFilter = { urls: HTTP_U
 
 /** In-flight requests remembered until their response starts. */
 const MAX_PENDING_REQUESTS = 2000;
+/** Requests by script that the page cut off before their answer (1.6.1): the newest, of the last minute. */
+const MAX_CUT_REQUESTS = 200;
+const CUT_REQUEST_AGE_MS = 60_000;
+
+interface SentRequest extends UnansweredRequest {
+  tabId: number;
+  byScript: boolean;
+}
 
 function headerValue(headers: readonly HeaderLike[] | undefined, name: string): string | undefined {
   return headers?.find((header) => header.name.toLowerCase() === name)?.value;
@@ -63,7 +70,8 @@ export class NetworkMonitor {
   readonly #sink: NetworkMonitorSink;
   readonly #extensionOrigin: string;
   /** Requests waiting for their response: what the page sent with them, and when. */
-  readonly #sent = new Map<string, { context: RequestContext; at: number }>();
+  readonly #sent = new Map<string, SentRequest>();
+  readonly #cut: SentRequest[] = [];
   #enabled = false;
   #navigationRegistered = false;
 
@@ -100,7 +108,16 @@ export class NetworkMonitor {
       this.#api.onResponseStarted.removeListener(this.#onResponseStarted);
       this.#api.onErrorOccurred.removeListener(this.#onErrorOccurred);
       this.#sent.clear();
+      this.#cut.length = 0;
     }
+  }
+
+  /**
+   * The tab's requests by script without an answer: still waiting, or cut off by the page (1.6.1). A
+   * feed scrolled fast cuts off the sound of a video whose picture was already answered.
+   */
+  unanswered(tabId: number): UnansweredRequest[] {
+    return [...this.#cut, ...this.#sent.values()].filter((request) => request.byScript && request.tabId === tabId);
   }
 
   #isObservable(details: chrome.webRequest.WebRequestDetails): boolean {
@@ -115,18 +132,26 @@ export class NetworkMonitor {
 
   readonly #onSendHeaders = (details: chrome.webRequest.OnSendHeadersDetails): void => {
     if (!this.#isObservable(details)) return;
+    while (this.#cut[0] && this.#cut[0].at < details.timeStamp - CUT_REQUEST_AGE_MS) this.#cut.shift();
     if (this.#sent.size >= MAX_PENDING_REQUESTS) {
       const oldest = this.#sent.keys().next();
       if (!oldest.done) this.#sent.delete(oldest.value);
     }
     // Redirect hops reuse the request ID; the last hop's headers win, and the first one's time.
     const at = this.#sent.get(details.requestId)?.at ?? details.timeStamp;
-    this.#sent.set(details.requestId, { context: pickRequestContext(details.requestHeaders), at });
+    this.#sent.set(details.requestId, {
+      tabId: details.tabId,
+      frameId: Math.max(0, details.frameId),
+      url: details.url,
+      requestContext: pickRequestContext(details.requestHeaders),
+      at,
+      byScript: details.type === 'xmlhttprequest',
+    });
   };
 
   readonly #onResponseStarted = (details: chrome.webRequest.OnResponseStartedDetails): void => {
     const sent = this.#sent.get(details.requestId);
-    const context = sent?.context ?? {};
+    const context = sent?.requestContext ?? {};
     this.#sent.delete(details.requestId);
     if (!this.#isObservable(details)) return;
 
@@ -168,7 +193,12 @@ export class NetworkMonitor {
   };
 
   readonly #onErrorOccurred = (details: chrome.webRequest.OnErrorOccurredDetails): void => {
+    const sent = this.#sent.get(details.requestId);
     this.#sent.delete(details.requestId);
+    // Only what the page itself gave up, not what failed or was blocked.
+    if (sent?.byScript !== true || details.error !== 'net::ERR_ABORTED') return;
+    this.#cut.push(sent);
+    if (this.#cut.length > MAX_CUT_REQUESTS) this.#cut.shift();
   };
 
   readonly #onNavigation = (details: chrome.webRequest.OnResponseStartedDetails): void => {

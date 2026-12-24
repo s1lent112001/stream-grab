@@ -12,7 +12,9 @@ share any data about you**.
   `Content-Type` and `Content-Length` of the requests your tabs make, to recognise video
   manifests (HLS `.m3u8`, DASH `.mpd`), video files (MP4, WebM) and subtitle files (WebVTT), and
   keeps the `Referer` and `Origin` of those media requests. It does not read the content of
-  other requests or form data, and it does not keep or use cookies or any other header.
+  other requests or form data, and it does not keep or use cookies or any other header. Requests a
+  page's script gave up before they were answered are kept in memory for about a minute, to find the
+  sound file of a video whose picture was loaded.
 - **The page itself, through a content script.** On every http(s) page it reads the page title
   and the page's title metadata (social and structured-data tags), the `<video>`, `<source>` and
   `<track>` elements with their labels, size and duration, the author's name and the caption shown

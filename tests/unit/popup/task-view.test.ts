@@ -141,6 +141,15 @@ describe('task phases', () => {
     ).toEqual(['1080p', '720p · 3.0 Mbps', '720p · 1.5 Mbps', 'Audio only']);
   });
 
+  it('says which quality has no sound, but not while its sound may still be found (1.6.1)', () => {
+    const variants = [
+      { id: 'a', width: 720, height: 1280, audioOnly: false, audioTrackIds: [] },
+      { id: 'b', width: 1080, height: 1920, silent: true as const, audioOnly: false, audioTrackIds: [] },
+    ];
+    expect(qualityOptions(variants).map((option) => option.label)).toEqual(['720p', '1080p · no sound']);
+    expect(qualityOptions(variants, true).map((option) => option.label)).toEqual(['720p', '1080p']);
+  });
+
   it('describes the selection of a task in one line', () => {
     expect(taskMeta(makeTask('m', { selection: { variantId: 'v', variantLabel: '1080p', audioTrackIds: ['a'], audioTrackNames: ['English'], durationSec: 734 } }))).toBe(
       '1080p · English · 12:14',
@@ -167,6 +176,14 @@ describe('completed items', () => {
       output: { baseName: 'Test your own stream_1080p', format: 'auto', downloadId: 4, saved: { path, bytes, savedAt: 1 } },
       ...overrides,
     });
+
+  it('names an upright video by its shorter side, one saved before 1.6.1 as it was named then', () => {
+    const upright = structuredClone(MEDIA_1080);
+    Object.assign(upright.tracks[0]?.streams[0] ?? {}, { width: 1080, height: 1920 });
+    const named = (variantLabel: string) => completedFacts(saved({ media: upright, selection: { variantId: 'v', variantLabel, audioTrackIds: [], audioTrackNames: [] } })).primary[0];
+    expect(named('1080p')).toBe('1080p');
+    expect(named('1920p')).toBe('1920p');
+  });
 
   it('puts resolution, duration and the real file size first, codecs and container second', () => {
     expect(completedFacts(saved())).toEqual({ primary: ['1080p', '12:14', '110 MB'], secondary: ['H.264', 'AAC Stereo', 'MP4'] });

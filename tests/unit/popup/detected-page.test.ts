@@ -93,6 +93,19 @@ describe('Detected tab: the video being watched comes first (1.6.0)', () => {
   };
   const three = [stream('a'), stream('b'), stream('c')];
 
+  it('warns about a video without sound, but not while its sound may still be found (1.6.1)', async () => {
+    const mute = (extra: Partial<DetectedStream> = {}) =>
+      stream('mute', { protocol: 'progressive', progressive: { container: 'mp4' }, media: { variants: [{ id: 'f1', height: 1080, silent: true, audioOnly: false, audioTrackIds: [] }], audioTracks: [] }, ...extra });
+    const page = await show({}, [mute({ soundPending: true })]);
+    await page.settle();
+    expect(page.view.container.textContent).toContain('1080p');
+    expect(page.view.container.textContent).not.toMatch(/no sound|without sound/i);
+    await page.store([mute()]);
+    await page.settle();
+    expect(page.view.container.querySelector('option')?.textContent).toBe('1080p · no sound');
+    expect(page.view.container.querySelector('.text-warning')?.textContent).toContain('saved without sound');
+  });
+
   it('puts it first and leaves the others in their order, also when more are found', async () => {
     const page = await show({ streamId: 'c' }, three);
     await page.settle();

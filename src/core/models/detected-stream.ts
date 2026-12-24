@@ -279,6 +279,11 @@ export interface DetectedStream {
   titleFrom?: TitleOrigin;
   /** Duration of the frame's only <video> element, when unambiguous. Seconds. */
   durationHint?: number;
+  /**
+   * A file that may be the sound of one of its picture files is being checked (1.6.1): the popup does
+   * not say yet that the sound is missing.
+   */
+  soundPending?: true;
   /** Set when the junk filter hides this stream from the list, the badge and "Select all" (1.1.0). */
   hidden?: HiddenReason;
   requestContext: RequestContext;
