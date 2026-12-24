@@ -1128,6 +1128,15 @@
   "detectedOnlyJunk": {
     "message": "此页面上暂时没有像是视频的内容，只有广告或预览。请播放您想要的视频。"
   },
+  "detectedScrolledPast": {
+    "message": "已划过的视频（$COUNT$）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_other": {
     "message": "$COUNT$ 个疑似广告或预览已隐藏",
     "placeholders": {

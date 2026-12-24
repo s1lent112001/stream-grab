@@ -74,9 +74,3 @@ export function useWatched(tabId: number | undefined, listed: readonly DetectedS
     },
   };
 }
-
-/** The list with the video being watched first; the others keep their order. */
-export function watchedFirst(streams: readonly DetectedStream[], streamId: string | undefined): DetectedStream[] {
-  const watched = streams.find((stream) => stream.id === streamId);
-  return watched ? [watched, ...streams.filter((stream) => stream !== watched)] : [...streams];
-}

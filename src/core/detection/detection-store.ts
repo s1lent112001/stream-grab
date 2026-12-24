@@ -20,7 +20,7 @@ import {
   type TrackFile,
   type VariantSummary,
 } from '@/core/models/detected-stream';
-import type { RemovableKeyValueArea } from '@/shared/storage/storage-area';
+import type { SessionArea } from '@/shared/storage/storage-area';
 import { isOneOf, isRecord } from '@/shared/utils/guards';
 import { parseHttpUrl } from '@/shared/utils/url';
 import { MAX_VIDEO_FILES } from './video-files';
@@ -96,12 +96,18 @@ export interface DetectionStore {
   /** Writes the record; its remembered pages (`data.pages`, none when absent) only when `pages` is true. */
   save(data: StoredTabDetections, options?: { pages?: boolean }): Promise<void>;
   remove(tabId: number): Promise<void>;
+  /** How much of the storage is used (1.6.1); undefined when it does not tell. */
+  usage(): Promise<{ used: number; quota: number } | undefined>;
+  /** The tabs that have a record (1.6.1). */
+  tabIds(): Promise<number[]>;
+  /** Removes the remembered pages of every tab (1.6.1). */
+  removeAllPages(): Promise<void>;
 }
 
 export class SessionDetectionStore implements DetectionStore {
-  readonly #area: RemovableKeyValueArea;
+  readonly #area: SessionArea;
 
-  constructor(area: RemovableKeyValueArea) {
+  constructor(area: SessionArea) {
     this.#area = area;
   }
 
@@ -133,6 +139,26 @@ export class SessionDetectionStore implements DetectionStore {
 
   remove(tabId: number): Promise<void> {
     return this.#area.remove([detectionStorageKey(tabId), detectionPagesKey(tabId)]);
+  }
+
+  async usage(): Promise<{ used: number; quota: number } | undefined> {
+    const quota = this.#area.QUOTA_BYTES;
+    if (quota === undefined || !this.#area.getBytesInUse) return undefined;
+    return { used: await this.#area.getBytesInUse(null), quota };
+  }
+
+  async tabIds(): Promise<number[]> {
+    return (await this.#keys(DETECTION_KEY_PREFIX)).map((key) => Number(key.slice(DETECTION_KEY_PREFIX.length))).filter((tabId) => Number.isInteger(tabId));
+  }
+
+  async removeAllPages(): Promise<void> {
+    const keys = await this.#keys(DETECTION_PAGES_KEY_PREFIX);
+    if (keys.length > 0) await this.#area.remove(keys);
+  }
+
+  /** Chrome 116 has no call that lists the keys alone. */
+  async #keys(prefix: string): Promise<string[]> {
+    return Object.keys(await this.#area.get(null)).filter((key) => key.startsWith(prefix));
   }
 }
 

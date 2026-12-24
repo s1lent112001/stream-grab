@@ -163,6 +163,97 @@ describe('Detected tab: the video being watched comes first (1.6.0)', () => {
   });
 });
 
+describe('Detected tab: a long feed (1.6.1)', () => {
+  /** 25 videos, one every 4 s; 'v25' is the newest. */
+  const scrolled = (count: number) => Array.from({ length: count }, (_, i) => stream(`v${i + 1}`, { title: `Video ${i + 1}`, firstSeen: i * 4_000 }));
+  const names = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, i) => `v${from - i}`);
+
+  async function show(streams: DetectedStream[]) {
+    const chrome = await installPopupChrome({ activeTab: TAB, answers: { 'detections/watched': { streamId: 'v3' }, 'downloads/start': { created: [], failed: [] } } });
+    const store = (list: DetectedStream[]) => chrome.session.set({ [detectionStorageKey(TAB.id)]: { version: 1, tabId: TAB.id, generation: 1, streams: list, updatedAt: 1 } });
+    await store(streams);
+    const view = await render(DetectedPage, { onShowQueue: () => undefined });
+    unmount = () => view.root.unmount();
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    const find = <T extends Element>(selector: string) => view.container.querySelector<T>(selector);
+    const ids = (selector = '') => [...view.container.querySelectorAll<HTMLElement>(`${selector} [data-stream-id]`)].map((row) => row.dataset.streamId);
+    const open = () => ids('ul:not([id])');
+    const older = () => ids('#older-streams');
+    /** The pointer comes to the list, as before any real click on a row. */
+    const point = () =>
+      act(async () => {
+        find('[data-stream-id]')?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    const tick = async (id: string) => {
+      await point();
+      await check(find(`[data-stream-id="${id}"] input[type="checkbox"]`));
+    };
+    const selectAll = () => check(find('input[aria-label="Select all downloadable videos"]'));
+    const toggle = () => click(view.container, find('#older-streams-toggle')?.textContent ?? '');
+    const text = () => view.container.textContent;
+    return { ...chrome, view, find, ids, open, older, point, tick, selectAll, toggle, text, store: (list: DetectedStream[]) => act(() => store(list)) };
+  }
+
+  it('shows the watched video and the 10 newest, and folds the older ones', async () => {
+    const page = await show(scrolled(25));
+    expect(page.open()).toEqual(['v3', ...names(25, 16)]);
+    expect(page.older()).toEqual([]);
+    expect(page.find('#older-streams-toggle')?.textContent).toBe('Videos scrolled past (14)');
+    expect(page.find('#older-streams-toggle')?.getAttribute('aria-expanded')).toBe('false');
+    // The count is of every video listed, as the badge.
+    expect(page.text()).toContain('25 streams on this page');
+    await page.toggle();
+    expect(page.older()).toEqual(names(15, 1).filter((id) => id !== 'v3'));
+    expect(page.ids()).toHaveLength(25);
+  });
+
+  it('selects the open list only, and unticks what is folded away again', async () => {
+    const page = await show(scrolled(25));
+    await page.selectAll();
+    expect(page.text()).toContain('11 of 11 selected');
+    await page.toggle();
+    expect(page.text()).toContain('11 of 25 selected');
+    await page.tick('v5');
+    // Ticked in the folded section, it stays there.
+    expect(page.older()).toContain('v5');
+    expect(page.text()).toContain('12 of 25 selected');
+    await page.toggle();
+    expect(page.text()).toContain('11 of 11 selected');
+  });
+
+  it('moves no row under the pointer when newer videos arrive', async () => {
+    const page = await show(scrolled(25));
+    await page.tick('v16');
+    await page.store(scrolled(28));
+    expect(page.open()).toEqual(['v3', ...names(25, 16), 'v26', 'v27', 'v28']);
+    expect(page.find('#older-streams-toggle')?.textContent).toBe('Videos scrolled past (14)');
+    expect(page.text()).toContain('1 of 14 selected');
+  });
+
+  it('puts newer videos on top while the user is not at the list', async () => {
+    const page = await show(scrolled(25));
+    await page.store(scrolled(28));
+    expect(page.open()).toEqual(['v3', ...names(28, 19)]);
+    expect(page.find('#older-streams-toggle')?.textContent).toBe('Videos scrolled past (17)');
+  });
+
+  it('keeps what Select all ticked in sight when newer videos arrive', async () => {
+    const page = await show(scrolled(25));
+    await page.selectAll();
+    await page.store(scrolled(28));
+    expect(page.text()).toContain('11 of 14 selected');
+    expect(page.open().slice(0, 11)).toEqual(['v3', ...names(25, 16)]);
+  });
+
+  it('keeps the list of a page whose videos came at once, however long', async () => {
+    const page = await show(scrolled(25).map((entry) => ({ ...entry, firstSeen: 1 })));
+    expect(page.open()).toHaveLength(25);
+    expect(page.open().slice(0, 3)).toEqual(['v3', 'v1', 'v2']);
+    expect(page.find('#older-streams-toggle')).toBeNull();
+  });
+});
+
 describe('Detected tab: progressive files (0.3.0)', () => {
   it('lists MP4 and WebM files next to streams and queues them like streams, with the file extension', async () => {
     const { session, sent } = await installPopupChrome({ activeTab: TAB, answers: { 'downloads/start': { created: [], failed: [] } } });

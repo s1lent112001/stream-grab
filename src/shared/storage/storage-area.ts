@@ -14,6 +14,14 @@ export interface RemovableKeyValueArea extends KeyValueArea {
   remove(keys: string | string[]): Promise<void>;
 }
 
+/** chrome.storage.session: it can also say what it holds and how full it is. */
+export interface SessionArea extends RemovableKeyValueArea {
+  /** `null`: everything stored. */
+  get(keys: string | string[] | null): Promise<Record<string, unknown>>;
+  getBytesInUse?(keys: null): Promise<number>;
+  readonly QUOTA_BYTES?: number;
+}
+
 export interface StorageChange {
   oldValue?: unknown;
   newValue?: unknown;

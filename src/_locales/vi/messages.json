@@ -1128,6 +1128,15 @@
   "detectedOnlyJunk": {
     "message": "Trên trang này chưa có gì giống video, chỉ có quảng cáo hoặc bản xem trước. Hãy phát video bạn muốn."
   },
+  "detectedScrolledPast": {
+    "message": "Video đã lướt qua ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_other": {
     "message": "$COUNT$ mục bị ẩn vì có thể là quảng cáo hoặc bản xem trước",
     "placeholders": {

@@ -14,6 +14,8 @@ export class FakeStorageArea implements RemovableKeyValueArea {
   readonly events: FakeStorageEvents;
   readonly areaName: string;
   failWrites = false;
+  /** As chrome.storage.session: a write that would take more fails, and `getBytesInUse` counts towards it. */
+  QUOTA_BYTES?: number;
   writeCount = 0;
   /** Size of everything written, as JSON: what each write costs Chrome to store and to deliver in onChanged. */
   bytesWritten = 0;
@@ -26,10 +28,20 @@ export class FakeStorageArea implements RemovableKeyValueArea {
   /** Calls of `get`, for tests that count storage reads. */
   gets = 0;
 
-  get(keys: string | string[]): Promise<Record<string, unknown>> {
+  getBytesInUse(_keys: null): Promise<number> {
+    return Promise.resolve(this.#size(this.data));
+  }
+
+  #size(data: ReadonlyMap<string, unknown>): number {
+    let size = 0;
+    for (const [key, value] of data) size += key.length + JSON.stringify(value).length;
+    return size;
+  }
+
+  get(keys: string | string[] | null): Promise<Record<string, unknown>> {
     this.gets += 1;
     const found: Record<string, unknown> = {};
-    for (const key of typeof keys === 'string' ? [keys] : keys) {
+    for (const key of keys === null ? [...this.data.keys()] : typeof keys === 'string' ? [keys] : keys) {
       if (this.data.has(key)) found[key] = structuredClone(this.data.get(key));
     }
     return Promise.resolve(found);
@@ -38,6 +50,9 @@ export class FakeStorageArea implements RemovableKeyValueArea {
   async set(items: Record<string, unknown>): Promise<void> {
     await Promise.resolve();
     if (this.failWrites) throw new Error('QUOTA_BYTES quota exceeded');
+    if (this.QUOTA_BYTES !== undefined && this.#size(new Map([...this.data, ...Object.entries(items)])) > this.QUOTA_BYTES) {
+      throw new Error('QUOTA_BYTES quota exceeded');
+    }
     this.writeCount += 1;
     this.bytesWritten += JSON.stringify(items).length;
     const changes: Record<string, StorageChange> = {};

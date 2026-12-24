@@ -18,6 +18,7 @@ import { TaskService } from '@/core/download/task-service';
 import { TaskStore } from '@/core/download/task-store';
 import { OpfsOutputFiles } from '@/core/media/output-files';
 import { PARTIAL_DIRECTORY } from '@/core/download/partial-files';
+import { hasUnfinishedDownload } from '@/core/detection/eviction';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { findWatchedStream } from '@/core/preview/watched-stream';
 import { BackgroundPreviews, parseBackgroundTabRecord } from '@/core/preview/background-previews';
@@ -58,6 +59,13 @@ const detection = startDetectionService({
   onListChanged: (tabId, listed) => {
     background.listChanged(tabId, listed);
     played.listChanged(tabId);
+  },
+  keptStreams: async (tabId) => {
+    const [watched, stored] = await Promise.all([
+      findWatchedStream(tabId, { videos: tabVideos, frames: framesWithVideo, metadata: frameMetadata }).catch(() => undefined),
+      taskStore.list(),
+    ]);
+    return (stream) => stream.id === watched || hasUnfinishedDownload(stream, stored);
   },
 });
 const taskStore = new TaskStore(chrome.storage.local, chrome.storage.session);

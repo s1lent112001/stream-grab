@@ -1,21 +1,22 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { isBlockedUrl } from '@/core/detection/blocked-sites';
 import { listedStreams } from '@/core/detection/junk-filter';
+import { splitList, type Shown } from '@/core/detection/feed';
 import { extensionFor } from '@/core/download/file-name';
 import type { DetectedStream } from '@/core/models/detected-stream';
-import { describeError, currentLocaleTag, t, textOf, tn } from '@/shared/i18n/i18n';
+import { describeError, currentLocaleTag, formatNumber, t, textOf, tn } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
 import { parseSubtitleLanguages } from '@/shared/settings/settings';
 import { parseHttpUrl } from '@/shared/utils/url';
 import { EmptyState } from '../components/EmptyState';
-import { Icon } from '../components/Icon';
+import { FoldedSection } from '../components/FoldedSection';
 import { RecordSection } from '../components/RecordSection';
 import { SelectionBar } from '../components/SelectionBar';
 import { StreamCard } from '../components/StreamCard';
 import { useActiveTab } from '../hooks/useActiveTab';
 import { useDetections } from '../hooks/useDetections';
 import { useSettings } from '../hooks/useSettings';
-import { useWatched, watchedFirst } from '../hooks/useWatched';
+import { useWatched } from '../hooks/useWatched';
 import { streamLabel } from '../format';
 import {
   defaultChoice,
@@ -35,6 +36,9 @@ interface DetectedPageProps {
    */
   showHidden?: boolean;
   onShowHiddenChange?: (show: boolean) => void;
+  /** "Videos scrolled past" of a feed (1.6.1) opened; kept like `showHidden`. */
+  showOlder?: boolean;
+  onShowOlderChange?: (show: boolean) => void;
   /**
    * Gọi sau khi các video đã vào hàng đợi, với ô poster (đang thấy được) của chúng: điểm xuất phát
    * của hiệu ứng gắp. Gọi sau khi React đã vẽ lại để vị trí các ô là vị trí thật.
@@ -85,6 +89,11 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   const [ownShowHidden, setOwnShowHidden] = useState(false);
   const showHidden = props.showHidden ?? ownShowHidden;
   const setShowHidden = props.onShowHiddenChange ?? setOwnShowHidden;
+  const [ownShowOlder, setOwnShowOlder] = useState(false);
+  const showOlder = props.showOlder ?? ownShowOlder;
+  const setShowOlder = props.onShowOlderChange ?? setOwnShowOlder;
+  /** The rows as they were when the user came to the list (1.6.1): newer videos of a feed move none. */
+  const [shown, setShown] = useState<Shown>();
   const list = useRef<HTMLDivElement>(null);
   /** Stream vừa vào hàng đợi, chờ lần vẽ tiếp theo để bay (thông báo phía trên làm các dòng dịch xuống). */
   const pendingGrab = useRef<readonly string[] | null>(null);
@@ -124,10 +133,11 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     );
   }
 
-  const mainStreams = watchedFirst(listedStreams(detections.streams, filterOn), watched.streamId);
+  const listed = listedStreams(detections.streams, filterOn);
+  const { open: mainStreams, older: olderStreams } = splitList(listed, watched.streamId, shown);
   const hiddenStreams = filterOn ? detections.streams.filter((stream) => stream.hidden !== undefined) : [];
   const hiddenCount = hiddenStreams.length;
-  const streams = showHidden ? [...mainStreams, ...hiddenStreams] : mainStreams;
+  const streams = [...mainStreams, ...(showOlder ? olderStreams : []), ...(showHidden ? hiddenStreams : [])];
   const preference = settings?.preferredResolution ?? 'highest';
   const extension = extensionFor(settings?.outputFormat ?? 'auto');
   const subtitles = {
@@ -153,6 +163,12 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     if (include) next.add(value);
     else next.delete(value);
     return next;
+  };
+
+  /** The user is at the list: its order and what is folded stay until the popup closes. */
+  const hold = () => {
+    watched.hold();
+    if (shown === undefined && mainStreams.length > 0) setShown({ open: mainStreams.map((stream) => stream.id), older: olderStreams.map((stream) => stream.id) });
   };
 
   const startDownloads = (ids: readonly string[]) => {
@@ -205,13 +221,10 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     run(sendToBackground('detections/clear', { tabId: tab.tabId }));
   };
 
-  const toggleHidden = () => {
-    if (showHidden) {
-      // Folded again: a hidden video ticked while shown must not come back ticked.
-      const hiddenIds = new Set(hiddenStreams.map((stream) => stream.id));
-      setSelected((previous) => new Set([...previous].filter((id) => !hiddenIds.has(id))));
-    }
-    setShowHidden(!showHidden);
+  /** Folded again: a video ticked while its section was open must not come back ticked. */
+  const untick = (folded: readonly DetectedStream[]) => {
+    const ids = new Set(folded.map((stream) => stream.id));
+    setSelected((previous) => new Set([...previous].filter((id) => !ids.has(id))));
   };
 
   const card = (stream: DetectedStream) => (
@@ -289,7 +302,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
         <EmptyState title={t('detectedBlockedTitle')} icon="off">
           {t('detectedBlockedBody')}
         </EmptyState>
-      ) : mainStreams.length === 0 && hiddenCount === 0 ? (
+      ) : listed.length === 0 && hiddenCount === 0 ? (
         httpPage ? (
           <EmptyState title={t('detectedEmptyTitle')} icon="search">
             {t('detectedEmptyBody')}
@@ -302,11 +315,12 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
       ) : (
         <>
           <SelectionBar
-            total={mainStreams.length}
+            total={listed.length}
             selectable={selectableIds.length}
             selected={effectiveSelection.size}
             state={selectAllState(mainSelectableIds, effectiveSelection)}
             onSelectAll={(select) => {
+              hold();
               setSelected((previous) => {
                 const next = new Set([...previous].filter((id) => !mainSelectableIds.includes(id)));
                 if (select) for (const id of mainSelectableIds) next.add(id);
@@ -319,36 +333,39 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
             onClear={clear}
             busy={busy}
           />
-          <div ref={list} onPointerMove={watched.hold} onKeyDown={watched.hold} className="min-h-0 flex-1 overflow-y-auto pb-2">
-            {mainStreams.length > 0 ? (
+          <div ref={list} onPointerMove={hold} onPointerDown={hold} onKeyDown={hold} className="min-h-0 flex-1 overflow-y-auto pb-2">
+            {listed.length > 0 ? (
               <ul className="space-y-0.5">{mainStreams.map(card)}</ul>
             ) : (
               <p className="mx-4 mt-1 mb-2 text-ui leading-normal text-muted">
                 {t('detectedOnlyJunk')}
               </p>
             )}
+            {olderStreams.length > 0 && (
+              <FoldedSection
+                id="older-streams"
+                open={showOlder}
+                onToggle={() => {
+                  if (showOlder) untick(olderStreams);
+                  setShowOlder(!showOlder);
+                }}
+                label={withBoldCount(t('detectedScrolledPast', formatNumber(olderStreams.length)), olderStreams.length)}
+              >
+                {() => olderStreams.map(card)}
+              </FoldedSection>
+            )}
             {hiddenCount > 0 && (
-              <section aria-labelledby="hidden-streams-toggle" className="mt-2 border-t border-line pt-2">
-                <button
-                  id="hidden-streams-toggle"
-                  type="button"
-                  aria-expanded={showHidden}
-                  aria-controls="hidden-streams"
-                  onClick={toggleHidden}
-                  className="mx-3 flex w-[calc(100%-1.5rem)] cursor-pointer items-center gap-2 rounded-field px-2 py-2 text-left text-meta text-muted transition-colors duration-120 ease-out hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong"
-                >
-                  <Icon
-                    name="chevron"
-                    className={`size-[13px] shrink-0 transition-transform duration-150 motion-reduce:transition-none ${showHidden ? '' : '-rotate-90'}`}
-                  />
-                  <span className="flex-1">
-                    {withBoldCount(tn('detectedHidden', hiddenCount), hiddenCount)}
-                  </span>
-                </button>
-                <ul id="hidden-streams" hidden={!showHidden} className="mt-1 space-y-0.5">
-                  {showHidden && hiddenStreams.map(card)}
-                </ul>
-              </section>
+              <FoldedSection
+                id="hidden-streams"
+                open={showHidden}
+                onToggle={() => {
+                  if (showHidden) untick(hiddenStreams);
+                  setShowHidden(!showHidden);
+                }}
+                label={withBoldCount(tn('detectedHidden', hiddenCount), hiddenCount)}
+              >
+                {() => hiddenStreams.map(card)}
+              </FoldedSection>
             )}
           </div>
         </>

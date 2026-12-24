@@ -1128,6 +1128,15 @@
   "detectedOnlyJunk": {
     "message": "このページにはまだ動画らしきものがなく、広告かプレビューだけです。目的の動画を再生してください。"
   },
+  "detectedScrolledPast": {
+    "message": "スクロールして通り過ぎた動画 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_other": {
     "message": "$COUNT$ 件を広告またはプレビューとして非表示",
     "placeholders": {

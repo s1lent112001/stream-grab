@@ -1128,6 +1128,15 @@
   "detectedOnlyJunk": {
     "message": "이 페이지에는 아직 동영상으로 보이는 것이 없고 광고나 미리보기만 있습니다. 원하는 동영상을 재생하세요."
   },
+  "detectedScrolledPast": {
+    "message": "스크롤해서 지나친 동영상 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_other": {
     "message": "광고나 미리보기로 보여 $COUNT$개 숨김",
     "placeholders": {

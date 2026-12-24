@@ -784,7 +784,7 @@ supports only `<6.1` today.
 | Settings                     | `chrome.storage.local`    | Persistent; readable from SW and popup; normalised on read    |
 | Download tasks and progress  | `chrome.storage.local`    | Popup can render them while the SW sleeps; survive restarts   |
 | Task request context         | `chrome.storage.session`  | Referer/Origin per task; sensitive, so never written to disk  |
-| Detections per tab           | `chrome.storage.session`  | Survives SW restarts, never hits disk, cleared with browser   |
+| Detections per tab           | `chrome.storage.session`  | Survives SW restarts, never hits disk, cleared with browser; at most 50 per tab (1.6.1, see *Long feeds*) |
 | Request context headers      | `chrome.storage.session`  | Same; sensitive, so never persisted                           |
 | Segment bytes                | IndexedDB (offscreen doc) | Large binary data in 8 MiB Blob parts; never all in RAM; deleted on cancel/remove; kept by failed tasks for Retry |
 | Segment completion markers   | IndexedDB                 | A segment is complete only with its marker; resume reuses exactly those |
@@ -1343,6 +1343,28 @@ of caption at most). The file name follows from the title as always.
 - **Limits.** A video that never played and has no item of its own keeps the page's title, and so do two
   rows that fit one player. A caption of fewer than 9 letters is left out.
 
+**Long feeds** (1.6.1; `feed.ts`, `eviction.ts`).
+
+- **A feed** is a list whose videos kept arriving: first asked for at 4 or more moments, each at least
+  3 s after the one before (`isFeed`). Nothing else marks one, and no site is named.
+- **The popup** (`splitList`) lists the video being watched, then the 10 newest, newest first; the
+  others are folded in "Videos scrolled past (N)" (`FoldedSection`, also the hidden ads'), drawn only
+  when opened. "Select all" covers the open list; folding unticks. Once the user is at the list (pointer,
+  key, "Select all") no row moves until the popup closes: the open and the folded rows stay, and videos
+  found since go after the open ones. The count above the list and the badge are of every listed video.
+- **At most 50 videos per tab** (`maxStreamsPerTab`). The one not asked for the longest leaves, never
+  the newest found, nor one `keptStreams` names: the video being watched (`findWatchedStream`) and one
+  with a download that is not completed, by stream id or file (`hasUnfinishedDownload`). The page is
+  asked only when the list is full, so the list is shortened a moment after the new video (`#trim`).
+  When which videos to keep cannot be told (the tasks cannot be read), none leaves.
+- **Session storage** (Chrome's 10 MB for all tabs). Above 80%, or when a write fails for want of room,
+  the remembered lists of the pages left are removed first (all tabs), then the oldest videos of all
+  tabs until 70% is used (`#freeRoom`, `#dropRememberedPages`, `#dropOldVideos`). One pass at a time,
+  beside the saves: no write waits for a tab that is slow to answer, and a list whose tab moved on
+  while it was asked is left alone. Every list keeps the video being watched, its 10 newest (found,
+  and shown) and those with an unfinished download. A write that fails with room to spare costs
+  nothing. When what must stay alone is above 80%, room is not made again until 256 KiB more is used.
+
 Download of a file with sound (or without any to add) is the progressive path above: a server that
 wants the page's cookie and Referer refuses Chrome's own download, and the engine fetches the file
 with both. A picture file with its sound file is a task of protocol `files` (`TASK_PROTOCOLS`, never a
@@ -1399,7 +1421,7 @@ next to an HLS stream with the Referer fallback, and cancel/retry/crash/quit on 
 On a live page the Detected list and the badge used to grow to 99+: live manifests were listed
 (tagged *Live*, download refused), and each reload with a changing query (LL-HLS
 `_HLS_msn`/`_HLS_part`, `t=`, unknown tokens) got a new `dedupeKey`, so a new entry and a new
-inspection, until `maxStreamsPerTab` (100) evicted real videos.
+inspection, until `maxStreamsPerTab` (then 100) evicted real videos.
 
 `DetectionManager` now drops a manifest whose inspection says live (HLS without
 `#EXT-X-ENDLIST`, a master by its first variant; DASH `type="dynamic"`), from an inspection or a

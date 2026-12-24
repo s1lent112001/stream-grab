@@ -1389,6 +1389,15 @@
   "detectedOnlyJunk": {
     "message": "На странице пока нет ничего похожего на видео, только реклама или превью. Запустите нужное видео."
   },
+  "detectedScrolledPast": {
+    "message": "Пролистанные видео ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_one": {
     "message": "Скрыто: $COUNT$ — похоже на рекламу или превью",
     "placeholders": {

@@ -129,6 +129,8 @@ pending, downloading, processing, completed and failed.
   picture height whose paths name a preview, or which all have the same length); they are listed
   in a folded "N hidden as likely ads or previews" section after the list, which stays open until
   the popup closes. "Select all" ticks the list only.
+  A long feed (1.6.1) lists the video being watched and the 10 newest, newest first, with the older
+  ones folded in "Videos scrolled past (N)"; a tab keeps at most 50 videos.
   Each video shows a preview picture (page poster, the player's current frame, a frame made from
   the file or one segment, or a picture the page declares for the video) instead of the icon;
   DRM streams get only a picture the page gives, and no FFmpeg is used for previews.

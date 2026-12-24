@@ -1128,6 +1128,15 @@
   "detectedOnlyJunk": {
     "message": "Belum ada yang tampak seperti video di halaman ini, hanya iklan atau pratinjau. Putar video yang Anda inginkan."
   },
+  "detectedScrolledPast": {
+    "message": "Video yang sudah dilewati ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_other": {
     "message": "$COUNT$ disembunyikan karena mungkin iklan atau pratinjau",
     "placeholders": {

@@ -1040,6 +1040,18 @@ read the page's data. D is HLS and has all its qualities already.
    - When session storage is nearly full, or a save fails, the remembered lists of pages left go first, then the
      oldest videos; the list being shown is never lost.
    - Tests: a feed of 200 videos and several such tabs; session storage and the time to open the popup, before and after.
+
+   **Done 2026-12-25** (ARCHITECTURE "Long feeds").
+   - A feed is a list whose videos were first asked for at 4 or more moments, each at least 3 s after
+     the one before; no list of sites. A page that loads its videos at once keeps its list.
+   - Order of leaving: the one not asked for the longest. Kept when storage is full: per tab the video
+     being watched, the 10 newest and those with an unfinished download (failed and cancelled ones too:
+     Retry renews the link from the list). "Nearly full" is 80% of Chrome's 10 MB; room is made to 70%.
+   - While the user is at the list no row moves: videos found meanwhile go after the open ones.
+   - Measured in Chrome for Testing with a local feed of 200 videos: session storage of 3 tabs
+     1.46 MB → 0.74 MB; popup open (median of 7) 127 ms → 73 ms in one tab (100 rows → 10 drawn).
+   - Known limits: a tab whose 50 newest videos all arrived within about 10 s is not folded; a page
+     whose videos the user plays one by one, seconds apart, counts as a feed (newest first).
 3. **Reading the page's data.**
    - **3a. The reader.** The script already in the page's world (`record-hook.js`, asleep until
      now) answers one question of the content script: which media links stand beside this `<video>`.

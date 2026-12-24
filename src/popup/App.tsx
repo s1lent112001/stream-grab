@@ -26,6 +26,8 @@ export function App() {
   const [about, setAbout] = useState(false);
   /** Detected tab's "Show" for ads and previews (1.1.0): kept while the popup is open, across its tabs. */
   const [showHidden, setShowHidden] = useState(false);
+  /** Detected tab's "Videos scrolled past" of a feed (1.6.1), kept the same way. */
+  const [showOlder, setShowOlder] = useState(false);
   const tasks = useTasks();
   const { theme, setTheme } = useTheme();
   const activeTasks = tasks?.filter((task) => ACTIVE_TASK_STATUSES.includes(task.status)).length ?? 0;
@@ -77,6 +79,8 @@ export function App() {
               <DetectedPage
                 showHidden={showHidden}
                 onShowHiddenChange={setShowHidden}
+                showOlder={showOlder}
+                onShowOlderChange={setShowOlder}
                 onShowQueue={() => {
                   changeTab('queue');
                 }}

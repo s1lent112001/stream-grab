@@ -39,6 +39,8 @@ export interface DetectionServiceOptions {
    * the popup opens (1.2.4).
    */
   onListChanged?(tabId: number, listed: readonly DetectedStream[]): void;
+  /** Which videos of a tab may not leave its list to make room (1.6.1). */
+  keptStreams?: (tabId: number) => Promise<(stream: DetectedStream) => boolean>;
 }
 
 /**
@@ -77,6 +79,7 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
     inspectSubtitle: (url, context) => inspectSubtitleFile(network, url, context),
     readTextTracks: async (tabId, frameId) => parseTextTracks(await sendToContent(tabId, frameId, 'content/getTextTracks')),
     unansweredRequests: (tabId) => monitor.unanswered(tabId),
+    ...(options.keptStreams ? { keptStreams: options.keptStreams } : {}),
     getTabUrl: async (tabId) => (await chrome.tabs.get(tabId)).url,
     resolvePageInfo: createPageInfoResolver({
       getTab: async (tabId) => {

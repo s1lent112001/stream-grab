@@ -13,6 +13,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   720 x 1280 is "720p", no longer "1280p". The preferred resolution in Settings goes by the same
   number, so it no longer takes a lower quality of an upright video than it should.
 - **A quality without sound** is marked "no sound" in the list of qualities, with a warning under the video.
+- **A long feed** no longer fills the list: the popup shows the video being watched and the 10 newest,
+  newest first; older ones are folded under "Videos scrolled past (N)". "Select all" covers the open
+  list. A tab keeps at most 50 videos (100 before), never giving up the one being watched or one with
+  an unfinished download.
+- **When the browser's session storage is nearly full**, the lists of pages already left are forgotten
+  first, then the oldest videos, instead of a list no longer being saved.
 
 ### Fixed
 

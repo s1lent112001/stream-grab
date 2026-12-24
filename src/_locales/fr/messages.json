@@ -1211,6 +1211,15 @@
   "detectedOnlyJunk": {
     "message": "Rien sur cette page ne ressemble encore à une vidéo, seulement des pubs ou des aperçus. Lancez la vidéo voulue."
   },
+  "detectedScrolledPast": {
+    "message": "Vidéos déjà passées ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_one": {
     "message": "$COUNT$ masqué (sans doute une pub ou un aperçu)",
     "placeholders": {

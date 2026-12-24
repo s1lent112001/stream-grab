@@ -22,6 +22,8 @@ import { stableHash } from '@/shared/utils/hash';
 import type { Logger } from '@/shared/utils/logger';
 import { dedupeKey, fileNameOf, parseHttpUrl, urlShape, withoutByteRange } from '@/shared/utils/url';
 import { involvesBlockedSite, isBlockedUrl } from './blocked-sites';
+import { removable } from './eviction';
+import { FEED_NEWEST } from './feed';
 import { junkMarks } from './junk-filter';
 import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
 import type { ManifestInfo } from './manifest-inspector';
@@ -92,7 +94,7 @@ export interface DetectionLimits {
 }
 
 export const DEFAULT_DETECTION_LIMITS: Readonly<DetectionLimits> = {
-  maxStreamsPerTab: 100,
+  maxStreamsPerTab: 50,
   maxProbesPerPage: 40,
   retryFailedAfterMs: 5_000,
   maxSubtitleFilesPerTab: 8,
@@ -114,6 +116,11 @@ export interface DetectionManagerOptions {
   getTabUrl?: (tabId: number) => Promise<string | undefined>;
   /** The tab's requests by script without an answer (1.6.1): one may be the sound of a picture file. */
   unansweredRequests?: (tabId: number) => UnansweredRequest[];
+  /**
+   * Which videos of a tab may not leave its list to make room (1.6.1): the one being watched, those
+   * with an unfinished download. Asked only when the list is full or session storage is.
+   */
+  keptStreams?: (tabId: number) => Promise<(stream: DetectedStream) => boolean>;
   /** When to ask the player for its cues after a page subtitle file was found (it adds them after loading it). */
   cueCheckDelaysMs?: readonly number[];
   /** Called after a tab's detections were persisted (badge updates); `listStartedAt`: when its page's list started. */
@@ -135,6 +142,15 @@ const MAX_BROUGHT_STREAMS = 3;
 
 /** Streams kept in a remembered page's list (the newest). */
 const MAX_REMEMBERED_STREAMS = 30;
+
+/**
+ * Session storage (1.6.1): Chrome gives all tabs together `QUOTA_BYTES`. Fuller than this share of it,
+ * room is made, until no more than the second share is used.
+ */
+const NEARLY_FULL = 0.8;
+const ROOM_ENOUGH = 0.7;
+/** Making room freed too little: tried again only when this much more is used. */
+const ROOM_RETRY_BYTES = 256 * 1024;
 
 /** A page of the same document the tab left (1.6.0). */
 interface EarlierPage {
@@ -212,6 +228,8 @@ interface TabState {
   pagesChanged: boolean;
   /** Whether a record for this tab exists in the store. */
   persisted: boolean;
+  /** Whether videos beyond the limit are about to leave the list (1.6.1). */
+  trimming: boolean;
   removed: boolean;
 }
 
@@ -313,6 +331,7 @@ export class DetectionManager {
   readonly #resolvePageInfo: DetectionManagerOptions['resolvePageInfo'];
   readonly #getTabUrl: DetectionManagerOptions['getTabUrl'];
   readonly #unansweredRequests: DetectionManagerOptions['unansweredRequests'];
+  readonly #keptStreams: DetectionManagerOptions['keptStreams'];
   readonly #inspectSubtitle: DetectionManagerOptions['inspectSubtitle'];
   readonly #readTextTracks: DetectionManagerOptions['readTextTracks'];
   readonly #cueCheckDelaysMs: readonly number[];
@@ -329,6 +348,11 @@ export class DetectionManager {
   readonly #tabs = new Map<number, Promise<TabState>>();
   readonly #pending = new Set<Promise<unknown>>();
   readonly #saveChains = new Map<number, Promise<void>>();
+  /** Storage used below which room is not made again (1.6.1). */
+  #roomFloor = 0;
+  #makingRoom = false;
+  /** Tabs whose last write failed, with the size of their record (1.6.1). */
+  readonly #unsaved = new Map<TabState, number>();
 
   constructor(options: DetectionManagerOptions) {
     this.#store = options.store;
@@ -336,6 +360,7 @@ export class DetectionManager {
     this.#resolvePageInfo = options.resolvePageInfo;
     this.#getTabUrl = options.getTabUrl;
     this.#unansweredRequests = options.unansweredRequests;
+    this.#keptStreams = options.keptStreams;
     this.#inspectSubtitle = options.inspectSubtitle;
     this.#readTextTracks = options.readTextTracks;
     this.#cueCheckDelaysMs = options.cueCheckDelaysMs ?? [1_000, 3_000, 8_000, 20_000, 60_000];
@@ -473,6 +498,7 @@ export class DetectionManager {
         }
         this.#noteSoundChecks(tab);
         for (const stream of carried) this.#schedulePageInfo(tab, stream.id);
+        this.#trim(tab);
         this.#logger?.debug('The tab moved to another page', { tabId, kind: change.kind, restored: restored !== undefined, carried: carried.length });
         await this.#flushNow(tab);
       })(),
@@ -579,6 +605,7 @@ export class DetectionManager {
           const tab = await state;
           tab.removed = true;
           clearTimeout(tab.flushTimer);
+          this.#unsaved.delete(tab);
         }
         await this.#store.remove(tabId).catch((error: unknown) => {
           this.#logger?.warn('Could not remove tab detections', { tabId, error: errorMessage(error) });
@@ -857,7 +884,6 @@ export class DetectionManager {
     const files = video.files && structuredClone(video.files);
     let stream: DetectedStream | undefined;
     if (video.row) {
-      this.#evictIfFull(tab);
       stream = structuredClone(video.row);
       // The page before gave these, but for the title of the element that plays it, or of its post.
       if (stream.titleFrom === undefined) delete stream.title;
@@ -865,6 +891,7 @@ export class DetectionManager {
       delete stream.durationHint;
       if (tab.pageUrl !== undefined) stream.pageUrl = tab.pageUrl;
       tab.streams.set(stream.id, stream);
+      this.#trim(tab);
       this.#applySubtitles(tab, stream);
       this.#schedulePageInfo(tab, stream.id);
     } else if (files) {
@@ -1261,7 +1288,6 @@ export class DetectionManager {
     evidence: DetectionEvidence,
     inspect = true,
   ): DetectedStream {
-    this.#evictIfFull(tab);
     const stream: DetectedStream = {
       id,
       tabId: tab.tabId,
@@ -1283,6 +1309,7 @@ export class DetectionManager {
     if (protocol === 'progressive' && candidate.progressive) stream.progressive = { ...candidate.progressive };
     if (candidate.subtitles) this.#setDomSubtitles(tab, stream, candidate.subtitles);
     tab.streams.set(id, stream);
+    this.#trim(tab);
     // A new video (on a single-page site, maybe the next one) may bring its own subtitle files.
     tab.subtitleChecks = 0;
     this.#markDirty(tab);
@@ -1291,15 +1318,47 @@ export class DetectionManager {
     return stream;
   }
 
-  #evictIfFull(tab: TabState): void {
-    if (tab.streams.size < this.#limits.maxStreamsPerTab) return;
-    let oldest: DetectedStream | undefined;
-    for (const stream of tab.streams.values()) {
-      if (!oldest || stream.lastSeen < oldest.lastSeen) oldest = stream;
+  /**
+   * At most `maxStreamsPerTab` videos (1.6.1: 50): the least recently asked for leave first, never one
+   * `keptStreams` names, nor the newest found. A moment later, as which video is watched is asked of
+   * the page.
+   */
+  #trim(tab: TabState): void {
+    if (tab.trimming || tab.removed || tab.streams.size <= this.#limits.maxStreamsPerTab) return;
+    tab.trimming = true;
+    const generation = tab.generation;
+    void this.#track(
+      (async () => {
+        const kept = await this.#kept(tab.tabId);
+        if (!this.#isCurrent(tab, generation)) return;
+        const rows = [...tab.streams.values()];
+        const excess = rows.length - this.#limits.maxStreamsPerTab;
+        if (excess > 0) this.#evict(tab, removable(rows, kept, new Set(rows.slice(-1))).slice(0, excess));
+      })().finally(() => {
+        tab.trimming = false;
+        // The tab moved on meanwhile: its new list is looked at on its own.
+        if (!this.#isCurrent(tab, generation)) this.#trim(tab);
+      }),
+    );
+  }
+
+  async #kept(tabId: number): Promise<(stream: DetectedStream) => boolean> {
+    try {
+      return (await this.#keptStreams?.(tabId)) ?? (() => false);
+    } catch (error) {
+      // Which have an unfinished download is not known: nothing leaves this time.
+      this.#logger?.debug('Could not tell which videos to keep', { tabId, error: errorMessage(error) });
+      return () => true;
     }
-    if (!oldest) return;
-    tab.streams.delete(oldest.id);
-    tab.goneStreams = withGoneStreams(tab.goneStreams, [oldest]);
+  }
+
+  /** Videos leave the list to make room; their files are still recognised as theirs. */
+  #evict(tab: TabState, streams: readonly DetectedStream[]): void {
+    if (streams.length === 0) return;
+    for (const stream of streams) tab.streams.delete(stream.id);
+    tab.goneStreams = withGoneStreams(tab.goneStreams, streams);
+    this.#noteSoundChecks(tab);
+    this.#markDirty(tab);
   }
 
   #scheduleInspection(tab: TabState, id: string): void {
@@ -1621,6 +1680,7 @@ export class DetectionManager {
       flushSlow: false,
       pagesChanged: false,
       persisted: stored !== null,
+      trimming: false,
       removed: false,
     };
     // Inspections interrupted by a service-worker restart.
@@ -1802,45 +1862,162 @@ export class DetectionManager {
     const previous = this.#saveChains.get(tab.tabId) ?? Promise.resolve();
     const next = previous.then(async () => {
       if (tab.removed) return;
-      this.#markJunk(tab);
-      const streams = this.#visible(tab);
       // Taken before the write: a change made while it runs is written by the next one.
       const pagesChanged = tab.pagesChanged;
       tab.pagesChanged = false;
-      try {
-        if (streams.length === 0 && tab.subtitleFiles.length === 0 && tab.trackFiles.length === 0 && tab.pages.length === 0) {
-          if (tab.persisted) await this.#store.remove(tab.tabId);
-          tab.persisted = false;
-        } else {
-          const record: StoredTabDetections = {
-            version: 1,
-            tabId: tab.tabId,
-            generation: tab.generation,
-            streams,
-            updatedAt: this.#now(),
-          };
-          if (tab.pageUrl !== undefined) record.pageUrl = tab.pageUrl;
-          // Kept also before any video is found: a player often loads its subtitles first.
-          if (tab.subtitleFiles.length > 0) record.subtitleFiles = tab.subtitleFiles;
-          if (tab.trackFiles.length > 0) record.trackFiles = tab.trackFiles;
-          if (tab.listKey !== undefined) record.listKey = tab.listKey;
-          if (tab.listStartedAt !== undefined) record.listStartedAt = tab.listStartedAt;
-          if (tab.documentStart !== undefined) record.documentStart = tab.documentStart;
-          if (tab.pages.length > 0) record.pages = tab.pages;
-          // A tab first written (or written again after it was emptied) writes its remembered pages too.
-          // Also replaces pages a failed load left in storage (the tab then started without them).
-          await this.#store.save(record, { pages: pagesChanged || !tab.persisted });
-          tab.persisted = true;
-        }
-      } catch (error) {
+      const written = await this.#write(tab, pagesChanged);
+      if (written.failed) {
         if (pagesChanged) tab.pagesChanged = true;
-        this.#logger?.error('Could not save tab detections', { tabId: tab.tabId, error: errorMessage(error) });
+        this.#unsaved.set(tab, written.size);
+        this.#logger?.error('Could not save tab detections', { tabId: tab.tabId, error: errorMessage(written.error) });
+      } else {
+        this.#unsaved.delete(tab);
       }
-      // Also when the write failed (session storage full): the badge follows the list in memory.
-      this.#onTabChanged?.(tab.tabId, streams, tab.listStartedAt);
+      // Session storage full or nearly (1.6.1): room is made beside the saves, which never wait for it.
+      this.#makeRoom();
+      // Also when the write failed: the badge follows the list in memory.
+      this.#onTabChanged?.(tab.tabId, this.#visible(tab), tab.listStartedAt);
     });
     this.#saveChains.set(tab.tabId, next);
     return next;
+  }
+
+  /**
+   * Writes the tab's record as it is now. The record is built and handed to the store without a pause
+   * between, so of two writes of one tab the later one has the newer list.
+   */
+  async #write(tab: TabState, pagesChanged: boolean): Promise<{ failed: boolean; error?: unknown; size: number }> {
+    this.#markJunk(tab);
+    const streams = this.#visible(tab);
+    let size = 0;
+    try {
+      // Closed while room was made: its record must not come back.
+      if (tab.removed) return { failed: false, size };
+      if (streams.length === 0 && tab.subtitleFiles.length === 0 && tab.trackFiles.length === 0 && tab.pages.length === 0) {
+        if (tab.persisted) await this.#store.remove(tab.tabId);
+        tab.persisted = false;
+      } else {
+        const record: StoredTabDetections = {
+          version: 1,
+          tabId: tab.tabId,
+          generation: tab.generation,
+          streams,
+          updatedAt: this.#now(),
+        };
+        if (tab.pageUrl !== undefined) record.pageUrl = tab.pageUrl;
+        // Kept also before any video is found: a player often loads its subtitles first.
+        if (tab.subtitleFiles.length > 0) record.subtitleFiles = tab.subtitleFiles;
+        if (tab.trackFiles.length > 0) record.trackFiles = tab.trackFiles;
+        if (tab.listKey !== undefined) record.listKey = tab.listKey;
+        if (tab.listStartedAt !== undefined) record.listStartedAt = tab.listStartedAt;
+        if (tab.documentStart !== undefined) record.documentStart = tab.documentStart;
+        if (tab.pages.length > 0) record.pages = tab.pages;
+        size = JSON.stringify(record).length;
+        // A tab first written (or written again after it was emptied) writes its remembered pages too.
+        // Also replaces pages a failed load left in storage (the tab then started without them).
+        await this.#store.save(record, { pages: pagesChanged || !tab.persisted });
+        tab.persisted = true;
+      }
+      return { failed: false, size };
+    } catch (error) {
+      return { failed: true, error, size };
+    }
+  }
+
+  // ---------------------------------------------------------- session storage
+
+  /** One pass at a time (1.6.1): a tab that is slow to answer holds back no save. */
+  #makeRoom(): void {
+    if (this.#makingRoom) return;
+    this.#makingRoom = true;
+    void this.#track(
+      this.#freeRoom()
+        .catch((error: unknown) => {
+          this.#logger?.warn('Could not make room in session storage', { error: errorMessage(error) });
+        })
+        .finally(() => {
+          this.#makingRoom = false;
+        }),
+    );
+  }
+
+  /** Nearly full, or a write failed for want of room: the pages left give way first, then the oldest videos. */
+  async #freeRoom(): Promise<void> {
+    const usage = await this.#store.usage();
+    if (!usage) return;
+    const nearly = usage.used > usage.quota * NEARLY_FULL && usage.used >= this.#roomFloor;
+    // A write that failed with room to spare failed for another reason: nothing is given up for it.
+    const failed = this.#unsaved.size > 0 && usage.used + this.#unsavedBytes() > usage.quota * ROOM_ENOUGH;
+    if (!nearly && !failed) return;
+    await this.#dropRememberedPages();
+    await this.#saveUnsaved();
+    const after = await this.#store.usage();
+    if (!after) return;
+    if (this.#unsaved.size > 0 || after.used > after.quota * NEARLY_FULL) {
+      await this.#dropOldVideos(after.used + this.#unsavedBytes() - after.quota * ROOM_ENOUGH);
+      await this.#saveUnsaved();
+    }
+    const left = await this.#store.usage();
+    // What may not leave fills it: not tried again at every write.
+    this.#roomFloor = left && left.used > left.quota * NEARLY_FULL ? left.used + ROOM_RETRY_BYTES : 0;
+  }
+
+  #unsavedBytes(): number {
+    return [...this.#unsaved.values()].reduce((sum, size) => sum + size, 0);
+  }
+
+  async #saveUnsaved(): Promise<void> {
+    await Promise.all([...this.#unsaved.keys()].map((tab) => this.#flushNow(tab)));
+  }
+
+  /** The remembered lists of the pages every tab left are forgotten (Back then finds nothing kept). */
+  async #dropRememberedPages(): Promise<void> {
+    for (const state of this.#tabs.values()) {
+      const tab = await state;
+      tab.pages = [];
+      tab.pagesChanged = false;
+    }
+    await this.#store.removeAllPages();
+  }
+
+  /**
+   * The oldest videos of all tabs leave their lists, `need` bytes of them. Each list keeps the video
+   * being watched, its `FEED_NEWEST` newest and those with an unfinished download.
+   */
+  async #dropOldVideos(need: number): Promise<void> {
+    if (need <= 0) return;
+    const tabIds = new Set([...(await this.#store.tabIds()), ...this.#tabs.keys()]);
+    // What takes time first, all tabs at once; the lists are then read and cut without a pause.
+    const asked = await Promise.all(
+      [...tabIds].map(async (tabId) => {
+        const tab = await this.#tab(tabId);
+        const { generation } = tab;
+        return { tab, generation, kept: await this.#kept(tabId) };
+      }),
+    );
+    const rows: { tab: TabState; stream: DetectedStream }[] = [];
+    for (const { tab, generation, kept } of asked) {
+      // A tab that moved on meanwhile has another list, not asked about.
+      if (!this.#isCurrent(tab, generation)) continue;
+      // The newest found, and the newest the list shows while ads and previews are hidden.
+      const found = this.#visible(tab);
+      const newest = new Set([...found.slice(-FEED_NEWEST), ...found.filter((stream) => stream.hidden === undefined).slice(-FEED_NEWEST)]);
+      for (const stream of removable(found, kept, newest)) rows.push({ tab, stream });
+    }
+    rows.sort((a, b) => a.stream.lastSeen - b.stream.lastSeen);
+    const leaving = new Map<TabState, DetectedStream[]>();
+    let left = need;
+    for (const { tab, stream } of rows) {
+      if (left <= 0) break;
+      left -= JSON.stringify(stream).length;
+      const of = leaving.get(tab);
+      if (of) of.push(stream);
+      else leaving.set(tab, [stream]);
+    }
+    if (leaving.size === 0) return;
+    for (const [tab, streams] of leaving) this.#evict(tab, streams);
+    this.#logger?.warn('Session storage is nearly full: old videos left the lists', { count: [...leaving.values()].flat().length });
+    await Promise.all([...leaving.keys()].map((tab) => this.#flushNow(tab)));
   }
 
   #track<T>(promise: Promise<T>): Promise<T> {

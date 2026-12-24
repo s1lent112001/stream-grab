@@ -1465,6 +1465,16 @@
     "message": "Nothing on this page looks like a video yet, only ads or previews. Play the video you want.",
     "description": "Text above the folded list of hidden items when the page only has ads or previews."
   },
+  "detectedScrolledPast": {
+    "message": "Videos scrolled past ($COUNT$)",
+    "description": "Button of a long feed that unfolds the older videos of the list. The count is shown in bold.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_one": {
     "message": "$COUNT$ hidden as likely an ad or a preview",
     "description": "Button that unfolds the videos the junk filter hid. Singular form. The count is shown in bold.",

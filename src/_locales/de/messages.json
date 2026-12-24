@@ -1211,6 +1211,15 @@
   "detectedOnlyJunk": {
     "message": "Noch sieht nichts auf dieser Seite wie ein Video aus, nur Werbung oder Vorschauen. Spielen Sie das gewünschte Video ab."
   },
+  "detectedScrolledPast": {
+    "message": "Weggescrollte Videos ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "12"
+      }
+    }
+  },
   "detectedHidden_one": {
     "message": "$COUNT$ ausgeblendet, wohl Werbung oder Vorschau",
     "placeholders": {
