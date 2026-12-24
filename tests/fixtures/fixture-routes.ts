@@ -95,6 +95,7 @@ const DASH = 'application/dash+xml';
  * `previews`: the preview pages (createPreviewRouter, 1.2.0); without it /previews* answers 404.
  * `recordings`: the recording pages (createRecordRouter, 1.3.0); without it /record* answers 404.
  * `scriptFiles`: files loaded by script (createScriptFilesRouter, 1.6.0); without it /files/script* answers 404.
+ * `pageData`: files named by the page's own data (createPageDataRouter, 1.6.1, needs HTTPS); without it /files/data* answers 404.
  */
 export function createFixtureRouter(
   files: FixtureFiles,
@@ -103,6 +104,7 @@ export function createFixtureRouter(
   previews: (pathname: string, request?: DemoRequest) => FixtureResponse | undefined = () => undefined,
   recordings: (pathname: string, request?: DemoRequest) => FixtureResponse | undefined = () => undefined,
   scriptFiles: (pathname: string, request?: DemoRequest) => FixtureResponse | undefined = () => undefined,
+  pageData: (pathname: string, request?: DemoRequest) => FixtureResponse | undefined = () => undefined,
 ): (pathname: string, request?: DemoRequest) => FixtureResponse {
   const ok = (contentType: string, body: string | Uint8Array<ArrayBuffer>): FixtureResponse => ({ status: 200, contentType, body });
   const notFound: FixtureResponse = { status: 404, contentType: 'text/plain', body: 'not found' };
@@ -111,6 +113,7 @@ export function createFixtureRouter(
     if (pathname === '/download') return files.downloadPage ? ok('text/html; charset=utf-8', files.downloadPage()) : notFound;
     if (pathname === '/download/streams.json') return ok('application/json', JSON.stringify(DOWNLOAD_STREAMS));
     if (pathname.startsWith('/download/')) return downloads(pathname, request) ?? notFound;
+    if (pathname === '/files/data' || pathname.startsWith('/files/data-media/')) return pageData(pathname, request) ?? notFound;
     if (pathname === '/files/script' || pathname.startsWith('/files/script/')) return scriptFiles(pathname, request) ?? notFound;
     if (pathname === '/files' || pathname.startsWith('/files/')) return progressive(pathname, request) ?? notFound;
     if (pathname === '/previews' || pathname.startsWith('/previews/')) return previews(pathname, request) ?? notFound;

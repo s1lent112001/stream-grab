@@ -108,7 +108,7 @@ Version 0.4.0 (storage and housekeeping) in four phases:
   turn transport failures and remote errors into `StreamGrabError`s with a code.
 - `runtime.sendMessage` reaches every extension context, hence the `target` field.
 - Payloads from content scripts originate in a renderer running untrusted page code. Handlers
-  validate payloads at runtime (`parseDomSources`, `parseFrameMetadata`), take the tab/frame from
+  validate payloads at runtime (`parseDomSources`, `parseFrameMetadata`, `parsePageFilesReport`), take the tab/frame from
   the browser-provided `sender`, never from the payload, and refuse popup-only messages
   (`detections/*`) from content scripts.
 
@@ -785,6 +785,7 @@ supports only `<6.1` today.
 | Download tasks and progress  | `chrome.storage.local`    | Popup can render them while the SW sleeps; survive restarts   |
 | Task request context         | `chrome.storage.session`  | Referer/Origin per task; sensitive, so never written to disk  |
 | Detections per tab           | `chrome.storage.session`  | Survives SW restarts, never hits disk, cleared with browser; at most 50 per tab (1.6.1, see *Long feeds*) |
+| Files named by the page (1.6.1) | `chrome.storage.session` | Checked links of the page's own data, 10 videos per tab; cleared with the page |
 | Request context headers      | `chrome.storage.session`  | Same; sensitive, so never persisted                           |
 | Segment bytes                | IndexedDB (offscreen doc) | Large binary data in 8 MiB Blob parts; never all in RAM; deleted on cancel/remove; kept by failed tasks for Retry |
 | Segment completion markers   | IndexedDB                 | A segment is complete only with its marker; resume reuses exactly those |
@@ -1365,6 +1366,41 @@ of caption at most). The file name follows from the title as always.
   and shown) and those with an unfinished download. A write that fails with room to spare costs
   nothing. When what must stay alone is above 80%, room is not made again until 256 KiB more is used.
 
+**The page's own data** (1.6.1, Phase 3a). A page built with a component library keeps what it told its
+player in properties of the elements around the `<video>`: the other qualities, the sound, sometimes a
+DASH manifest as text. Nothing in the popup uses it yet.
+
+- **Asking.** `record-hook.js`, already in the page's world, answers one question: which media links stand
+  beside this `<video>` (`content/page-files/channel.ts`). The question is an event on the element, under a
+  random name agreed at `document_start` with the bridge; the answer comes back in the same call.
+  It wraps nothing. `watchPageFiles` asks once per video and element, 1 s after it plays (200 times a page at most);
+  the popup asks once per opening, for the videos on screen (`detections/readPage`).
+- **Reading** (`reader.ts`). Up to 9 elements up, own data properties only, plain objects and arrays only: no
+  getter is called and no class instance entered; a proxy may see the reading, but nothing it throws reaches
+  the page. Limits: 5,000 objects, 10 deep, 100 items a list, 25 ms.
+  A list counts as the files of one video when its items hold links and differ in size, bitrate or codec, but not in
+  length or shape. No site and no single site's field name is written down.
+- **Checking** (`core/detection/page-files.ts`, in the service worker). The answer is the page's word: another script of the page could give
+  it too. Its shape and sizes are validated (`parsePageFilesReport`), tab, frame and origin are the
+  browser's. A group of links counts only when it holds a file this frame loaded, of the
+  length that was played; groups that also hold a file of another length are dropped. Other links must be HTTPS, without
+  credentials, and on the very host of the file that vouches or, on the default port, one of its registrable domain
+  (`core/network/site.ts`, `tldts` with the private part of the Public Suffix List and further shared
+  hosts). An address, a local name or an unknown suffix counts as that exact host only.
+- **Cookies.** `PageFile.cookies` is set only for links of the page's own site. What may be asked for, and how,
+  is written at `PageFile`: no cookies without it, no redirect followed, nothing offered before its
+  first bytes are media of the video's length.
+- **Manifests** (`page-manifest.ts`). Not the DASH parser: text a page wrote can keep that busy for minutes, and
+  the service worker with it. One pass over the tags takes the single files of a static manifest with one period;
+  comments, a DTD, segment templates or lists, and encryption end it without files.
+- **Keeping.** `detectionPageFiles:<tabId>` in session storage, apart from the list, so a change of one does not
+  write the other: the 10 newest answers, 24 files each, 40,000 characters each and 200,000 a tab. A
+  fuller answer is kept for 10 minutes against a poorer one. They leave with the page, and first of all when
+  storage is nearly full. `DetectionManager.getPageFiles(tabId, streamId)` gives those of a listed video.
+- **Measured** (Chrome for Testing 157): 0.4 ms for a list of 14 files, 6 ms beside a heavy player (3,400 objects);
+  1.6 ms and 25 ms with the CPU slowed four times. One object of 200,000 properties takes 21 ms (about 120 ms slowed):
+  listing its names cannot be cut short. The largest answers the checks let through keep the service worker busy for about 0.1 s.
+
 Download of a file with sound (or without any to add) is the progressive path above: a server that
 wants the page's cookie and Referer refuses Chrome's own download, and the engine fetches the file
 with both. A picture file with its sound file is a task of protocol `files` (`TASK_PROTOCOLS`, never a
@@ -1377,7 +1413,9 @@ other files, 1.4.0).
 
 Testing: `script-files.test.ts` (unit: the manager's rules and the grouping; integration: the fixture site's
 `/files/script` pages through the real classifier, inspectors and adapters), `media-head.test.ts`,
-`file-inspector.test.ts`, `post-text.test.ts`, and end-to-end scenarios on the same pages.
+`file-inspector.test.ts`, `post-text.test.ts`, and end-to-end scenarios on the same pages. The page's own data:
+`page-reader.test.ts`, `page-files*.test.ts`, `site.test.ts`, and `page-files.e2e.ts` on `/files/data` over HTTPS (a
+certificate made for each run, hosts mapped to this machine).
 
 ### Merge fixes (v0.3.0)
 

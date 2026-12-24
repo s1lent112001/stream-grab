@@ -1062,13 +1062,32 @@ read the page's data. D is HLS and has all its qualities already.
      this tab really loaded; other links are used only on the hosts of that file or its registrable
      domain, over HTTPS; sizes and counts are limited. Otherwise a page could have the extension
      send requests with the cookies of another site. Privacy text and store answers are checked.
+
+     **Done 2026-12-25** (ARCHITECTURE "The page's own data"). Nothing is shown in the popup yet.
+     - Checked signed out on the live pages, against the files the tab loaded: A, 3 to 7 files a video (the
+       one-video page: 4 pictures up to 1080p and 2 sounds); B, 22 to 24, up to 2160p, with the sound; C, 7 to 9 pictures
+       and the sound, from the manifest. Every answer kept was vouched for by a file the tab had loaded.
+     - Cost in the page: A 2 to 8 ms a video, C 2 to 5 ms, B 10 to 22 ms, 25 ms at most (then it stops). An
+       answer takes 3 to 6 KB of session storage on A, 25 to 27 KB on B, 9 to 11 KB on C.
+     - "The registrable domain" needs the Public Suffix List: new dependency `tldts` (MIT). Hosts that many
+       parties share (list and own additions) count as themselves only.
+     - Cookies are allowed only for links of the page's own site; B's and C's servers are another site, so their
+       links are to be asked for without.
+     - A manifest found in a page does not go through the DASH parser, which a hostile one can keep
+       busy for minutes: a small scan takes its single files. Manifests with segment lists or
+       templates, several periods or encryption are left out.
+     - Only plain objects and lists are entered, so data kept in class instances is not found. A getter is never called.
+     - Known limits: one object with 200,000 properties takes 21 ms, about 120 ms on a slow computer (listing its names cannot be
+       cut short); a list of other videos that names no lengths may still pass for qualities, which the length check of 3b finds.
    - **3b. From data to qualities.** The files of one answer are one video: the strongest sign in
      `groupVideoFiles`, before the id and the moment. A file the player did not load is
      read (its first 64 KB) before it is offered: tracks, picture size, and a length equal to the
      video's. Only for the video being watched and for rows the popup shows, few at a time, so a
      feed does not cost hundreds of requests. One entry per height and codec (B names 14 encodings).
-     A manifest as text goes through the DASH parser. The two rows of one video in two encodings
+     A manifest as text has already become files in 3a. The two rows of one video in two encodings
      (known limit of 1.6.0) become one. Links that expired are read again from the page on Retry.
+     To settle first: the requests made today send cookies and follow redirects, and so does Chrome's own
+     download. A link of the page's data may do neither (`PageFile` in `core/models/page-files.ts`).
 4. **Regression and release.** Other bugs found while testing any phase are fixed in this version; a large one is discussed first. Unit and fixture tests for each shape of data (lists, separate sound
    list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
    without React; check, e2e on the newest Chrome and Chrome 116. By hand: A, B and C signed out, E by the owner,

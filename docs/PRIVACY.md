@@ -1,6 +1,6 @@
 # StreamGrab privacy policy
 
-Last updated: 23 December 2026 (StreamGrab 1.6.0)
+Last updated: 25 December 2026 (StreamGrab 1.6.1)
 
 StreamGrab is a browser extension that saves the videos a web page plays. It runs entirely in
 your browser. It has no server, no account and no analytics, and **it does not collect, sell or
@@ -23,9 +23,16 @@ share any data about you**.
   loads and when it moves to another address without loading a new page (Back, Forward, a site
   that changes pages itself), and when you last clicked or pressed a key there, only to tell
   which videos belong to which page. It does not read what you type or click, and it never runs code from the page.
+- **The page's own data beside a playing video.** Many pages keep the links to the other
+  qualities and the sound of a video in the data of the page elements around the player. When a video
+  plays, and when you open the popup, a script that runs in the page's own context looks through that
+  data, only around the video and only for links to media files, with their size, quality and length.
+  It changes nothing in the page. The extension keeps only links that belong to a video the page really loaded, on
+  the servers of that video; everything else is thrown away. They are kept with the tab's
+  detected videos.
 - **A recorder script in the page, only when you press Record.** Two more content scripts are
   declared in the manifest: one runs in the page's own context and one relays to the extension.
-  They do nothing and read nothing until you press "Record from the page" for a video: that
+  Apart from reading the data described above, they do nothing until you press "Record from the page" for a video: that
   writes a one-time mark (which video, optional times) in the page's `sessionStorage` and
   reloads the page. For that one load the script wraps the page's media buffers
   (`MediaSource`, `SourceBuffer`) and passes the video data the player receives to the
@@ -39,7 +46,7 @@ videos.
 
 Everything stays on your computer, in the extension's own storage in your Chrome profile:
 
-- the videos detected in each open tab (cleared when the tab closes or the browser restarts),
+- the videos detected in each open tab, with the links to their files (cleared when the tab closes or the browser restarts),
 - your download tasks and the downloaded parts of each video, until the video is saved or you
   remove the task (a recording keeps the data the player received the same way, until it is
   saved or removed),
@@ -89,7 +96,7 @@ Each permission the extension asks for, and why:
 | `notifications` | Tells you when a video is saved or a download fails. |
 | Host access to `http://*/*` and `https://*/*` | Any site can play a video: the extension must see a page's media requests and fetch the video from the site that hosts it. |
 | Content script on http(s) pages | Reads the page title, the page's video, source and track elements, and the author and caption shown with a video, so detected videos get a name, a duration and the right subtitles, and notices when the page moves to another address without loading, so each page lists its own videos. It never runs page code and is not injected on YouTube. |
-| Recorder content scripts (no extra permission) | Declared in the manifest like the content script above, so they need only the host access already listed. Dormant until you press Record; then they pass the video data of that one page load to the extension. Not injected on YouTube; DRM-protected videos are refused. |
+| Recorder content scripts (no extra permission) | Declared in the manifest like the content script above, so they need only the host access already listed. They read the media links the page keeps beside a playing video, and change nothing in the page until you press Record; then they pass the video data of that one page load to the extension. Not injected on YouTube; DRM-protected videos are refused. |
 
 ## Children
 

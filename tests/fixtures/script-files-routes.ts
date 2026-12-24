@@ -210,7 +210,7 @@ main.mp4
 const VTT = 'WEBVTT\n\n00:00.000 --> 00:01.000\nHello\n';
 
 /** A track file whose header (`mvex/mehd`) names another length. */
-function feedTrack(file: Uint8Array, seconds: number): Uint8Array<ArrayBuffer> {
+export function feedTrack(file: Uint8Array, seconds: number): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(file);
   const mehd = Buffer.from(out.buffer).indexOf('mehd');
   new DataView(out.buffer).setUint32(mehd + 8, seconds * 1000);

@@ -150,5 +150,5 @@ own name and icon. See [TRADEMARK.md](TRADEMARK.md).
 
 Bundled third-party components keep their own licenses: FFmpeg.wasm (`@ffmpeg/core`) is
 GPL-2.0-or-later, `m3u8-parser` and `mpd-parser` are Apache-2.0, and React, `@xmldom/xmldom` and
-the other runtime dependencies are MIT. The popup font, Bricolage Grotesque, is under the SIL Open
+the other runtime dependencies are MIT (`tldts` contains the Public Suffix List, MPL-2.0). The popup font, Bricolage Grotesque, is under the SIL Open
 Font License 1.1 ([public/fonts/OFL.txt](public/fonts/OFL.txt), shipped as `fonts/OFL.txt`).

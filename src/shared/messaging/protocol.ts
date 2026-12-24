@@ -2,6 +2,7 @@ import type { StartDownloadsResult } from '@/core/download/task-service';
 import type { DownloadRequest, EngineReport, EngineWork, MediaReport, SaveRequest, TaskSource } from '@/core/models/download-task';
 import type { PreviewMakeRequest, PreviewMakeResult } from '@/core/preview/preview-job';
 import type { PageChange, PlayerStart } from '@/shared/types/page-change';
+import type { PageFilesReport } from '@/shared/types/page-files';
 import type { DomSource, FrameMetadata, PlayedFrameReport, PlayerFrameRequest, PlayerFrameResult } from '@/shared/types/page-metadata';
 import type { RecordingStartRequest } from '@/core/recording/recording-arm';
 import type { RecordableVideo } from '@/core/recording/recordable-videos';
@@ -52,6 +53,8 @@ export type BackgroundContract = {
   'detections/clear': Exchange<{ tabId: number }, undefined>;
   /** Popup (1.6.0): which listed video of the tab is being watched; absent when nothing says so for sure. */
   'detections/watched': Exchange<{ tabId: number }, { streamId?: string }>;
+  /** Popup, once it opens (1.6.1): read what the tab's page keeps beside the videos it shows; answered once that is checked. */
+  'detections/readPage': Exchange<{ tabId: number }, undefined>;
   /** Content script: manifest URLs referenced by <video>/<source> elements (validated by the receiver). */
   'content/domSources': Exchange<{ sources: DomSource[] }, undefined>;
   /** Content script (top frame, 1.2.1): the tab moved to another page without loading a new document. */
@@ -60,6 +63,8 @@ export type BackgroundContract = {
   'content/playerStarted': Exchange<PlayerStart, undefined>;
   /** Content script (1.2.4): a frame a `<video>` showed as it played, for the preview of its stream. */
   'content/playedFrame': Exchange<PlayedFrameReport, undefined>;
+  /** Content script (1.6.1): the media links the page keeps in its own data beside a `<video>`. */
+  'content/pageFiles': Exchange<PageFilesReport, undefined>;
   /** Popup: queue downloads; each request succeeds or fails on its own. */
   'downloads/start': Exchange<{ requests: DownloadRequest[] }, StartDownloadsResult>;
   /** Popup: remove tasks that are not running. */
@@ -118,6 +123,8 @@ export type ContentContract = {
   'content/getTextTracks': Exchange<undefined, { tracks: PageTextTrack[] }>;
   /** A small picture of what one of the frame's <video> elements shows now (1.2.0 previews). */
   'content/getPlayerFrame': Exchange<PlayerFrameRequest, PlayerFrameResult>;
+  /** Reads what the page keeps beside the videos on the screen (1.6.1), and sends it as `content/pageFiles` before it answers. */
+  'content/readPageFiles': Exchange<undefined, undefined>;
   /** Writes the mark that arms the player hook of the frame's next load (1.3.0 recording); the tab reloads next. */
   'content/armRecording': Exchange<ArmRecordingRequest, { armed: true }>;
 };

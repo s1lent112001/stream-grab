@@ -20,6 +20,7 @@ import {
   type TrackFile,
   type VariantSummary,
 } from '@/core/models/detected-stream';
+import { parseStoredPageFiles, type PageFiles } from '@/core/models/page-files';
 import type { SessionArea } from '@/shared/storage/storage-area';
 import { isOneOf, isRecord } from '@/shared/utils/guards';
 import { parseHttpUrl } from '@/shared/utils/url';
@@ -52,6 +53,11 @@ export interface StoredTabDetections {
    * Stored under `detectionPagesKey` (1.4.0), not in the record.
    */
   pages?: StoredPage[];
+  /**
+   * What the page's own data says about the videos its players show (1.6.1), checked. Stored under
+   * `detectionPageFilesKey`, not in the record: the popup does not read it, and it is large.
+   */
+  pageFiles?: PageFiles[];
   updatedAt: number;
 }
 
@@ -88,19 +94,26 @@ export function detectionPagesKey(tabId: number): string {
   return `${DETECTION_PAGES_KEY_PREFIX}${tabId}`;
 }
 
+/** What the page's own data says about its videos (1.6.1): a key of its own, like the remembered pages. */
+export const DETECTION_PAGE_FILES_KEY_PREFIX = 'detectionPageFiles:';
+
+export function detectionPageFilesKey(tabId: number): string {
+  return `${DETECTION_PAGE_FILES_KEY_PREFIX}${tabId}`;
+}
+
 export interface DetectionStore {
-  /** The tab's record with its remembered pages. */
+  /** The tab's record with its remembered pages and its page's data. */
   load(tabId: number): Promise<StoredTabDetections | null>;
   /** The records of several tabs in one read, without their remembered pages (1.4.0). */
   loadMany(tabIds: readonly number[]): Promise<StoredTabDetections[]>;
-  /** Writes the record; its remembered pages (`data.pages`, none when absent) only when `pages` is true. */
-  save(data: StoredTabDetections, options?: { pages?: boolean }): Promise<void>;
+  /** Writes the record; its remembered pages and its page's data (none when absent) only when `pages` or `pageFiles` is true. */
+  save(data: StoredTabDetections, options?: { pages?: boolean; pageFiles?: boolean }): Promise<void>;
   remove(tabId: number): Promise<void>;
   /** How much of the storage is used (1.6.1); undefined when it does not tell. */
   usage(): Promise<{ used: number; quota: number } | undefined>;
   /** The tabs that have a record (1.6.1). */
   tabIds(): Promise<number[]>;
-  /** Removes the remembered pages of every tab (1.6.1). */
+  /** Removes the remembered pages and the page's data of every tab (1.6.1). */
   removeAllPages(): Promise<void>;
 }
 
@@ -114,11 +127,14 @@ export class SessionDetectionStore implements DetectionStore {
   async load(tabId: number): Promise<StoredTabDetections | null> {
     const key = detectionStorageKey(tabId);
     const pagesKey = detectionPagesKey(tabId);
-    const items = await this.#area.get([key, pagesKey]);
+    const filesKey = detectionPageFilesKey(tabId);
+    const items = await this.#area.get([key, pagesKey, filesKey]);
     const data = parseStoredTabDetections(items[key]);
     if (data === null) return null;
     const pages = parseStoredPages(isRecord(items[pagesKey]) ? items[pagesKey]['pages'] : undefined);
     if (pages.length > 0) data.pages = pages;
+    const pageFiles = parseStoredPageFiles(isRecord(items[filesKey]) ? items[filesKey]['pageFiles'] : undefined);
+    if (pageFiles.length > 0) data.pageFiles = pageFiles;
     return data;
   }
 
@@ -130,15 +146,16 @@ export class SessionDetectionStore implements DetectionStore {
       .filter((data) => data !== null);
   }
 
-  save(data: StoredTabDetections, options: { pages?: boolean } = {}): Promise<void> {
-    const { pages, ...record } = data;
+  save(data: StoredTabDetections, options: { pages?: boolean; pageFiles?: boolean } = {}): Promise<void> {
+    const { pages, pageFiles, ...record } = data;
     const items: Record<string, unknown> = { [detectionStorageKey(data.tabId)]: record };
     if (options.pages === true) items[detectionPagesKey(data.tabId)] = { version: 1, pages: pages ?? [] };
+    if (options.pageFiles === true) items[detectionPageFilesKey(data.tabId)] = { version: 1, pageFiles: pageFiles ?? [] };
     return this.#area.set(items);
   }
 
   remove(tabId: number): Promise<void> {
-    return this.#area.remove([detectionStorageKey(tabId), detectionPagesKey(tabId)]);
+    return this.#area.remove([detectionStorageKey(tabId), detectionPagesKey(tabId), detectionPageFilesKey(tabId)]);
   }
 
   async usage(): Promise<{ used: number; quota: number } | undefined> {
@@ -152,7 +169,7 @@ export class SessionDetectionStore implements DetectionStore {
   }
 
   async removeAllPages(): Promise<void> {
-    const keys = await this.#keys(DETECTION_PAGES_KEY_PREFIX);
+    const keys = [...(await this.#keys(DETECTION_PAGES_KEY_PREFIX)), ...(await this.#keys(DETECTION_PAGE_FILES_KEY_PREFIX))];
     if (keys.length > 0) await this.#area.remove(keys);
   }
 

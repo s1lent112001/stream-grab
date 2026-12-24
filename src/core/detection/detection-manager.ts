@@ -25,6 +25,8 @@ import { involvesBlockedSite, isBlockedUrl } from './blocked-sites';
 import { removable } from './eviction';
 import { FEED_NEWEST } from './feed';
 import { junkMarks } from './junk-filter';
+import type { PageFiles } from '@/core/models/page-files';
+import { checkPageFiles, pageFilesOf, withPageFiles, type LoadedFile } from './page-files';
 import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
 import type { ManifestInfo } from './manifest-inspector';
 import { lengthApart, mayPlay } from './player-match';
@@ -34,6 +36,7 @@ import { fileOfVariant, groupVideoFiles, isFile, hasPicture, hasSound, isLikelyH
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
 import { pageKey, type PageChange, type PlayerStart } from '@/shared/types/page-change';
+import type { PageFilesReport } from '@/shared/types/page-files';
 import type { PageCue, PageTextTrack } from '@/shared/types/text-tracks';
 
 /** A possible manifest or progressive file observed in a tab (network request or DOM element). */
@@ -226,6 +229,9 @@ interface TabState {
   flushSlow: boolean;
   /** Whether `pages` changed since they were last written (they have their own storage key, 1.4.0). */
   pagesChanged: boolean;
+  /** What the page's own data says about its videos (1.6.1), oldest first; its own storage key too. */
+  pageFiles: PageFiles[];
+  pageFilesChanged: boolean;
   /** Whether a record for this tab exists in the store. */
   persisted: boolean;
   /** Whether videos beyond the limit are about to leave the list (1.6.1). */
@@ -460,6 +466,8 @@ export class DetectionManager {
           tab.pages = tab.pages.filter((page) => page !== restored);
           tab.pagesChanged = true;
         }
+        // Read since the change started: a feed's next video plays a moment before its page is opened.
+        const carriedAnswers = tab.pageFiles.filter((answer) => answer.at >= change.at);
         const carriedTracks = tab.trackFiles.filter((file) => file.lastSeen >= change.at);
         const left: EarlierPage = { checks: tab.script, files: tab.trackFiles.filter((file) => file.lastSeen < change.at), removed: tab.removedFiles };
         // Of this document only: a new one, or one back from the back/forward cache, loaded none of it.
@@ -470,6 +478,7 @@ export class DetectionManager {
         tab.listStartedAt = change.at;
         tab.subtitleSeen = seen;
         tab.trackFiles = carriedTracks;
+        tab.pageFiles = carriedAnswers;
         if (change.kind === 'load') {
           tab.goneStreams = [];
           tab.documentStart = change.at;
@@ -538,6 +547,58 @@ export class DetectionManager {
         if (brought.length > 0) this.#logger?.debug('Listed what plays here from a page before', { tabId, count: brought.length });
       })(),
     );
+  }
+
+  /**
+   * What a frame's page keeps in its own data beside its players (1.6.1), read at `report.at`. `origin`:
+   * the frame's, from the browser. Kept once checked (page-files.ts), while the tab shows that page.
+   */
+  notePageFiles(tabId: number, frameId: number, origin: string | undefined, report: PageFilesReport): Promise<void> {
+    return this.#track(
+      (async () => {
+        const tab = await this.#tab(tabId);
+        const generation = tab.generation;
+        const left = (): boolean => !this.#belongs(tab, generation, report.at);
+        if (report.videos.length === 0 || left() || isBlockedUrl(origin) || (await this.#onBlockedPage(tab))) return;
+        // The file a player plays may still be in its check.
+        await Promise.allSettled([tab.script.settled(), ...tab.earlier.map((page) => page.checks.settled())]);
+        if (left()) return;
+        const loaded = this.#loadedFiles(tab);
+        for (const video of report.videos) {
+          const found = checkPageFiles(video, { frameId, at: report.at, origin }, loaded);
+          if (!found) continue;
+          tab.pageFiles = withPageFiles(tab.pageFiles, found);
+          tab.pageFilesChanged = true;
+          this.#markDirty(tab);
+          this.#logger?.debug('The page names the files of a video', { tabId, files: found.files.length });
+        }
+      })(),
+    );
+  }
+
+  /** What the page's own data says about a listed video (1.6.1): a copy, or undefined. Checked, but see `PageFile.cookies`. */
+  async getPageFiles(tabId: number, streamId: string): Promise<PageFiles | undefined> {
+    const tab = await this.#tab(tabId);
+    const stream = tab.streams.get(streamId);
+    if (!stream) return undefined;
+    const found = pageFilesOf(tab.pageFiles, [stream.dedupeKey, ...(stream.childKeys ?? [])], stream.frameId);
+    return found && structuredClone(found);
+  }
+
+  /** The media files this document really loaded, for this page or one before it: a feed loads the next videos ahead. */
+  #loadedFiles(tab: TabState): LoadedFile[] {
+    const since = tab.documentStart ?? Number.POSITIVE_INFINITY;
+    const rows = [...tab.streams.values(), ...tab.pages.flatMap((page) => page.streams).filter((stream) => stream.firstSeen >= since)];
+    return [
+      ...tab.trackFiles,
+      ...tab.earlier.flatMap((page) => page.files),
+      ...rows.flatMap((row): LoadedFile[] => {
+        if (row.files) return row.files;
+        // A file of a media element: seen on the network, not only named by the element.
+        const seen = row.status === 'ready' && row.evidence.some((evidence) => evidence !== 'dom');
+        return row.progressive && seen ? [{ key: row.dedupeKey, url: row.url, frameId: row.frameId, info: row.progressive }] : [];
+      }),
+    ];
   }
 
   /** User action: clear the list (removed items may reappear if the page loads them again). */
@@ -1679,6 +1740,8 @@ export class DetectionManager {
       flushTimer: undefined,
       flushSlow: false,
       pagesChanged: false,
+      pageFiles: stored?.pageFiles ?? [],
+      pageFilesChanged: false,
       persisted: stored !== null,
       trimming: false,
       removed: false,
@@ -1774,6 +1837,8 @@ export class DetectionManager {
     tab.script = new ScriptFileChecks();
     tab.trackFiles = [];
     tab.removedFiles = [];
+    if (tab.pageFiles.length > 0) tab.pageFilesChanged = true;
+    tab.pageFiles = [];
     tab.inspecting = new Map();
   }
 
@@ -1865,9 +1930,12 @@ export class DetectionManager {
       // Taken before the write: a change made while it runs is written by the next one.
       const pagesChanged = tab.pagesChanged;
       tab.pagesChanged = false;
-      const written = await this.#write(tab, pagesChanged);
+      const pageFilesChanged = tab.pageFilesChanged;
+      tab.pageFilesChanged = false;
+      const written = await this.#write(tab, pagesChanged, pageFilesChanged);
       if (written.failed) {
         if (pagesChanged) tab.pagesChanged = true;
+        if (pageFilesChanged) tab.pageFilesChanged = true;
         this.#unsaved.set(tab, written.size);
         this.#logger?.error('Could not save tab detections', { tabId: tab.tabId, error: errorMessage(written.error) });
       } else {
@@ -1886,7 +1954,7 @@ export class DetectionManager {
    * Writes the tab's record as it is now. The record is built and handed to the store without a pause
    * between, so of two writes of one tab the later one has the newer list.
    */
-  async #write(tab: TabState, pagesChanged: boolean): Promise<{ failed: boolean; error?: unknown; size: number }> {
+  async #write(tab: TabState, pagesChanged: boolean, pageFilesChanged: boolean): Promise<{ failed: boolean; error?: unknown; size: number }> {
     this.#markJunk(tab);
     const streams = this.#visible(tab);
     let size = 0;
@@ -1912,10 +1980,11 @@ export class DetectionManager {
         if (tab.listStartedAt !== undefined) record.listStartedAt = tab.listStartedAt;
         if (tab.documentStart !== undefined) record.documentStart = tab.documentStart;
         if (tab.pages.length > 0) record.pages = tab.pages;
+        if (tab.pageFiles.length > 0) record.pageFiles = tab.pageFiles;
         size = JSON.stringify(record).length;
         // A tab first written (or written again after it was emptied) writes its remembered pages too.
         // Also replaces pages a failed load left in storage (the tab then started without them).
-        await this.#store.save(record, { pages: pagesChanged || !tab.persisted });
+        await this.#store.save(record, { pages: pagesChanged || !tab.persisted, pageFiles: pageFilesChanged || !tab.persisted });
         tab.persisted = true;
       }
       return { failed: false, size };
@@ -1970,12 +2039,18 @@ export class DetectionManager {
     await Promise.all([...this.#unsaved.keys()].map((tab) => this.#flushNow(tab)));
   }
 
-  /** The remembered lists of the pages every tab left are forgotten (Back then finds nothing kept). */
+  /**
+   * The remembered lists of the pages every tab left are forgotten (Back then finds nothing kept), and
+   * what the pages say about their videos (asked again for the next video that plays, and for those on
+   * the screen when the popup opens).
+   */
   async #dropRememberedPages(): Promise<void> {
     for (const state of this.#tabs.values()) {
       const tab = await state;
       tab.pages = [];
       tab.pagesChanged = false;
+      tab.pageFiles = [];
+      tab.pageFilesChanged = false;
     }
     await this.#store.removeAllPages();
   }

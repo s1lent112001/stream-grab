@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { isBlockedUrl } from '@/core/detection/blocked-sites';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { splitList, type Shown } from '@/core/detection/feed';
@@ -78,6 +78,11 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   // (1.2.2); "Select all" covers the list only.
   const filterOn = settings?.hideJunk ?? true;
   const watched = useWatched(tabId, detections.state === 'ready' ? listedStreams(detections.streams, filterOn) : undefined);
+
+  // Once per opening (1.6.1): what the page keeps beside the videos on the screen. No answer changes nothing.
+  useEffect(() => {
+    if (tabId !== undefined) sendToBackground('detections/readPage', { tabId }).catch(() => undefined);
+  }, [tabId]);
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [choices, setChoices] = useState<Readonly<Record<string, StreamChoice>>>({});

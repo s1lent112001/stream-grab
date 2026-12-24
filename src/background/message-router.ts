@@ -4,6 +4,7 @@ import { parseDownloadRequests, type TaskService } from '@/core/download/task-se
 import { OFFSCREEN_DOCUMENT_PATH } from '@/shared/constants';
 import { createMessageRouter, type MessageSender } from '@/shared/messaging/router';
 import { parsePageChange, parsePlayerStart } from '@/shared/types/page-change';
+import { parsePageFilesReport } from '@/shared/types/page-files';
 import { parseDomSources, parsePlayedFrame } from '@/shared/types/page-metadata';
 import { StreamGrabError } from '@/shared/utils/errors';
 import { isRecord } from '@/shared/utils/guards';
@@ -29,6 +30,8 @@ export interface BackgroundContext {
   recordableVideos(tabId: number): Promise<RecordableVideo[]>;
   /** The listed video of a tab being watched (1.6.0), when it is known for sure. */
   watchedStream(tabId: number): Promise<string | undefined>;
+  /** Asks the tab's frames what their pages keep beside their videos (1.6.1). */
+  readPage(tabId: number): Promise<void>;
   /** A frame of a tab showed a video or played: a candidate for "Record this video". */
   noteVideoFrame(tabId: number, frameId: number): void;
 }
@@ -100,6 +103,22 @@ export function registerMessageRouter(context: BackgroundContext): void {
         requireExtensionPage(sender);
         const streamId = await context.watchedStream(tabIdOf(payload));
         return streamId === undefined ? {} : { streamId };
+      },
+
+      'detections/readPage': async (payload, sender) => {
+        requireExtensionPage(sender);
+        await context.readPage(tabIdOf(payload));
+        return undefined;
+      },
+
+      'content/pageFiles': async (payload, sender) => {
+        // Location comes from the browser (sender), never from the payload.
+        const tabId = sender.tab?.id;
+        if (tabId === undefined || isExtensionPage(sender) || (sender.documentLifecycle !== undefined && sender.documentLifecycle !== 'active')) return undefined;
+        const report = parsePageFilesReport(payload, Date.now());
+        if (!report) throw new StreamGrabError('Invalid page files', 'INVALID_MESSAGE');
+        await context.detection.handlePageFiles(tabId, sender.frameId ?? 0, sender.origin, report);
+        return undefined;
       },
 
       'content/domSources': (payload, sender) => {

@@ -301,6 +301,11 @@ registerMessageRouter({
     if (checking) void detection.manager.filesChecked(tabId).then(find).catch(() => undefined);
     return streamId;
   },
+  readPage: async (tabId) => {
+    const frames = new Set([0, ...(await framesWithVideo(tabId))]);
+    // A frame that does not answer (gone, or its page stuck in a loop) says nothing.
+    await Promise.allSettled([...frames].map((frameId) => withTimeout(sendToContent(tabId, frameId, 'content/readPageFiles'), CONTENT_TIMEOUT_MS)));
+  },
   noteVideoFrame: (tabId, frameId) => {
     void videoFrames.note(tabId, frameId).catch(() => undefined);
   },

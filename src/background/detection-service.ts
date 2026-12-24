@@ -12,6 +12,7 @@ import { HlsAdapter } from '@/core/protocols/hls/hls-adapter';
 import { ProtocolRegistry } from '@/core/protocols/protocol-adapter';
 import { sendToContent } from '@/shared/messaging/client';
 import { getSettingsStore } from '@/shared/settings/settings-store';
+import type { PageFilesReport } from '@/shared/types/page-files';
 import type { DomSource } from '@/shared/types/page-metadata';
 import { parseTextTracks } from '@/shared/types/text-tracks';
 import { errorMessage } from '@/shared/utils/errors';
@@ -29,6 +30,8 @@ export interface DetectionService {
   rules: RequestContextRules;
   /** Manifest and progressive file URLs a content script found in <video>/<source> elements. */
   handleDomSources(tabId: number, frameId: number, frameUrl: string | undefined, sources: readonly DomSource[]): void;
+  /** What a frame's page keeps beside its videos (1.6.1); resolves once it is checked. */
+  handlePageFiles(tabId: number, frameId: number, origin: string | undefined, report: PageFilesReport): Promise<void>;
 }
 
 const log = createLogger('detection');
@@ -111,8 +114,9 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
       log.warn('Could not read settings; detection stays on', { error: errorMessage(error) });
     },
   );
+  const ifEnabled = (action: () => Promise<unknown>): Promise<unknown> => settingsLoaded.then(() => (enabled ? action() : undefined));
   const whenEnabled = (action: () => Promise<unknown>): void => {
-    void settingsLoaded.then(() => (enabled ? action() : undefined));
+    void ifEnabled(action);
   };
 
   const monitor = new NetworkMonitor(
@@ -172,6 +176,9 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
     manager,
     protocols,
     rules,
+    async handlePageFiles(tabId, frameId, origin, report) {
+      await ifEnabled(() => manager.notePageFiles(tabId, frameId, origin, report));
+    },
     handleDomSources(tabId, frameId, frameUrl, sources) {
       for (const source of sources) {
         const candidate = domSourceCandidate(tabId, frameId, frameUrl, source, Date.now());

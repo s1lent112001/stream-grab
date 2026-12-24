@@ -20,6 +20,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **When the browser's session storage is nearly full**, the lists of pages already left are forgotten
   first, then the oldest videos, instead of a list no longer being saved.
 
+- **The data a page keeps beside its player is read** when a video plays and when the popup opens: the links to
+  the other qualities and the sound of that video. It changes nothing in the page and stays on your computer; the
+  list does not use it yet. See the [privacy policy](docs/PRIVACY.md).
+
 ### Fixed
 
 - **The overall progress in the Queue** stayed at 0.0% while files were saved whole. It is now the bytes
