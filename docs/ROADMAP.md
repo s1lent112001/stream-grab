@@ -1109,9 +1109,9 @@ read the page's data. D is HLS and has all its qualities already.
      - Known limits: on B the page sometimes names the files on a server of another site than the one the player used;
        the rule of 3a then drops them, and only the loaded quality is listed. Videos folded as scrolled past or hidden as
        junk are not looked at. The one-hour video of the report could not be opened signed out (A's search answered with an error): for Phase 4.
-   - **Names in a home feed** (reported on E 2026-12-25, **fixed the same day**, to be confirmed by the owner there). Videos of a feed that mixes
+   - **Names in a home feed** (reported on E 2026-12-25, **fixed the same day**, confirmed by the owner there). Videos of a feed that mixes
      pictures, texts and videos kept the page's title: two parts of a post look like a list, and most posts beside have no video
-     (ARCHITECTURE "Names"). Two more reports of the same day, **fixed**, to be confirmed there: the video being watched
+     (ARCHITECTURE "Names"). Two more reports of the same day, **fixed**: the video being watched
      was neither put first nor named when its player rounds the picture size differently from the file, and a post with an
      advertisement got the advertisement's text as its caption. Then two kinds of posts without a name, **fixed** as well: by
      somebody whose name is one word and the same as their page's path, and posts in a group. Open: the same video opened from the feed in E's
@@ -1123,6 +1123,21 @@ read the page's data. D is HLS and has all its qualities already.
 
 Limits known now: a page that keeps no data beside its player lists what the player loaded, as in
 1.6.0. A site may change its data at any time; the list then falls back to the same.
+
+**Later: all qualities on E** (reported 2026-12-25, put off by the owner: not a big problem; no version yet). There only
+the quality the player loaded is listed; another one appears after it was chosen in the player and the popup opened again.
+Measured by the owner on E: the page keeps nothing on the elements around the player (45 up), so the reader of 3a has nothing
+to find. The scripts the page came with hold DASH manifests of the first posts only, none of a post loaded
+while scrolling. But the page gives the manifest of every video to `DOMParser` (12 of 12 videos played in 45 s; all 34 calls were
+manifests, one of them with 11 single files, one period, not protected).
+
+- Proposed: in the page's world, from `document_start`, look at what `DOMParser.prototype.parseFromString` is given, keep
+  only text that starts with `<MPD`, a limited amount, in the page's memory; when the reader is asked about a `<video>`,
+  hand on the manifests of its length as `PageGroup.manifest`. All checks of 3a and 3b stay as they are. No other response of
+  the page is read, no site is named, no new permission.
+- Price: one function of every page is wrapped, which a page can notice, so the privacy policy ("changes nothing in the
+  page"), ARCHITECTURE ("It wraps nothing") and the changelog have to say so. The owner decides before it is built.
+- Not known: whether the links in those manifests are the files the player loads (they are on C, which has the same format).
 
 **v1.7.0: a button on the video (proposed)**. A small download button over the video in the feed,
 which saves the best quality without opening the popup; can be turned off. Decided after v1.6.0:
