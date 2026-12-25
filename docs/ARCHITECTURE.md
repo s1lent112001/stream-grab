@@ -1233,7 +1233,7 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
     video. Its size must differ from the video's other pictures and from other pictures that would join:
     clips of a feed cut to one length mostly have one size. Not when a sound file of its own moment is
     known, being checked or not fetched. A clip of another size whose sound was never seen can still
-    join a clip of its length; the data beside the player (Phase 3) is to replace this sign.
+    join a clip of its length; not for a video whose page names its files (see "The page's own data").
 
   Two files with sound and no id are never merged, even of one length.
 - **A sound cut off before its answer** (1.6.1). Files are seen when their response starts. A feed
@@ -1252,8 +1252,7 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
   says nothing yet (1.6.1). `url` and `progressive` are the best
   quality's. A picture file waits unlisted while files are being checked. One without an id, without
   any possible sound and shorter than 10 s is an effect of the page and stays in `trackFiles`.
-- **Qualities the player did not load** are not read from the page's own data: players seen so far
-  either load the start of every quality, or offer what they load.
+- **Qualities the player did not load** come from the page's own data, when the popup opens (1.6.1, below).
 - **`trackFiles`** (at most 60 per tab) are stored with the tab's detections, so a service-worker
   restart does not lose or fetch them again. A new page starts without them; files the next page of a
   single-page site asks for again are kept.
@@ -1366,9 +1365,9 @@ of caption at most). The file name follows from the title as always.
   and shown) and those with an unfinished download. A write that fails with room to spare costs
   nothing. When what must stay alone is above 80%, room is not made again until 256 KiB more is used.
 
-**The page's own data** (1.6.1, Phase 3a). A page built with a component library keeps what it told its
+**The page's own data** (1.6.1). A page built with a component library keeps what it told its
 player in properties of the elements around the `<video>`: the other qualities, the sound, sometimes a
-DASH manifest as text. Nothing in the popup uses it yet.
+DASH manifest as text. The popup lists them once their first bytes were found to be of the video.
 
 - **Asking.** `record-hook.js`, already in the page's world, answers one question: which media links stand
   beside this `<video>` (`content/page-files/channel.ts`). The question is an event on the element, under a
@@ -1387,9 +1386,27 @@ DASH manifest as text. Nothing in the popup uses it yet.
   credentials, and on the very host of the file that vouches or, on the default port, one of its registrable domain
   (`core/network/site.ts`, `tldts` with the private part of the Public Suffix List and further shared
   hosts). An address, a local name or an unknown suffix counts as that exact host only.
-- **Cookies.** `PageFile.cookies` is set only for links of the page's own site. What may be asked for, and how,
-  is written at `PageFile`: no cookies without it, no redirect followed, nothing offered before its
-  first bytes are media of the video's length.
+- **Cookies.** `PageFile.cookies` is set only for links of the page's own site.
+- **Asking for a file only the page names** (`core/network/named-link.ts`). `NamedLink` is `omit` (no cookies) or
+  `include` (the page's own site); either way `redirect: 'manual'`, and a redirect counts as an expired link. The mark is
+  set once, where the file is found (`TrackFile.named`), and goes with it into the task (`SourceFile.named`,
+  `ProgressiveTaskInfo.named`), the engine's spec and every part (`MediaSegment.named`); storage reads anything
+  unexpected as `omit`. Such a file is never handed to Chrome's own download. A request of the page
+  itself for the file removes the mark; an element that names it does not. The row's own link (`url`, `progressive`),
+  which previews ask for as it is, is always of a file the player loaded.
+- **From data to qualities** (`DetectionManager.readPageFiles`, when the popup opens). `filesToRead` chooses by the
+  page's word: the sound while a picture lacks one, then the best encoding of each height and codec not there
+  yet. `isOfVideo` decides by the first 64 KB: length within 0.25 s and shape within 3% of a picture the player
+  loaded, and a codec that can be merged. The video being watched gets 14 looks per opening, others shown 4 each and
+  120 a page, 4 at a time; what was refused is not asked for again (what could not be fetched is, for the video being
+  watched). The row keeps its place and `firstSeen`.
+- **One video** (`TrackFile.group`, `tagGroups`). Loaded files that one answer names are one video: the strongest
+  sign of `groupVideoFiles`, before folder, id and moment. The tag outlives its answer. `PageFiles.others` holds marks of the
+  links not kept (a third server, another site), to know a file by when the player loads it, never to ask for.
+  A link only the page names adds nothing by the id in it. Such a video has one entry per height and codec, under
+  the id of its oldest file, so what the user picked stays picked; `bestOf` chooses the file.
+- **Expired links.** When the list has no newer link, `freshSource` reads the page again (`readPageAgain`: the tab
+  that lists the video, or tabs at its address, three at most) and checks what it names like the first time.
 - **Manifests** (`page-manifest.ts`). Not the DASH parser: text a page wrote can keep that busy for minutes, and
   the service worker with it. One pass over the tags takes the single files of a static manifest with one period;
   comments, a DTD, segment templates or lists, and encryption end it without files.
@@ -1414,8 +1431,9 @@ other files, 1.4.0).
 Testing: `script-files.test.ts` (unit: the manager's rules and the grouping; integration: the fixture site's
 `/files/script` pages through the real classifier, inspectors and adapters), `media-head.test.ts`,
 `file-inspector.test.ts`, `post-text.test.ts`, and end-to-end scenarios on the same pages. The page's own data:
-`page-reader.test.ts`, `page-files*.test.ts`, `site.test.ts`, and `page-files.e2e.ts` on `/files/data` over HTTPS (a
-certificate made for each run, hosts mapped to this machine).
+`page-reader.test.ts`, `page-files*.test.ts`, `page-qualities.test.ts`, `named-links.test.ts`, `moved-rows.test.ts`,
+`site.test.ts`, and `page-files.e2e.ts` on `/files/data` over HTTPS (a certificate made for each run, hosts mapped to
+this machine): every shape of data, and a page that lies, downloaded from with cookies and redirects watched for at the server.
 
 ### Merge fixes (v0.3.0)
 

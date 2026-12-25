@@ -7,6 +7,9 @@
  * 2. one list of whole files;
  * 3. a DASH manifest as text.
  *
+ * `/files/data/qualities` (PAGE_LIES) names, beside one good file, files that are not what it says and
+ * a link that sends on to another site; its links can expire.
+ *
  * Each player loads one quality only. The data also holds what a page should not get away with: links
  * to another site, over plain HTTP, to an address, and objects that throw when they are read.
  *
@@ -30,6 +33,15 @@ export const PAGE_DATA_VIDEOS = [
   { seconds: 11, loads: ['two-360'], names: ['two-720'] },
   { seconds: 13, loads: ['three-picture-360', 'three-sound'], names: ['three-picture-720'] },
 ] as const;
+/** One player; of the files its page names only `good` is what the page says. */
+export const PAGE_LIES_PATH = '/files/data/qualities';
+export const PAGE_LIES = { seconds: 17, loads: ['lies-picture-360', 'lies-sound'], good: 'lies-picture-720', moved: 'lies-picture-1080', long: 'lies-picture-1440', text: 'lies-picture-480' } as const;
+/** Asked for, it makes the links signed so far send on to the other site, as `moved` always does. */
+export const PAGE_LIES_EXPIRE_PATH = '/files/data/expire';
+/** Where those links lead: nothing may ever ask for it. */
+export const PAGE_LIES_TARGET_PATH = `${MEDIA}account.mp4`;
+/** Set by the page for all hosts of its site. */
+export const PAGE_DATA_COOKIE = 'data_pass=secret';
 export const pageDataLink = (name: string, host: string = PAGE_DATA_HOSTS.cdn[0]): string => `https://${host}${MEDIA}${name}.mp4?sig=fixture`;
 
 const manifest = `<?xml version="1.0" encoding="UTF-8"?>
@@ -39,6 +51,29 @@ const manifest = `<?xml version="1.0" encoding="UTF-8"?>
   .join('')}</AdaptationSet>
 <AdaptationSet contentType="audio" mimeType="audio/mp4"><Representation id="a" bandwidth="64000" codecs="mp4a.40.2"><BaseURL>${pageDataLink('three-sound')}</BaseURL><SegmentBase indexRange="700-800"/></Representation></AdaptationSet>
 </Period></MPD>`;
+
+/** Fills a player from files by Media Source, as such pages do. */
+const PLAYER = `
+const codecs = (name) => 'video/mp4; codecs="' + (name.includes('sound') ? 'mp4a.40.2' : name.includes('picture') ? 'avc1.64000b' : 'avc1.64000b,mp4a.40.2') + '"';
+// Chrome for Testing 116 has no H.264: the files are loaded all the same, and a WebM of the same length plays.
+const h264 = MediaSource.isTypeSupported('video/mp4; codecs="avc1.64000b"');
+async function fill(video, names, seconds) {
+  const source = new MediaSource();
+  video.src = URL.createObjectURL(source);
+  await new Promise((done) => source.addEventListener('sourceopen', done, { once: true }));
+  const buffers = h264 ? names.map((name) => source.addSourceBuffer(codecs(name))) : [source.addSourceBuffer('video/webm; codecs="vp8,opus"')];
+  let bodies = await Promise.all(names.map((name) => fetch(link(name), { credentials: 'include' }).then((r) => r.arrayBuffer())));
+  if (!h264) bodies = [await fetch('${PAGE_DATA_WEBM_PATH}').then((r) => r.arrayBuffer())];
+  await Promise.all(bodies.map((body, n) => new Promise((done) => { buffers[n].addEventListener('updateend', done, { once: true }); buffers[n].appendBuffer(body); })));
+  if (!h264) source.duration = seconds;
+}`;
+
+const html = (title: string, text: string, script: string): FixtureResponse => ({
+  status: 200,
+  contentType: 'text/html; charset=utf-8',
+  body: `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body style="font:14px system-ui;margin:24px"><h1>Files named by the page</h1>
+<p>${text}</p><script>${script}</script></body></html>`,
+});
 
 function page(): FixtureResponse {
   const script = `
@@ -66,19 +101,7 @@ const data = [
   { children: { props: { manifest: ${JSON.stringify(manifest)}, hostile: hostile() } } },
 ];
 data[0].self = data[0];
-const codecs = (name) => 'video/mp4; codecs="' + (name.includes('sound') ? 'mp4a.40.2' : name.includes('picture') ? 'avc1.64000b' : 'avc1.64000b,mp4a.40.2') + '"';
-// Chrome for Testing 116 has no H.264: the files are loaded all the same, and a WebM of the same length plays.
-const h264 = MediaSource.isTypeSupported('video/mp4; codecs="avc1.64000b"');
-async function fill(video, names, seconds) {
-  const source = new MediaSource();
-  video.src = URL.createObjectURL(source);
-  await new Promise((done) => source.addEventListener('sourceopen', done, { once: true }));
-  const buffers = h264 ? names.map((name) => source.addSourceBuffer(codecs(name))) : [source.addSourceBuffer('video/webm; codecs="vp8,opus"')];
-  let bodies = await Promise.all(names.map((name) => fetch(link(name)).then((r) => r.arrayBuffer())));
-  if (!h264) bodies = [await fetch('${PAGE_DATA_WEBM_PATH}').then((r) => r.arrayBuffer())];
-  await Promise.all(bodies.map((body, n) => new Promise((done) => { buffers[n].addEventListener('updateend', done, { once: true }); buffers[n].appendBuffer(body); })));
-  if (!h264) source.duration = seconds;
-}
+${PLAYER}
 window.errors = [];
 addEventListener('error', (event) => window.errors.push(event.message));
 (async () => {
@@ -95,28 +118,76 @@ addEventListener('error', (event) => window.errors.push(event.message));
   }
   document.body.dataset.done = 'true';
 })();`;
-  return {
-    status: 200,
-    contentType: 'text/html; charset=utf-8',
-    body: `<!doctype html><html><head><meta charset="utf-8"><title>StreamGrab page data</title></head><body style="font:14px system-ui;margin:24px"><h1>Files named by the page</h1>
-<p>Each player loads one quality; the page's own data names the others.</p><script>${script}</script></body></html>`,
-  };
+  return html('StreamGrab page data', "Each player loads one quality; the page's own data names the others.", script);
+}
+
+function liesPage(): FixtureResponse {
+  const { seconds, loads, good, moved, long, text } = PAGE_LIES;
+  return html(
+    'StreamGrab page that lies',
+    "Of the qualities the page's data names, one is what it says.",
+    `
+let sig = 'first';
+const link = (name) => 'https://${PAGE_DATA_HOSTS.cdn[0]}${MEDIA}' + name + '.mp4?sig=' + sig;
+const names = ${JSON.stringify([[loads[0], 360], [good, 720], [moved, 1080], [long, 1440], [text, 480]])};
+const data = () => ({ children: { props: { source: {
+  qualities: names.map(([name, height]) => ({ bitrate: height * 1000, codec: 'h264', width: height * 16 / 9, height, url: link(name) })),
+  sounds: [{ mediaType: 'audio', bitrate: 64000, url: link('${loads[1]}') }],
+} } } });
+${PLAYER}
+(async () => {
+  const item = document.createElement('article');
+  item.innerHTML = '<div><video muted width="320" height="180"></video></div>';
+  document.body.append(item);
+  const video = item.querySelector('video');
+  video.muted = true;
+  const key = '__props$' + Math.random().toString(36).slice(2);
+  item[key] = data();
+  /** The page signs its links anew, as after it asked its server for the video again. */
+  window.sign = (next) => { sig = next; item[key] = data(); };
+  await fill(video, ${JSON.stringify(loads)}, ${seconds});
+  await video.play();
+  document.body.dataset.done = 'true';
+})();`,
+  );
 }
 
 export function createPageDataRouter(files: SyntheticFiles): (pathname: string, request?: DemoRequest) => FixtureResponse | undefined {
   const bodies = new Map<string, Uint8Array<ArrayBuffer>>();
-  for (const { seconds, loads, names } of PAGE_DATA_VIDEOS) {
-    for (const [n, name] of [...loads, ...names].entries()) {
-      const file = name.includes('sound') ? feedTrack(files.mp4SoundOnly, seconds) : name.includes('picture') ? feedTrack(files.mp4PictureOnly, seconds) : withLength(files.mp4Fragmented, seconds * 1000);
-      bodies.set(`${MEDIA}${name}.mp4`, paddedMp4(file, 100 * (n + 1)));
-    }
-  }
+  const put = (name: string, seconds: number, padding: number): void => {
+    const large = /-(?:7|10|14)\d+$/.test(name);
+    const file = name.includes('sound')
+      ? feedTrack(files.mp4SoundOnly, seconds)
+      : name.includes('picture')
+        ? feedTrack(large ? files.mp4LargePictureOnly : files.mp4PictureOnly, seconds)
+        : withLength(large ? files.mp4Large : files.mp4Fragmented, seconds * 1000);
+    bodies.set(`${MEDIA}${name}.mp4`, paddedMp4(file, padding));
+  };
+  for (const { seconds, loads, names } of PAGE_DATA_VIDEOS) for (const [n, name] of [...loads, ...names].entries()) put(name, seconds, 100 * (n + 1));
+  for (const [n, name] of [...PAGE_LIES.loads, PAGE_LIES.good].entries()) put(name, PAGE_LIES.seconds, 1000 + 100 * n);
+  put(PAGE_LIES.long, 40, 2000);
+  put('account', PAGE_LIES.seconds, 3000);
+  /** Links with this signature lead to the other site from now on. */
+  let expired = '';
   return (pathname, request) => {
     if (pathname === PAGE_DATA_PATH) return page();
+    if (pathname === PAGE_LIES_PATH) return { ...liesPage(), headers: { 'set-cookie': `${PAGE_DATA_COOKIE}; Domain=streamgrab-fixture.com; Path=/; SameSite=None; Secure` } };
+    if (pathname === PAGE_LIES_EXPIRE_PATH) {
+      expired = 'first';
+      return { status: 200, contentType: 'text/plain', body: 'expired' };
+    }
     if (pathname === PAGE_DATA_WEBM_PATH) return serveFile(files.webm, 'video/webm', request?.range);
+    // With credentials, so for one origin by name.
+    const cors = { 'access-control-allow-origin': request?.origin ?? '*', 'access-control-allow-credentials': 'true' };
+    const name = pathname.startsWith(MEDIA) ? pathname.slice(MEDIA.length, -'.mp4'.length) : '';
+    const sig = new URLSearchParams(request?.search).get('sig');
+    if (name === PAGE_LIES.moved || (name === PAGE_LIES.good && sig === expired)) {
+      return { status: 302, contentType: 'text/plain', body: '', headers: { ...cors, location: `https://${PAGE_DATA_HOSTS.other}${PAGE_LIES_TARGET_PATH}` } };
+    }
+    if (name === PAGE_LIES.text) return { status: 200, contentType: 'video/mp4', body: '<!doctype html><title>Sign in</title>', headers: cors };
     const body = bodies.get(pathname);
     if (!body) return undefined;
     const response = serveFile(body, 'video/mp4', request?.range);
-    return { ...response, headers: { ...response.headers, 'access-control-allow-origin': '*' } };
+    return { ...response, headers: { ...response.headers, ...cors } };
   };
 }

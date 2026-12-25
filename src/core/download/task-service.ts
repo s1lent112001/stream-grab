@@ -330,7 +330,9 @@ export class TaskService {
     const now = this.#now();
     const context = chosen?.requestContext ?? stream.requestContext;
     // Known to refuse Chrome's own download (1.6.0): not tried, it would save (or ask where to save) a web page first.
-    const fetch = file.needsContext === true && !isEmptyRequestContext(context) ? 'extension' : 'browser';
+    // Nor a link only the page's data names (1.6.1): Chrome's download would send cookies and follow redirects.
+    const named = chosen?.named;
+    const fetch = named !== undefined || (file.needsContext === true && !isEmptyRequestContext(context)) ? 'extension' : 'browser';
     const task: DownloadTask = {
       id: this.#newId(),
       createdAt: now,
@@ -339,7 +341,7 @@ export class TaskService {
       source: { protocol: 'progressive', manifestUrl: url, title, tabId: stream.tabId, streamId: stream.id },
       selection: { variantId: request.variantId, variantLabel: label, ...pictureOf(variant), audioTrackIds: [], audioTrackNames: [] },
       output: { baseName: uniqueBaseName(wanted, taken), format: settings.outputFormat },
-      progressive: { container: file.container, fetch, ...(file.bytes !== undefined ? { bytes: file.bytes } : {}) },
+      progressive: { container: file.container, fetch, ...(file.bytes !== undefined ? { bytes: file.bytes } : {}), ...(chosen?.info.print !== undefined ? { print: chosen.info.print } : {}), ...(named ? { named } : {}) },
     };
     if (stream.pageUrl !== undefined) task.source.pageUrl = stream.pageUrl;
     const durationSec = file.durationSec ?? stream.durationHint;
@@ -375,7 +377,7 @@ export class TaskService {
     const title = stream.title ?? (fileNameOf(picture.url) || 'video');
     const wanted = request.fileName.trim() === '' ? defaultBaseName(title, severalQualities(stream) ? label : undefined) : sanitizeBaseName(request.fileName);
     const now = this.#now();
-    const file = ({ key, url, info }: TrackFile): SourceFile => ({ key, url, container: info.container, ...(info.print !== undefined ? { print: info.print } : {}) });
+    const file = ({ key, url, info, named }: TrackFile): SourceFile => ({ key, url, container: info.container, ...(info.print !== undefined ? { print: info.print } : {}), ...(named ? { named } : {}) });
     const task: DownloadTask = {
       id: this.#newId(),
       createdAt: now,

@@ -1,3 +1,4 @@
+import { parseNamedLink } from '@/core/network/named-link';
 import { note, parseText, type Text } from '@/shared/i18n/text';
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
 import { PROGRESSIVE_CONTAINERS, TASK_PROTOCOLS, type RequestContext } from '@/core/models/detected-stream';
@@ -70,7 +71,8 @@ function parseSourceFile(raw: unknown): SourceFile | undefined {
   const url = str(raw['url']);
   if (key === undefined || url === undefined || !parseHttpUrl(url) || !isOneOf(raw['container'], PROGRESSIVE_CONTAINERS)) return undefined;
   const print = str(raw['print'], 64);
-  return { key, url, container: raw['container'], ...(print !== undefined ? { print } : {}) };
+  const named = parseNamedLink(raw['named']);
+  return { key, url, container: raw['container'], ...(print !== undefined ? { print } : {}), ...(named ? { named } : {}) };
 }
 
 /** The two files of a `files` task (1.6.0), from a message or the task store. */
@@ -138,7 +140,8 @@ export function parseEngineTaskSpec(raw: unknown): EngineTaskSpec | null {
   if (pageSubtitles.length > 0 && protocol !== 'progressive') spec.pageSubtitles = pageSubtitles;
   if (isOneOf(container, PROGRESSIVE_CONTAINERS)) {
     const bytes = nonNegative(file?.['bytes']);
-    spec.file = { container, ...(bytes !== undefined && bytes > 0 ? { bytes } : {}) };
+    const named = parseNamedLink(file?.['named']);
+    spec.file = { container, ...(bytes !== undefined && bytes > 0 ? { bytes } : {}), ...(named ? { named } : {}) };
   }
   if (files) spec.files = files;
   const run = nonNegative(raw['run']);

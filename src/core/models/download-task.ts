@@ -1,5 +1,6 @@
 import type { Text } from '@/shared/i18n/text';
 import type { OutputFormat, SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
+import type { NamedLink } from '@/core/network/named-link';
 import type { ProgressiveContainer, RequestContext, TaskProtocol } from './detected-stream';
 import type { MediaAnalysis, OutputContainer } from './media-info';
 import type { RecordingEndReason } from '@/core/recording/recording-journal';
@@ -25,6 +26,10 @@ export interface ProgressiveTaskInfo {
   bytes?: number;
   /** An interrupted Chrome download of this task that Chrome can resume (Retry continues it). */
   resumeId?: number;
+  /** `ProgressiveInfo.print` (1.6.1): finds the file again when the page signs its links anew. */
+  print?: string;
+  /** The task's link is one only the page's data named (1.6.1): `fetch` is then always `extension`. */
+  named?: NamedLink;
 }
 
 /** One of the two files of a `files` task (1.6.0). */
@@ -35,6 +40,8 @@ export interface SourceFile {
   container: ProgressiveContainer;
   /** `ProgressiveInfo.print`: finds the file again when the page signs its links anew. */
   print?: string;
+  /** Only the page's data named the link (1.6.1). */
+  named?: NamedLink;
 }
 
 /** A video whose picture and sound are two files (1.6.0, protocol `files`): downloaded as two tracks and merged. */
@@ -45,6 +52,9 @@ export interface SourceFiles {
   durationSec?: number;
 }
 
+/** The print of the task's own file (its picture file), when known. */
+export const printOf = (task: Pick<DownloadTask, 'files' | 'progressive'>): string | undefined => task.files?.video.print ?? task.progressive?.print;
+
 /** Where a task's video is now: the page's newest link (a task's own may have expired). */
 export interface TaskSource {
   /** The manifest, or the (picture) file. */
@@ -52,6 +62,8 @@ export interface TaskSource {
   context: RequestContext;
   /** Protocol `files` only. */
   files?: SourceFiles;
+  /** A progressive file: only the page's data named the link (1.6.1). */
+  named?: NamedLink;
 }
 
 /**
@@ -327,7 +339,7 @@ export interface EngineTaskSpec {
   pageSubtitles?: PageSubtitleFile[];
   /** Simultaneous segment requests (Settings, 1–16). */
   concurrency: number;
-  file?: { container: ProgressiveContainer; bytes?: number };
+  file?: { container: ProgressiveContainer; bytes?: number; named?: NamedLink };
   /** Protocol `files` (1.6.0): the picture file and the sound file. */
   files?: SourceFiles;
   /** Protocol `player` (1.3.0): the recording's chosen start and end, and its limits. */

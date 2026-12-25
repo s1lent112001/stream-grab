@@ -19,8 +19,10 @@ import { useSettings } from '../hooks/useSettings';
 import { useWatched } from '../hooks/useWatched';
 import { streamLabel } from '../format';
 import {
+  choiceOfMovedRow,
   defaultChoice,
   downloadAvailability,
+  movedRows,
   selectAllState,
   toRequest,
   type StreamChoice,
@@ -84,9 +86,9 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     if (tabId !== undefined) sendToBackground('detections/readPage', { tabId }).catch(() => undefined);
   }, [tabId]);
 
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [ticked, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [choices, setChoices] = useState<Readonly<Record<string, StreamChoice>>>({});
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [opened, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [failures, setFailures] = useState<Readonly<Record<string, string>>>({});
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -139,6 +141,10 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   }
 
   const listed = listedStreams(detections.streams, filterOn);
+  // A row that became part of another (1.6.1) keeps what the user did with it.
+  const moved = movedRows(detections.streams, [...ticked, ...opened, ...Object.keys(choices)]);
+  const follow = (ids: ReadonlySet<string>): ReadonlySet<string> => (moved.size === 0 ? ids : new Set([...ids].map((id) => moved.get(id) ?? id)));
+  const [selected, expanded] = [follow(ticked), follow(opened)];
   const { open: mainStreams, older: olderStreams } = splitList(listed, watched.streamId, shown);
   const hiddenStreams = filterOn ? detections.streams.filter((stream) => stream.hidden !== undefined) : [];
   const hiddenCount = hiddenStreams.length;
@@ -159,7 +165,9 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   const labelCounts = new Map<string, number>();
   for (const stream of streams) labelCounts.set(streamLabel(stream), (labelCounts.get(streamLabel(stream)) ?? 0) + 1);
   const choiceOf = (stream: DetectedStream): StreamChoice | undefined => {
-    const made = choices[stream.id];
+    const former = [...moved].find(([id, now]) => now === stream.id && choices[id] !== undefined)?.[0];
+    const own = former === undefined ? undefined : choices[former];
+    const made = choices[stream.id] ?? (former !== undefined && own ? choiceOfMovedRow(stream, former, own) : undefined);
     return made ? withCurrentName(stream, made) : defaultChoice(stream, preference, subtitles.languages);
   };
 
@@ -197,8 +205,8 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
             for (const failure of result.failed) next[failure.streamId] = textOf(failure.message);
             return next;
           });
-          setSelected((previous) => new Set([...previous].filter((id) => !queuedIds.has(id))));
-          setExpanded((previous) => new Set([...previous].filter((id) => !queuedIds.has(id))));
+          setSelected((previous) => new Set([...follow(previous)].filter((id) => !queuedIds.has(id))));
+          setExpanded((previous) => new Set([...follow(previous)].filter((id) => !queuedIds.has(id))));
           setFeedback({ queued: result.created.length, failed: result.failed.length });
           if (result.created.length > 0) pendingGrab.current = result.created.map((entry) => entry.streamId);
         },
@@ -229,7 +237,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   /** Folded again: a video ticked while its section was open must not come back ticked. */
   const untick = (folded: readonly DetectedStream[]) => {
     const ids = new Set(folded.map((stream) => stream.id));
-    setSelected((previous) => new Set([...previous].filter((id) => !ids.has(id))));
+    setSelected((previous) => new Set([...follow(previous)].filter((id) => !ids.has(id))));
   };
 
   const card = (stream: DetectedStream) => (
@@ -239,7 +247,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
       availability={availability.get(stream.id) ?? { ok: false, reason: '' }}
       selected={effectiveSelection.has(stream.id)}
       onSelect={(include) => {
-        setSelected((previous) => toggle(previous, stream.id, include));
+        setSelected((previous) => toggle(follow(previous), stream.id, include));
       }}
       choice={choiceOf(stream)}
       onChoiceChange={(choice) => {
@@ -247,7 +255,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
       }}
       expanded={expanded.has(stream.id)}
       onToggleExpanded={() => {
-        setExpanded((previous) => toggle(previous, stream.id, !previous.has(stream.id)));
+        setExpanded((previous) => toggle(follow(previous), stream.id, !follow(previous).has(stream.id)));
       }}
       extension={savedExtension(stream, choiceOf(stream), extension)}
       subtitles={subtitles}
@@ -327,7 +335,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
             onSelectAll={(select) => {
               hold();
               setSelected((previous) => {
-                const next = new Set([...previous].filter((id) => !mainSelectableIds.includes(id)));
+                const next = new Set([...follow(previous)].filter((id) => !mainSelectableIds.includes(id)));
                 if (select) for (const id of mainSelectableIds) next.add(id);
                 return next;
               });

@@ -10,6 +10,7 @@ import {
   type ContextDeps,
   type FetchFunction,
 } from '@/core/network/manifest-fetcher';
+import { isRedirect, linkRequest, type NamedLink } from '@/core/network/named-link';
 import { errorMessage } from '@/shared/utils/errors';
 import { redactText } from '@/shared/utils/redact';
 import { fileNameOf } from '@/shared/utils/url';
@@ -255,23 +256,25 @@ export function inspectProgressiveFile(
 /**
  * The same for a file a player loaded by script (1.6.0). `progressive` only for a file whose tracks
  * are known (`info.tracks`) and not encrypted, with its `print` when the server says its size.
+ * `named`: only the page's data names the link (1.6.1).
  */
 export function inspectScriptFile(
   deps: FileInspectorDeps,
   url: string,
   context: RequestContext,
   signal?: AbortSignal,
+  named?: NamedLink,
 ): Promise<InspectionOutcome> {
-  return inspectFile(deps, url, context, signal, true);
+  return inspectFile(deps, url, context, signal, true, named);
 }
 
 /** Marks a file the server refuses to a plain request (`ProgressiveInfo.needsContext`), now or at an earlier check of its host. */
-async function inspectFile(deps: FileInspectorDeps, url: string, context: RequestContext, signal: AbortSignal | undefined, script: boolean): Promise<InspectionOutcome> {
+async function inspectFile(deps: FileInspectorDeps, url: string, context: RequestContext, signal: AbortSignal | undefined, script: boolean, named?: NamedLink): Promise<InspectionOutcome> {
   let needsContext = false;
   const outcome = await plainFirst(deps, url, context, async (acquire) => {
     // Another page's rule can also send a check straight to the context: that says nothing about the server.
     if (acquire && deps.refusesPlain?.(url) === true) needsContext = true;
-    const attempt = await inspectOnce(deps, acquire, url, context, signal, script);
+    const attempt = await inspectOnce(deps, acquire, url, context, signal, script, named);
     if (!acquire && attempt.refused) needsContext = true;
     return attempt;
   });
@@ -308,6 +311,7 @@ async function inspectOnce(
   context: RequestContext,
   signal: AbortSignal | undefined,
   script: boolean,
+  named: NamedLink | undefined,
 ): Promise<ContextAttempt<InspectionOutcome>> {
   const refused = (value: InspectionOutcome): ContextAttempt<InspectionOutcome> => ({ value, refused: true, ok: false });
   const answered = (value: InspectionOutcome): ContextAttempt<InspectionOutcome> => ({ value, refused: false, ok: value.kind === 'progressive' });
@@ -327,13 +331,16 @@ async function inspectOnce(
     if (acquire) release = await acquire(url, context, controller.signal);
     const request = (first: number, length: number): Promise<Response> =>
       deps.fetch(url, {
-        credentials: 'include',
-        redirect: 'follow',
+        ...linkRequest(named),
         cache: 'no-store',
         headers: { Range: `bytes=${first}-${first + length - 1}` },
         signal: controller.signal,
       });
     const response = await request(0, FILE_SNIFF_BYTES);
+    if (named && isRedirect(response)) {
+      await response.body?.cancel().catch(() => undefined);
+      return answered({ kind: 'failed', reason: 'The link leads to another address' });
+    }
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       const failed: InspectionOutcome = { kind: 'failed', reason: describeFetchFailure({ kind: 'http-error', status: response.status }) };

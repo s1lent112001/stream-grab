@@ -504,6 +504,17 @@ describe('DownloadManager', () => {
       expect(outcome()).toEqual({ status: 'downloaded' });
     });
 
+    it('asks once more when the newer link has expired too, for the page may be read again then (1.6.1)', async () => {
+      const site = movieSite(3, 'new');
+      const { manager, outcome, state } = setup(site);
+      const at = (token: string) => ({ manifestUrl: `${BASE}master.m3u8?token=${token}`, context: {} });
+      const links = [at('older'), at('new')];
+      Object.defineProperty(state, 'fresh', { get: () => links.shift() ?? null });
+      manager.sync([spec({ manifestUrl: `${BASE}master.m3u8?token=old`, audioTrackIds: [] })]);
+      await manager.idle();
+      expect(outcome()).toEqual({ status: 'downloaded' });
+    });
+
     it('keeps the segment list stable when the size probe of a single file fails once', async () => {
       const mpd = 'https://media.example.org/ondemand/manifest.mpd';
       const videoUrl = 'https://media.example.org/ondemand/video_720.mp4';

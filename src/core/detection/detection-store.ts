@@ -1,3 +1,4 @@
+import { parseNamedLink } from '@/core/network/named-link';
 import { parseText } from '@/shared/i18n/text';
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
 import {
@@ -316,6 +317,10 @@ function parseTrackFile(raw: unknown): TrackFile | null {
   const file: TrackFile = { key, frameId, url: url.href, info, requestContext: parseRequestContext(raw['requestContext']), requestedAt, firstSeen, lastSeen };
   const otherKeys = stringList(raw['otherKeys']);
   if (otherKeys.length > 0) file.otherKeys = otherKeys;
+  const named = parseNamedLink(raw['named']);
+  if (named) file.named = named;
+  const group = optionalString(raw['group']);
+  if (group !== undefined && group.length <= 64) file.group = group;
   return file;
 }
 

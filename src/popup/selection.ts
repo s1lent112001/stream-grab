@@ -1,9 +1,9 @@
 import { defaultBaseName } from '@/core/download/file-name';
 import { variantLabel } from '@/core/download/labels';
-import { fileOfVariant, hasSound, soundFileOf } from '@/core/detection/video-files';
+import { fileOfVariant, hasSound, listedVariantId, soundFileOf, streamIdFor, variantIdOf } from '@/core/detection/video-files';
 import { chooseVariant, defaultAudioTracks } from '@/core/download/variant-choice';
 import { languageKey } from '@/core/media/languages';
-import type { DetectedStream, SubtitleTrackSummary, VariantSummary } from '@/core/models/detected-stream';
+import { PROGRESSIVE_VARIANT_ID, type DetectedStream, type SubtitleTrackSummary, type VariantSummary } from '@/core/models/detected-stream';
 import type { DownloadRequest } from '@/core/models/download-task';
 import { t, textOf } from '@/shared/i18n/i18n';
 import type { ResolutionPreference } from '@/shared/settings/settings';
@@ -152,8 +152,39 @@ export function withVariant(
   return choice.fileNameEdited ? { ...next, fileName: choice.fileName, fileNameEdited: true } : next;
 }
 
+/**
+ * Rows that became part of another one while the popup is open (1.6.1): the page's data may say that
+ * two rows are one video. Which row each of `ids` is now, for those that are no row any more.
+ */
+export function movedRows(streams: readonly DetectedStream[], ids: Iterable<string>): Map<string, string> {
+  const known = new Set(streams.map((stream) => stream.id));
+  const gone = new Set([...ids].filter((id) => !known.has(id)));
+  const moved = new Map<string, string>();
+  if (gone.size === 0) return moved;
+  for (const stream of streams) {
+    if (!stream.files) continue;
+    for (const key of stream.childKeys ?? []) if (gone.has(streamIdFor(key))) moved.set(streamIdFor(key), stream.id);
+  }
+  return moved;
+}
+
+/** What the user picked for a row that is now part of this one: its quality has another id here. */
+export function choiceOfMovedRow(stream: DetectedStream, formerId: string, choice: StreamChoice): StreamChoice {
+  const files = stream.files ?? [];
+  const own = choice.variantId === PROGRESSIVE_VARIANT_ID ? files.find((file) => streamIdFor(file.key) === formerId) : undefined;
+  return own ? { ...choice, variantId: variantIdOf(files, own) } : choice;
+}
+
+/** A quality picked before a better file was found for it stays picked, under the id it is listed with now (1.6.1). */
+function withListedQuality(stream: DetectedStream, choice: StreamChoice): StreamChoice {
+  if (!stream.files || stream.media?.variants.some((variant) => variant.id === choice.variantId) !== false) return choice;
+  const variantId = listedVariantId(stream.files, choice.variantId);
+  return variantId === undefined ? choice : { ...choice, variantId };
+}
+
 /** The choice with the name the video has now, unless edited: a video of a feed may get its title while the popup is open (1.6.0). */
-export function withCurrentName(stream: DetectedStream, choice: StreamChoice): StreamChoice {
+export function withCurrentName(stream: DetectedStream, made: StreamChoice): StreamChoice {
+  const choice = withListedQuality(stream, made);
   if (choice.fileNameEdited) return choice;
   const variant = stream.media?.variants.find((candidate) => candidate.id === choice.variantId);
   return variant ? { ...choice, fileName: generatedName(stream, variant) } : choice;

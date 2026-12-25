@@ -27,6 +27,17 @@ export function codecKind(codec: string): CodecKind {
   return 'unknown';
 }
 
+/** A picture codec under one name, whatever a page, a manifest or a file's header calls it. */
+export function codecFamily(codec: string | undefined): string {
+  const name = (codec ?? '').toLowerCase().replace(/^v_/, '');
+  if (/^(?:h\.?264|avc)/.test(name)) return 'h264';
+  if (/^(?:h\.?265|hevc|hvc|hev|bytevc1)/.test(name)) return 'h265';
+  if (/^(?:h\.?266|vvc|vvi|bvc|bytevc2)/.test(name)) return 'h266';
+  if (/^vp0?9/.test(name)) return 'vp9';
+  if (/^av0?1/.test(name)) return 'av1';
+  return name;
+}
+
 const VIDEO_NAMES: Record<string, string> = {
   avc1: 'H.264',
   avc3: 'H.264',

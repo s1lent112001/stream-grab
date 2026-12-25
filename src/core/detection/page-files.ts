@@ -1,6 +1,7 @@
-import type { DetectedStream } from '@/core/models/detected-stream';
+import { shorterSide } from '@/core/download/labels';
+import type { DetectedStream, ProgressiveInfo, TrackFile } from '@/core/models/detected-stream';
 import { isSameSite, siteOf } from '@/core/network/site';
-import { codecKind } from '@/core/protocols/codecs';
+import { codecFamily, codecKind } from '@/core/protocols/codecs';
 import { MAX_PAGE_FILES, MAX_TAB_ANSWERS, type PageFile, type PageFiles } from '@/core/models/page-files';
 import type { PageGroup, PageLinks, PageVideo } from '@/shared/types/page-files';
 import { stableHash } from '@/shared/utils/hash';
@@ -8,6 +9,7 @@ import { dedupeKey, parseHttpUrl, withoutByteRange } from '@/shared/utils/url';
 import { isBlockedUrl } from './blocked-sites';
 import { filesOfManifest } from './page-manifest';
 import { lengthApart, type PlayedVideo } from './player-match';
+import { lacksSound } from './video-files';
 
 /**
  * Which files are one video, by the page's own data beside its player (1.6.1). The data is not
@@ -39,6 +41,8 @@ export interface LoadedFile {
 const MAX_LINKS = 2;
 /** Links of one file looked at: a real one has a few servers in a few lists. */
 const MAX_NAMED_LINKS = 40;
+/** Links not kept that an answer still knows its video's files by, as marks only. */
+const MAX_OTHER_MARKS = 200;
 /** Characters of one stored answer (measured: 6,000 to 20,000), and of all answers of a tab. */
 const MAX_ANSWER_LENGTH = 40_000;
 export const MAX_TAB_ANSWERS_LENGTH = 200_000;
@@ -51,17 +55,6 @@ const SAME_VIDEO_SEC = 1;
 const SAME_SHAPE = 0.03;
 
 const keyOf = (url: string): string => dedupeKey(withoutByteRange(url));
-
-/** A codec under one name, whatever the page calls it. */
-function codecFamily(codec: string | undefined): string {
-  const name = codec?.toLowerCase() ?? '';
-  if (/^(?:h\.?264|avc)/.test(name)) return 'h264';
-  if (/^(?:h\.?265|hevc|hvc|hev|bytevc1)/.test(name)) return 'h265';
-  if (/^(?:h\.?266|vvc|bytevc2)/.test(name)) return 'h266';
-  if (/^vp0?9/.test(name)) return 'vp9';
-  if (/^av0?1/.test(name)) return 'av1';
-  return name;
-}
 
 interface Group {
   files: { file: PageLinks; keys: string[] }[];
@@ -210,8 +203,133 @@ export function checkPageFiles(video: PageVideo, page: { frameId: number; at: nu
   }
   // One file says nothing the network did not.
   if (kept.length < 2) return undefined;
-  return { loaded: vouching.map((file) => stableHash(file.key)), frameId: page.frameId, at: page.at, durationSec: video.durationSec, files: kept };
+  return { loaded: vouching.map((file) => stableHash(file.key)), frameId: page.frameId, at: page.at, durationSec: video.durationSec, files: kept, ...othersOf(kept, byKey.keys()) };
 }
+
+/** The links the page names besides those kept (other servers, other sites): the player may load one of them later. */
+function othersOf(kept: readonly PageFile[], keys: Iterable<string>): Pick<PageFiles, 'others'> {
+  const known = new Set(kept.flatMap(({ urls }) => urls.map(keyOf)));
+  const others = [...keys].filter((key) => !known.has(key)).slice(0, MAX_OTHER_MARKS).map(stableHash);
+  return others.length > 0 ? { others } : {};
+}
+
+const linkMarks = new WeakMap<PageFiles, ReadonlySet<string>>();
+
+/** The marks (`stableHash` of the key) of every link of an answer; kept, for the list asks for them at each change. */
+function marksOf(answer: PageFiles): ReadonlySet<string> {
+  let marks = linkMarks.get(answer);
+  if (!marks) linkMarks.set(answer, (marks = new Set([...answer.files.flatMap(({ urls }) => urls.map((url) => stableHash(keyOf(url)))), ...(answer.others ?? [])])));
+  return marks;
+}
+
+const allKeys = ({ key, otherKeys }: Pick<TrackFile, 'key' | 'otherKeys'>): string[] => [key, ...(otherKeys ?? [])];
+
+/** Whether two pictures have one shape; also when a size is not known. */
+function sameShape(a: ProgressiveInfo, b: ProgressiveInfo): boolean {
+  if (a.width === undefined || a.height === undefined || b.width === undefined || b.height === undefined) return true;
+  return Math.abs(a.width / a.height / (b.width / b.height) - 1) <= SAME_SHAPE;
+}
+
+/**
+ * The newest answer about the video a loaded file belongs to: one the file vouched for, or that names
+ * it and was read of a video of its length (a quality the player loaded after the page was read).
+ */
+export function answerOf(answers: readonly PageFiles[], file: Pick<TrackFile, 'key' | 'otherKeys' | 'frameId' | 'info'>): PageFiles | undefined {
+  const marks = allKeys(file).map(stableHash);
+  const { durationSec } = file.info;
+  return answers.findLast(
+    (answer) =>
+      answer.frameId === file.frameId &&
+      (answer.loaded.some((mark) => marks.includes(mark)) ||
+        (durationSec !== undefined && Math.abs(durationSec - answer.durationSec) <= SAME_VIDEO_SEC && marks.some((mark) => marksOf(answer).has(mark)))),
+  );
+}
+
+/**
+ * Tags the loaded files that one answer names as one video (`TrackFile.group`); true when a tag
+ * changed. A tag outlives its answer, of which only the newest are kept. An answer that names two
+ * pictures of different shapes says nothing about the second one.
+ */
+export function tagGroups(files: readonly TrackFile[], answers: readonly PageFiles[]): boolean {
+  if (answers.length === 0) return false;
+  const members = new Map<PageFiles, TrackFile[]>();
+  for (const file of files) {
+    const answer = file.named === undefined ? answerOf(answers, file) : undefined;
+    if (!answer) continue;
+    const known = members.get(answer) ?? [];
+    if (known.every((other) => sameShape(other.info, file.info))) members.set(answer, [...known, file]);
+  }
+  const used = new Set<string>();
+  let changed = false;
+  for (const answer of answers.toReversed()) {
+    const own = members.get(answer);
+    if (!own) continue;
+    let tag = own.find((file) => file.group !== undefined && !used.has(file.group))?.group ?? stableHash(own[0]?.key ?? '');
+    if (used.has(tag)) tag = stableHash(`${tag} ${answer.at}`);
+    used.add(tag);
+    for (const file of own) {
+      if (file.group === tag) continue;
+      file.group = tag;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/** Seconds a file only the page names may differ from the picture the player loaded (measured: up to 0.11). */
+const SAME_FILE_SEC = 0.25;
+/** Pictures that can be merged and that players show. */
+const USABLE_CODECS: ReadonlySet<string> = new Set(['h264', 'h265', 'vp8', 'vp9', 'av1']);
+
+/** Whether a checked file only the page names may be offered with a video: of its length, its shape and a known codec. */
+export function isOfVideo(info: ProgressiveInfo, own: readonly TrackFile[]): boolean {
+  const { durationSec, tracks } = info;
+  if (durationSec === undefined || (tracks?.video === undefined && tracks?.audio === undefined)) return false;
+  if (tracks.video !== undefined && (info.width === undefined || info.height === undefined || !USABLE_CODECS.has(codecFamily(tracks.video)))) return false;
+  const pictures = own.filter((file) => file.named === undefined && file.info.tracks?.video !== undefined);
+  return pictures.some((file) => file.info.durationSec !== undefined && Math.abs(file.info.durationSec - durationSec) <= SAME_FILE_SEC && (tracks.video === undefined || sameShape(file.info, info)));
+}
+
+/** Sound files looked at for one video: the best one, and another when it is not what the page says. */
+const MAX_SOUNDS = 2;
+
+/**
+ * What to look at of an answer, the most useful first: a sound file while a picture lacks one, then the
+ * best encoding of each height and codec the video's files do not have, the largest first. `isKnown`
+ * says of a file that it needs no look (one of the video's, or refused before). The page's word only
+ * chooses what is read; the file's header says what it is.
+ */
+export function filesToRead(answer: PageFiles, own: readonly TrackFile[], isKnown: (file: PageFile) => boolean): PageFile[] {
+  const byBitrate = answer.files.toSorted((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0));
+  const open = byBitrate.filter((file) => !isKnown(file));
+  const silent = lacksSound(own);
+  const sounds = !silent ? [] : open.filter((file) => file.kind === 'audio').slice(0, MAX_SOUNDS);
+  const quality = (size: { width?: number; height?: number }, codec: string | undefined): string => `${shorterSide(size) ?? '?'} ${codecFamily(codec)}`;
+  const bitrates = new Map<string, number>();
+  for (const { info } of own) {
+    if (info.tracks?.video === undefined) continue;
+    const like = quality(info, info.tracks.video);
+    const bitrate = info.bytes !== undefined && info.durationSec !== undefined ? (info.bytes * 8) / info.durationSec : 0;
+    bitrates.set(like, Math.max(bitrates.get(like) ?? 0, bitrate));
+  }
+  const seen = new Set<string>();
+  const pictures = open.filter((file) => {
+    if (file.kind === 'audio' || codecFamily(file.codec) === 'h266') return false;
+    // Nothing says what it is: each is looked at.
+    if (file.height === undefined) return true;
+    const like = quality(file, file.codec);
+    const has = bitrates.get(like);
+    if (seen.has(like) || (has !== undefined && (file.bitrate ?? 0) <= has * BETTER)) return false;
+    seen.add(like);
+    return true;
+  });
+  // Without a size it may be the sound that is missing.
+  const rank = (file: PageFile): number => shorterSide(file) ?? (silent ? Number.POSITIVE_INFINITY : 0);
+  return [...sounds, ...pictures.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(b) - rank(a)))];
+}
+
+/** A better encoding of a quality the video has is looked at when the page gives it this much more bitrate. */
+const BETTER = 1.1;
 
 /** The newest answer that one of a video's files vouches for; `keys`: the `dedupeKey`s of its files. */
 export function pageFilesOf(answers: readonly PageFiles[], keys: readonly string[], frameId: number): PageFiles | undefined {

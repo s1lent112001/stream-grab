@@ -5,9 +5,10 @@ import { isFile, type FileRef } from '@/core/detection/video-files';
 import { containerExtension } from '@/core/media/containers';
 import { taskIdOfMergeFile, type OutputFileStore } from '@/core/media/output-files';
 import { taskIdOfPartialFile } from './partial-files';
-import { isEmptyRequestContext, type DetectedStream, type RequestContext } from '@/core/models/detected-stream';
+import { isEmptyRequestContext, type DetectedStream, type RequestContext, type TrackFile } from '@/core/models/detected-stream';
 import {
   CANCELLABLE_TASK_STATUSES,
+  printOf,
   RETRYABLE_TASK_STATUSES,
   type DownloadTask,
   type EngineReport,
@@ -18,11 +19,13 @@ import {
   type PageSubtitleFile,
   type ProgressiveTaskInfo,
   type SaveRequest,
+  type SourceFile,
   type SubtitleOutput,
   type TaskProgress,
   type TaskSource,
   type TaskStatus,
 } from '@/core/models/download-task';
+import type { NamedLink } from '@/core/network/named-link';
 import type { Settings, SubtitleFormat } from '@/shared/settings/settings';
 import { errorMessage, StreamGrabError } from '@/shared/utils/errors';
 import { RECORDING_TAB_BUSY_MESSAGE } from '@/core/recording/recording-arm';
@@ -106,6 +109,11 @@ export interface CoordinatorDeps {
   getStream(tabId: number, streamId: string): Promise<DetectedStream | undefined>;
   /** The stream with this ID in every open tab (stream IDs derive from the URL, so a video has the same ID in any tab). */
   findStreams?(streamId: string, file?: FileRef): Promise<DetectedStream[]>;
+  /**
+   * Reads the task's page again (1.6.1): its own data may name newer links to the task's files, or
+   * name files its player did not load this time. What is found is checked, then listed like any other.
+   */
+  readPageAgain?(task: DownloadTask): Promise<void>;
   /** Saves merged files (chrome.downloads). */
   files?: FileSaver;
   /** Merged files on disk (OPFS): those no running merge needs are deleted with orphaned segments. */
@@ -299,6 +307,18 @@ const awaitsProcessing = (task: DownloadTask): boolean => task.status === 'downl
 function fileOnDisk(task: DownloadTask): TaskProgress | undefined {
   if (task.progressive?.fetch !== 'extension' || !task.progress || task.progress.bytes === 0) return undefined;
   return { ...task.progress, bytesPerSecond: 0, stale: true };
+}
+
+/** A file of a task under the link a listed video has for it now, with that link's rules (1.6.1). */
+function relinked(file: SourceFile, { key, url, named }: Pick<TrackFile, 'key' | 'url' | 'named'>): SourceFile {
+  const { named: _named, ...rest } = file;
+  return { ...rest, key, url, ...(named ? { named } : {}) };
+}
+
+/** The same for a file saved as it is: one only the page's data names is never left to Chrome's own download. */
+function linkedAs(info: ProgressiveTaskInfo, named: NamedLink | undefined): ProgressiveTaskInfo {
+  const { named: _named, ...rest } = info;
+  return named ? { ...withoutResume(rest), fetch: 'extension', named } : rest;
 }
 
 function withoutResume(info: ProgressiveTaskInfo): ProgressiveTaskInfo {
@@ -1057,13 +1077,20 @@ export class DownloadCoordinator {
    * currently lists under the same manifest (it may carry a re-signed URL and
    * a new Referer), in the task's own tab or, failing that, in any open tab
    * (after a browser restart the task's tab is gone). Null when the video is
-   * not listed anywhere.
+   * not listed anywhere. A link that is no newer than the task's: the page is read again (1.6.1).
    */
   async freshSource(taskId: string): Promise<TaskSource | null> {
     const task = (await this.#deps.store.list()).find((candidate) => candidate.id === taskId);
     if (!task) return null;
+    const known = await this.#currentStream(task);
+    const source = known && (await this.#adopt(task, known));
+    const isNew = source !== undefined && (source.manifestUrl !== task.source.manifestUrl || source.files?.audio.url !== task.files?.audio.url);
+    if (isNew || !this.#deps.readPageAgain || (!task.files && !task.progressive)) return source ?? null;
+    await this.#deps.readPageAgain(task).catch((error: unknown) => {
+      this.#deps.logger?.debug('Could not read the page again', { taskId, error: errorMessage(error) });
+    });
     const stream = await this.#currentStream(task);
-    return stream ? this.#adopt(task, stream) : null;
+    return stream ? this.#adopt(task, stream) : (source ?? null);
   }
 
   // ------------------------------------------------------- progressive files (0.3.0)
@@ -1097,7 +1124,12 @@ export class DownloadCoordinator {
       }
       let url = task.source.manifestUrl;
       const stream = await this.#currentStream(task);
-      if (stream?.protocol === 'progressive') ({ manifestUrl: url } = await this.#adopt(task, stream));
+      if (stream?.protocol === 'progressive') {
+        const source = await this.#adopt(task, stream);
+        // Only the page's data names it now (1.6.1): the engine fetches it, at the pump that `false` starts.
+        if (source.named) return false;
+        url = source.manifestUrl;
+      }
       const downloadId = await files.save({ url, fileName: await this.#inFolder(`${task.output.baseName}.${task.progressive.container}`) });
       return await this.#fileStarted(task.id, downloadId);
     } catch (error) {
@@ -1331,12 +1363,13 @@ export class DownloadCoordinator {
     }
     let manifestUrl = task.source.manifestUrl;
     let files = task.files;
+    let named = task.progressive?.named;
     let context = await this.#deps.store.findContext(task.id);
     if (context === undefined) {
       // Lost with the previous browser session. A detection of the same video carries a fresh one;
       // without it the engine tries the stored link as it is (many servers do not check the Referer).
       const stream = await this.#currentStream(task);
-      if (stream) ({ manifestUrl, context, files } = await this.#adopt(task, stream));
+      if (stream) ({ manifestUrl, context, files, named } = await this.#adopt(task, stream));
     }
     const variant: EngineTaskSpec['variant'] = { id: task.selection.variantId };
     if (task.selection.height !== undefined) variant.height = task.selection.height;
@@ -1367,7 +1400,7 @@ export class DownloadCoordinator {
     if (pageFiles.length > 0) spec.pageSubtitles = pageFiles;
     // A progressive file the engine fetches with the page's Referer/Origin (0.3.0).
     const file = task.progressive;
-    if (file) spec.file = { container: file.container, ...(file.bytes !== undefined ? { bytes: file.bytes } : {}) };
+    if (file) spec.file = { container: file.container, ...(file.bytes !== undefined ? { bytes: file.bytes } : {}), ...(named ? { named } : {}) };
     return spec;
   }
 
@@ -1375,7 +1408,7 @@ export class DownloadCoordinator {
   async #currentStream(task: DownloadTask): Promise<DetectedStream | undefined> {
     const video = dedupeKey(task.source.manifestUrl);
     const own = await this.#deps.getStream(task.source.tabId, task.source.streamId).catch(() => undefined);
-    const file: FileRef = { key: video, print: task.files?.video.print };
+    const file: FileRef = { key: video, print: printOf(task) };
     const lists = (stream: DetectedStream): boolean =>
       stream.files ? stream.files.some((own) => isFile(own, file)) : dedupeKey(stream.url) === video;
     if (own && lists(own)) return own;
@@ -1386,15 +1419,15 @@ export class DownloadCoordinator {
   /** Makes the stream the task's source: its URL (of the task's own files, 1.6.0), tab and request context. */
   async #adopt(task: DownloadTask, stream: DetectedStream): Promise<TaskSource> {
     const linkTo = (ref: FileRef) => stream.files?.find((file) => isFile(file, ref));
-    const own = linkTo({ key: dedupeKey(task.source.manifestUrl), print: task.files?.video.print });
-    const source: TaskSource = { manifestUrl: own?.url ?? stream.url, context: own?.requestContext ?? stream.requestContext };
+    const own = linkTo({ key: dedupeKey(task.source.manifestUrl), print: printOf(task) });
+    const source: TaskSource = { manifestUrl: own?.url ?? stream.url, context: own?.requestContext ?? stream.requestContext, ...(own?.named ? { named: own.named } : {}) };
     if (task.files) {
       const { video, audio } = task.files;
       const sound = linkTo(audio);
       source.files = {
         ...task.files,
-        video: { ...video, url: source.manifestUrl, key: own?.key ?? video.key },
-        audio: { ...audio, url: sound?.url ?? audio.url, key: sound?.key ?? audio.key },
+        video: relinked(video, own ?? { key: video.key, url: source.manifestUrl }),
+        audio: sound ? relinked(audio, sound) : audio,
       };
     }
     await this.#deps.store.setContext(task.id, source.context);
@@ -1402,6 +1435,7 @@ export class DownloadCoordinator {
       ...current,
       source: { ...current.source, manifestUrl: source.manifestUrl, tabId: stream.tabId, streamId: stream.id },
       ...(source.files ? { files: source.files } : {}),
+      ...(current.progressive ? { progressive: linkedAs(current.progressive, source.named) } : {}),
     }));
     return source;
   }

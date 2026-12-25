@@ -1,5 +1,5 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
-import type { DownloadTask } from '@/core/models/download-task';
+import { printOf, type DownloadTask } from '@/core/models/download-task';
 import { dedupeKey } from '@/shared/utils/url';
 import { isFile } from './video-files';
 
@@ -20,6 +20,6 @@ export function hasUnfinishedDownload(stream: DetectedStream, tasks: readonly Do
     if (task.status === 'completed') return false;
     if (task.source.streamId === stream.id) return true;
     const video = dedupeKey(task.source.manifestUrl);
-    return stream.files ? stream.files.some((own) => isFile(own, { key: video, print: task.files?.video.print })) : dedupeKey(stream.url) === video;
+    return stream.files ? stream.files.some((own) => isFile(own, { key: video, print: printOf(task) })) : dedupeKey(stream.url) === video;
   });
 }

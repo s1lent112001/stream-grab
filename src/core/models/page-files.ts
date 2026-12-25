@@ -12,11 +12,9 @@ export const MAX_PAGE_FILES = 24;
 export const MAX_TAB_ANSWERS = 10;
 
 /**
- * One file of the video. Its links are the page's word, not yet a file: how to ask for one (Phase 3b):
- * - without cookies unless `cookies` is set;
- * - `redirect: 'manual'`, and no redirect followed: a server may send on to any address, with the
- *   cookies of that one;
- * - nothing is offered before the first bytes are media of this video's length.
+ * One file of the video. Its links are the page's word, not yet a file: they are asked for by the
+ * rules of `NamedLink` (core/network/named-link.ts) only, without cookies unless `cookies` is set and
+ * following no redirect, and offered once their first bytes are media of this video's length.
  */
 export interface PageFile {
   /** Links to the file, the best one first. */
@@ -41,6 +39,8 @@ export interface PageFiles {
   at: number;
   durationSec: number;
   files: PageFile[];
+  /** Marks like `loaded` of the links it names besides those in `files`: to know a file by, never to ask for. */
+  others?: string[];
 }
 
 /** Answers read back from storage. */
@@ -55,6 +55,8 @@ export function parseStoredPageFiles(raw: unknown): PageFiles[] {
       const urls = file['urls'].filter((url): url is string => typeof url === 'string' && parseHttpUrl(url)?.protocol === 'https:');
       return urls.length === 0 ? [] : [{ urls, ...(file['cookies'] === true ? { cookies: true } : {}), ...parseHints(file) }];
     });
-    return [{ loaded: item['loaded'].filter((key): key is string => typeof key === 'string'), frameId, at, durationSec, files }];
+    const marks = (list: unknown): string[] => (Array.isArray(list) ? list.filter((key): key is string => typeof key === 'string') : []);
+    const others = marks(item['others']);
+    return [{ loaded: marks(item['loaded']), frameId, at, durationSec, files, ...(others.length > 0 ? { others } : {}) }];
   });
 }

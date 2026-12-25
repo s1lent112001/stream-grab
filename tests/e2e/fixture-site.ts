@@ -20,8 +20,8 @@ const fixtures = resolve(import.meta.dirname, '..');
 export interface FixtureSite {
   /** http://127.0.0.1:<port>, or https: with `https` */
   origin: string;
-  /** Paths requested, in order, with the Referer (and Range, If-Range, Cookie) each request carried, and when (epoch ms). */
-  requests: { path: string; at: number; referer: string | undefined; range?: string | undefined; ifRange?: string | undefined; cookie?: string }[];
+  /** Paths requested, in order, with the Referer (and Range, If-Range, Cookie, Host) each request carried, and when (epoch ms). */
+  requests: { path: string; at: number; referer: string | undefined; range?: string | undefined; ifRange?: string | undefined; cookie?: string; host?: string }[];
   close(): Promise<void>;
 }
 
@@ -57,8 +57,9 @@ export async function startFixtureSite(options: { latencyMs: number; /** Added t
       range: req.headers.range,
       ...(ifRange !== undefined ? { ifRange } : {}),
       ...(cookie !== undefined ? { cookie } : {}),
+      ...(req.headers.host !== undefined ? { host: req.headers.host } : {}),
     });
-    const response = route(url.pathname, { referer: req.headers.referer, range: req.headers.range, ifRange, cookie, search: url.search });
+    const response = route(url.pathname, { referer: req.headers.referer, range: req.headers.range, ifRange, cookie, search: url.search, origin: req.headers.origin });
     if (options.previewLatencyMs && url.pathname.startsWith('/previews/')) response.delayMs = (response.delayMs ?? 0) + options.previewLatencyMs;
     sendResponse(res, response);
   };

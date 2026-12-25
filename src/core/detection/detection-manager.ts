@@ -9,6 +9,7 @@ import {
   type DetectedStream,
   type DetectionEvidence,
   type MediaProtocol,
+  type MediaSummary,
   type ProgressiveInfo,
   type RequestContext,
   type SubtitleTrackSummary,
@@ -18,21 +19,21 @@ import { languageKey } from '@/core/media/languages';
 import { describeDrm } from '@/core/protocols/drm';
 import { createLimiter, type Limiter } from '@/shared/utils/concurrency';
 import { errorMessage } from '@/shared/utils/errors';
-import { stableHash } from '@/shared/utils/hash';
 import type { Logger } from '@/shared/utils/logger';
 import { dedupeKey, fileNameOf, parseHttpUrl, urlShape, withoutByteRange } from '@/shared/utils/url';
 import { involvesBlockedSite, isBlockedUrl } from './blocked-sites';
 import { removable } from './eviction';
 import { FEED_NEWEST } from './feed';
 import { junkMarks } from './junk-filter';
-import type { PageFiles } from '@/core/models/page-files';
-import { checkPageFiles, pageFilesOf, withPageFiles, type LoadedFile } from './page-files';
+import type { PageFile, PageFiles } from '@/core/models/page-files';
+import type { NamedLink } from '@/core/network/named-link';
+import { answerOf, checkPageFiles, filesToRead, isOfVideo, pageFilesOf, tagGroups, withPageFiles, type LoadedFile } from './page-files';
 import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
 import type { ManifestInfo } from './manifest-inspector';
 import { lengthApart, mayPlay } from './player-match';
 import { isPartOf, mediaShapesOf, onlyLoadedByScript, ScriptFileChecks, withGoneStreams, withOtherKey, type StreamParts } from './script-files';
 import type { InspectionKind, InspectionOutcome } from './stream-inspector';
-import { fileOfVariant, groupVideoFiles, isFile, hasPicture, hasSound, isLikelyHalfOf, isLinkOf, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
+import { fileOfVariant, groupVideoFiles, isFile, streamIdFor, hasPicture, hasSound, isLikelyHalfOf, isLinkOf, isSoundOnly, lacksSound, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
 import { pageKey, type PageChange, type PlayerStart } from '@/shared/types/page-change';
@@ -106,7 +107,8 @@ export const DEFAULT_DETECTION_LIMITS: Readonly<DetectionLimits> = {
 
 export interface DetectionManagerOptions {
   store: DetectionStore;
-  inspect: (url: string, context: RequestContext, kind: InspectionKind) => Promise<InspectionOutcome>;
+  /** `named` (1.6.1): only the page's data names the link; it is asked for by the rules of `NamedLink`. */
+  inspect: (url: string, context: RequestContext, kind: InspectionKind, named?: NamedLink) => Promise<InspectionOutcome>;
   resolvePageInfo: (tabId: number, frameId: number) => Promise<PageInfo>;
   /** Fetches and checks a page subtitle file (0.7.2); without it such files are ignored. */
   inspectSubtitle?: (url: string, context: RequestContext) => Promise<SubtitleFileInspection>;
@@ -142,6 +144,14 @@ export interface DetectionManagerOptions {
 
 /** Videos of the pages before that one start of a player can bring into the list: the closest in length. */
 const MAX_BROUGHT_STREAMS = 3;
+
+/** Files looked at for one video of the popup's list, and for the one being watched (1.6.1): it gets all its qualities. */
+const MAX_READS = 4;
+const MAX_WATCHED_READS = 14;
+/** Files looked at for the videos of one page besides the watched ones. */
+const MAX_PAGE_READS = 120;
+/** Videos of a tab whose links are read again for one download. */
+const MAX_RENEWED = 3;
 
 /** Streams kept in a remembered page's list (the newest). */
 const MAX_REMEMBERED_STREAMS = 30;
@@ -232,6 +242,11 @@ interface TabState {
   /** What the page's own data says about its videos (1.6.1), oldest first; its own storage key too. */
   pageFiles: PageFiles[];
   pageFilesChanged: boolean;
+  /**
+   * Looking at the files only the page names (1.6.1): links that were not what the page says, how many
+   * were looked at for the page's videos, and the videos being looked at, by id. Not stored.
+   */
+  pageReads: { refused: Map<string, 'other' | 'failed'>; count: number; running: Map<string, Promise<void>>; soundFor: Set<string> };
   /** Whether a record for this tab exists in the store. */
   persisted: boolean;
   /** Whether videos beyond the limit are about to leave the list (1.6.1). */
@@ -281,6 +296,15 @@ function dismissedMarks(url: string, info: ProgressiveInfo, around = false): str
   return [...marks, ...videoIdsOf(url).flatMap((id) => lengths.map((length) => `video:${id}:${length}`))];
 }
 
+/** Whether two lists of qualities would show the same entries. */
+const sameQualities = (a: MediaSummary | undefined, b: MediaSummary): boolean =>
+  a?.variants.length === b.variants.length && a.variants.every(({ id, bandwidth, silent }, n) => id === b.variants[n]?.id && bandwidth === b.variants[n].bandwidth && silent === b.variants[n].silent);
+
+/** A file the player itself loaded, not one that only the page's data names (1.6.1). */
+const isLoaded = (file: TrackFile): boolean => file.named === undefined;
+
+const noPageReads = (): TabState['pageReads'] => ({ refused: new Map(), count: 0, running: new Map(), soundFor: new Set() });
+
 /** A checked file loaded by script; `candidate.timestamp`: when it was first requested, `moment`: when the page sent that request. */
 function trackFileOf(candidate: DetectionCandidate, lastSeen: number, key: string, info: ProgressiveInfo, finalUrl: string, moment: number | undefined): TrackFile {
   const target = dedupeKey(finalUrl);
@@ -297,9 +321,7 @@ function trackFileOf(candidate: DetectionCandidate, lastSeen: number, key: strin
   };
 }
 
-export function streamIdFor(key: string): string {
-  return `s${stableHash(key)}`;
-}
+export { streamIdFor };
 
 /**
  * Host and exact path, without the query: a live player reloads its playlist
@@ -346,6 +368,8 @@ export class DetectionManager {
   readonly #limit: Limiter;
   /** Files loaded by script have slots of their own: many small checks never hold back a manifest's. */
   readonly #scriptLimit: Limiter = createLimiter(2);
+  /** So have those only the page names (1.6.1): the popup waits for them, the page's own files do not. */
+  readonly #pageLimit: Limiter = createLimiter(4);
   readonly #flushDelayMs: number;
   readonly #urlFlushDelayMs: number;
   readonly #limits: DetectionLimits;
@@ -572,6 +596,7 @@ export class DetectionManager {
           this.#markDirty(tab);
           this.#logger?.debug('The page names the files of a video', { tabId, files: found.files.length });
         }
+        this.#regroup(tab);
       })(),
     );
   }
@@ -585,15 +610,172 @@ export class DetectionManager {
     return found && structuredClone(found);
   }
 
+  /**
+   * Looks at the files the page names for these videos (1.6.1), the first bytes of each, and lists those
+   * that are what the page says: the other qualities, and a sound the player did not load. For the
+   * videos the popup shows, in its order; `watchedId` gets all its qualities, the others a few.
+   */
+  readPageFiles(tabId: number, streamIds: readonly string[], watchedId?: string): Promise<void> {
+    return this.#track(
+      (async () => {
+        const tab = await this.#tab(tabId);
+        const ids = [...streamIds].sort((a, b) => Number(b === watchedId) - Number(a === watchedId));
+        await Promise.allSettled(ids.map((id) => this.#readRow(tab, id, id === watchedId)));
+      })(),
+    );
+  }
+
+  /**
+   * The same for a download whose links expired: the videos of the tab that may be its video, by the
+   * file or the length, are looked at again under the links the page names now.
+   */
+  renewPageFiles(tabId: number, streamId: string, file: FileRef, durationSec: number | undefined): Promise<void> {
+    return this.#track(
+      (async () => {
+        const tab = await this.#tab(tabId);
+        const rank = (stream: DetectedStream): number => {
+          if (stream.files?.some((own) => isFile(own, file)) === true) return 3;
+          if (stream.id === streamId) return 2;
+          const length = stream.media?.durationSec;
+          return stream.protocol === 'progressive' && durationSec !== undefined && length !== undefined && Math.abs(length - durationSec) <= 1 ? 1 : 0;
+        };
+        const rows = [...tab.streams.values()].filter((stream) => rank(stream) > 0).sort((a, b) => rank(b) - rank(a));
+        await Promise.allSettled(rows.slice(0, MAX_RENEWED).map((stream) => this.#readRow(tab, stream.id, true)));
+      })(),
+    );
+  }
+
+  /** One look at a time for each video: a second one goes on where the first ended. */
+  #readRow(tab: TabState, id: string, all: boolean): Promise<void> {
+    const { running } = tab.pageReads;
+    const run = (running.get(id) ?? Promise.resolve()).then(() => this.#lookAtRow(tab, id, all));
+    const settled = run.catch((error: unknown) => {
+      this.#logger?.warn('Could not look at the files a page names', { tabId: tab.tabId, error: errorMessage(error) });
+    });
+    running.set(id, settled);
+    return settled.finally(() => {
+      if (running.get(id) === settled) running.delete(id);
+    });
+  }
+
+  async #lookAtRow(tab: TabState, id: string, all: boolean): Promise<void> {
+    const generation = tab.generation;
+    const reads = tab.pageReads;
+    let stream = tab.streams.get(id);
+    if (!stream || !this.#isCurrent(tab, generation)) return;
+    if (!stream.files && !(await this.#readTracks(tab, stream))) return;
+    // Its row may be another one from here on: two rows of one video become the older one.
+    const own = stream.files?.find((file) => hasPicture(file) && file.named === undefined);
+    if (!own) return;
+    const row = (): DetectedStream | undefined => (this.#isCurrent(tab, generation) ? this.#videoWith(tab, own.key) : undefined);
+    if (own.group === undefined) this.#regroup(tab);
+    if (own.group === undefined) return;
+    // What could not be fetched may be there now.
+    if (all) for (const url of answerOf(tab.pageFiles, own)?.files.flatMap(({ urls }) => urls) ?? []) if (reads.refused.get(url) === 'failed') reads.refused.delete(url);
+    let left = all ? MAX_WATCHED_READS : MAX_READS;
+    // A file that is not what the page says is replaced by the next one of its quality. A picture found
+    // last may still need its sound, whatever is left.
+    for (let last = false; left > 0 || !last; ) {
+      last = left <= 0;
+      stream = row();
+      const files = stream?.files;
+      const answer = files && answerOf(tab.pageFiles, own);
+      if (!files || !answer) return;
+      // A link of the page's that it has replaced meanwhile may have expired: its file is looked for again.
+      const current = files.filter((file) => isLoaded(file) || answer.files.some(({ urls }) => urls.includes(file.url)));
+      const wanted = filesToRead(answer, current, (file) => this.#isRead(reads.refused, files, file)).filter(({ kind }) => !last || kind === 'audio').slice(0, last ? undefined : left);
+      if (wanted.length === 0) return;
+      left -= wanted.length;
+      if (!files.some(isSoundOnly)) reads.soundFor.add(own.key);
+      this.#noteSoundChecks(tab);
+      await Promise.all(wanted.map((file) => this.#pageLimit(() => this.#readNamed(tab, row, own, file, all))));
+      reads.soundFor.delete(own.key);
+      if (this.#isCurrent(tab, generation)) this.#noteSoundChecks(tab);
+    }
+  }
+
+  /** Whether a file the page names needs no look: known under the link the page names now, or refused before. */
+  #isRead(refused: ReadonlyMap<string, unknown>, files: readonly TrackFile[], { urls }: PageFile): boolean {
+    if (urls.every((url) => refused.has(url))) return true;
+    return urls.some((url) => {
+      const key = dedupeKey(url);
+      const known = files.find((file) => isLinkOf(file, key));
+      // The player's own file; or the page's, unless the page has signed its link anew.
+      return known !== undefined && (known.named === undefined || refused.has(url) || urls.includes(known.url));
+    });
+  }
+
+  /** A file a media element loaded has no tracks yet: they are read now, so that others can join it as qualities. */
+  async #readTracks(tab: TabState, stream: DetectedStream): Promise<boolean> {
+    const generation = tab.generation;
+    const { dedupeKey: key, url, frameId, requestContext, firstSeen, lastSeen, progressive } = stream;
+    const seen = stream.status === 'ready' && stream.evidence.some((evidence) => evidence !== 'dom');
+    if (!progressive || !seen || !answerOf(tab.pageFiles, { key, ...(stream.childKeys ? { otherKeys: stream.childKeys } : {}), frameId, info: progressive })) return false;
+    const outcome = await this.#pageLimit(() => this.#safeInspect(url, requestContext, 'script'));
+    if (!this.#isCurrent(tab, generation) || tab.streams.get(stream.id) !== stream || stream.files) return stream.files !== undefined;
+    if (outcome.kind !== 'progressive' || !outcome.info.tracks || isBlockedUrl(outcome.finalUrl)) return false;
+    const target = dedupeKey(outcome.finalUrl);
+    const otherKeys = [...new Set([...(stream.childKeys ?? []), ...(target === key ? [] : [target])])];
+    const file: TrackFile = { key, ...(otherKeys.length > 0 ? { otherKeys } : {}), frameId, url, info: outcome.info, requestContext, requestedAt: firstSeen, firstSeen, lastSeen };
+    if (!hasPicture(file)) return false;
+    this.#applyFiles(tab, stream, [file]);
+    this.#regroup(tab);
+    return true;
+  }
+
+  /** Looks at one file only the page names, and lists it when it is of the video: `own` is a picture the player loaded. */
+  async #readNamed(tab: TabState, row: () => DetectedStream | undefined, own: TrackFile, { urls, cookies }: PageFile, all: boolean): Promise<void> {
+    const reads = tab.pageReads;
+    const named: NamedLink = cookies === true ? 'include' : 'omit';
+    for (const url of urls) {
+      if (reads.refused.has(url) || isBlockedUrl(url)) continue;
+      if (!row() || (!all && reads.count >= MAX_PAGE_READS)) return;
+      if (!all) reads.count += 1;
+      const outcome = await this.#safeInspect(url, own.requestContext, 'script', named);
+      const files = row()?.files;
+      if (!files) return;
+      // A second sound may be another language: the one the player loaded stays the video's.
+      const spare = outcome.kind === 'progressive' && !outcome.info.tracks?.video && files.some((file) => isLoaded(file) && isSoundOnly(file));
+      if (outcome.kind !== 'progressive' || spare || !isOfVideo(outcome.info, files)) {
+        reads.refused.set(url, outcome.kind === 'failed' ? 'failed' : 'other');
+        continue;
+      }
+      this.#addNamed(tab, own, url, named, outcome.info);
+      return;
+    }
+  }
+
+  /** A file only the page names, found to be of the video of `own`. */
+  #addNamed(tab: TabState, own: TrackFile, url: string, named: NamedLink, info: ProgressiveInfo): void {
+    const key = dedupeKey(url);
+    const files = [...tab.trackFiles, ...[...tab.streams.values()].flatMap((stream) => stream.files ?? [])];
+    const byKey = files.find((file) => isLinkOf(file, key));
+    const same = byKey ?? (info.print === undefined ? undefined : files.find((file) => file.info.print === info.print));
+    if (same) {
+      // The same file under a new link; the player's own link stays. The page says which video it is of.
+      if (!isLinkOf(same, key)) same.otherKeys = withOtherKey(same.otherKeys, key);
+      if (same.named !== undefined) Object.assign(same, { url, named, info });
+      if (own.group !== undefined) same.group = own.group;
+    } else {
+      const { frameId, group, requestContext, requestedAt, firstSeen, lastSeen } = own;
+      // As old as the player's own file: the page's word moves no row, and proves no moment.
+      tab.trackFiles.push({ key, frameId, url, named, ...(group !== undefined ? { group } : {}), info, requestContext, requestedAt, firstSeen, lastSeen });
+    }
+    this.#regroup(tab);
+    for (const stream of tab.streams.values()) if (stream.files?.some((file) => isLinkOf(file, key))) this.#noteLinks(stream, stream.files);
+    this.#markDirty(tab);
+  }
+
   /** The media files this document really loaded, for this page or one before it: a feed loads the next videos ahead. */
   #loadedFiles(tab: TabState): LoadedFile[] {
     const since = tab.documentStart ?? Number.POSITIVE_INFINITY;
     const rows = [...tab.streams.values(), ...tab.pages.flatMap((page) => page.streams).filter((stream) => stream.firstSeen >= since)];
+    // Never one only the page names: a page would vouch for itself.
     return [
-      ...tab.trackFiles,
-      ...tab.earlier.flatMap((page) => page.files),
+      ...tab.trackFiles.filter(isLoaded),
+      ...tab.earlier.flatMap((page) => page.files).filter(isLoaded),
       ...rows.flatMap((row): LoadedFile[] => {
-        if (row.files) return row.files;
+        if (row.files) return row.files.filter(isLoaded);
         // A file of a media element: seen on the network, not only named by the element.
         const seen = row.status === 'ready' && row.evidence.some((evidence) => evidence !== 'dom');
         return row.progressive && seen ? [{ key: row.dedupeKey, url: row.url, frameId: row.frameId, info: row.progressive }] : [];
@@ -1017,7 +1199,7 @@ export class DetectionManager {
    */
   #askForSounds(tab: TabState): void {
     const silent = [...tab.streams.values()].filter((stream) => stream.files !== undefined && !stream.files.some(hasSound));
-    const pictures = [...tab.trackFiles, ...silent.flatMap((stream) => stream.files ?? [])].filter((file) => hasPicture(file) && !hasSound(file));
+    const pictures = [...tab.trackFiles, ...silent.flatMap((stream) => stream.files ?? [])].filter((file) => isLoaded(file) && hasPicture(file) && !hasSound(file));
     if (pictures.length === 0) return;
     for (const request of this.#unansweredRequests?.(tab.tabId) ?? []) {
       const fitting = pictures.filter((file) => isLikelyHalfOf(file, request) && this.#belongs(tab, tab.generation, file.firstSeen));
@@ -1046,7 +1228,9 @@ export class DetectionManager {
   /** Marks the videos without sound whose sound may be among the files being checked (1.6.1). */
   #noteSoundChecks(tab: TabState): void {
     for (const stream of tab.streams.values()) {
-      const pending = stream.files !== undefined && !stream.files.some(hasSound) && stream.files.some((file) => tab.script.mayComplete(file));
+      const files = stream.files ?? [];
+      const pending =
+        (!files.some(hasSound) && files.some((file) => tab.script.mayComplete(file))) || (lacksSound(files) && files.some((file) => tab.pageReads.soundFor.has(file.key)));
       if (pending === (stream.soundPending === true)) continue;
       if (pending) stream.soundPending = true;
       else delete stream.soundPending;
@@ -1061,6 +1245,8 @@ export class DetectionManager {
    */
   #regroup(tab: TabState): void {
     this.#askForSounds(tab);
+    const files = [...[...tab.streams.values()].flatMap((stream) => stream.files ?? []), ...tab.trackFiles, ...tab.removedFiles];
+    if (tagGroups(files, tab.pageFiles)) this.#markDirty(tab);
     this.#groupFiles(tab);
     this.#noteSoundChecks(tab);
   }
@@ -1084,6 +1270,11 @@ export class DetectionManager {
         waiting.push(...video.files);
         continue;
       }
+      // The page's word alone makes no video (1.6.1).
+      if (!video.files.some((file) => isLoaded(file) && hasPicture(file))) {
+        waiting.push(...video.files);
+        continue;
+      }
       const row = rowOf(video);
       // Not listed as a video without sound while its sound file may still be waiting for its check.
       const unsure = !video.listed || (tab.script.busy && mediaOfFiles(video.files).variants.every((variant) => variant.silent === true));
@@ -1094,7 +1285,7 @@ export class DetectionManager {
       if (row) left.delete(row);
       listed.push({ video, row });
     }
-    tab.trackFiles = [...rest, ...waiting].filter((file) => !removed.has(file));
+    tab.trackFiles = [...rest, ...waiting].filter((file) => !removed.has(file) && isLoaded(file));
     for (const row of left) {
       tab.streams.delete(row.id);
       this.#markDirty(tab);
@@ -1102,13 +1293,13 @@ export class DetectionManager {
     for (const { video, row } of listed) {
       const stream = row ?? this.#addVideo(tab, video);
       if (stream) this.#applyFiles(tab, stream, video.files);
-      else tab.trackFiles.push(...video.files);
+      else tab.trackFiles.push(...video.files.filter(isLoaded));
     }
   }
 
   /** A new entry for files loaded by script that are one video. */
   #addVideo(tab: TabState, { files }: VideoGroup): DetectedStream | undefined {
-    const first = files.find((file) => hasPicture(file) && !tab.streams.has(streamIdFor(file.key)));
+    const first = files.find((file) => isLoaded(file) && hasPicture(file) && !tab.streams.has(streamIdFor(file.key)));
     if (!first) return undefined;
     const { frameId, url, requestContext, firstSeen } = first;
     const candidate: DetectionCandidate = { tabId: tab.tabId, frameId, url, requestContext, timestamp: firstSeen };
@@ -1118,10 +1309,13 @@ export class DetectionManager {
   /** Lists a video's files as its qualities; the entry's own link is the best quality's. */
   #applyFiles(tab: TabState, stream: DetectedStream, files: TrackFile[]): void {
     const media = mediaOfFiles(files);
-    const best = fileOfVariant(files, media.variants[0]?.id ?? '');
+    const loaded = files.filter(isLoaded);
+    // Of what the player loaded: the entry's own link is asked for with cookies (previews).
+    const best = fileOfVariant(loaded, mediaOfFiles(loaded).variants[0]?.id ?? '');
     if (!best) return;
     const known = stream.files;
-    if (known?.length === files.length && files.every((file) => known.includes(file))) return;
+    // The same files may still make other qualities, once the page's data says that they are one video (1.6.1).
+    if (known?.length === files.length && files.every((file) => known.includes(file)) && sameQualities(stream.media, media)) return;
     stream.files = files;
     stream.url = best.url;
     stream.requestContext = best.requestContext;
@@ -1275,13 +1469,30 @@ export class DetectionManager {
       // One of the video's files (1.6.0): its own link is renewed, and the entry's when it is the listed one.
       const key = dedupeKey(candidate.url);
       const file = stream.files.find((other) => isLinkOf(other, key));
-      if (file) {
-        const isListed = file.url === stream.url;
+      if (file?.named !== undefined) {
+        // An element naming it is the page's word too; a request for it makes it the player's own (1.6.1).
+        if (candidate.match?.evidence !== 'dom') {
+          delete file.named;
+          file.url = candidate.url;
+          file.lastSeen = Math.max(file.lastSeen, candidate.timestamp);
+          if (!isEmptyRequestContext(candidate.requestContext)) file.requestContext = candidate.requestContext;
+          // The entry's own link may be this one now.
+          const files = stream.files;
+          delete stream.files;
+          this.#applyFiles(tab, stream, files);
+          stream.files ??= files;
+          changed = true;
+        }
+      } else if (file) {
         file.lastSeen = Math.max(file.lastSeen, candidate.timestamp);
-        changed = file.url !== candidate.url;
-        file.url = candidate.url;
-        if (!isEmptyRequestContext(candidate.requestContext) && candidate.match?.evidence !== 'dom') file.requestContext = candidate.requestContext;
-        if (isListed) stream.url = candidate.url;
+        // Another link of the file may be the page's word alone (`#addNamed`): an element that names it proves nothing.
+        if (candidate.match?.evidence !== 'dom' || key === file.key) {
+          const isListed = file.url === stream.url;
+          changed = file.url !== candidate.url;
+          file.url = candidate.url;
+          if (!isEmptyRequestContext(candidate.requestContext) && candidate.match?.evidence !== 'dom') file.requestContext = candidate.requestContext;
+          if (isListed) stream.url = candidate.url;
+        }
       }
     } else if (stream.url !== candidate.url) {
       stream.url = candidate.url;
@@ -1475,9 +1686,9 @@ export class DetectionManager {
     return masters;
   }
 
-  async #safeInspect(url: string, context: RequestContext, kind: InspectionKind): Promise<InspectionOutcome> {
+  async #safeInspect(url: string, context: RequestContext, kind: InspectionKind, named?: NamedLink): Promise<InspectionOutcome> {
     try {
-      return await this.#inspect(url, context, kind);
+      return await (named === undefined ? this.#inspect(url, context, kind) : this.#inspect(url, context, kind, named));
     } catch (error) {
       return { kind: 'failed', reason: errorText(error) };
     }
@@ -1742,6 +1953,7 @@ export class DetectionManager {
       pagesChanged: false,
       pageFiles: stored?.pageFiles ?? [],
       pageFilesChanged: false,
+      pageReads: noPageReads(),
       persisted: stored !== null,
       trimming: false,
       removed: false,
@@ -1839,6 +2051,7 @@ export class DetectionManager {
     tab.removedFiles = [];
     if (tab.pageFiles.length > 0) tab.pageFilesChanged = true;
     tab.pageFiles = [];
+    tab.pageReads = noPageReads();
     tab.inspecting = new Map();
   }
 

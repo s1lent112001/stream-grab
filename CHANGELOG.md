@@ -20,9 +20,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **When the browser's session storage is nearly full**, the lists of pages already left are forgotten
   first, then the oldest videos, instead of a list no longer being saved.
 
-- **The data a page keeps beside its player is read** when a video plays and when the popup opens: the links to
-  the other qualities and the sound of that video. It changes nothing in the page and stays on your computer; the
-  list does not use it yet. See the [privacy policy](docs/PRIVACY.md).
+- **All qualities of a video, not only the one the player loaded**, where the page keeps their links beside
+  its player, as many social and short-video sites do. They appear about half a second after the popup opens, each checked
+  by its first bytes, with one entry per resolution and codec. Reading them changes nothing in the page and stays on your
+  computer. See the [privacy policy](docs/PRIVACY.md).
+- **Retry finds new links** for such a video when the old ones have expired, while its page is open.
 
 ### Fixed
 
@@ -30,7 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   received out of all bytes of the running downloads, so a large video counts for more than a small one.
 - **"No sound was found" for videos that have sound**: when a feed is scrolled fast and the page gives up
   its request for the sound, when another quality is chosen in the player, and when another file is
-  loaded at the same moment. While a file that may be the sound is being checked, the row no longer
+  loaded at the same moment. The sound a page names is found even when the player never loaded it. While a file that may be the sound is being checked, the row no longer
   says that the sound is missing.
 
 ## [1.6.0] - 2026-12-23

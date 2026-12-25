@@ -7,6 +7,7 @@ import { RecordingSession, type RecordingPort } from '@/core/recording/recording
 import type { TrackLayout } from '@/core/models/media-info';
 import type { MediaSegment } from '@/core/models/media-segment';
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
+import { isRedirect, linkRequest, type NamedLink } from '@/core/network/named-link';
 import { describeDrm } from '@/core/protocols/drm';
 import type { StreamingManifest, SubtitleTrack } from '@/core/models/streaming-manifest';
 import type { VideoVariant } from '@/core/models/video-variant';
@@ -37,6 +38,7 @@ import {
   DiskFullError,
   isAbortError,
   parseRetryAfter,
+  REDIRECTED,
   SegmentContentError,
   SegmentFatalError,
   SegmentHttpError,
@@ -413,19 +415,23 @@ export class DownloadManager {
   /**
    * The segment list at the start of a run. If the stored link expired (a
    * resumed or retried task), the newest detection of the video may carry a
-   * fresh one: try it once before giving up.
+   * fresh one: try it before giving up. That one may have expired too, and the
+   * page be read again only then (1.6.1): twice at most.
    */
   async #initialPlan(run: Run, signal: AbortSignal): Promise<Planned> {
     const { spec } = run;
-    try {
-      return await this.#plan(spec, sourceOf(spec), signal);
-    } catch (error) {
-      if (!(error instanceof TaskFailure) || error.reason !== 'expired') throw error;
-      const fresh = await this.#deps.freshSource(spec.taskId).catch(() => null);
-      if (!fresh || sameSource(fresh, sourceOf(spec))) throw error;
-      run.refreshes += 1;
-      await this.#deps.releaseContexts(spec.taskId).catch(() => undefined); // the context may have changed
-      return await this.#plan(spec, fresh, signal);
+    let source = sourceOf(spec);
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.#plan(spec, source, signal);
+      } catch (error) {
+        if (!(error instanceof TaskFailure) || error.reason !== 'expired' || attempt >= 2) throw error;
+        const fresh = await this.#deps.freshSource(spec.taskId).catch(() => null);
+        if (!fresh || sameSource(fresh, source)) throw error;
+        source = fresh;
+        run.refreshes += 1;
+        await this.#deps.releaseContexts(spec.taskId).catch(() => undefined); // the context may have changed
+      }
     }
   }
 
@@ -741,7 +747,7 @@ export class DownloadManager {
       const saveFile = this.#deps.saveFile;
       if (!container || !saveFile) throw new TaskFailure('This engine cannot download single video files.');
       await this.#checkSpace(true);
-      run.plan = [fileSegment(spec.manifestUrl, container)];
+      run.plan = [fileSegment(spec.manifestUrl, container, spec.file?.named)];
       run.tracker.setPlan(run.plan);
       target = await this.#fileTarget(spec.taskId, container);
       const file = target;
@@ -772,10 +778,11 @@ export class DownloadManager {
         /** The total of a 416 answer. */
         let unsatisfied: number | undefined;
         try {
-          const segment = run.plan[0] ?? fileSegment(spec.manifestUrl, container);
+          const segment = run.plan[0] ?? fileSegment(spec.manifestUrl, container, spec.file?.named);
+          const link = { url: segment.url, ...(segment.named ? { named: segment.named } : {}) };
           const validator = ifRangeValue(file.record);
           await fetcher.download(
-            from > 0 && validator !== undefined ? { url: segment.url, from, headers: { 'If-Range': validator } } : { url: segment.url },
+            from > 0 && validator !== undefined ? { ...link, from, headers: { 'If-Range': validator } } : link,
             async (_part, chunks, bytes) => {
               const data = joinChunks(chunks, bytes);
               if (fresh) {
@@ -924,7 +931,7 @@ export class DownloadManager {
     const current = run.plan[0]?.url ?? run.spec.manifestUrl;
     if (!fresh || (fresh.manifestUrl === current && sameContext(fresh.context, run.spec.context))) return false;
     await this.#deps.releaseContexts(run.spec.taskId).catch(() => undefined); // rules are re-acquired with the new context
-    run.plan = [fileSegment(fresh.manifestUrl, container)];
+    run.plan = [fileSegment(fresh.manifestUrl, container, fresh.named)];
     run.spec = { ...run.spec, manifestUrl: fresh.manifestUrl, context: fresh.context };
     return true;
   }
@@ -961,7 +968,7 @@ export class DownloadManager {
   /** A picture file and a sound file loaded by script (1.6.0): two tracks, each one whole file cut into ranges. */
   async #planFiles(spec: EngineTaskSpec, files: SourceFiles | undefined, signal: AbortSignal): Promise<Planned> {
     if (!files) throw new TaskFailure('Internal error: this task has no files.');
-    const track = (trackId: string, trackType: 'main' | 'audio', { url, container }: SourceFiles['video']): MediaSegment => ({
+    const track = (trackId: string, trackType: 'main' | 'audio', { url, container, named }: SourceFiles['video']): MediaSegment => ({
       id: `${trackId}:0`,
       trackId,
       trackType,
@@ -971,6 +978,7 @@ export class DownloadManager {
       duration: files.durationSec ?? 0,
       discontinuity: 0,
       container: container === 'webm' ? 'webm' : 'fmp4',
+      ...(named ? { named } : {}),
     });
     const media = [track('main', 'main', files.video), track('audio', 'audio', files.audio)];
     const pageFiles = pageSubtitleTracks(spec, media);
@@ -1029,7 +1037,7 @@ export class DownloadManager {
       const only = track.length === 1 ? track[0] : undefined;
       // A subtitle file is small, and each request of it must be a whole WebVTT file.
       const size = only && only.kind === 'media' && only.trackType !== 'subtitle' && !only.byteRange && !only.encryption
-        ? await this.#probeSize(taskId, only.url, signal)
+        ? await this.#probeSize(taskId, only, signal)
         : undefined;
       if (!only || size === undefined || size <= chunkSize) {
         result.push(...track);
@@ -1056,17 +1064,18 @@ export class DownloadManager {
    * "no range support": the split decides the segment list, and a different
    * list on resume would discard the stored chunks.
    */
-  async #probeSize(taskId: string, url: string, signal: AbortSignal): Promise<number | undefined> {
+  async #probeSize(taskId: string, { url, named }: Pick<MediaSegment, 'url' | 'named'>, signal: AbortSignal): Promise<number | undefined> {
     for (let attempt = 1; ; attempt += 1) {
       let failure: unknown;
       try {
         const response = await this.#deps.fetchFor(taskId)(url, {
-          credentials: 'include',
+          ...linkRequest(named),
           cache: 'no-store',
           headers: { Range: 'bytes=0-0' },
           signal,
         });
         await response.body?.cancel().catch(() => undefined);
+        if (named && isRedirect(response)) throw new SegmentHttpError(REDIRECTED);
         if (response.status === 206) {
           const total = /\/(\d+)\s*$/.exec(response.headers.get('content-range') ?? '')?.[1];
           return total === undefined ? undefined : Number(total);
@@ -1115,7 +1124,7 @@ function recordingProgress(snapshot: TaskProgress, recording: RecordingProgress)
 }
 
 /** A whole progressive file as one "segment" of one track, so the segment fetcher downloads it. */
-function fileSegment(url: string, container: ProgressiveContainer): MediaSegment {
+function fileSegment(url: string, container: ProgressiveContainer, named?: NamedLink): MediaSegment {
   return {
     id: 'file:0',
     trackId: 'file',
@@ -1126,6 +1135,7 @@ function fileSegment(url: string, container: ProgressiveContainer): MediaSegment
     duration: 0,
     discontinuity: 0,
     container: container === 'webm' ? 'webm' : 'unknown',
+    ...(named ? { named } : {}),
   };
 }
 

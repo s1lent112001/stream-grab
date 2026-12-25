@@ -75,7 +75,9 @@ export function startDetectionService(options: DetectionServiceOptions = {}): De
   const manager = new DetectionManager({
     store: detections,
     // Progressive files (MP4/WebM) are checked from their first bytes, with the same request context as manifests.
-    inspect: (url, context, kind) => {
+    inspect: (url, context, kind, named) => {
+      // Only the page's data names it (1.6.1): the one check that knows how to ask for such a link.
+      if (named !== undefined) return inspectScriptFile(network, url, context, undefined, named);
       if (kind === 'manifest') return inspectStream({ fetcher, protocols }, url, context);
       return kind === 'script' ? inspectScriptFile(network, url, context) : inspectProgressiveFile(network, url, context);
     },

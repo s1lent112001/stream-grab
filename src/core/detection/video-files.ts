@@ -1,4 +1,6 @@
 import { PROGRESSIVE_VARIANT_ID, type MediaSummary, type TrackFile, type VariantSummary } from '@/core/models/detected-stream';
+import { shorterSide } from '@/core/download/labels';
+import { codecFamily } from '@/core/protocols/codecs';
 import { stableHash } from '@/shared/utils/hash';
 import { parseHttpUrl, pathExtension } from '@/shared/utils/url';
 import { scriptFile } from './manifest-detector';
@@ -10,6 +12,8 @@ import { scriptFile } from './manifest-detector';
  *
  * A wrong pair is worse than none (the sound of another video), so only these signs count:
  *
+ * 0. **The page's own data** (1.6.1, `TrackFile.group`): the page lists the files of one video beside
+ *    its player (page-files.ts). Files of two such lists are never one video, whatever else they share.
  * 1. **One id in the links**: a parameter named like a video's id (`vid`, `video_id`, `asset_id`), or
  *    such a field in a parameter that carries base64 JSON. Files of one id are one video.
  * 2. **One folder and one length** (1.6.1), for links without an id: `<id>/media-video-1` and
@@ -75,7 +79,10 @@ export function videoIdsOf(input: string): string[] {
 export const hasPicture = (file: TrackFile): boolean => file.info.tracks?.video !== undefined;
 export const hasSound = (file: TrackFile): boolean => file.info.tracks?.audio !== undefined;
 const isWhole = (file: TrackFile): boolean => hasPicture(file) && hasSound(file);
-const isSoundOnly = (file: TrackFile): boolean => !hasPicture(file) && hasSound(file);
+export const isSoundOnly = (file: TrackFile): boolean => !hasPicture(file) && hasSound(file);
+
+/** The id of the list's entry for a link, by its `dedupeKey`. */
+export const streamIdFor = (key: string): string => `s${stableHash(key)}`;
 
 /** Whether `key` (a `dedupeKey`) is one of the file's links. */
 export const isLinkOf = (file: TrackFile, key: string): boolean => file.key === key || file.otherKeys?.includes(key) === true;
@@ -86,8 +93,15 @@ export interface FileRef {
   print?: string | undefined;
 }
 
-/** Whether it is that file, also under a link signed anew. */
-export const isFile = (file: TrackFile, ref: FileRef): boolean => isLinkOf(file, ref.key) || (ref.print !== undefined && file.info.print === ref.print);
+/**
+ * Whether it is that file, also under a link signed anew. The page may name another file at a path
+ * it used before (1.6.1): there the print has the last word.
+ */
+export function isFile(file: TrackFile, ref: FileRef): boolean {
+  const { print } = file.info;
+  if (ref.print !== undefined && print === ref.print) return true;
+  return isLinkOf(file, ref.key) && (file.named === undefined || ref.print === undefined || print === undefined);
+}
 
 const bitsPerSecond = (file: TrackFile): number | undefined =>
   file.info.bytes !== undefined && file.info.durationSec !== undefined ? Math.round((file.info.bytes * 8) / file.info.durationSec) : undefined;
@@ -129,7 +143,37 @@ function byId(files: readonly TrackFile[]): Map<string, TrackFile[]> {
 
 interface Unit {
   id: string | undefined;
+  /** The page's own data lists these files as one video (`TrackFile.group`): it names all of them. */
+  group?: string;
   files: TrackFile[];
+}
+
+/**
+ * The files the page's data says are one video, each with those that only an id in the links adds to
+ * them; then those of one id. An id shared by two such videos names neither. A link only the page
+ * names adds nothing by its id: that could be the id of any other video.
+ */
+function firstUnits(files: readonly TrackFile[]): Unit[] {
+  const groups = new Map<string, Unit>();
+  for (const file of files) {
+    if (file.group === undefined) continue;
+    const unit = groups.get(file.group);
+    if (unit) unit.files.push(file);
+    else groups.set(file.group, { id: undefined, group: file.group, files: [file] });
+  }
+  const units: Unit[] = [];
+  for (const [id, group] of byId(files.filter((file) => file.named === undefined))) {
+    const free = group.filter((file) => file.group === undefined);
+    const owners = new Set(group.flatMap((file) => (file.group === undefined ? [] : [file.group])));
+    const owner = owners.size === 1 ? groups.get([...owners][0] ?? '') : undefined;
+    if (owner) {
+      owner.id ??= id;
+      owner.files.push(...free);
+    } else if (free.length > 0) {
+      units.push({ id, files: free });
+    }
+  }
+  return [...groups.values(), ...units];
 }
 
 /**
@@ -213,8 +257,10 @@ type Folders = ReadonlyMap<TrackFile, string>;
 /** The pairs of a picture file and a sound file of one frame and one length in two units; none when they cannot be one video. */
 function sameLength(picture: Unit, sound: Unit): [TrackFile, TrackFile][] {
   if (picture.id !== undefined && sound.id !== undefined) return []; // two ids: two videos
+  if (picture.group !== undefined && sound.group !== undefined) return []; // the page lists them apart
+  // Only what the player asked for has a moment, or a folder that proves something.
   return picture.files.flatMap((a) =>
-    sound.files.flatMap((b): [TrackFile, TrackFile][] => (a.frameId === b.frameId && closeInLength(a, b, SAME_LENGTH_SEC) ? [[a, b]] : [])),
+    sound.files.flatMap((b): [TrackFile, TrackFile][] => (a.named === undefined && b.named === undefined && a.frameId === b.frameId && closeInLength(a, b, SAME_LENGTH_SEC) ? [[a, b]] : [])),
   );
 }
 
@@ -250,6 +296,8 @@ const only = <T>(items: readonly T[]): T | undefined => (items.length === 1 ? it
 
 /** Whether a picture may be another quality of a video: a picture of its frame, length and shape was asked for before. */
 function mayBeQualityOf(picture: Unit, video: Unit): boolean {
+  // The page lists all the qualities of this video, and the picture is none of them.
+  if (video.group !== undefined) return false;
   const shape = ({ info }: TrackFile): number => (info.width !== undefined && info.height !== undefined ? info.width / info.height : NaN);
   return picture.files.every((late) =>
     video.files.some(
@@ -272,7 +320,7 @@ function differInSize(files: readonly TrackFile[]): boolean {
 function mostUseful(files: TrackFile[]): TrackFile[] {
   if (files.length <= MAX_VIDEO_FILES) return files;
   const sound = soundFileOf(files);
-  const kept = new Set(files.filter((file) => file !== sound).sort((a, b) => b.lastSeen - a.lastSeen).slice(0, MAX_VIDEO_FILES - 1));
+  const kept = new Set(files.filter((file) => file !== sound).sort((a, b) => Number(a.named !== undefined) - Number(b.named !== undefined) || b.lastSeen - a.lastSeen).slice(0, MAX_VIDEO_FILES - 1));
   return files.filter((file) => file === sound || kept.has(file));
 }
 
@@ -286,13 +334,10 @@ export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly U
   const some = (unit: Unit, test: (file: TrackFile, other: UnknownFile) => boolean): boolean => unit.files.some((file) => unknown.some((other) => test(file, other)));
   const disputed = (unit: Unit): boolean => some(unit, (file, other) => near(file, other, SAME_MOMENT_MS));
   const undecided = (unit: Unit): boolean => some(unit, (file, other) => other.checking && near(file, other, SAME_INSTANT_MS));
-  const ids = byId(files);
   const folders = byFolder(files);
-  const named = new Set([...ids.values()].flat());
-  const units: Unit[] = [
-    ...[...ids].map(([id, group]) => ({ id, files: group })),
-    ...files.filter((file) => !named.has(file)).map((file) => ({ id: undefined, files: [file] })),
-  ];
+  const joint = firstUnits(files);
+  const taken = new Set(joint.flatMap((unit) => unit.files));
+  const units: Unit[] = [...joint, ...files.filter((file) => !taken.has(file)).map((file) => ({ id: undefined, files: [file] }))];
   const silent = units.filter((unit) => !unit.files.some(hasSound));
   const sounds = units.filter((unit) => unit.files.every(isSoundOnly));
   const pairs = new Map<Unit, Unit>();
@@ -316,6 +361,7 @@ export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly U
     (picture) =>
       !pairs.has(picture) &&
       picture.id === undefined &&
+      picture.group === undefined &&
       !some(picture, mayBelongTogether) &&
       !sounds.some((sound) => apart(picture, sound) !== undefined) &&
       withSound.some((video) => mayBeQualityOf(picture, video)),
@@ -338,7 +384,7 @@ export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly U
       continue;
     }
     const sound = pairs.get(unit);
-    const lone = !sound && unit.id === undefined && !unit.files.some(hasSound);
+    const lone = !sound && unit.id === undefined && unit.group === undefined && !unit.files.some(hasSound);
     const short = unit.files.every((file) => file.info.durationSec === undefined || file.info.durationSec < EFFECT_SEC);
     const maybeSound = lone && sounds.some((other) => !paired.has(other) && apart(unit, other) !== undefined);
     videos.push({ files: mostUseful([...unit.files, ...(sound?.files ?? []), ...(later.get(unit) ?? [])]), listed: !(lone && short && !maybeSound) });
@@ -347,20 +393,57 @@ export function groupVideoFiles(files: readonly TrackFile[], unknown: readonly U
   return { videos: videos.sort((a, b) => seen(a) - seen(b)), rest };
 }
 
-/** The sound file of a video's picture files: the best one. */
+/** Whether a picture of the video has no sound, and there is no sound file for it: that of another whole file is not merged with it. */
+export const lacksSound = (files: readonly TrackFile[]): boolean => !files.some(isSoundOnly) && files.some((file) => hasPicture(file) && !hasSound(file));
+
+/** The sound file of a video's picture files: the best one the player loaded, else the best the page names. */
 export function soundFileOf(files: readonly TrackFile[]): TrackFile | undefined {
   const sounds = files.filter(isSoundOnly);
-  return sounds.sort((a, b) => (bitsPerSecond(b) ?? 0) - (bitsPerSecond(a) ?? 0))[0];
+  return sounds.sort((a, b) => Number(a.named !== undefined) - Number(b.named !== undefined) || (bitsPerSecond(b) ?? 0) - (bitsPerSecond(a) ?? 0))[0];
 }
 
 /** The id of a file's quality: the oldest file with picture and sound is `file`, like any other single file. */
-function variantIdOf(files: readonly TrackFile[], file: TrackFile): string {
+export function variantIdOf(files: readonly TrackFile[], file: TrackFile): string {
   return isWhole(file) && files.find(isWhole) === file ? PROGRESSIVE_VARIANT_ID : `f${stableHash(file.key)}`;
 }
 
-/** The file that holds the picture of a quality. */
+/** A file only the page names takes the place of one the player loaded when its bitrate is this much better. */
+const CLEARLY_BETTER = 1.1;
+
+/**
+ * The picture files of each quality listed: one entry per height and codec for a video whose files
+ * the page's data lists (1.6.1), for it may name several encodings of one; else each file. First the one the entry has
+ * its id from, the oldest, so an entry stays the same one when a better file is found for it.
+ */
+function qualitiesOf(files: readonly TrackFile[]): TrackFile[][] {
+  const qualities = new Map<string, TrackFile[]>();
+  const listed = files.some((file) => file.group !== undefined);
+  for (const file of files) {
+    if (!hasPicture(file)) continue;
+    const side = shorterSide(file.info);
+    // Without a size, or a codec, nothing says that two are alike.
+    const like = !listed || side === undefined || !file.info.tracks?.video ? file.key : `${side} ${codecFamily(file.info.tracks.video)}`;
+    qualities.set(like, [...(qualities.get(like) ?? []), file]);
+  }
+  return [...qualities.values()];
+}
+
+/** The file to save of one quality: with sound before without, then by bitrate; one the player loaded unless another is clearly better. */
+function bestOf(quality: readonly TrackFile[], sound: TrackFile | undefined): TrackFile | undefined {
+  const worth = (file: TrackFile): number => (bitsPerSecond(file) ?? 0) * (file.named === undefined ? CLEARLY_BETTER : 1);
+  return quality.toSorted((a, b) => (sound ? 0 : Number(hasSound(b)) - Number(hasSound(a))) || worth(b) - worth(a))[0];
+}
+
+/** The file that holds the picture of a quality; `variantId` may be that of any of the quality's files. */
 export function fileOfVariant(files: readonly TrackFile[], variantId: string): TrackFile | undefined {
-  return files.find((file) => hasPicture(file) && variantIdOf(files, file) === variantId);
+  const quality = qualitiesOf(files).find((alike) => alike.some((file) => variantIdOf(files, file) === variantId));
+  return quality && bestOf(quality, soundFileOf(files));
+}
+
+/** The id a quality is listed under now, given that of any of its files; undefined when none has it. */
+export function listedVariantId(files: readonly TrackFile[], variantId: string): string | undefined {
+  const first = qualitiesOf(files).find((alike) => alike.some((file) => variantIdOf(files, file) === variantId))?.[0];
+  return first && variantIdOf(files, first);
 }
 
 /** A WebM CodecID (`V_VP9`, `A_OPUS`) as the codec string manifests use; an MP4's sample entry as it is. */
@@ -368,9 +451,10 @@ const codecString = (codec: string): string => (/^[VA]_/.test(codec) ? codec.sli
 
 /** What a video's files offer, best first; qualities without sound come after all others. */
 export function mediaOfFiles(files: readonly TrackFile[]): MediaSummary {
-  const pictures = files.filter(hasPicture);
   const sound = soundFileOf(files);
-  const durationSec = Math.max(...files.map((file) => file.info.durationSec ?? 0));
+  // Of what the player loaded: its length is the one to tell the video by.
+  const loaded = files.filter((file) => file.named === undefined);
+  const durationSec = Math.max(...(loaded.length > 0 ? loaded : files).map((file) => file.info.durationSec ?? 0));
   const media: MediaSummary = { variants: [], audioTracks: [] };
   if (durationSec > 0) media.durationSec = durationSec;
   if (files.length === 1 && files.every(isWhole)) {
@@ -378,12 +462,15 @@ export function mediaOfFiles(files: readonly TrackFile[]): MediaSummary {
     media.variants = [{ id: PROGRESSIVE_VARIANT_ID, audioOnly: false, audioTrackIds: [] }];
     return media;
   }
-  media.variants = pictures.map((file): VariantSummary => {
+  media.variants = qualitiesOf(files).flatMap((quality): VariantSummary[] => {
+    const file = bestOf(quality, sound);
+    const first = quality[0];
+    if (!file || !first) return [];
     const { width, height, tracks } = file.info;
     const bandwidth = bitsPerSecond(file);
     const audioCodec = tracks?.audio ?? sound?.info.tracks?.audio;
-    return {
-      id: variantIdOf(files, file),
+    return [{
+      id: variantIdOf(files, first),
       ...(width !== undefined ? { width } : {}),
       ...(height !== undefined ? { height } : {}),
       ...(bandwidth !== undefined ? { bandwidth } : {}),
@@ -392,7 +479,7 @@ export function mediaOfFiles(files: readonly TrackFile[]): MediaSummary {
       ...(!hasSound(file) && !sound ? { silent: true as const } : {}),
       audioOnly: false,
       audioTrackIds: [],
-    };
+    }];
   });
   media.variants.sort(
     (a, b) => Number(a.silent ?? false) - Number(b.silent ?? false) || (b.height ?? 0) - (a.height ?? 0) || (b.bandwidth ?? 0) - (a.bandwidth ?? 0),

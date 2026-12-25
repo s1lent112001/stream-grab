@@ -1,8 +1,9 @@
 import { note } from '@/shared/i18n/text';
 import type { ByteRange, SegmentEncryption } from '@/core/models/media-segment';
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
+import { isRedirect, linkRequest, type NamedLink } from '@/core/network/named-link';
 import { decryptAes128, type Aes128KeyCache } from './aes';
-import { parseRetryAfter, SegmentContentError, SegmentFatalError, SegmentHttpError, SegmentTransferError } from './retry-policy';
+import { parseRetryAfter, REDIRECTED, SegmentContentError, SegmentFatalError, SegmentHttpError, SegmentTransferError } from './retry-policy';
 import { storageFailure } from './storage-space';
 
 /**
@@ -34,6 +35,8 @@ export interface SegmentFetcherOptions {
 
 export interface SegmentRequest {
   url: string;
+  /** Only the page's data named the link (1.6.1): an answer that redirects is an expired link. */
+  named?: NamedLink;
   byteRange?: ByteRange;
   encryption?: SegmentEncryption;
   /**
@@ -166,14 +169,17 @@ export class SegmentFetcher {
       let response: Response;
       try {
         response = await this.#fetch(segment.url, {
-          credentials: 'include',
+          ...linkRequest(segment.named),
           cache: 'no-store',
-          redirect: 'follow',
           headers,
           signal: controller.signal,
         });
       } catch (error) {
         throw this.#translate(error, stalled, signal);
+      }
+      if (segment.named && isRedirect(response)) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new SegmentHttpError(REDIRECTED);
       }
       if (options.onResponse) {
         try {

@@ -29,7 +29,9 @@ share any data about you**.
   data, only around the video and only for links to media files, with their size, quality and length.
   It changes nothing in the page. The extension keeps only links that belong to a video the page really loaded, on
   the servers of that video; everything else is thrown away. They are kept with the tab's
-  detected videos.
+  detected videos. When you open the popup, or retry a download whose link has expired, the extension asks those servers for the
+  first bytes of the files, to check that they are the video before listing them. Your cookies go along
+  only when the server is of the same site as the page, and an answer that sends on to another address is not followed.
 - **A recorder script in the page, only when you press Record.** Two more content scripts are
   declared in the manifest: one runs in the page's own context and one relays to the extension.
   Apart from reading the data described above, they do nothing until you press "Record from the page" for a video: that

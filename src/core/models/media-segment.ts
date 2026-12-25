@@ -1,3 +1,5 @@
+import type { NamedLink } from '@/core/network/named-link';
+
 /** Byte range within a resource (EXT-X-BYTERANGE, SegmentBase/indexRange). `offset` is the first byte. */
 export interface ByteRange {
   offset: number;
@@ -35,6 +37,8 @@ export interface MediaSegment {
   index: number;
   kind: 'init' | 'media';
   url: string;
+  /** Only the page's data named the link (1.6.1). */
+  named?: NamedLink;
   byteRange?: ByteRange;
   /** Seconds; 0 for init segments. */
   duration: number;

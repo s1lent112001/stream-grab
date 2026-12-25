@@ -1,3 +1,4 @@
+import type { NamedLink } from '@/core/network/named-link';
 import type { Text } from '@/shared/i18n/text';
 
 /** Protocols whose media comes in segments listed by a manifest; each has a protocol adapter. */
@@ -84,6 +85,13 @@ export interface TrackFile {
   url: string;
   info: ProgressiveInfo;
   requestContext: RequestContext;
+  /**
+   * Set while only the page's data names it (1.6.1): the player did not load it, and its `url` must be
+   * asked for by the rules of `NamedLink`. Such a file never makes a video of its own.
+   */
+  named?: NamedLink;
+  /** The page's data says which files are one video (1.6.1): they have one tag. */
+  group?: string;
   /** When the page first sent a request for it (epoch ms): the picture and the sound of a video are asked for together. */
   requestedAt: number;
   firstSeen: number;
@@ -235,7 +243,10 @@ export interface DetectedStream {
   /** Frame whose request loaded the manifest (0 = top frame). */
   frameId: number;
   protocol: MediaProtocol;
-  /** Most recently seen manifest (or progressive file) URL (keeps the freshest signed token). */
+  /**
+   * Most recently seen manifest (or progressive file) URL (keeps the freshest signed token). With
+   * `files`: of the best one the player loaded, never a `named` one: previews ask for it as it is.
+   */
   url: string;
   /** URL without volatile query parameters (tokens, cache busters); identical manifests share it. */
   dedupeKey: string;

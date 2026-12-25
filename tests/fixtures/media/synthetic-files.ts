@@ -7,7 +7,7 @@
  * - MP4 with `+faststart` (index first, as streaming sites prefer),
  * - fragmented MP4 (`ftyp` + empty `moov` + `moof`/`mdat` pairs): still one whole file,
  * - the picture and the sound of the fragmented MP4 in a file each (1.6.0), as players that load
- *   them by script get them,
+ *   them by script get them, and both once more with a picture twice as wide and high (1.6.1),
  * - WebM (VP8 + Opus);
  *
  * and one still picture (JPEG) for previews (1.2.0).
@@ -23,6 +23,9 @@ export interface SyntheticFiles {
   mp4Fragmented: Uint8Array<ArrayBuffer>;
   mp4PictureOnly: Uint8Array<ArrayBuffer>;
   mp4SoundOnly: Uint8Array<ArrayBuffer>;
+  /** The same clip in 320 × 180 instead of 160 × 90 (1.6.1): fragmented, and its picture alone. */
+  mp4Large: Uint8Array<ArrayBuffer>;
+  mp4LargePictureOnly: Uint8Array<ArrayBuffer>;
   webm: Uint8Array<ArrayBuffer>;
   /** A still of the test pattern (JPEG, 320 × 180): a poster or a picture a page declares (1.2.0). */
   picture: Uint8Array<ArrayBuffer>;
@@ -88,6 +91,8 @@ async function generate(): Promise<SyntheticFiles> {
   const fragments = ['-c', 'copy', '-movflags', 'frag_keyframe+empty_moov+default_base_moof'];
   run('-i', '/clip.mp4', '-an', ...fragments, '/picture.mp4');
   run('-i', '/clip.mp4', '-vn', ...fragments, '/sound.mp4');
+  run('-i', '/clip.mp4', '-vf', 'scale=320:180', ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-c:a', 'copy'], ...fragments.slice(2), '/large.mp4');
+  run('-i', '/large.mp4', '-an', ...fragments, '/large-picture.mp4');
   run(...source, ...['-c:v', 'libvpx', '-b:v', '100k', '-c:a', 'libopus', '-b:a', '32k', '-shortest', '/clip.webm']);
   run(...['-f', 'lavfi', '-i', 'testsrc=size=320x180:rate=1'], ...['-frames:v', '1', '-q:v', '5', '/picture.jpg']);
   return {
@@ -96,6 +101,8 @@ async function generate(): Promise<SyntheticFiles> {
     mp4Fragmented: read('/frag.mp4'),
     mp4PictureOnly: withLength(read('/picture.mp4'), 2000),
     mp4SoundOnly: withLength(read('/sound.mp4'), 2021),
+    mp4Large: read('/large.mp4'),
+    mp4LargePictureOnly: withLength(read('/large-picture.mp4'), 2000),
     webm: read('/clip.webm'),
     picture: read('/picture.jpg'),
   };

@@ -1,14 +1,20 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Browser as BrowserKind, getInstalledBrowsers } from '@puppeteer/browsers';
-import puppeteer, { TargetType, type Browser } from 'puppeteer-core';
+import puppeteer, { TargetType, type Browser, type Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PageFiles } from '@/core/models/page-files';
 import type { DetectedStream } from '@/core/models/detected-stream';
+import type { DownloadTask } from '@/core/models/download-task';
+import { mergeStoredTasks } from '@/core/download/task-store';
+import { parseProbeOutput, probeJob } from '@/core/media/probe';
+import { STORAGE_KEYS } from '@/shared/constants';
+import { englishOf } from '@/shared/i18n/i18n';
 import { stableHash } from '@/shared/utils/hash';
 import { dedupeKey } from '@/shared/utils/url';
-import { PAGE_DATA_HOSTS, PAGE_DATA_PATH, PAGE_DATA_VIDEOS, PAGE_DATA_WEBM_PATH, pageDataLink } from '@tests/fixtures/page-data-routes';
+import { NodeFfmpegRunner } from '@tests/fakes/ffmpeg-node';
+import { PAGE_DATA_COOKIE, PAGE_DATA_HOSTS, PAGE_DATA_PATH, PAGE_DATA_VIDEOS, PAGE_DATA_WEBM_PATH, PAGE_LIES, PAGE_LIES_EXPIRE_PATH, PAGE_LIES_PATH, PAGE_LIES_TARGET_PATH, pageDataLink } from '@tests/fixtures/page-data-routes';
 import { startFixtureSite, type FixtureSite } from './fixture-site';
 
 /**
@@ -32,6 +38,8 @@ beforeAll(async () => {
   site = await startFixtureSite({ latencyMs: 0, https: true });
   const port = new URL(site.origin).port;
   profile = mkdtempSync(join(tmpdir(), 'streamgrab-data-'));
+  mkdirSync(join(profile, 'Default', 'Downloads'), { recursive: true });
+  writeFileSync(join(profile, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: join(profile, 'Default', 'Downloads'), prompt_for_download: false, directory_upgrade: true } }));
   browser = await puppeteer.launch({
     executablePath: chrome.executablePath,
     headless: true,
@@ -50,6 +58,53 @@ afterAll(async () => {
   await site?.close();
   if (profile) rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
 });
+
+async function extensionPage(): Promise<Page> {
+  const worker = await browser.waitForTarget((target) => target.type() === TargetType.SERVICE_WORKER, { timeout: 30_000 });
+  const page = await browser.newPage();
+  await page.goto(`chrome-extension://${new URL(worker.url()).host}/popup/index.html`);
+  await page.waitForSelector('[role="tab"]');
+  return page;
+}
+
+async function send<T>(ext: Page, type: string, payload: unknown): Promise<T> {
+  const answer = (await ext.evaluate((type, payload): Promise<unknown> => chrome.runtime.sendMessage({ channel: 'streamgrab/v1', target: 'background', type, payload }), type, payload)) as { ok: boolean; data: T };
+  if (!answer.ok) throw new Error(`${type}: ${JSON.stringify(answer)}`);
+  return answer.data;
+}
+
+async function waitFor<T>(what: string, probe: () => Promise<T | undefined>, state?: () => unknown): Promise<T> {
+  for (const deadline = Date.now() + 30_000; ; ) {
+    const value = await probe();
+    if (value !== undefined) return value;
+    if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}${state ? `: ${JSON.stringify(state())}` : ''}`);
+    await new Promise((done) => setTimeout(done, 200));
+  }
+}
+
+/** The tab at `url` and the videos listed for it, once `enough`. */
+const listOf = (ext: Page, url: string, enough: (streams: DetectedStream[]) => boolean) => {
+  let last: unknown;
+  return waitFor(`the list of ${url}`, async () => {
+    const { tabId, streams } = await ext.evaluate(async (url) => {
+      const tabId = (await chrome.tabs.query({})).find((tab) => tab.url === url)?.id;
+      const key = `detections:${tabId}`;
+      return { tabId, streams: ((await chrome.storage.session.get(key))[key] as { streams: DetectedStream[] } | undefined)?.streams ?? [] };
+    }, url);
+    last = { tabId, streams: streams.map(({ url, status, files, media }) => ({ url, status, seconds: media?.durationSec, heights: media?.variants.map(({ height }) => height), files: files?.map((file) => [file.url, file.group]) })) };
+    return tabId !== undefined && enough(streams) ? { tabId, streams } : undefined;
+  }, () => last);
+};
+
+const task = async (ext: Page, id: string): Promise<DownloadTask | undefined> => {
+  const items = await ext.evaluate((keys) => chrome.storage.local.get(keys), [STORAGE_KEYS.tasks, STORAGE_KEYS.taskProgress]);
+  return mergeStoredTasks(items[STORAGE_KEYS.tasks], items[STORAGE_KEYS.taskProgress]).find((candidate) => candidate.id === id);
+};
+const ended = (ext: Page, id: string) =>
+  waitFor(`the end of ${id}`, async () => {
+    const found = await task(ext, id);
+    return found?.status === 'completed' || found?.status === 'failed' ? found : undefined;
+  });
 
 describe('the page’s own data beside its players', () => {
   it('names the other files of each video, once checked, and asks for none of them', async () => {
@@ -115,5 +170,86 @@ describe('the page’s own data beside its players', () => {
     const left = () => popup.evaluate(async (key) => ((await chrome.storage.session.get(key))[key] as { pageFiles: unknown[] } | undefined)?.pageFiles.length ?? 0, `detectionPageFiles:${again.tabId}`);
     for (let tries = 0; tries < 20 && (await left()) > 0; tries++) await new Promise((done) => setTimeout(done, 100));
     expect(await left()).toBe(0);
+  });
+
+  it('gives every shape of data its qualities', async () => {
+    const ext = await extensionPage();
+    // The popup hides two of these videos as short clips beside a longer one, and reads nothing for them.
+    await ext.evaluate((key) => chrome.storage.local.set({ [key]: { hideJunk: false } }), STORAGE_KEYS.settings);
+    const page = await browser.newPage();
+    const url = `https://${PAGE_DATA_HOSTS.page}${PAGE_DATA_PATH}`;
+    await page.goto(url);
+    await page.waitForSelector('body[data-done]', { timeout: 20_000 });
+    const { tabId } = await listOf(ext, url, (streams) => streams.length === PAGE_DATA_VIDEOS.length);
+    await send(ext, 'detections/readPage', { tabId });
+    const { streams } = await listOf(ext, url, (all) => all.every((stream) => (stream.media?.variants.length ?? 0) > 1));
+    // 90 and 180 lines are what the files hold, whatever the page calls them.
+    expect(streams.map((stream) => stream.media?.variants.map(({ height, silent }) => [height, silent ?? false]))).toEqual(PAGE_DATA_VIDEOS.map(() => [[180, false], [90, false]]));
+    await ext.evaluate((key) => chrome.storage.local.remove(key), STORAGE_KEYS.settings);
+    await page.close();
+    await ext.close();
+  });
+
+  it('is never believed: lists only what is of the video, sends no cookies to another site, follows no redirect, on check, download and Retry', async () => {
+    const { good, moved, long, text, loads } = PAGE_LIES;
+    const pathOf = (name: string) => new URL(pageDataLink(name)).pathname;
+    const asked = (name: string, since = 0) => site.requests.slice(since).filter(({ path }) => path === pathOf(name));
+    const ext = await extensionPage();
+    const page = await browser.newPage();
+    /** Opens the page on one of the hosts and lists its qualities as the popup does. */
+    const open = async (host: string) => {
+      const url = `https://${host}${PAGE_LIES_PATH}`;
+      await page.bringToFront();
+      await page.goto(url);
+      await page.waitForSelector('body[data-done]', { timeout: 20_000 });
+      const { tabId } = await listOf(ext, url, (streams) => streams[0]?.files?.length === 2);
+      const since = site.requests.length;
+      await send(ext, 'detections/readPage', { tabId });
+      const { streams } = await listOf(ext, url, (all) => all[0]?.files?.length === 3);
+      const [stream] = streams;
+      expect(stream?.media?.variants.map(({ height, silent }) => [height, silent ?? false])).toEqual([[180, false], [90, false]]);
+      for (const name of [good, moved, long]) expect(asked(name, since)).toHaveLength(1);
+      // Asked for once more with the page as Referer, like any answer that is no media.
+      expect(asked(text, since)).toHaveLength(2);
+      return { tabId, stream: stream!, since };
+    };
+    const start = async (tabId: number, stream: DetectedStream) => {
+      const { created } = await send<{ created: { taskId: string }[] }>(ext, 'downloads/start', { requests: [{ tabId, streamId: stream.id, variantId: stream.media?.variants[0]?.id, audioTrackIds: [], fileName: '' }] });
+      return created[0]!.taskId;
+    };
+    const cookies = (requests: FixtureSite['requests']) => [...new Set(requests.map(({ cookie }) => cookie ?? ''))];
+
+    // The page's own site: asked for as the page itself could.
+    const own = await open(PAGE_DATA_HOSTS.page);
+    expect(cookies(asked(good, own.since))).toEqual([PAGE_DATA_COOKIE]);
+
+    // Another site's page names the same files: Chrome holds the cookie of their host, and none of these requests has it.
+    const { tabId, stream, since } = await open('www.other-fixture.org');
+    const saved = await ended(ext, await start(tabId, stream));
+    expect(englishOf(saved.statusMessage ?? '')).toBe('');
+    const ffmpeg = new NodeFfmpegRunner();
+    const probe = parseProbeOutput((await ffmpeg.run(probeJob('saved.mp4', new Blob([new Uint8Array(readFileSync(saved.output.saved!.path))])))).stdout);
+    expect(probe?.streams.map(({ kind, codec, height }) => [kind, codec, height])).toEqual([['video', 'h264', 180], ['audio', 'aac', undefined]]);
+    expect(asked(good, since).length).toBeGreaterThan(1);
+    // The file the player loaded is still asked for as in 1.6.0.
+    expect(cookies(asked(loads[1], since))).toEqual([PAGE_DATA_COOKIE]);
+
+    // Its links expire and now lead elsewhere: an expired link, and the page still names the same one.
+    await ext.evaluate((url) => fetch(url).then(() => undefined), `${site.origin}${PAGE_LIES_EXPIRE_PATH}`);
+    const taskId = await start(tabId, stream);
+    expect((await ended(ext, taskId)).status).toBe('failed');
+    // Signed anew by the page: Retry reads it again and goes on with the new link.
+    await page.evaluate(() => Reflect.apply(Reflect.get(window, 'sign') as (sig: string) => void, undefined, ['second']));
+    await send(ext, 'downloads/retry', { taskIds: [taskId] });
+    const retried = await waitFor('the retried download', async () => {
+      const found = await task(ext, taskId);
+      return found?.status === 'completed' ? found : undefined;
+    });
+    expect(readFileSync(retried.output.saved!.path).equals(readFileSync(saved.output.saved!.path))).toBe(true);
+
+    for (const name of [good, moved, long, text]) expect(cookies(asked(name, since))).toEqual(['']);
+    expect(site.requests.filter(({ path, host }) => path === PAGE_LIES_TARGET_PATH || host?.startsWith(PAGE_DATA_HOSTS.other))).toEqual([]);
+    await page.close();
+    await ext.close();
   });
 });

@@ -1028,7 +1028,7 @@ read the page's data. D is HLS and has all its qualities already.
      later must have the shape (width : height) of the video and a size of its own, and a whole file or a
      video without sound of that length is a second candidate; a file of the same 20 ms that is still
      being checked is waited for.
-   - Known limits until Phase 3b: a clip of another size whose sound was never seen may join a clip of its
+   - Known limits, both settled by Phase 3b for videos whose page names their files: a clip of another size whose sound was never seen may join a clip of its
      length; two qualities in the folder of one sound file, asked for at other moments, have no pair.
    - Not covered: a sound cut off on a page the tab has already left (a feed that opens a page per video).
 2. **Long feeds** (decided by the owner 2026-12-24: fold, not delete). Before the page's data, which makes each row larger.
@@ -1063,7 +1063,7 @@ read the page's data. D is HLS and has all its qualities already.
      domain, over HTTPS; sizes and counts are limited. Otherwise a page could have the extension
      send requests with the cookies of another site. Privacy text and store answers are checked.
 
-     **Done 2026-12-25** (ARCHITECTURE "The page's own data"). Nothing is shown in the popup yet.
+     **Done 2026-12-25** (ARCHITECTURE "The page's own data"). Shown in the popup since 3b.
      - Checked signed out on the live pages, against the files the tab loaded: A, 3 to 7 files a video (the
        one-video page: 4 pictures up to 1080p and 2 sounds); B, 22 to 24, up to 2160p, with the sound; C, 7 to 9 pictures
        and the sound, from the manifest. Every answer kept was vouched for by a file the tab had loaded.
@@ -1088,6 +1088,27 @@ read the page's data. D is HLS and has all its qualities already.
      (known limit of 1.6.0) become one. Links that expired are read again from the page on Retry.
      To settle first: the requests made today send cookies and follow redirects, and so does Chrome's own
      download. A link of the page's data may do neither (`PageFile` in `core/models/page-files.ts`).
+
+     **Done 2026-12-25** (ARCHITECTURE "The page's own data").
+     - How a link only the page names is asked for is written once (`NamedLink`) and kept with the file, the
+       task and each part, so a check, a download, Resume and Retry after a restart obey it. Never by Chrome's own download.
+     - Decided on the way: files are read only when the popup opens, nothing while a feed is scrolled. The
+       video being watched gets 14 looks per opening, the other rows shown 4 each and 120 a page, 4 at a time. The
+       length may differ by 0.25 s (measured on A, B and C: 0 to 0.11 s), the shape by 3%. "One entry per height and codec"
+       holds for videos whose page names their files; the others keep their list as in 1.6.0. The file the player
+       loaded is preferred unless the page's has 10% more bitrate; the sound it loaded always is.
+     - Checked signed out in the real popup. A: 1 quality became 3 or 4, up to 1080p; B: 1 became 3 to 6, up to
+       2160p, without cookies; C: 9 entries of three sizes became 2 to 4. Rows were there as fast as before (0.3 to
+       0.6 s), the qualities about 0.5 s later. Downloaded and decoded with sound: 1080p on A, 720p (picture and sound file)
+       on B, both not loaded by the player; saved on B also 2160p and 576p. On C the player loads the start of every quality; 540p was saved.
+     - Measured with 50 videos in one tab, links as long as real ones and the popup opened ten times on the way: session
+       storage 0.15 MB → 0.42 MB with A's links, 0.33 MB → 0.83 MB with B's; 14 to 44 requests of at most
+       64 KB an opening, none while the popup stays closed.
+     - Phase 1's open points: a clip of the same length no longer joins a video whose page names its files,
+       and both qualities in the folder of one sound get it.
+     - Known limits: on B the page sometimes names the files on a server of another site than the one the player used;
+       the rule of 3a then drops them, and only the loaded quality is listed. Videos folded as scrolled past or hidden as
+       junk are not looked at. The one-hour video of the report could not be opened signed out (A's search answered with an error): for Phase 4.
 4. **Regression and release.** Other bugs found while testing any phase are fixed in this version; a large one is discussed first. Unit and fixture tests for each shape of data (lists, separate sound
    list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
    without React; check, e2e on the newest Chrome and Chrome 116. By hand: A, B and C signed out, E by the owner,

@@ -55,6 +55,7 @@ createServer((req, res) => {
     ifRange: req.headers['if-range']?.toString(),
     cookie: req.headers.cookie,
     search: url.search,
+    origin: req.headers.origin,
   });
   sendResponse(res, response);
   if (quiet(url.pathname, response.status)) return;

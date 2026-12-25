@@ -1,3 +1,4 @@
+import { parseNamedLink } from '@/core/network/named-link';
 import { parseText } from '@/shared/i18n/text';
 import { parseOffsetSec } from '@/core/subtitles/cue-offset';
 import {
@@ -408,6 +409,14 @@ function parseProgressiveTask(raw: unknown): ProgressiveTaskInfo | undefined {
   if (bytes !== undefined && bytes > 0 && Number.isInteger(bytes)) info.bytes = bytes;
   const resumeId = num(raw['resumeId']);
   if (resumeId !== undefined && Number.isInteger(resumeId) && resumeId >= 0) info.resumeId = resumeId;
+  if (typeof raw['print'] === 'string' && raw['print'].length <= 64) info.print = raw['print'];
+  const named = parseNamedLink(raw['named']);
+  // Whatever the record says: Chrome's own download would send cookies and follow redirects.
+  if (named) {
+    info.named = named;
+    info.fetch = 'extension';
+    delete info.resumeId;
+  }
   return info;
 }
 

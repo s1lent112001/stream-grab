@@ -93,7 +93,9 @@ export function isAbortError(error: unknown): boolean {
   return (error instanceof DOMException || error instanceof Error) && error.name === 'AbortError';
 }
 
-const EXPIRED_STATUSES = new Set([401, 403, 404, 410]);
+/** The status a redirect that is not followed counts as (`NamedLink`): the link leads nowhere any more. */
+export const REDIRECTED = 0;
+const EXPIRED_STATUSES = new Set([REDIRECTED, 401, 403, 404, 410]);
 const RETRYABLE_STATUSES = new Set([408, 425, 429]);
 
 export function classifyFailure(error: unknown): FailureKind {

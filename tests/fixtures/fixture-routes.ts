@@ -113,7 +113,7 @@ export function createFixtureRouter(
     if (pathname === '/download') return files.downloadPage ? ok('text/html; charset=utf-8', files.downloadPage()) : notFound;
     if (pathname === '/download/streams.json') return ok('application/json', JSON.stringify(DOWNLOAD_STREAMS));
     if (pathname.startsWith('/download/')) return downloads(pathname, request) ?? notFound;
-    if (pathname === '/files/data' || pathname.startsWith('/files/data-media/')) return pageData(pathname, request) ?? notFound;
+    if (pathname === '/files/data' || pathname.startsWith('/files/data/') || pathname.startsWith('/files/data-media/')) return pageData(pathname, request) ?? notFound;
     if (pathname === '/files/script' || pathname.startsWith('/files/script/')) return scriptFiles(pathname, request) ?? notFound;
     if (pathname === '/files' || pathname.startsWith('/files/')) return progressive(pathname, request) ?? notFound;
     if (pathname === '/previews' || pathname.startsWith('/previews/')) return previews(pathname, request) ?? notFound;

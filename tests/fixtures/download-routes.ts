@@ -46,6 +46,8 @@ export interface DemoRequest {
   cookie?: string | undefined;
   /** The query, with its `?` (1.4.2: segments of the JSON playlist differ only there). */
   search?: string | undefined;
+  /** The Origin header (1.6.1: an answer to a request with cookies names it). */
+  origin?: string | undefined;
 }
 
 export interface DemoStream {

@@ -19,7 +19,9 @@ import { TaskStore } from '@/core/download/task-store';
 import { OpfsOutputFiles } from '@/core/media/output-files';
 import { PARTIAL_DIRECTORY } from '@/core/download/partial-files';
 import { hasUnfinishedDownload } from '@/core/detection/eviction';
+import { splitList } from '@/core/detection/feed';
 import { listedStreams } from '@/core/detection/junk-filter';
+import { printOf, type DownloadTask } from '@/core/models/download-task';
 import { findWatchedStream } from '@/core/preview/watched-stream';
 import { BackgroundPreviews, parseBackgroundTabRecord } from '@/core/preview/background-previews';
 import { RECORDING_PORT_PREFIX } from '@/core/recording/recording-protocol';
@@ -32,7 +34,9 @@ import { IndexedDbPreviewCache } from '@/core/preview/preview-cache';
 import { RecordingPictures } from '@/core/preview/recording-pictures';
 import { sendToContent, sendToDocument, sendToOffscreen } from '@/shared/messaging/client';
 import { parseFrameMetadata, type PlayerFrameRequest } from '@/shared/types/page-metadata';
+import { pageKey } from '@/shared/types/page-change';
 import { createLimiter } from '@/shared/utils/concurrency';
+import { dedupeKey } from '@/shared/utils/url';
 import { startI18n } from '@/shared/i18n/i18n';
 import { getRatingStore } from '@/shared/rating/rating-store';
 import { getSettingsStore } from '@/shared/settings/settings-store';
@@ -102,6 +106,7 @@ const downloads = new DownloadCoordinator({
   getSettings: () => getSettingsStore().load(),
   getStream,
   findStreams,
+  readPageAgain: (task) => readTaskPage(task),
   files: chromeFileSaver,
   // The service worker can list and delete OPFS files (not write them): orphaned merged files.
   mergeFiles: new OpfsOutputFiles(),
@@ -283,6 +288,37 @@ const framesWithVideo = async (tabId: number) => [
   ...new Set([...(await videoFrames.list(tabId)), ...(await detection.manager.getStreams(tabId)).map((stream) => stream.frameId)]),
 ];
 
+/** Asks the tab's frames what their pages keep beside the videos on the screen (1.6.1). */
+async function readPage(tabId: number): Promise<void> {
+  const frames = new Set([0, ...(await framesWithVideo(tabId))]);
+  // A frame that does not answer (gone, or its page stuck in a loop) says nothing.
+  await Promise.allSettled([...frames].map((frameId) => withTimeout(sendToContent(tabId, frameId, 'content/readPageFiles'), CONTENT_TIMEOUT_MS)));
+}
+
+/** Tabs that may show a download's page, asked again when its links expired; and for how long (ms). */
+const MAX_RENEWING_TABS = 3;
+const RENEW_TIMEOUT_MS = 25_000;
+
+/** Reads a download's page again (1.6.1): its own tab while that still lists the video, and tabs at its address. */
+async function readTaskPage(task: DownloadTask): Promise<void> {
+  const { tabId: own, streamId, pageUrl, manifestUrl } = task.source;
+  const page = pageUrl === undefined ? undefined : pageKey(pageUrl);
+  const stillThere = (await getStream(own, streamId).catch(() => undefined)) !== undefined;
+  const tabs = (await chrome.tabs.query({})).flatMap(({ id, url }) =>
+    id !== undefined && ((stillThere && id === own) || (page !== undefined && url !== undefined && pageKey(url) === page)) ? [id] : [],
+  );
+  const file: FileRef = { key: dedupeKey(manifestUrl), print: printOf(task) };
+  await withTimeout(
+    Promise.allSettled(
+      tabs.slice(0, MAX_RENEWING_TABS).map(async (tabId) => {
+        await readPage(tabId);
+        await detection.manager.renewPageFiles(tabId, streamId, file, task.selection.durationSec);
+      }),
+    ),
+    RENEW_TIMEOUT_MS,
+  );
+}
+
 registerMessageRouter({
   startedAt,
   detection,
@@ -302,9 +338,11 @@ registerMessageRouter({
     return streamId;
   },
   readPage: async (tabId) => {
-    const frames = new Set([0, ...(await framesWithVideo(tabId))]);
-    // A frame that does not answer (gone, or its page stuck in a loop) says nothing.
-    await Promise.allSettled([...frames].map((frameId) => withTimeout(sendToContent(tabId, frameId, 'content/readPageFiles'), CONTENT_TIMEOUT_MS)));
+    await readPage(tabId);
+    // The files it names, for the rows the popup shows (1.6.1): the video being watched, then the others.
+    const [{ listed }, watched] = await Promise.all([tabVideos(tabId), findWatchedStream(tabId, { videos: tabVideos, frames: framesWithVideo, metadata: frameMetadata }).catch(() => undefined)]);
+    const { open } = splitList(listed, watched);
+    await detection.manager.readPageFiles(tabId, open.map((stream) => stream.id), watched ?? (open.length === 1 ? open[0]?.id : undefined));
   },
   noteVideoFrame: (tabId, frameId) => {
     void videoFrames.note(tabId, frameId).catch(() => undefined);
