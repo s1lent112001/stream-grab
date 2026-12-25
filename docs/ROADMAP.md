@@ -1126,7 +1126,7 @@ read the page's data. D is HLS and has all its qualities already.
      somebody whose name is one word and the same as their page's path, and posts in a group. Then a video
      opened from a group in E's full-screen player had no name: the group's heading and the member stand under the player there. At the owner's
      wish **fixed** in a general way, so that posts not seen yet, and small changes of a site, do not lose the name again: where the page's
-     title is only the site's name, a last set of loose rules reads the video's own post (ARCHITECTURE "A guess where the title tells nothing"). To be confirmed there.
+     title is only the site's name, a last set of loose rules reads the video's own post (ARCHITECTURE "A guess where the title tells nothing"). Confirmed by the owner there.
 4. **Regression and release.** Other bugs found while testing any phase are fixed in this version; a large one is discussed first. Unit and fixture tests for each shape of data (lists, separate sound
    list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
    without React; check, e2e on the newest Chrome and Chrome 116. By hand: A, B and C signed out, E by the owner,
