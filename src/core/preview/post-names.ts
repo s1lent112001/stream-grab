@@ -1,12 +1,20 @@
 import { loadedByScript } from '@/core/detection/player-match';
 import { postTitle } from '@/core/detection/post-title';
 import type { DetectedStream } from '@/core/models/detected-stream';
-import type { FrameMetadata } from '@/shared/types/page-metadata';
+import type { FrameMetadata, VideoPost } from '@/shared/types/page-metadata';
 import { playedStreams, type TabVideos } from './preview-sources';
 
 export interface StreamName {
   streamId: string;
   title: string;
+  /** By the loose rules (1.6.1): a sure name takes its place. */
+  guess?: true;
+}
+
+/** The name a post gives to a listed video; none when there is nothing to read in it. */
+export function nameOf(streamId: string, post: VideoPost): StreamName[] {
+  const title = postTitle(post);
+  return title === '' ? [] : [{ streamId, title, ...(post.guess ? { guess: true } : {}) }];
 }
 
 /** Whether posts name this video: an HLS or DASH video only when the frame shows several posts. */
@@ -22,6 +30,6 @@ export function postNames(frameId: number, frame: FrameMetadata, videos: TabVide
   return frame.videos.flatMap(({ post }, index) => {
     if (post === undefined) return [];
     const streams = playedStreams(frameId, frame, index, videos).filter((stream) => namedByPost(stream, frame));
-    return streams.map(({ id }) => ({ streamId: id, title: postTitle(post) }));
+    return streams.flatMap(({ id }) => nameOf(id, post));
   });
 }

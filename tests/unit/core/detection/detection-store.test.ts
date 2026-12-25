@@ -31,6 +31,12 @@ const stream: DetectedStream = {
 const record: StoredTabDetections = { version: 1, tabId: 4, generation: 2, pageUrl: 'https://site.example/', streams: [stream], updatedAt: 9 };
 
 describe('SessionDetectionStore', () => {
+  it('keeps that a title is a guess (1.6.1)', async () => {
+    const store = new SessionDetectionStore(new FakeStorageArea('session'));
+    await store.save({ ...record, streams: [{ ...stream, titleFrom: 'guess' }] });
+    expect((await store.load(4))?.streams[0]?.titleFrom).toBe('guess');
+  });
+
   it('round-trips a tab record under a per-tab key', async () => {
     const area = new FakeStorageArea('session');
     const store = new SessionDetectionStore(area);

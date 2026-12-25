@@ -142,7 +142,7 @@ const frameMetadata = async (tabId: number, frameId: number) => {
 const playerFrame = (tabId: number, frameId: number, request: PlayerFrameRequest) =>
   withTimeout(sendToContent(tabId, frameId, 'content/getPlayerFrame', request), CONTENT_TIMEOUT_MS);
 const nameStreams = async (tabId: number, names: readonly StreamName[]) => {
-  for (const { streamId, title } of names) await detection.manager.nameStream(tabId, streamId, title);
+  for (const { streamId, title, guess } of names) await detection.manager.nameStream(tabId, streamId, title, guess);
 };
 const tabVideos = async (tabId: number) => {
   const { hideJunk } = await getSettingsStore().load();

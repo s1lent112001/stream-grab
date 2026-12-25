@@ -74,6 +74,17 @@ describe('findWatchedStream (1.6.0)', () => {
     expect(names).toEqual({ three: 'lea - A caption', two: 'noah - A caption' });
   });
 
+  it('marks a guessed name, and gives none that has no words (1.6.1)', async () => {
+    const given: unknown[] = [];
+    await findWatchedStream(7, {
+      named: (_tabId, names) => Promise.resolve(void given.push(...names)),
+      videos: () => Promise.resolve({ listed: feed, hidden: [], checking: false }),
+      frames: () => Promise.resolve([0]),
+      metadata: () => Promise.resolve({ url: 'https://site.example/', isTopFrame: true, videos: [playing(31.1, { post: { caption: 'A cat', guess: true } }), { ...waiting(48), post: { caption: 'https://t.example/a', guess: true } }] }),
+    });
+    expect(given).toEqual([{ streamId: 'two', title: 'A cat', guess: true }]);
+  });
+
   it('names the row it puts first of a video in two encodings', async () => {
     const names: Record<string, string> = {};
     await find([...feed, clip('two-again', 31)], { 0: [playing(31.13, { post: { author: 'noah' } }), waiting(12)] }, names);

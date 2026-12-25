@@ -233,7 +233,7 @@ export interface MediaSummary {
 export const HIDDEN_REASONS = ['ad-host', 'short-clip', 'preview-path', 'preview-grid'] as const;
 export type HiddenReason = (typeof HIDDEN_REASONS)[number];
 
-export const TITLE_ORIGINS = ['element', 'post'] as const;
+export const TITLE_ORIGINS = ['element', 'post', 'guess'] as const;
 export type TitleOrigin = (typeof TITLE_ORIGINS)[number];
 
 export interface DetectedStream {
@@ -285,7 +285,7 @@ export interface DetectedStream {
   title?: string;
   /**
    * `title` is of this video, not of its page (1.6.0): of its `<video>` element, or the author and the
-   * caption of its post (post-title.ts). Absent for a page's title.
+   * caption of its post (post-title.ts), read by the strict rules or guessed (1.6.1). Absent for a page's title.
    */
   titleFrom?: TitleOrigin;
   /** Duration of the frame's only <video> element, when unambiguous. Seconds. */

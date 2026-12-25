@@ -1352,11 +1352,25 @@ of caption at most). The file name follows from the title as always.
   parameter, is taken for one.
   A link to the front page whose text is one long word with digits in several places is no caption: platform E mixes up a
   post's date like that.
+- **A guess where the title tells nothing** (`content/post-guess.ts`, 1.6.1). The rules above know the links and headings of
+  the posts they were measured on; a site builds others, and changes them. Where they find nobody, every title of the top
+  frame (document, `og:title`, JSON-LD) only names the site (`isSiteTitle`: "(3) Site" on `www.site.com`) and the element has no title,
+  looser rules read the video's own post: the nearest element around it that is one of a list (`isOneOfAList`: alike
+  elements with a video, headings or, three and more, text; or still empty ones, as in a feed that shows one video at a time).
+  Outside a list, and for a shelf of videos, there is no answer. The name is the one link in the post's headings, of whatever form, and for a group the
+  member under it. A heading under the player counts only when nothing stands over the player and nothing between the two. The caption has to be
+  on the name's side of the player; under the player it ends at the next line that begins with a link (a comment). Without a heading that names anybody, a single long line over the player is given alone. No answer for two names (a post
+  that shares another, its author in a heading or in a link that begins a line), or a name inside a heading's sentence; a heading without a link ("Suggested for you") and a link
+  outside a heading ("New York") are no names.
+  `VideoPost.guess` goes along to the row as `titleFrom: 'guess'`: it takes the place of a title that only names the site, and
+  gives way to a name by the strict rules and to the title of a next page that plays the video and says more.
+  Limits: text beside the player, outside its post, is not read; a comment or another film with a linked heading right under a player, with nothing over it, is
+  taken for the post, and so are a linked heading that is a label and the sharer of a post whose author is no link; a long label that stands alone over the player ("Suggested because you follow Ann") is taken for the caption.
 - **From the post to the row** (`post-names.ts`). `VideoElementInfo.post` comes with a frame's metadata
   (the popup's question which video is watched) and with each played frame, so a video scrolled past keeps its name. The
   `<video>` is matched to its row by the rule of the pictures. HLS and DASH rows are named only when the
   frame shows several posts: a page about one video has a better title.
-- **`DetectionManager.nameStream`** sets `title` and `titleFrom: 'post'`. A title of the video's own element stays,
+- **`DetectionManager.nameStream`** sets `title` and `titleFrom: 'post'` (or `'guess'`). A title of the video's own element stays,
   and the first post's name stays too: a feed that moves on may show the next text beside the player
   for a moment. The same author's caption, loaded later, is added. No name is given while files loaded by script are being checked: one of them may be the player's. The name goes along to the next page of a feed.
 - **Limits.** A video that never played and has no item of its own keeps the page's title, and so do two

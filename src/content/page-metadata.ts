@@ -8,6 +8,7 @@ import {
 } from '@/shared/types/page-metadata';
 import { pickWatched } from '@/core/detection/watched-video';
 import { isRecord } from '@/shared/utils/guards';
+import { guessPost, isSiteTitleOnly } from './post-guess';
 import { describePost } from './post-text';
 
 /**
@@ -21,6 +22,8 @@ const MAX_JSON_LD_LENGTH = 200_000;
 function metaContent(doc: Document, selector: string): string | undefined {
   return cleanText(doc.querySelector<HTMLMetaElement>(selector)?.content);
 }
+
+const socialTitleOf = (doc: Document): string | undefined => metaContent(doc, 'meta[property="og:title"]') ?? metaContent(doc, 'meta[name="twitter:title"]');
 
 function isVideoObject(node: Record<string, unknown>): boolean {
   const type = node['@type'];
@@ -152,12 +155,15 @@ export function watchedVideo(doc: Document, win: Window): HTMLVideoElement | und
 /** Each video of the page (at most `maxVideos`), with the post it belongs to. */
 export function describeVideos(doc: Document, win: Window): VideoElementInfo[] {
   const watched = watchedVideo(doc, win);
+  let guessing: boolean | undefined;
+  /** The title of an embedded page's video may be that of the page around it. */
+  const mayGuess = (): boolean => (guessing ??= win.top === win && isSiteTitleOnly(doc, [socialTitleOf(doc), structuredVideoTitle(doc)]));
   return [...doc.querySelectorAll('video')].slice(0, METADATA_LIMITS.maxVideos).map((video) => {
     const info = describeVideoElement(doc, video);
     // Without a length it is matched to no video of the list.
     if (info.duration === undefined) return info;
     try {
-      const post = describePost(doc, win, video, video === watched);
+      const post = describePost(doc, win, video, video === watched) ?? (info.title === undefined && mayGuess() ? guessPost(doc, win, video) : undefined);
       return post === undefined ? info : { ...info, post };
     } catch {
       // Whatever a page's text is made of, previews and recording need the rest.
@@ -174,8 +180,7 @@ export function collectFrameMetadata(doc: Document, win: Window): FrameMetadata 
     videos: describeVideos(doc, win).map((info, index) => ({ ...info, ...describeShown(elements[index]!, win) })),
   };
   const documentTitle = cleanText(doc.title);
-  const socialTitle =
-    metaContent(doc, 'meta[property="og:title"]') ?? metaContent(doc, 'meta[name="twitter:title"]');
+  const socialTitle = socialTitleOf(doc);
   const videoObjects = structuredVideoObjects(doc);
   const structuredTitle = videoObjects.find((object) => object.name !== undefined)?.name;
   const ogType = metaContent(doc, 'meta[property="og:type"]')?.toLowerCase();

@@ -145,6 +145,9 @@ describe('collectFrameMetadata', () => {
     const parsed = parseFrameMetadata({ url: 'https://site.example/', videos: [{ post: { author: 'x'.repeat(100), caption: 7 } }, { post: { caption: 'c' } }] });
     expect(parsed?.videos[0]?.post?.author).toHaveLength(60);
     expect(parsed?.videos[1]).toEqual({});
+    // But for a guess (1.6.1).
+    const guessed = parseFrameMetadata({ url: 'https://site.example/', videos: [{ post: { caption: 'c', guess: true } }, { post: { guess: true } }] });
+    expect(guessed?.videos).toEqual([{ post: { caption: 'c', guess: true } }, {}]);
   });
 
   it('omits empty fields', () => {

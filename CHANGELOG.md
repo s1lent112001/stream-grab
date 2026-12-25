@@ -32,6 +32,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   received out of all bytes of the running downloads, so a large video counts for more than a small one.
 - **Videos in a home feed** that mixes pictures, texts and videos are named after their author and caption, no
   longer after the page. A post in a group is named after the member who posted it.
+- **Videos named only after the site**: where a page's title is no more than the site's name and the post is built in a
+  way StreamGrab does not know, the name is now read from the heading and the text of the video's own post, for example of a
+  video opened from a group. When it is not sure whose post it is, the video keeps the page's title.
 - **Missing qualities, and one video in two or three rows**, on pages whose player adds something of its own to
   the links it is given: mostly short videos and videos opened by a link.
 - **The video being watched** was not put first, nor named after its post, when the player shows its picture a

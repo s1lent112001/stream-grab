@@ -10,14 +10,14 @@ import { cleanText, METADATA_LIMITS, type VideoPost } from '@/shared/types/page-
  */
 
 /** Never read as author or caption: controls, times, pictures. */
-const UNREAD = 'button, input, textarea, time, video, svg, script, style, noscript, [aria-hidden="true"]';
-const MENU = 'nav, [role="navigation"], [role="menu"], [role="tablist"]';
+export const UNREAD = 'button, input, textarea, time, video, svg, script, style, noscript, [aria-hidden="true"]';
+export const MENU = 'nav, [role="navigation"], [role="menu"], [role="tablist"]';
 /** Around the content of the page, not one of its videos: a name found there is the site's own. */
-const PAGE = 'main, [role="main"], nav, [role="navigation"]';
+export const PAGE = 'main, [role="main"], nav, [role="navigation"]';
 /** "69.4K", "· 3d", "1,953", "01:42 / 02:24". */
-const COUNT = /^[\p{N}\p{P}\p{S}\s]*\p{L}{0,2}$/u;
+export const COUNT = /^[\p{N}\p{P}\p{S}\s]*\p{L}{0,2}$/u;
 /** "· 2025年11月23日", "3 weeks ago", "vor 3 Wochen", "23 December 2025", "Dec 21, 2025"; not "10 tips for cats". */
-const DATE = new RegExp(
+export const DATE = new RegExp(
   `^[\\p{P}\\p{S}\\s]*(?:${[
     '(?:\\p{N}+[年月日号]\\s*)+',
     '(?:vor |hace |há |il y a )?\\p{N}+\\s?(?:[\\p{sc=Latn}\\p{sc=Cyrl}]{1,10}|[\\p{sc=Thai}\\p{M}]{1,20})(?: (?:ago|trước|lalu|назад|atrás|temu|önce|fa))?',
@@ -29,7 +29,7 @@ const DATE = new RegExp(
 /** Links and texts looked at for one video: a feed's item has far fewer. */
 const MAX_LINKS = 200;
 const MAX_TEXTS = 400;
-const MAX_LEVELS = 40;
+export const MAX_LEVELS = 40;
 const MAX_AUTHOR_LENGTH = 60;
 /** Shorter (a letter of a script without spaces counts twice), it is a label or a date rather than a caption. */
 const MIN_CAPTION_WIDTH = 9;
@@ -43,7 +43,7 @@ const MAX_BUTTON_LENGTH = 20;
 /** First levels of a site that are nobody's page. */
 const NOBODY = /^(?:log-?in|sign-?in|sign-?up|register|accounts?|watch|video|reel)$/;
 
-interface Author {
+export interface Author {
   /** Where its name stands. */
   element: Element;
   name: string;
@@ -56,9 +56,9 @@ interface Author {
   by: 'at' | 'plain' | 'heading';
 }
 
-const textOf = (node: Node): string => node.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+export const textOf = (node: Node): string => node.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
-const bare = (name: string): string => name.replace(/^@\s*/, '');
+export const bare = (name: string): string => name.replace(/^@\s*/, '');
 
 const pathParts = (pathname: string): string[] =>
   pathname
@@ -73,7 +73,7 @@ const pathParts = (pathname: string): string[] =>
     });
 
 /** A page of this site a link leads to, its path in parts. */
-function sitePage(doc: Document, link: Element): { parts: string[]; key: string } | undefined {
+export function sitePage(doc: Document, link: Element): { parts: string[]; key: string } | undefined {
   let url: URL;
   try {
     url = new URL(link.getAttribute('href') ?? '', doc.baseURI);
@@ -114,7 +114,7 @@ function writtenAuthor(text: Text, scope: Element): Author | undefined {
   return { element, name, key: `@${name.toLowerCase()}`, by: 'at' };
 }
 
-function textsOf(doc: Document, scope: Element): Text[] {
+export function textsOf(doc: Document, scope: Element): Text[] {
   const walker = doc.createTreeWalker(scope, 4 /* NodeFilter.SHOW_TEXT */);
   const texts: Text[] = [];
   while (texts.length < MAX_TEXTS && walker.nextNode()) {
@@ -124,7 +124,7 @@ function textsOf(doc: Document, scope: Element): Text[] {
   return texts;
 }
 
-const precedes = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & 4) /* Node.DOCUMENT_POSITION_FOLLOWING */ !== 0;
+export const precedes = (a: Node, b: Node): boolean => (a.compareDocumentPosition(b) & 4) /* Node.DOCUMENT_POSITION_FOLLOWING */ !== 0;
 
 /** The authors named in `scope`, in document order. */
 function authorsIn(doc: Document, scope: Element, texts: readonly Text[]): Author[] {
@@ -139,7 +139,7 @@ const isInline = (win: Window, node: Node): boolean =>
   (node.nodeType === 1 /* ELEMENT_NODE */ && /^(?:inline|contents)/.test(win.getComputedStyle(node as Element).display));
 
 /** The line of text a node is in: the pieces beside each other that no block breaks. */
-function lineOf(win: Window, node: Node): Node[] {
+export function lineOf(win: Window, node: Node): Node[] {
   if (!isInline(win, node)) return [node];
   let top = node;
   while (top.parentElement && isInline(win, top.parentElement)) top = top.parentElement;
@@ -153,7 +153,7 @@ function lineOf(win: Window, node: Node): Node[] {
 const standsAlone = (win: Window, { element }: Author): boolean => bare(lineOf(win, element).map(textOf).join('')) === bare(textOf(element));
 
 /** The text as it reads, without controls and the author's name; a line break is a space. */
-function readText(nodes: Iterable<Node>, own: readonly Author[]): string {
+export function readText(nodes: Iterable<Node>, own: readonly Author[]): string {
   let out = '';
   for (const node of nodes) {
     if (node.nodeType === 3 /* TEXT_NODE */) out += node.textContent;
@@ -172,7 +172,7 @@ function readText(nodes: Iterable<Node>, own: readonly Author[]): string {
 const lettersOf = (name: string): string => name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 /** The name stands inside a sentence: words before it on its line that are neither a link to the same page nor the same name in full. */
-function isMention(win: Window, { element, name }: Author): boolean {
+export function isMention(win: Window, { element, name }: Author): boolean {
   const href = element.getAttribute('href');
   const before = lineOf(win, element).filter((node) => node === element || node.contains(element) || precedes(node, element));
   const wordsBefore = (node: Node): string => {
@@ -185,22 +185,22 @@ function isMention(win: Window, { element, name }: Author): boolean {
   return words !== '' && words !== lettersOf(name);
 }
 
-const isShown = (element: Element): boolean => typeof element.checkVisibility !== 'function' || element.checkVisibility({ checkVisibilityCSS: true });
+export const isShown = (element: Element): boolean => typeof element.checkVisibility !== 'function' || element.checkVisibility({ checkVisibilityCSS: true });
 
-const widthOf = (text: string): number =>
+export const widthOf = (text: string): number =>
   [...text].reduce((sum, letter) => sum + (/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u.test(letter) ? 2 : /[\p{L}\p{N}#]/u.test(letter) ? 1 : 0), 0);
 
 /** A number, a time, a date, or too short to say anything. */
-const isLabel = (text: string): boolean => COUNT.test(text) || DATE.test(text) || widthOf(text) < MIN_CAPTION_WIDTH;
+export const isLabel = (text: string): boolean => COUNT.test(text) || DATE.test(text) || widthOf(text) < MIN_CAPTION_WIDTH;
 
 /** The page of a member of a group: `/groups/1/user/2`. */
-const isMemberPage = (page: { parts: string[] } | undefined): boolean => page?.parts.length === 4 && page.parts[2] === 'user';
+export const isMemberPage = (page: { parts: string[] } | undefined): boolean => page?.parts.length === 4 && page.parts[2] === 'user';
 
 /**
  * The first line after the author's name that reads as a caption, up to the next name that stands
  * alone (another post, a comment). `around`: what the name stands in, no part of the caption.
  */
-function captionAfter(doc: Document, win: Window, scope: Element, author: Author, authors: readonly Author[], texts: readonly Text[], around: readonly Node[] = []): string | undefined {
+export function captionAfter(doc: Document, win: Window, scope: Element, author: Author, authors: readonly Author[], texts: readonly Text[], around: readonly Node[] = []): string | undefined {
   const own = authors.filter(({ key }) => key === author.key);
   // Also a name no rule knows as one ("Bob Smith" leading to `/bob.7`): a link to a page of the first level that has its line for itself.
   const [first] = sitePage(doc, author.element)?.parts ?? [];
@@ -238,7 +238,7 @@ function captionAfter(doc: Document, win: Window, scope: Element, author: Author
 }
 
 /** One of several lines inside a link to another site, not one that is such a link itself: an advertisement or a page the post shows as a card. */
-function isInCard(doc: Document, link: Element, line: readonly Node[]): boolean {
+export function isInCard(doc: Document, link: Element, line: readonly Node[]): boolean {
   if (!line.every((node) => node !== link && link.contains(node)) || line.map((node) => node.textContent ?? '').join('').replace(/\s+/g, ' ').trim() === textOf(link)) return false;
   try {
     const url = new URL(link.getAttribute('href') ?? '', doc.baseURI);
@@ -268,7 +268,7 @@ const isMixedUpWord = (text: string): boolean =>
   text.length >= 12 && text.length <= 300 && !/^#|[._/]/.test(text) && /^[\p{sc=Latn}\p{M}\p{N}\p{P}\p{S}]+$/u.test(text) && /\p{L}/u.test(text) && (text.match(/\p{N}+/gu)?.length ?? 0) >= 3;
 
 /** A link to the site's front page whose text is mixed up: one platform hides a post's date so (measured). */
-function isMixedUp(doc: Document, element: Element): boolean {
+export function isMixedUp(doc: Document, element: Element): boolean {
   const href = element.getAttribute('href');
   if (href === null || !isMixedUpWord(textOf(element))) return false;
   try {
@@ -309,7 +309,7 @@ function inFeed(doc: Document, scope: Element): boolean {
 /** Alike elements looked at on each side of one: a long feed has thousands. */
 const NEAR = 30;
 
-function alikeNear(element: Element): Element[] {
+export function alikeNear(element: Element): Element[] {
   const all = [...(element.parentElement?.children ?? [])];
   const at = all.indexOf(element);
   const near = new Set(all.slice(Math.max(0, at - NEAR), at + NEAR + 1));
@@ -327,7 +327,7 @@ function isFeedLink(doc: Document, link: Element): boolean {
   return !NOBODY.test(page.toLowerCase()) && [...searchParams].some(([key, value]) => value.length >= MIN_FEED_PARAMETER && !key.startsWith('utm_'));
 }
 
-const HEADING = 'h1, h2, h3, h4';
+export const HEADING = 'h1, h2, h3, h4';
 
 /** The person a heading's link leads to. A name of one word may be its page's path to the letter, which is `plain` elsewhere. */
 function headingName(doc: Document, link: Element): Author | undefined {
@@ -354,7 +354,7 @@ function memberUnder(doc: Document, element: Element, link: Element): Author | u
  * A member's name stands right under the heading, alone or before a "·". One that begins a caption is a
  * mention, and so is one after other words: "Anonymous member" stands where the name would.
  */
-function isMemberLine(win: Window, scope: Element, { element, name }: Author, texts: readonly Text[]): boolean {
+export function isMemberLine(win: Window, scope: Element, { element, name }: Author, texts: readonly Text[]): boolean {
   const heading = [...scope.querySelectorAll(HEADING)].findLast((other) => precedes(other, element));
   if (!heading) return false;
   const between = texts.filter((text) => precedes(heading, text) && !heading.contains(text) && precedes(text, element) && !text.parentElement?.closest(`${UNREAD}, [role="button"]`));
@@ -379,19 +379,20 @@ const namesByHeading = (doc: Document, element: Element): { author: Author; head
  * One of several posts. Two parts of one post may be made the same way too (measured on one platform):
  * beside such a part is no other video, and at most one name, the post's own. Then the post is itself
  * one of a list, and most of the others there have one name as well; a column or a week of posts has more.
+ * `namesIn`: how many names an element has.
  */
-function isAmongPosts(doc: Document, element: Element): boolean {
+export function isAmongPosts(doc: Document, element: Element, namesIn = namedHeadings): boolean {
   const others = alikeNear(element);
   if (others.length === 0) return false;
   if (/^(?:ARTICLE|LI|SECTION)$/.test(element.tagName) || others.some((other) => other.querySelector('video') !== null)) return true;
   let names = 0;
   for (const other of others) {
-    names += namedHeadings(doc, other);
+    names += namesIn(doc, other);
     if (names > 1) return true;
   }
   if (names === 0) return false;
   for (let post = element.parentElement; post && !post.matches(PAGE) && post !== doc.body; post = post.parentElement) {
-    const counts = alikeNear(post).map((other) => namedHeadings(doc, other)).filter((count) => count > 0);
+    const counts = alikeNear(post).map((other) => namesIn(doc, other)).filter((count) => count > 0);
     if (counts.length > 0) return counts.filter((count) => count === 1).length * 2 <= counts.length;
   }
   return true;

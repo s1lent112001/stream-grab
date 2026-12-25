@@ -1,9 +1,8 @@
 import { lengthOf } from '@/core/detection/player-match';
-import { postTitle } from '@/core/detection/post-title';
 import { pickWatched } from '@/core/detection/watched-video';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { FrameMetadata, VideoElementInfo } from '@/shared/types/page-metadata';
-import { namedByPost, postNames, type StreamName } from './post-names';
+import { namedByPost, nameOf, postNames, type StreamName } from './post-names';
 import { fitsElement, fitsElementExactly, playedStreams, type TabVideos } from './preview-sources';
 
 /**
@@ -64,6 +63,6 @@ export async function findWatchedStream(tabId: number, deps: WatchedStreamDeps):
   if (sure.length === 1) return sure[0]?.id;
   const first = sameLength(watched, players, videos);
   // The rule of the names knows no two rows of one video.
-  if (first && watched.post && found.checking !== true && namedByPost(first, watched.metadata)) await deps.named?.(tabId, [{ streamId: first.id, title: postTitle(watched.post) }]);
+  if (first && watched.post && found.checking !== true && namedByPost(first, watched.metadata)) await deps.named?.(tabId, nameOf(first.id, watched.post));
   return first?.id;
 }

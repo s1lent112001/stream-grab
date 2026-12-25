@@ -732,6 +732,78 @@ describe('a feed that opens a page per video (1.6.0)', () => {
     expect(await t.manager.getStreams(1)).toMatchObject([{ title: 'ann - A caption', titleFrom: 'post', pageUrl: next(2) }]);
   });
 
+  it('gives a guessed name up for a sure one, or one that adds to it (1.6.1)', async () => {
+    const t = await feed();
+    const id = (await t.manager.getStreams(1)).find((stream) => stream.url.endsWith('b/pic'))?.id ?? '';
+    const named = async (title: string, guess?: boolean) => {
+      await t.manager.nameStream(1, id, title, guess);
+      const stream = await t.manager.getStream(1, id);
+      return [stream?.title, stream?.titleFrom];
+    };
+    expect(await named('A caption', true)).toEqual(['A caption', 'guess']);
+    expect(await named('Another text', true)).toEqual(['A caption', 'guess']);
+    expect(await named('ann - A caption', true)).toEqual(['ann - A caption', 'guess']);
+    expect(await named('ann - A caption - more', true)).toEqual(['ann - A caption - more', 'guess']);
+    expect(await named('bob')).toEqual(['bob', 'post']);
+    expect(await named('bob - A guess', true)).toEqual(['bob', 'post']);
+    expect(await named('bob - A caption')).toEqual(['bob - A caption', 'post']);
+  });
+
+  describe('a guessed name (1.6.1)', () => {
+    /** A page of www.site.example with this title, and one video. */
+    const page = async (title: string) => {
+      const now = { url: 'https://www.site.example/1', title };
+      const manager = new DetectionManager({
+        store: new SessionDetectionStore(new FakeStorageArea('session')),
+        inspect: (url) => Promise.resolve(file(url)),
+        resolvePageInfo: () => Promise.resolve({ title: now.title, pageTitle: now.title, pageUrl: now.url }),
+        flushDelayMs: 0,
+      });
+      await manager.resetTab(1, now.url, 0);
+      await manager.handleCandidate({ tabId: 1, frameId: 0, url: 'https://cdn.example/clip', match: { protocol: 'progressive', evidence: 'script' }, progressive: { container: 'mp4' }, requestContext: {}, timestamp: 1 });
+      await manager.idle();
+      const row = async () => (await manager.getStreams(1))[0];
+      const id = (await row())?.id ?? '';
+      const length = (await row())?.media?.durationSec ?? 0;
+      const goTo = async (next: string, plays = true) => {
+        Object.assign(now, { url: 'https://www.site.example/2', title: next });
+        await manager.changePage(1, { kind: 'push', url: now.url, at: 5_000 });
+        if (plays) await manager.playerStarted(1, { durationSec: length, pageStart: 5_000, documentStart: 0 });
+        await manager.idle();
+      };
+      return { manager, id, row, goTo };
+    };
+
+    it('takes the place of a title that names the site, not of one that says more', async () => {
+      const site = await page('(3) Site');
+      await site.manager.nameStream(1, site.id, 'ann - A caption', true);
+      expect(await site.row()).toMatchObject({ title: 'ann - A caption', titleFrom: 'guess' });
+      const titled = await page('A cat at home');
+      await titled.manager.nameStream(1, titled.id, 'ann - A caption', true);
+      expect((await titled.row())?.title).toBe('A cat at home');
+      expect(await titled.row()).not.toHaveProperty('titleFrom');
+    });
+
+    it('goes along to the next page of a feed, but not over a title of that page', async () => {
+      for (const [title, expected] of [['Site', 'ann - A caption'], ['A cat at home', 'A cat at home']] as const) {
+        const feed = await page('Site');
+        await feed.manager.nameStream(1, feed.id, 'ann - A caption', true);
+        await feed.goTo(title);
+        expect(await feed.row()).toMatchObject({ title: expected, pageUrl: 'https://www.site.example/2' });
+        expect((await feed.row())?.titleFrom).toBe(title === 'Site' ? 'guess' : undefined);
+      }
+    });
+
+    it('is not replaced by the title of a page that plays another video', async () => {
+      const feed = await page('Site');
+      await feed.manager.nameStream(1, feed.id, 'bob - A dog', true);
+      // Asked for again as the page moves on: its row goes along.
+      await feed.manager.handleCandidate({ tabId: 1, frameId: 0, url: 'https://cdn.example/clip', match: { protocol: 'progressive', evidence: 'script' }, progressive: { container: 'mp4' }, requestContext: {}, timestamp: 5_010 });
+      await feed.goTo('The cat of ann', false);
+      expect(await feed.row()).toMatchObject({ title: 'bob - A dog', titleFrom: 'guess', pageUrl: 'https://www.site.example/2' });
+    });
+  });
+
   it('leaves the title a video element gives its video', async () => {
     const t = setup();
     const url = 'https://cdn.example/clip.mp4';

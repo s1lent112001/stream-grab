@@ -32,12 +32,13 @@ const plainly = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export function postTitle({ author, caption = '' }: VideoPost): string {
+/** Empty for a caption alone that has no words. */
+export function postTitle({ author = '', caption = '' }: VideoPost): string {
   // A name of emoji only is better than none.
   const name = plainly(author) || author;
   const text = plainly(caption.replace(LINK, ' ')).replace(CUT_AT_END, '');
   const plain = text.replace(TAGS_AT_END, '').replace(DOTS_AT_END, '').replace(/[\s:,;\-–—|]+$/u, '');
   // A caption of tags only keeps them: they say more than nothing.
   const words = shorten(plain || text);
-  return words === '' ? name : `${name} - ${words}`;
+  return [name, words].filter((part) => part !== '').join(' - ');
 }

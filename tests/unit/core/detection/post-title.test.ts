@@ -16,6 +16,8 @@ describe('postTitle (1.6.0)', () => {
     expect(postTitle({ author: 'Ann', caption: '#cats #dogs' })).toBe('Ann - #cats #dogs');
     expect(postTitle({ author: 'Ann' })).toBe('Ann');
     expect(postTitle({ author: 'Ann', caption: 'https://t.example/a' })).toBe('Ann');
+    expect(postTitle({ caption: 'A cat #cats', guess: true })).toBe('A cat');
+    expect(postTitle({ caption: 'https://t.example/a', guess: true })).toBe('');
   });
 
   it('cuts a long caption, between two words where the script has spaces', () => {

@@ -9,6 +9,15 @@ export function isUsefulTitle(title: string | undefined): title is string {
   return title !== undefined && !GENERIC_TITLE.test(title);
 }
 
+const lettersOf = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** The title only says which site this is (1.6.1): "(3) Site" on www.site.com. */
+export function isSiteTitle(title: string, hostname: string): boolean {
+  const letters = lettersOf(title.replace(/^\s*\(\d+\+?\)/, ''));
+  const host = hostname.replace(/^www\./, '');
+  return letters !== '' && [host, ...host.split('.').slice(0, -1)].some((part) => lettersOf(part) === letters);
+}
+
 export interface TitleSources {
   /** Metadata of the frame that loaded the manifest. */
   frame: FrameMetadata | null;

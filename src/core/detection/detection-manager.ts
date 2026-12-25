@@ -20,7 +20,7 @@ import { describeDrm } from '@/core/protocols/drm';
 import { createLimiter, type Limiter } from '@/shared/utils/concurrency';
 import { errorMessage } from '@/shared/utils/errors';
 import type { Logger } from '@/shared/utils/logger';
-import { dedupeKey, fileNameOf, parseHttpUrl, urlShape, withoutByteRange } from '@/shared/utils/url';
+import { dedupeKey, fileNameOf, hostnameOf, parseHttpUrl, urlShape, withoutByteRange } from '@/shared/utils/url';
 import { involvesBlockedSite, isBlockedUrl } from './blocked-sites';
 import { removable } from './eviction';
 import { FEED_NEWEST } from './feed';
@@ -33,6 +33,7 @@ import type { ManifestInfo } from './manifest-inspector';
 import { lengthApart, mayPlay } from './player-match';
 import { isPartOf, mediaShapesOf, onlyLoadedByScript, ScriptFileChecks, withGoneStreams, withOtherKey, type StreamParts } from './script-files';
 import type { InspectionKind, InspectionOutcome } from './stream-inspector';
+import { isSiteTitle } from './stream-title';
 import { fileOfVariant, groupVideoFiles, isFile, streamIdFor, hasPicture, hasSound, isLikelyHalfOf, isLinkOf, isSoundOnly, lacksSound, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
@@ -822,17 +823,22 @@ export class DetectionManager {
    * The page says which post a listed video belongs to (1.6.0): its title is then the post's, instead
    * of the page's, which every video of a feed has. A title of the video's own element stays, and so
    * does the first post's: a feed moving on may show the next one's text beside the player for a
-   * moment. Only the same author's caption, loaded later, is added.
+   * moment. Only the same author's caption, loaded later, is added. A `guess` (1.6.1) takes the place
+   * of a title that only names the site, and gives way to a sure name, a title that says more, and a
+   * guess that adds to it.
    */
-  nameStream(tabId: number, streamId: string, title: string): Promise<void> {
+  nameStream(tabId: number, streamId: string, title: string, guess = false): Promise<void> {
     return this.#track(
       (async () => {
         const tab = await this.#tab(tabId);
         const stream = tab.streams.get(streamId);
         if (!stream || stream.titleFrom === 'element') return;
-        if (stream.titleFrom === 'post' && !title.startsWith(`${stream.title ?? ''} - `)) return;
+        if (guess && stream.titleFrom === undefined && stream.title !== undefined && !isSiteTitle(stream.title, hostnameOf(stream.pageUrl))) return;
+        const old = stream.title ?? '';
+        if (stream.titleFrom === 'post' && (guess || !title.startsWith(`${old} - `))) return;
+        if (stream.titleFrom === 'guess' && guess && !title.startsWith(`${old} - `) && !title.endsWith(` - ${old}`)) return;
         stream.title = title;
-        stream.titleFrom = 'post';
+        stream.titleFrom = guess ? 'guess' : 'post';
         this.#markDirty(tab);
       })(),
     );
@@ -1136,7 +1142,7 @@ export class DetectionManager {
       tab.streams.set(stream.id, stream);
       this.#trim(tab);
       this.#applySubtitles(tab, stream);
-      this.#schedulePageInfo(tab, stream.id);
+      this.#schedulePageInfo(tab, stream.id, true);
     } else if (files) {
       stream = this.#addVideo(tab, { files, listed: true });
     }
@@ -1865,7 +1871,8 @@ export class DetectionManager {
     }
   }
 
-  #schedulePageInfo(tab: TabState, id: string): void {
+  /** `played`: the page plays this video, so a title of the page that says more than the site takes the place of a guess (1.6.1). */
+  #schedulePageInfo(tab: TabState, id: string, played = false): void {
     const stream = tab.streams.get(id);
     if (!stream) return;
     const generation = tab.generation;
@@ -1875,7 +1882,9 @@ export class DetectionManager {
           if (!this.#isCurrent(tab, generation)) return;
           const latest = tab.streams.get(id);
           if (!latest) return;
-          if (latest.title === undefined && info.title !== undefined) latest.title = info.title;
+          const guessed = played && latest.titleFrom === 'guess' && info.title !== undefined && !isSiteTitle(info.title, hostnameOf(info.pageUrl ?? latest.pageUrl));
+          if (guessed) delete latest.titleFrom;
+          if ((latest.title === undefined || guessed) && info.title !== undefined) latest.title = info.title;
           if (info.pageTitle !== undefined) latest.pageTitle = info.pageTitle;
           if (info.durationHint !== undefined) latest.durationHint = info.durationHint;
           if (isBlockedUrl(info.pageUrl)) {

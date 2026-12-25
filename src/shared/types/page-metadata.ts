@@ -42,8 +42,11 @@ export interface VideoElementInfo {
 }
 
 export interface VideoPost {
-  author: string;
+  /** Always there but for a guess. */
+  author?: string;
   caption?: string;
+  /** Read by the loose rules, where the page's title says nothing (1.6.1, content/post-guess.ts): any other name is better. */
+  guess?: true;
 }
 
 /** A schema.org VideoObject in the frame's JSON-LD (1.2.0). */
@@ -186,7 +189,9 @@ function parsePost(raw: unknown): VideoPost | undefined {
   if (!isRecord(raw)) return undefined;
   const author = cleanText(raw['author'], METADATA_LIMITS.maxAuthorLength);
   const caption = cleanText(raw['caption']);
-  return author === undefined ? undefined : { author, ...(caption !== undefined ? { caption } : {}) };
+  const guess = raw['guess'] === true;
+  if (author === undefined && !(guess && caption !== undefined)) return undefined;
+  return { ...(author !== undefined ? { author } : {}), ...(caption !== undefined ? { caption } : {}), ...(guess ? { guess } : {}) };
 }
 
 function parseVideoInfo(raw: unknown): VideoElementInfo | null {
