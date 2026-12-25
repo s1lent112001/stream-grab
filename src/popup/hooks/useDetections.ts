@@ -6,11 +6,12 @@ import type { StorageChangeListener } from '@/shared/storage/storage-area';
 
 export type DetectionsState =
   | { state: 'loading' }
-  | { state: 'ready'; streams: DetectedStream[] }
+  | { state: 'ready'; streams: DetectedStream[]; listStartedAt?: number | undefined }
   | { state: 'error'; error: string };
 
-function toStreams(raw: unknown): DetectedStream[] {
-  return parseStoredTabDetections(raw)?.streams ?? [];
+function toReady(raw: unknown): DetectionsState {
+  const stored = parseStoredTabDetections(raw);
+  return { state: 'ready', streams: stored?.streams ?? [], listStartedAt: stored?.listStartedAt };
 }
 
 /**
@@ -28,7 +29,7 @@ export function useDetections(tabId: number | undefined): DetectionsState {
 
     chrome.storage.session.get(key).then(
       (items) => {
-        if (active) setState({ state: 'ready', streams: toStreams(items[key]) });
+        if (active) setState(toReady(items[key]));
       },
       (error: unknown) => {
         if (active) setState({ state: 'error', error: describeError(error) });
@@ -38,7 +39,7 @@ export function useDetections(tabId: number | undefined): DetectionsState {
     const onChanged: StorageChangeListener = (changes, areaName) => {
       const change = changes[key];
       if (areaName !== 'session' || change === undefined || !active) return;
-      setState({ state: 'ready', streams: toStreams(change.newValue) });
+      setState(toReady(change.newValue));
     };
     chrome.storage.onChanged.addListener(onChanged);
     return () => {

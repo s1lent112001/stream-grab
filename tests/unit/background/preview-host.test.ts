@@ -208,6 +208,14 @@ describe('PreviewHost', () => {
     });
   });
 
+  it('drops the pictures of a removed video, but not one a task shows (1.6.2)', async () => {
+    const { cache, host } = setup(() => Promise.resolve(null));
+    for (const key of ['s1', 'kept', 'other']) await cache.put({ key, status: 'failed', tried: [], savedAt: 1 });
+    host.forget(['s1', 'kept']);
+    await flush();
+    expect([...cache.records.keys()]).toEqual(['kept', 'other']);
+  });
+
   it('gives the maker the stream’s context while it runs, and releases leftovers when it ends', async () => {
     let previewId = '';
     let finish: ((value: unknown) => void) | undefined;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playingVideo, previewSources, type PreviewStream } from '@/core/preview/preview-sources';
+import { playedStreams, playingVideo, previewSources, type PreviewStream } from '@/core/preview/preview-sources';
 import type { FrameMetadata } from '@/shared/types/page-metadata';
 
 const hls = (overrides: Partial<PreviewStream> = {}): PreviewStream => ({
@@ -59,6 +59,17 @@ describe('playingVideo', () => {
     expect(playingVideo(file({ childKeys }), meta)?.index).toBe(1);
     expect(playingVideo(file(), meta)).toBeUndefined();
     expect(playingVideo(hls({ childKeys }), meta)).toBeUndefined();
+  });
+
+  it('prefers a <video> at the stream’s own link: a key it shares may be another video’s (1.6.2)', () => {
+    const key = 'https://cdn.example/stream';
+    const one = file({ url: 'https://site.example/play/1', dedupeKey: 'https://site.example/play/1', childKeys: [key] });
+    const two = file({ url: `${key}?token=b`, dedupeKey: key });
+    const meta = frame({ videos: [{ src: `${key}?token=b` }, { src: one.url }] });
+    const listed = [one, two];
+    expect(playingVideo(one, meta, { listed })?.index).toBe(1);
+    expect(playingVideo(two, meta, { listed })?.index).toBe(0);
+    expect(playedStreams(0, meta, 0, { listed })).toEqual([two]);
   });
 
   it('takes the frame’s only <video> when it plays no other URL (an MSE player)', () => {

@@ -233,6 +233,19 @@ export class PreviewHost {
       .finally(release);
   }
 
+  /**
+   * Drops the pictures of a video the user removed (1.6.2): another one may be listed under its id. Not
+   * one a task still shows.
+   */
+  forget(streamIds: readonly string[]): void {
+    void this.#deps
+      .keptStreamIds()
+      .then((keep) => Promise.all(streamIds.filter((id) => !keep.has(id)).map((id) => this.#deps.cache.delete(id))))
+      .catch((error: unknown) => {
+        this.#deps.logger?.warn('Could not drop the preview of a removed video', { error: errorMessage(error) });
+      });
+  }
+
   #prune(): void {
     void this.#deps
       .keptStreamIds()

@@ -1176,6 +1176,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "ファイルを選択できません。次の場所を確認してください: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "$FILE$ をフォルダに表示",
     "placeholders": {

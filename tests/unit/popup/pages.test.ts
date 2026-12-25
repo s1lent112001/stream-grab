@@ -397,6 +397,7 @@ describe('the small things of the popup (1.6.2)', () => {
     const said = view.container.querySelector('[role="status"]')?.textContent ?? '';
     expect(said).toContain('download list was cleared');
     expect(said).toContain('Movie (1).mp4');
+    expect(said).toContain('Look for it here: C:\\Users\\me\\Downloads\\Movie (1).mp4');
     // The folder window takes the focus, which closes the popup: a notification says it too.
     expect(notified).toHaveLength(1);
     expect(notified[0]?.message).toContain('Movie (1).mp4');

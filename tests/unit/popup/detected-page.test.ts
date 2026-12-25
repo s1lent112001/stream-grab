@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, type FunctionComponent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { detectionStorageKey } from '@/core/detection/detection-store';
 import { mediaOfFiles, streamIdFor } from '@/core/detection/video-files';
@@ -492,6 +492,100 @@ describe('Detected tab: Queue count while a grab starts (1.4.0)', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(queueCount()).toBe('1');
+  });
+});
+
+describe('Detected tab: an answer that takes its time (1.6.2)', () => {
+  const file = { key: 'https://v.example.com/a.mp4', frameId: 0, url: 'https://v.example.com/a.mp4', info: { container: 'mp4' as const, tracks: { video: 'avc1', audio: 'mp4a' } }, requestContext: {}, requestedAt: 1, firstSeen: 1, lastSeen: 1 };
+  const row = (id: string, childKeys: string[] = []) => stream(id, { protocol: 'progressive', progressive: { container: 'mp4' }, files: [file], childKeys });
+  const [key, id] = ['https://v.example.com/twin.mp4', streamIdFor('https://v.example.com/twin.mp4')];
+
+  async function show(component: FunctionComponent<{ onShowQueue: () => void }>) {
+    let answer: (value: unknown) => void = () => undefined;
+    const activeTab = { ...TAB };
+    const chrome = await installPopupChrome({ activeTab, answers: { 'downloads/start': new Promise((resolve) => (answer = resolve)) } });
+    const store = (list: DetectedStream[], listStartedAt = 1) =>
+      act(() => chrome.session.set({ [detectionStorageKey(TAB.id)]: { version: 1, tabId: TAB.id, generation: 1, streams: list, listStartedAt, updatedAt: 1 } }));
+    await store([row('older'), row(id)]);
+    const view = await render(component, { onShowQueue: () => undefined });
+    unmount = () => view.root.unmount();
+    const find = <T extends Element>(selector: string) => view.container.querySelector<T>(selector);
+    const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+    const open = async (name: string) => {
+      await act(async () => {
+        [...view.container.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.textContent?.includes(name))?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    };
+    const reply = async (value: unknown) => {
+      answer(value);
+      await settle();
+    };
+    return { view, activeTab, store, find, open, reply };
+  }
+  const refused = { created: [], failed: [{ streamId: id, message: 'No sound was found' }] };
+
+  it('shows a refusal that came while another tab was open, and forgets it once it was seen', async () => {
+    const page = await show(App);
+    await click(page.find(`[data-stream-id="${id}"]`) as HTMLElement, 'Download Movie Title');
+    await page.open('Queue');
+    await page.reply(refused);
+    // Some players rewrite the address every second: the list is still the same one.
+    page.activeTab.url = `${TAB.url}?t=12`;
+    await page.open('Detected');
+    expect(page.find(`[data-stream-id="${id}"] [role="alert"]`)?.textContent).toBe('No sound was found');
+    expect(page.find('[role="status"]')?.textContent).toContain('could not be queued');
+    await page.open('Queue');
+    await page.open('Detected');
+    expect(page.find('[role="alert"]')).toBeNull();
+    expect(page.find('[role="status"]')).toBeNull();
+  });
+
+  it('does not show it on another page', async () => {
+    const page = await show(App);
+    await click(page.find(`[data-stream-id="${id}"]`) as HTMLElement, 'Download Movie Title');
+    await page.open('Queue');
+    await page.reply(refused);
+    await page.store([row('older'), row(id)], 2);
+    await page.open('Detected');
+    expect(page.find(`[data-stream-id="${id}"]`)).not.toBeNull();
+    expect(page.find('[role="alert"]')).toBeNull();
+    expect(page.find('[role="status"]')).toBeNull();
+  });
+
+  it('unticks a queued row that became part of another while it was answered', async () => {
+    const page = await show(DetectedPage);
+    await check(page.find(`[data-stream-id="${id}"] input[type="checkbox"]`));
+    await click(page.view.container, 'Download selected (1)');
+    await page.store([row('older', [key])]);
+    expect(page.find<HTMLInputElement>('[data-stream-id="older"] input[type="checkbox"]')?.checked).toBe(true);
+    await page.reply({ created: [{ streamId: id, taskId: 't1' }], failed: [] });
+    expect(page.find<HTMLInputElement>('[data-stream-id="older"] input[type="checkbox"]')?.checked).toBe(false);
+    expect(page.view.container.textContent).not.toContain('1 of 1 selected');
+  });
+
+  it('unticks a queued row whose tick was made before it became part of another', async () => {
+    const page = await show(DetectedPage);
+    await check(page.find(`[data-stream-id="${id}"] input[type="checkbox"]`));
+    await page.store([row('older', [key])]);
+    await click(page.view.container, 'Download selected (1)');
+    await page.reply({ created: [{ streamId: 'older', taskId: 't1' }], failed: [] });
+    expect(page.find<HTMLInputElement>('[data-stream-id="older"] input[type="checkbox"]')?.checked).toBe(false);
+  });
+
+  it.each(['Remove', 'Clear list'])('keeps nothing of a row for a later one under its id (%s)', async (how) => {
+    const page = await show(DetectedPage);
+    const card = () => page.find(`[data-stream-id="${id}"]`) as HTMLElement;
+    const box = () => page.find<HTMLInputElement>(`[data-stream-id="${id}"] input[type="checkbox"]`);
+    await check(box());
+    await click(card(), 'Download Movie Title');
+    await page.reply(refused);
+    expect(card().querySelector('[role="alert"]')).not.toBeNull();
+    await click(how === 'Remove' ? card() : page.view.container, how === 'Remove' ? 'Remove Movie Title' : how);
+    await page.store([row('older')]);
+    await page.store([row('older'), row(id)]);
+    expect(box()?.checked).toBe(false);
+    expect(card().querySelector('[role="alert"]')).toBeNull();
   });
 });
 

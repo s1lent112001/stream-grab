@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DetectionManager, streamIdFor, type DetectionCandidate } from '@/core/detection/detection-manager';
 import { SessionDetectionStore } from '@/core/detection/detection-store';
+import { isFile, isVideoOf, samePrint } from '@/core/detection/video-files';
 import type { InspectionKind, InspectionOutcome } from '@/core/detection/stream-inspector';
 import type { ProgressiveInfo } from '@/core/models/detected-stream';
 import { dedupeKey } from '@/shared/utils/url';
@@ -19,7 +20,7 @@ const edge = (n: number) => `https://edge.cdn.example/t${n}/s1g${n}/7.mp4`;
 
 const DOM = { match: { protocol: 'progressive', evidence: 'dom' } } as const;
 
-function setup(area = new FakeStorageArea('session')) {
+function setup(area = new FakeStorageArea('session'), onRemoved?: (ids: string[]) => void) {
   const server = new Map<string, () => InspectionOutcome | Promise<InspectionOutcome>>();
   let clock = 1_000;
   const inspect = vi.fn(async (url: string, _context: unknown, _kind: InspectionKind): Promise<InspectionOutcome> => (await server.get(url)?.()) ?? { kind: 'failed', reason: 'HTTP 403' });
@@ -29,6 +30,7 @@ function setup(area = new FakeStorageArea('session')) {
     resolvePageInfo: () => Promise.resolve({ title: 'The talk', pageTitle: 'The talk', pageUrl: PAGE }),
     now: () => clock,
     flushDelayMs: 0,
+    ...(onRemoved ? { onRemoved } : {}),
   });
   /** Puts a file of `bytes` under a link; a link that signs anew leads to another address each time. */
   const put = (url: string, bytes: number | undefined, { to = () => url, info = {}, hash = 'h' }: { to?: () => string; info?: Partial<ProgressiveInfo>; hash?: string } = {}) =>
@@ -378,5 +380,268 @@ describe('one file under two links (1.6.2)', () => {
       expect(await tab.rows()).toMatchObject([{ title: 'My talk', files: [{ key: edge(2), otherKeys: expect.arrayContaining([PLAY]) as string[] }] }]);
       expect((await tab.rows())[0]?.childKeys).toContain(PLAY);
     }
+  });
+});
+
+describe('two files behind one key (1.6.2)', () => {
+  /** `dedupeKey` leaves out the token: one key for every video. */
+  const cdn = (token: string) => `https://cdn.example/stream?token=${token}`;
+  const KEY = dedupeKey(cdn('a'));
+  const play = (n: number) => `https://site.example/play/${n}`;
+  const [ONE, TWO] = ['1000-h', '2000-h'];
+  const SCRIPT = { match: { protocol: 'progressive', evidence: 'script' } } as const;
+
+  function shared(info: Partial<ProgressiveInfo> = {}) {
+    const tab = setup();
+    for (const token of ['a', 'a1', 'a2']) tab.put(cdn(token), 1000, { info });
+    for (const token of ['b', 'b1', 'b2']) tab.put(cdn(token), 2000, { info });
+    tab.put(play(1), 1000, { to: () => cdn('a1') });
+    tab.put(play(2), 2000, { to: () => cdn('b1') });
+    const prints = async () => (await tab.rows()).map(({ dedupeKey: key, progressive }) => [key, progressive?.print]);
+    return { ...tab, prints };
+  }
+
+  it('lists both, whichever is known first', async () => {
+    const both = shared();
+    await named(both, play(1), 1);
+    await named(both, play(2), 2);
+    await both.manager.idle();
+    expect(await both.prints()).toEqual([[play(1), ONE], [play(2), TWO]]);
+
+    const network = shared();
+    await loaded(network, cdn('a'), 1);
+    await network.manager.idle();
+    await named(network, play(2), 2, { title: 'Two' });
+    await named(network, play(1), 3, { title: 'One' });
+    await network.manager.idle();
+    expect((await network.rows()).map((row) => [row.dedupeKey, row.progressive?.print, row.title])).toEqual([[play(2), TWO, 'Two'], [play(1), ONE, 'One']]);
+    // The shared key stays with the file that had it first: its old id is never the other video's.
+    expect(await network.manager.getStream(1, streamIdFor(KEY))).toMatchObject({ progressive: { print: ONE } });
+    expect((await network.rows())[0]).not.toHaveProperty('childKeys');
+  });
+
+  it('does not take another file for one a player loaded by script', async () => {
+    const tab = shared({ tracks: { video: 'avc1', audio: 'mp4a' } });
+    await tab.see(cdn('a'), { ...SCRIPT, timestamp: 1 });
+    await tab.manager.idle();
+    await named(tab, play(2), 2, { title: 'Two' });
+    await tab.manager.idle();
+    expect((await tab.rows()).map((row) => [row.dedupeKey, row.progressive?.print, row.title])).toEqual([[KEY, ONE, 'The talk'], [play(2), TWO, 'Two']]);
+  });
+
+  it('removes one and not the other, listed or still to come', async () => {
+    const listed = shared();
+    await named(listed, play(1), 1);
+    await named(listed, play(2), 2);
+    await listed.manager.idle();
+    await listed.manager.removeStream(1, streamIdFor(play(1)));
+    await loaded(listed, cdn('b'), 3);
+    await listed.manager.idle();
+    expect(await listed.prints()).toEqual([[play(2), TWO]]);
+
+    for (const first of [play(1), cdn('a')]) {
+      const tab = shared();
+      await loaded(tab, first, 1);
+      await tab.manager.idle();
+      await tab.manager.removeStream(1, streamIdFor(dedupeKey(first)));
+      // The removed one again: known addresses at once, a new one after its check.
+      await named(tab, first, 2);
+      expect(await tab.rows()).toEqual([]);
+      await loaded(tab, cdn('a2'), 3);
+      await tab.manager.idle();
+      expect(await tab.rows()).toEqual([]);
+      const checks = tab.inspect.mock.calls.length;
+      await loaded(tab, cdn('a2'), 4);
+      expect(await tab.rows()).toEqual([]);
+      expect(tab.inspect).toHaveBeenCalledTimes(checks);
+      await loaded(tab, cdn('b'), 5);
+      await tab.manager.idle();
+      expect(await tab.prints()).toEqual([[KEY, TWO]]);
+    }
+  });
+
+  it('checks the other when it is asked for while the removed one is being checked again', async () => {
+    const tab = shared();
+    await loaded(tab, cdn('a'), 1);
+    await tab.manager.idle();
+    await tab.manager.removeStream(1, streamIdFor(KEY));
+    let answer: () => void = () => undefined;
+    const check = tab.server.get(cdn('a2'))!;
+    tab.server.set(cdn('a2'), () => new Promise((resolve) => (answer = () => resolve(check()))));
+    await loaded(tab, cdn('a2'), 2);
+    await vi.waitFor(() => expect(tab.inspect).toHaveBeenLastCalledWith(cdn('a2'), expect.anything(), 'progressive'));
+    await loaded(tab, cdn('b'), 3);
+    answer();
+    await tab.manager.idle();
+    expect(await tab.prints()).toEqual([[KEY, TWO]]);
+  });
+
+  it('does not bring a removed one back as a file that cannot be read', async () => {
+    const tab = shared();
+    await loaded(tab, cdn('a'), 1);
+    await tab.manager.idle();
+    await tab.manager.removeStream(1, streamIdFor(KEY));
+    await loaded(tab, cdn('refused'), 2);
+    await tab.manager.idle();
+    expect(await tab.rows()).toEqual([]);
+  });
+
+  it('does not bring a removed one back when its new address gives no print, or one of fewer bytes', async () => {
+    const info = { tracks: { video: 'avc1', audio: 'mp4a' } };
+    for (const more of [{}, SCRIPT]) {
+      const tab = shared(info);
+      await tab.see(cdn('a'), { ...more, timestamp: 1 });
+      await tab.manager.idle();
+      await tab.manager.removeStream(1, streamIdFor(KEY));
+      tab.put(cdn('none'), undefined, { info });
+      tab.put(cdn('short'), 1000, { info, hash: 'x-300' });
+      for (const [n, token] of ['none', 'short'].entries()) {
+        await tab.see(cdn(token), { ...more, timestamp: 2 + n });
+        await tab.manager.idle();
+        expect(await tab.rows()).toEqual([]);
+        const checks = tab.inspect.mock.calls.length;
+        await tab.see(cdn(token), { ...more, timestamp: 4 + n });
+        expect(tab.inspect).toHaveBeenCalledTimes(checks);
+      }
+      await tab.see(cdn('b'), { ...more, timestamp: 9 });
+      await tab.manager.idle();
+      expect(await tab.prints()).toEqual([[KEY, TWO]]);
+    }
+  });
+
+  it('tells which ids a removed video had: the other may get one', async () => {
+    const removed = vi.fn();
+    const tab = setup(undefined, removed);
+    tab.put(play(1), 1000, { to: () => cdn('a1') });
+    await named(tab, play(1), 1);
+    await tab.manager.idle();
+    await tab.manager.removeStream(1, streamIdFor(play(1)));
+    expect(removed.mock.calls).toEqual([[[streamIdFor(play(1)), streamIdFor(KEY)]]]);
+  });
+
+  it('takes no title or subtitles from an element that may play the other', async () => {
+    const tab = shared();
+    await named(tab, play(1), 1, { title: 'One' });
+    await tab.manager.idle();
+    await named(tab, cdn('b'), 2, { title: 'Two', subtitles: [{ id: 'track-0', name: 'English', isDefault: true, url: 'https://site.example/2.vtt' }] });
+    const [row] = await tab.rows();
+    expect(row).toMatchObject({ title: 'One', url: play(1) });
+    expect(row?.media).not.toHaveProperty('subtitleTracks');
+  });
+
+  it('compares prints of one number of bytes only; one stored before says none', () => {
+    expect(samePrint('9-a', '9-a')).toBe(true);
+    expect(samePrint('9-a', '9-b')).toBe(false);
+    expect(samePrint('9-a-3', '9-a-3')).toBe(true);
+    expect(samePrint('9-a-3', '9-b-3')).toBe(false);
+    expect(samePrint('9-a-3', '9-b-4')).toBeUndefined();
+    expect(samePrint('9-a', '9-b-3')).toBeUndefined();
+    expect(samePrint('9-a', '9-a-3')).toBe(true);
+    expect(samePrint('8-a', '9-b-3')).toBe(false);
+    expect(samePrint(undefined, '9-a')).toBeUndefined();
+  });
+
+  it('removes one loaded by script and not the other', async () => {
+    const tab = shared({ tracks: { video: 'avc1', audio: 'mp4a' } });
+    await tab.see(cdn('a'), { ...SCRIPT, timestamp: 1 });
+    await tab.manager.idle();
+    await tab.manager.removeStream(1, streamIdFor(KEY));
+    await tab.see(cdn('a2'), { ...SCRIPT, timestamp: 2 });
+    await tab.manager.idle();
+    expect(await tab.rows()).toEqual([]);
+    await tab.see(cdn('b'), { ...SCRIPT, timestamp: 3 });
+    await tab.manager.idle();
+    expect(await tab.prints()).toEqual([[KEY, TWO]]);
+  });
+
+  it('is never found for a download of the other', async () => {
+    const tab = shared();
+    await named(tab, play(2), 1);
+    await tab.manager.idle();
+    const [row] = await tab.rows();
+    expect(row?.childKeys).toEqual([KEY]);
+    expect(isVideoOf(row!, { key: KEY, print: ONE })).toBe(false);
+    expect(isVideoOf(row!, { key: KEY, print: TWO })).toBe(true);
+    // Without a print only the link can say.
+    expect(isVideoOf(row!, { key: KEY })).toBe(true);
+    expect(await tab.manager.findStreams(streamIdFor(KEY), [1], { key: KEY, print: ONE })).toEqual([]);
+    const file = { key: KEY, frameId: 0, url: cdn('b'), info: row!.progressive!, requestContext: {}, requestedAt: 1, firstSeen: 1, lastSeen: 1 };
+    expect([isFile(file, { key: KEY, print: ONE }), isFile(file, { key: 'other', print: TWO }), isFile(file, { key: KEY })]).toEqual([false, true, true]);
+  });
+});
+
+describe('a removed file, and a link that signs anew, beside files loaded by script (1.6.2)', () => {
+  const SCRIPT = { match: { protocol: 'progressive', evidence: 'script' } } as const;
+  const BOTH = { tracks: { video: 'avc1', audio: 'mp4a' } };
+
+  it('keeps away a twin that waits for a check', async () => {
+    const tab = setup();
+    tab.put(edge(2), 90_000_000, { info: { tracks: { video: 'avc1' }, width: 640, height: 360 } });
+    let answer: () => void = () => undefined;
+    const other = 'https://media.example/other.mp4';
+    tab.server.set(other, () => new Promise((resolve) => (answer = () => resolve({ kind: 'not-manifest', reason: 'x' }))));
+    await loaded(tab, edge(1), 1);
+    await tab.manager.idle();
+    void tab.see(other, { ...SCRIPT, timestamp: 5_000 });
+    await vi.waitFor(() => expect(tab.inspect).toHaveBeenCalledWith(other, expect.anything(), 'script'));
+    await tab.see(edge(2), { ...SCRIPT, timestamp: 2 });
+    expect((await tab.rows()).map(({ dedupeKey: key }) => key)).toEqual([edge(1)]);
+    await tab.manager.removeStream(1, streamIdFor(edge(1)));
+    answer();
+    await tab.manager.idle();
+    expect(await tab.rows()).toEqual([]);
+  });
+
+  it('keeps the lasting link once an element\'s file is part of a video loaded by script', async () => {
+    const tab = setup();
+    tab.put(edge(2), 90_000_000, { info: BOTH });
+    await tab.see(edge(2), { ...SCRIPT, timestamp: 1 });
+    await named(tab, PLAY, 2);
+    await tab.manager.idle();
+    const lasting = { url: PLAY, progressive: { redirects: true }, files: [{ key: edge(2), url: PLAY, info: { redirects: true, ...BOTH } }] };
+    expect(await tab.rows()).toMatchObject([lasting]);
+    // Asked for again, at an address already signed.
+    await tab.see(edge(2), { ...SCRIPT, timestamp: 3, requestContext: { referer: 'https://other.example/' } });
+    expect(await tab.rows()).toMatchObject([{ ...lasting, lastSeen: 3, requestContext: { referer: PAGE } }]);
+  });
+
+  it('keeps the lasting link once the page names other qualities, also those at the address it leads to', async () => {
+    const tab = setup();
+    const site = 'https://www.example.com';
+    const [link, high, best] = [`${site}/play/7.mp4`, 'https://edge.example.net/hd/7.mp4', 'https://edge.example.net/uhd/7.mp4'];
+    const at = (n: number) => `https://edge.example.net/t${n}/7.mp4`;
+    const size = (height: number) => ({ info: { ...BOTH, width: (height * 16) / 9, height } });
+    tab.put(at(1), 1000, size(360));
+    tab.put(link, 1000, { to: () => at(5), ...size(360) });
+    tab.put(high, 2000, size(720));
+    tab.put(best, 3000, size(1080));
+    await loaded(tab, at(1), 1);
+    await named(tab, link, 2);
+    await tab.manager.idle();
+    const id = streamIdFor(at(1));
+    const read = async (time: number, ...more: { urls: string[]; height: number }[]) => {
+      await tab.manager.notePageFiles(1, 0, site, { at: time, videos: [{ durationSec: 26, groups: [{ own: [], files: [{ urls: [link], height: 360 }, ...more] }] }] });
+      await tab.manager.readPageFiles(1, [id], id);
+    };
+    await read(5, { urls: [high], height: 720 });
+    await loaded(tab, at(1), 9);
+    expect((await tab.rows())[0]?.files?.map(({ url, info }) => [url, info.redirects])).toEqual([[link, true], [high, undefined]]);
+    await read(10, { urls: [high], height: 720 }, { urls: [best], height: 1080 });
+    expect((await tab.rows())[0]?.media?.variants.map(({ height }) => height)).toEqual([1080, 720, 360]);
+  });
+
+  it('keeps the title and the subtitles of a row that turns out to be a quality of an older one', async () => {
+    const tab = setup();
+    const site = 'https://www.example.com';
+    const [low, high] = [`${site}/a.mp4`, `${site}/b.mp4`];
+    for (const [url, height] of [[low, 360], [high, 720]] as const) tab.put(url, height * 1000, { info: { ...BOTH, width: (height * 16) / 9, height } });
+    const subtitles = [{ id: 'track-0', name: 'English', language: 'en', isDefault: true, url: `${site}/7.vtt` }];
+    await loaded(tab, low, 1);
+    await tab.see(high, { timestamp: 2, title: 'My talk', subtitles });
+    await tab.manager.idle();
+    await tab.manager.notePageFiles(1, 0, site, { at: 5, videos: [{ durationSec: 26, groups: [{ own: [], files: [{ urls: [low], height: 360 }, { urls: [high], height: 720 }] }] }] });
+    const ids = (await tab.rows()).map(({ id }) => id);
+    await tab.manager.readPageFiles(1, ids, ids[0]);
+    expect(await tab.rows()).toMatchObject([{ id: streamIdFor(low), title: 'My talk', titleFrom: 'element', files: [{}, {}], media: { subtitleTracks: subtitles } }]);
   });
 });

@@ -1176,6 +1176,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "파일을 선택할 수 없습니다. 다음 위치에서 찾으세요: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "폴더에서 $FILE$ 보기",
     "placeholders": {

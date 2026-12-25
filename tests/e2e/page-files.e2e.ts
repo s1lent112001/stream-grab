@@ -263,18 +263,20 @@ describe('the page’s own data beside its players', () => {
     const ext = await extensionPage();
     const page = await browser.newPage();
     const url = `https://${PAGE_DATA_HOSTS.page}${PAGE_SLOW_PATH}`;
+    // Without H.264 (Chrome for Testing 116) the players load a WebM too, which is listed as a row of its own.
+    const videos = (all: DetectedStream[]) => all.filter((stream) => !stream.url.endsWith(PAGE_DATA_WEBM_PATH));
     /** The page opened anew and read as the popup does, at the moment both pictures are listed and no sound is known. */
     const open = async () => {
       await page.bringToFront();
       await page.goto(url);
       await page.waitForSelector('body[data-done]', { timeout: 20_000 });
-      const { tabId } = await listOf(ext, url, (all) => all.length === PAGE_SLOW.length && all.every((stream) => stream.files?.length !== 2));
+      const { tabId } = await listOf(ext, url, (all) => videos(all).length === PAGE_SLOW.length && videos(all).every((stream) => stream.files?.length !== 2));
       const read = send(ext, 'detections/readPage', { tabId });
       // Awaited by the test; not left unhandled when that fails first.
       read.catch(() => undefined);
-      const pending = (all: DetectedStream[]) => all.length === PAGE_SLOW.length && all.every((stream) => stream.soundPending === true && stream.media?.variants.length === 2);
+      const pending = (all: DetectedStream[]) => videos(all).length === PAGE_SLOW.length && videos(all).every((stream) => stream.soundPending === true && stream.media?.variants.length === 2);
       const { streams } = await listOf(ext, url, pending);
-      return { streams, read };
+      return { streams: videos(streams), read };
     };
     const start = async (requests: DownloadRequest[]) => {
       const answer = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests });
@@ -311,7 +313,7 @@ describe('the page’s own data beside its players', () => {
       await page.bringToFront();
       await page.goto(url);
       await page.waitForSelector('body[data-done]', { timeout: 20_000 });
-      await listOf(ext, url, (all) => all.length === PAGE_SLOW.length);
+      await listOf(ext, url, (all) => videos(all).length === PAGE_SLOW.length);
       const before = new Set(browser.targets());
       const worker = await (await browser.waitForTarget((target) => target.type() === TargetType.SERVICE_WORKER)).worker();
       await worker?.evaluate(() => chrome.action.openPopup());

@@ -1,7 +1,7 @@
 # StreamGrab roadmap
 
-Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.6.1
-(all qualities and sounds of videos on social networks, 2026-12-25) is the latest.
+Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.6.2
+(a video never loses its sound, ads of players, Show in folder, 2026-12-25) is the latest.
 
 StreamGrab is built and tested by one person. There is no beta group: the release candidate is
 checked against the checklist below, and then the public Chrome Web Store listing collects real
@@ -28,7 +28,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.5.0 | Eleven languages with a Language setting, and a rating tab that appears after 5 downloads (below); the next store update |
 | v1.6.0 | Social networks: videos whose player loads MP4 / WebM files by script, also with picture and sound in two files, saved as one MP4; the video being watched comes first in the list (below) |
 | v1.6.1 | Fixes after 1.6.0: every quality of a video and its sound, from the data the page keeps beside its player; the overall progress bar counts bytes; upright videos named as players do; long feeds folded (below). Released 2026-12-25 |
-| v1.6.2 | Fixes after 1.6.1: a video is never saved without its sound because its check still runs; the ads of players hidden, and one file under two links listed once; Show in folder and "File missing"; small fixes in the popup (below) |
+| v1.6.2 | Fixes after 1.6.1: a video is never saved without its sound because its check still runs; the ads of players hidden, and one file under two links listed once; Show in folder and "File missing"; small fixes in the popup (below). Released 2026-12-25 |
 | v1.7.0 | Proposed, decided after v1.6.0: a download button on the video itself (below) |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
@@ -1249,6 +1249,16 @@ Phases:
 4. **Regression and release.** Review of the whole version; check, build, verify:dist, e2e on the newest Chrome and Chrome 116. By
    hand, signed out: A (first opening of the popup on several videos), C, a page with an ad before its video, ordinary HLS, DASH and
    MP4 pages; B and E by the owner. Changelog, docs, GitHub Release, store upload by the owner.
+
+   **Done 2026-12-25.** The review of the whole version found, and its fixes then had fixed: two different videos
+   could become one row when their links differ only in a token (their prints now have the last word); a removed
+   video could be listed again; a video waiting for its sound could be dropped from a long list; a refusal was lost
+   when another popup tab was opened during the wait; a row joined during the wait stayed ticked; the text for a
+   cleared download list named the Downloads folder for files saved elsewhere (it now gives the path, one new text).
+   By hand, signed out, Chrome for Testing: A (4 videos) and C saved with sound in the highest quality listed; three
+   talk pages with ads before their videos show the ad hidden once; an HLS, a DASH and an MP4 page. Known limits:
+   while a popup stays open after a video was removed, another video that gets its row can show its old picture;
+   after leaving Detected during the wait, Download can be pressed again (the second is refused as already queued).
 
 Left as they are: when the last real video of a page is removed from the list, a hidden preview takes its place (the
 page's only video is never hidden); with automatic detection just turned on, the page has to be loaded again.

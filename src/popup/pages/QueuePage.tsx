@@ -452,7 +452,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
           </button>
         </p>
       )}
-      {cleared !== null && <ListClearedNote name={cleared} />}
+      {cleared !== null && <ListClearedNote body={cleared} />}
       {inQueue.length === 0 && attention.length === 0 && finished.length === 0 ? (
         <EmptyState title={t('queueEmptyTitle')} icon="queue">
           {t('queueEmptyBody')}

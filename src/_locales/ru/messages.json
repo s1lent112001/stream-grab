@@ -1464,6 +1464,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "Выделить файл не получится. Найдите его здесь: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Показать $FILE$ в папке",
     "placeholders": {

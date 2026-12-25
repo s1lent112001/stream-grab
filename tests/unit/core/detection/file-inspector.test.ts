@@ -12,6 +12,7 @@ import type { FetchFunction } from '@/core/network/manifest-fetcher';
 import { syntheticFiles, type SyntheticFiles } from '@tests/fixtures/media/synthetic-files';
 import { syntheticMedia } from '@tests/fixtures/media/synthetic-media';
 import { englishOf } from '@/shared/i18n/i18n';
+import { samePrint } from '@/core/detection/video-files';
 import type { Text } from '@/shared/i18n/text';
 
 let files: SyntheticFiles;
@@ -394,6 +395,20 @@ describe('the print of a media element’s file (1.6.2)', () => {
     const outcome = await inspectProgressiveFile({ fetch: () => Promise.resolve(short) }, URL_MP4, {});
     expect(outcome).toMatchObject({ kind: 'progressive', info: { bytes: body.length } });
     expect(outcome).not.toHaveProperty('info.print');
+  });
+
+  it('says how much it was made of when a script file’s answer was short', async () => {
+    const body = padded(files.mp4FastStart, 200_000);
+    const short = (length: number) => inspectScriptFile(
+      { fetch: () => Promise.resolve(new Response(body.slice(0, length), { status: 206, headers: { 'content-range': `bytes 0-${length - 1}/${body.length}`, 'content-type': 'video/mp4' } })) },
+      URL_MP4,
+      {},
+    ).then((outcome) => (outcome.kind === 'progressive' ? outcome.info.print : undefined));
+    const print = await short(32_768);
+    expect(print).toMatch(/^200000-[0-9a-f]{24}-32768$/);
+    expect(await short(32_768)).toBe(print);
+    expect(samePrint(await short(30_000), print)).toBeUndefined();
+    expect(samePrint(await printOf({ body, ranges: true }), print)).toBeUndefined();
   });
 });
 

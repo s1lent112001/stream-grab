@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chromeNotifier, countingNotifier, fileNameOf, notificationContent, notificationIdOf, openSavedFile, taskIdOfNotification } from '@/background/notifier';
 import type { DownloadTask } from '@/core/models/download-task';
+import { revealSavedFile } from '@/shared/downloads/saved-file';
 import { startI18n } from '@/shared/i18n/i18n';
 import { installLocales, resetLocales, switchLocale } from '@tests/fakes/i18n';
 import { installPopupChrome } from '@tests/fakes/popup-dom';
@@ -105,6 +106,14 @@ describe('a click on "Video saved" (1.6.2)', () => {
     await openSavedFile(task);
     expect(chrome.folders).toHaveLength(1);
     expect(chrome.notified).toMatchObject([{ title: 'Chrome\'s download list was cleared', message: expect.stringContaining('Movie (1).mp4') as string }]);
+  });
+
+  it('says where the file was saved, which may not be the Downloads folder itself', async () => {
+    const chrome = await installPopupChrome({ forgottenDownloads: [3] });
+    await revealSavedFile({ downloadId: 3, name: 'Movie (1).mp4', path: 'D:\\Videos\\Clips\\Movie (1).mp4' });
+    expect(chrome.notified[0]?.message).toBe('The file cannot be selected. Look for it here: D:\\Videos\\Clips\\Movie (1).mp4');
+    await revealSavedFile({ downloadId: 3, name: 'Movie (1).mp4' });
+    expect(chrome.notified[1]?.message).toBe('The file cannot be selected. Look for Movie (1).mp4 in your Downloads folder.');
   });
 
   it('takes an ID that Chrome now uses for another file as a download it forgot', async () => {

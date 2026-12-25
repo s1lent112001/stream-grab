@@ -70,9 +70,14 @@ export interface PlayingVideo {
   video: VideoElementInfo;
 }
 
-export function pointsAt(video: VideoElementInfo, stream: PreviewStream): boolean {
-  const urls = [video.src, ...(video.sources ?? [])].filter((url) => url !== undefined);
-  return urls.some((url) => url === stream.url || isLinkOfRow(stream, dedupeKey(url)));
+/**
+ * The `<video>`s that point at the stream: at its own link, else at another link of its file, which
+ * may be the key of another video's too (1.6.2: a key leaves out tokens).
+ */
+function elementsOf(stream: PreviewStream, { videos }: FrameMetadata): VideoElementInfo[] {
+  const at = (test: (url: string) => boolean): VideoElementInfo[] => videos.filter(({ src, sources = [] }) => [src, ...sources].some((url) => url !== undefined && test(url)));
+  const own = at((url) => url === stream.url || dedupeKey(url) === stream.dedupeKey);
+  return own.length > 0 ? own : at((url) => isLinkOfRow(stream, dedupeKey(url)));
 }
 
 /** It plays no http(s) file or manifest of its own: an MSE player (`blob:` src), or an empty element. */
@@ -98,14 +103,14 @@ const fits = (stream: PreviewStream, played: PlayedVideo): boolean => lengthOf(s
  */
 export function playingVideo(stream: PreviewStream, frame: FrameMetadata | null, { listed, hidden = [], checking = false }: TabVideos = { listed: [] }): PlayingVideo | undefined {
   if (!frame) return undefined;
-  const index = frame.videos.findIndex((video) => pointsAt(video, stream));
-  if (index >= 0) return { index, video: frame.videos[index]! };
+  const [own] = elementsOf(stream, frame);
+  if (own) return { index: frame.videos.indexOf(own), video: own };
 
   // The file of the player's own video may be the one not known yet.
   if (checking && loadedByScript(stream)) return undefined;
 
   const isOther = (other: PreviewStream): boolean =>
-    other.dedupeKey !== stream.dedupeKey && other.frameId === stream.frameId && !frame.videos.some((video) => pointsAt(video, other));
+    other.dedupeKey !== stream.dedupeKey && other.frameId === stream.frameId && elementsOf(other, frame).length === 0;
   const others = listed.filter(isOther);
   const rivals = [...others, ...hidden.filter(isOther)];
   // An MSE player has no http src; an element playing another file or manifest (an ad) is never taken.
@@ -143,7 +148,7 @@ export function playedStreams<T extends PreviewStream>(frameId: number, frame: F
   const video = frame.videos[index];
   if (!video) return [];
   // An element pointing at the stream counts also when it is the second one: `playingVideo` gives the first.
-  return videos.listed.filter((stream) => stream.frameId === frameId && (pointsAt(video, stream) || playingVideo(stream, frame, videos)?.index === index));
+  return videos.listed.filter((stream) => stream.frameId === frameId && (elementsOf(stream, frame).includes(video) || playingVideo(stream, frame, videos)?.index === index));
 }
 
 /** Whether the element has the stream's length (within 0.25 s) and one of its picture sizes. */

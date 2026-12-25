@@ -12,7 +12,7 @@ import { useTasks } from './hooks/useTasks';
 import { useTheme } from './hooks/useTheme';
 import { AboutPage } from './pages/AboutPage';
 import { CompletedPage } from './pages/CompletedPage';
-import { DetectedPage } from './pages/DetectedPage';
+import { DetectedPage, NO_REPLY } from './pages/DetectedPage';
 import { QueuePage } from './pages/QueuePage';
 import { RatePage } from './pages/RatePage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -28,6 +28,8 @@ export function App() {
   const [showHidden, setShowHidden] = useState(false);
   /** Detected tab's "Videos scrolled past" of a feed (1.6.1), kept the same way. */
   const [showOlder, setShowOlder] = useState(false);
+  /** Detected tab's answers to Download and the like (1.6.2): one that comes while another tab is open waits here. */
+  const [reply, setReply] = useState(NO_REPLY);
   const tasks = useTasks();
   const { theme, setTheme } = useTheme();
   const activeTasks = tasks?.filter((task) => ACTIVE_TASK_STATUSES.includes(task.status)).length ?? 0;
@@ -42,6 +44,8 @@ export function App() {
    */
   const changeTab = (next: TabId) => {
     if (next !== 'detected') setHeld(null);
+    // What was on screen is done with when the user leaves; a later answer is kept until they are back.
+    if (tab === 'detected' && next !== 'detected') setReply(NO_REPLY);
     setTab(next);
   };
   /** The keyboard continues from the tab that is open, after a screen with its own buttons went away. */
@@ -81,6 +85,8 @@ export function App() {
                 onShowHiddenChange={setShowHidden}
                 showOlder={showOlder}
                 onShowOlderChange={setShowOlder}
+                reply={reply}
+                onReplyChange={setReply}
                 onShowQueue={() => {
                   changeTab('queue');
                 }}
@@ -105,6 +111,7 @@ export function App() {
           <SupportBar
             onOpenAbout={() => {
               setHeld(null);
+              if (tab === 'detected') setReply(NO_REPLY);
               setAbout(true);
             }}
           />

@@ -64,6 +64,9 @@ const detection = startDetectionService({
     background.listChanged(tabId, listed);
     played.listChanged(tabId);
   },
+  onRemoved: (streamIds) => {
+    previews.forget(streamIds);
+  },
   keptStreams: async (tabId) => {
     const [watched, stored] = await Promise.all([
       findWatchedStream(tabId, { videos: tabVideos, frames: framesWithVideo, metadata: frameMetadata }).catch(() => undefined),

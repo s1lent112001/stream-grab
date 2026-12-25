@@ -282,10 +282,14 @@ async function inspectFile(deps: FileInspectorDeps, url: string, context: Reques
   return outcome;
 }
 
-/** Size and hash of the first bytes: the same file under another link has the same (ProgressiveInfo.print). */
+/**
+ * Size and hash of the first bytes: the same file under another link has the same (ProgressiveInfo.print).
+ * With their number when the server sent fewer than asked for: only prints of as many can differ (`samePrint`).
+ */
 async function filePrint(prefix: Uint8Array, size: number): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(prefix.subarray(0, FILE_SNIFF_BYTES))));
-  return `${String(size)}-${[...digest.subarray(0, 12)].map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+  const short = prefix.byteLength < Math.min(FILE_SNIFF_BYTES, size) ? `-${prefix.byteLength}` : '';
+  return `${String(size)}-${[...digest.subarray(0, 12)].map((byte) => byte.toString(16).padStart(2, '0')).join('')}${short}`;
 }
 
 /** The header of a file, read on from its first bytes until its tracks are known. */

@@ -1268,6 +1268,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "Não é possível selecionar o arquivo. Procure-o aqui: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Mostrar $FILE$ na pasta",
     "placeholders": {

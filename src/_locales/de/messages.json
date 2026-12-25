@@ -1268,6 +1268,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "Die Datei kann nicht markiert werden. Suchen Sie sie hier: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "$FILE$ im Ordner anzeigen",
     "placeholders": {

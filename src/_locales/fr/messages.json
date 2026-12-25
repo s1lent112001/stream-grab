@@ -1268,6 +1268,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "Impossible de sélectionner le fichier. Cherchez-le ici : $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Afficher $FILE$ dans son dossier",
     "placeholders": {

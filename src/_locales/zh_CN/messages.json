@@ -1176,6 +1176,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "无法选中该文件。请在此处查找：$PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "在文件夹中显示 $FILE$",
     "placeholders": {

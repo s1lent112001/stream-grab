@@ -197,7 +197,7 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
           {error}
         </p>
       )}
-      {cleared !== null && <ListClearedNote name={cleared} />}
+      {cleared !== null && <ListClearedNote body={cleared} />}
       <ul className="min-h-0 flex-1 overflow-y-auto pb-1">
         {completed.map((task) => (
           <CompletedRow

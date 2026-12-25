@@ -17,7 +17,7 @@ const PICTURE: FileTracks = { video: 'avc1' };
 const SOUND: FileTracks = { audio: 'mp4a' };
 const BOTH: FileTracks = { video: 'avc1', audio: 'mp4a' };
 
-function setup(area = new FakeStorageArea('session'), limits: { soundWaitMs?: number } = {}) {
+function setup(area = new FakeStorageArea('session'), limits: { soundWaitMs?: number; maxStreamsPerTab?: number } = {}) {
   let clock = 1000;
   /** What the server has under each link. */
   const server = new Map<string, InspectionOutcome>();
@@ -273,7 +273,7 @@ describe('the qualities a page names (1.6.1)', () => {
 
   describe('while the sound of a larger picture is being checked (1.6.2)', () => {
     /** A whole small file beside a larger picture and its sound, whose answer waits for `answer`. */
-    const slowSound = async (options: { soundWaitMs?: number } = {}) => {
+    const slowSound = async (options: { soundWaitMs?: number; maxStreamsPerTab?: number } = {}) => {
       const page = setup(undefined, options);
       page.put(link('whole'), BOTH, 360);
       page.put(link('p1080'), PICTURE, 1080);
@@ -337,6 +337,29 @@ describe('the qualities a page names (1.6.1)', () => {
       }
       // Nothing to wait for.
       expect(await late.manager.soundChecked(1, 'unknown')).toBeUndefined();
+    });
+
+    it('stays in a full list while a download waits for it, and no longer', async () => {
+      const page = await slowSound({ maxStreamsPerTab: 3 });
+      let time = 2000;
+      const scroll = async (count: number) => {
+        for (let n = 0; n < count; n++) {
+          const url = `https://media.example.net/feed/${(time += 1)}.mp4`;
+          page.put(url, BOTH, 360);
+          await page.load(url, { match: { protocol: 'progressive', evidence: 'content-type' }, timestamp: time });
+        }
+        // The list is cut a moment later.
+        await vi.waitFor(async () => { expect(await page.rows()).toHaveLength(3); });
+      };
+      const checked = page.manager.soundChecked(1, page.id);
+      await scroll(5);
+      expect((await page.rows()).map(({ id }) => id)).toContain(page.id);
+      page.put(link('sound'), SOUND);
+      page.answer();
+      expect(await checked).toBe(page.id);
+      await page.reading;
+      await scroll(3);
+      expect((await page.rows()).map(({ id }) => id)).not.toContain(page.id);
     });
 
     it('is not taken for the best after the worker was started anew: that check ended with it', async () => {

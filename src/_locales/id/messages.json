@@ -1176,6 +1176,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "File tidak bisa dipilih. Cari di sini: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Tampilkan $FILE$ di foldernya",
     "placeholders": {

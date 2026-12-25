@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-25
+
 ### Fixed
 
 - **A video saved without its sound, or in a lower quality than asked for,** when Download was pressed while the sound
@@ -19,7 +21,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   page's. It is now one row, recognised by the size and the first bytes of the file, and removing it keeps
   both links away.
 - **"Show in folder" did nothing** after Chrome's download list was cleared. It now opens the Downloads folder and
-  says so, with the name the file was saved under. A file that was deleted or moved is marked "File missing" in the
+  says so, with where the file was saved. A file that was deleted or moved is marked "File missing" in the
   Queue too, and the first time the popup is opened.
 - **A name typed with a video's ending**, such as "clip.mp4", was saved as "clip.mp4.mp4".
 - **Pages that are not web pages**, such as `chrome://` and blank pages, asked to start a video; they now say

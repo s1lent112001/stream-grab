@@ -59,7 +59,7 @@ export interface ProgressiveInfo {
   /**
    * Size and hash of the first bytes (files loaded by script 1.6.0, of media elements 1.6.2). One
    * file served from several hosts or under several signed links has one print. Absent when the
-   * server does not say the size.
+   * server does not say the size. Compared with `samePrint`: a short answer's says how short it was.
    */
   print?: string;
 }

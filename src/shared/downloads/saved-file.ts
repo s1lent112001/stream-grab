@@ -24,6 +24,11 @@ export function isSameFile(item: { filename: string }, path: string | undefined)
   return !path || !item.filename || item.filename === path;
 }
 
+/** Where to look for a file that cannot be selected: its full path, as it may not be in Downloads itself (1.6.2). */
+export function listClearedText(name: string, path: string | undefined): string {
+  return path ? t('listClearedPath', path) : t('listClearedBody', name);
+}
+
 /** A notification about a saved file. Its ID is not a task's: a click on it does nothing. */
 export async function notifyAboutFile(downloadId: number, content: () => { title: string; message: string; contextMessage?: string }): Promise<void> {
   await i18nReady();
@@ -54,7 +59,7 @@ export async function revealSavedFile({ downloadId, name, path }: SavedFile): Pr
     const [item] = await chrome.downloads.search({ id: downloadId });
     if (!item || !isSameFile(item, path)) {
       // Said first: the popup, which makes the notification, may be gone once the folder is open.
-      await notifyAboutFile(downloadId, () => ({ title: t('listClearedTitle'), message: t('listClearedBody', name) })).catch(() => undefined);
+      await notifyAboutFile(downloadId, () => ({ title: t('listClearedTitle'), message: listClearedText(name, path) })).catch(() => undefined);
       chrome.downloads.showDefaultFolder();
       return 'forgotten';
     }

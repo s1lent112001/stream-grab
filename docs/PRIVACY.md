@@ -1,6 +1,6 @@
 # StreamGrab privacy policy
 
-Last updated: 25 December 2026 (StreamGrab 1.6.1)
+Last updated: 25 December 2026 (StreamGrab 1.6.2)
 
 StreamGrab is a browser extension that saves the videos a web page plays. It runs entirely in
 your browser. It has no server, no account and no analytics, and **it does not collect, sell or
@@ -48,7 +48,9 @@ videos.
 
 Everything stays on your computer, in the extension's own storage in your Chrome profile:
 
-- the videos detected in each open tab, with the links to their files (cleared when the tab closes or the browser restarts),
+- the videos detected in each open tab, with the links to their files and, for a video file, its size and a
+  checksum of its first bytes, so one file under two links is listed once (cleared when the tab closes or the
+  browser restarts),
 - your download tasks and the downloaded parts of each video, until the video is saved or you
   remove the task (a recording keeps the data the player received the same way, until it is
   saved or removed),
@@ -94,8 +96,8 @@ Each permission the extension asks for, and why:
 | `storage` | Keeps your settings, the videos detected in each tab and the download tasks. |
 | `unlimitedStorage` | Keeps downloaded segments until they are merged; a long video can be several gigabytes. |
 | `offscreen` | Runs the download engine and FFmpeg (WebAssembly) in an offscreen document, and draws small video previews. |
-| `downloads` | Saves the finished video and its subtitles to your Downloads folder and shows them there. |
-| `notifications` | Tells you when a video is saved or a download fails. |
+| `downloads` | Saves the finished video and its subtitles to your Downloads folder, shows them there, and looks up its own downloads to tell whether a saved file is still there. |
+| `notifications` | Tells you when a video is saved or a download fails, and where a saved file is when Chrome no longer knows the download. |
 | Host access to `http://*/*` and `https://*/*` | Any site can play a video: the extension must see a page's media requests and fetch the video from the site that hosts it. |
 | Content script on http(s) pages | Reads the page title, the page's video, source and track elements, and the author and caption shown with a video, so detected videos get a name, a duration and the right subtitles, and notices when the page moves to another address without loading, so each page lists its own videos. It never runs page code and is not injected on YouTube. |
 | Recorder content scripts (no extra permission) | Declared in the manifest like the content script above, so they need only the host access already listed. They read the media links the page keeps beside a playing video, and change nothing in the page until you press Record; then they pass the video data of that one page load to the extension. Not injected on YouTube; DRM-protected videos are refused. |

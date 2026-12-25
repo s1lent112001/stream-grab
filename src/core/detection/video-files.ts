@@ -94,14 +94,23 @@ export interface FileRef {
 }
 
 /**
- * Whether it is that file, also under a link signed anew. The page may name another file at a path
- * it used before (1.6.1): there the print has the last word.
+ * Whether two prints name one file; undefined when only the links can say: one of them is not known, or
+ * they were made of more and of fewer bytes (`size-hash-bytes`: the server sent less than asked for;
+ * one stored before 1.6.2 does not say so).
  */
-export function isFile(file: TrackFile, ref: FileRef): boolean {
-  const { print } = file.info;
-  if (ref.print !== undefined && print === ref.print) return true;
-  return isLinkOf(file, ref.key) && (file.named === undefined || ref.print === undefined || print === undefined);
+export function samePrint(a: string | undefined, b: string | undefined): boolean | undefined {
+  if (a === undefined || b === undefined) return undefined;
+  const [size, hash, bytes] = a.split('-');
+  const [otherSize, otherHash, otherBytes] = b.split('-');
+  if (size !== otherSize) return false;
+  return hash === otherHash || (bytes === otherBytes ? false : undefined);
 }
+
+/**
+ * Whether it is that file, also under a link signed anew. Another file may be at a path used before
+ * (1.6.1), or share all of a link but its signature (1.6.2): the print has the last word.
+ */
+export const isFile = (file: TrackFile, ref: FileRef): boolean => samePrint(file.info.print, ref.print) ?? isLinkOf(file, ref.key);
 
 /** Whether `key` (a `dedupeKey`) is a link to the video of this row: a file has several (1.6.2). */
 export const isLinkOfRow = (row: Pick<DetectedStream, 'protocol' | 'dedupeKey' | 'childKeys'>, key: string): boolean =>
@@ -110,7 +119,7 @@ export const isLinkOfRow = (row: Pick<DetectedStream, 'protocol' | 'dedupeKey' |
 /** Whether a download's file is the video of this row, or one of its files. */
 export function isVideoOf(row: DetectedStream, ref: FileRef): boolean {
   if (row.files) return row.files.some((file) => isFile(file, ref));
-  return isLinkOfRow(row, ref.key) || (ref.print !== undefined && row.progressive?.print === ref.print);
+  return samePrint(row.progressive?.print, ref.print) ?? isLinkOfRow(row, ref.key);
 }
 
 const bitsPerSecond = (file: TrackFile): number | undefined =>

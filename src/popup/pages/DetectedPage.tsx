@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { isBlockedUrl } from '@/core/detection/blocked-sites';
 import { listedStreams } from '@/core/detection/junk-filter';
 import { splitList, type Shown } from '@/core/detection/feed';
 import { extensionFor } from '@/core/download/file-name';
+import { streamIdFor } from '@/core/detection/video-files';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import { describeError, currentLocaleTag, formatNumber, t, textOf, tn } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
@@ -40,6 +41,9 @@ interface DetectedPageProps {
   /** "Videos scrolled past" of a feed (1.6.1) opened; kept like `showHidden`. */
   showOlder?: boolean;
   onShowOlderChange?: (show: boolean) => void;
+  /** What the last actions said (1.6.2): a Download may be answered after the user went to another tab. Kept like `showHidden`. */
+  reply?: DownloadReply;
+  onReplyChange?: Dispatch<SetStateAction<DownloadReply>>;
   /**
    * Gọi sau khi các video đã vào hàng đợi, với ô poster (đang thấy được) của chúng: điểm xuất phát
    * của hiệu ứng gắp. Gọi sau khi React đã vẽ lại để vị trí các ô là vị trí thật.
@@ -55,6 +59,16 @@ interface Feedback {
   queued: number;
   failed: number;
 }
+
+export interface DownloadReply {
+  /** The tab and the list they were said on: they are shown nowhere else. */
+  page: string;
+  failures: Readonly<Record<string, string>>;
+  feedback: Feedback | null;
+  actionError: string | null;
+}
+
+export const NO_REPLY: DownloadReply = { page: '', failures: {}, feedback: null, actionError: null };
 
 /** The text with its number (as the language writes it) in bold; as it is when the number is not found. */
 function withBoldCount(text: string, count: number): ReactNode {
@@ -88,10 +102,10 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   const [ticked, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [choices, setChoices] = useState<Readonly<Record<string, StreamChoice>>>({});
   const [opened, setExpanded] = useState<ReadonlySet<string>>(new Set());
-  const [failures, setFailures] = useState<Readonly<Record<string, string>>>({});
   const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [ownReply, setOwnReply] = useState(NO_REPLY);
+  const reply = props.reply ?? ownReply;
+  const setReply = props.onReplyChange ?? setOwnReply;
   const [ownShowHidden, setOwnShowHidden] = useState(false);
   const showHidden = props.showHidden ?? ownShowHidden;
   const setShowHidden = props.onShowHiddenChange ?? setOwnShowHidden;
@@ -101,6 +115,11 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   /** The rows as they were when the user came to the list (1.6.1): newer videos of a feed move none. */
   const [shown, setShown] = useState<Shown>();
   const list = useRef<HTMLDivElement>(null);
+  /** The newest list, for a reply that comes after some of its videos folded into others (1.6.2). */
+  const streamsNow = useRef<readonly DetectedStream[]>([]);
+  useLayoutEffect(() => {
+    if (detections.state === 'ready') streamsNow.current = detections.streams;
+  }, [detections]);
   /** Stream vừa vào hàng đợi, chờ lần vẽ tiếp theo để bay (thông báo phía trên làm các dòng dịch xuống). */
   const pendingGrab = useRef<readonly string[] | null>(null);
   useLayoutEffect(() => {
@@ -139,6 +158,15 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     );
   }
 
+  // Not the address, which some players rewrite every second: a new list starts only with another page.
+  const page = `${tab.tabId} ${detections.listStartedAt ?? ''}`;
+  const { failures, feedback, actionError } = reply.page === page ? reply : NO_REPLY;
+  const say = (change: (said: DownloadReply) => Partial<DownloadReply>) => {
+    setReply((previous) => {
+      const said = previous.page === page ? previous : { ...NO_REPLY, page };
+      return { ...said, ...change(said) };
+    });
+  };
   const listed = listedStreams(detections.streams, filterOn);
   // A row that became part of another (1.6.1) keeps what the user did with it.
   const moved = movedRows(detections.streams, [...ticked, ...opened, ...Object.keys(choices), ...Object.keys(failures), ...(shown?.open ?? []), ...(shown?.older ?? [])]);
@@ -197,27 +225,34 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     });
     if (requests.length === 0) return;
     setBusy(true);
-    setFeedback(null);
-    setActionError(null);
+    say(() => ({ feedback: null, actionError: null }));
     onQueueing?.();
     sendToBackground('downloads/start', { requests })
       .then(
         (result) => {
-          const queuedIds = new Set(result.created.map((entry) => entry.streamId));
-          setFailures((previous) => {
-            const next = { ...previous };
-            for (const [former, now] of moved) if (ids.includes(now)) delete next[former];
-            for (const id of ids) delete next[id];
+          // The rows of now, not of the press: one of these videos may have become part of another.
+          const moves = movedRows(streamsNow.current, ids);
+          const rowOf = (id: string) => moves.get(id) ?? id;
+          const asked = ids.map(rowOf);
+          const queuedIds = new Set(result.created.map((entry) => rowOf(entry.streamId)));
+          say((said) => {
+            const next = { ...said.failures };
+            for (const [former, now] of movedRows(streamsNow.current, Object.keys(next))) if (asked.includes(now)) delete next[former];
+            for (const id of [...ids, ...asked]) delete next[id];
             for (const failure of result.failed) next[failure.streamId] = textOf(failure.message);
-            return next;
+            return { failures: next, feedback: { queued: result.created.length, failed: result.failed.length } };
           });
-          setSelected((previous) => new Set([...follow(previous)].filter((id) => !queuedIds.has(id))));
-          setExpanded((previous) => new Set([...follow(previous)].filter((id) => !queuedIds.has(id))));
-          setFeedback({ queued: result.created.length, failed: result.failed.length });
-          if (result.created.length > 0) pendingGrab.current = result.created.map((entry) => entry.streamId);
+          // A tick may be under an id that folded before the press.
+          const stillWanted = (previous: ReadonlySet<string>) => {
+            const now = movedRows(streamsNow.current, previous);
+            return new Set([...previous].map((id) => now.get(id) ?? id).filter((id) => !queuedIds.has(id)));
+          };
+          setSelected(stillWanted);
+          setExpanded(stillWanted);
+          if (queuedIds.size > 0) pendingGrab.current = [...queuedIds];
         },
         (error: unknown) => {
-          setActionError(describeError(error));
+          say(() => ({ actionError: describeError(error) }));
         },
       )
       .finally(() => {
@@ -227,16 +262,27 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   };
 
   const run = (action: Promise<unknown>) => {
-    setActionError(null);
+    say(() => ({ actionError: null }));
     action.catch((error: unknown) => {
-      setActionError(describeError(error));
+      say(() => ({ actionError: describeError(error) }));
     });
   };
+  /** Another video may be listed later under the id of a removed row: nothing of the old one stays. */
+  const forget = (gone: (id: string) => boolean) => {
+    const kept = (previous: ReadonlySet<string>) => new Set([...previous].filter((id) => !gone(id)));
+    const keptOf = <T,>(previous: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(previous).filter(([id]) => !gone(id)));
+    setSelected(kept);
+    setExpanded(kept);
+    setChoices(keptOf);
+    say((said) => ({ failures: keptOf(said.failures) }));
+  };
   const remove = (stream: DetectedStream) => {
+    const ids = new Set([stream.id, ...(stream.childKeys ?? []).map(streamIdFor)]);
+    forget((id) => ids.has(id));
     run(sendToBackground('detections/remove', { tabId: tab.tabId, streamId: stream.id }));
   };
   const clear = () => {
-    setSelected(new Set());
+    forget(() => true);
     run(sendToBackground('detections/clear', { tabId: tab.tabId }));
   };
 

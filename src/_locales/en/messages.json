@@ -1531,6 +1531,16 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "The file cannot be selected. Look for it here: $PATH$",
+    "description": "Under that heading, when the place the file was saved is known. PATH is its full path, the file name included.",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Show $FILE$ in its folder",
     "description": "Screen-reader name of the Show in folder button of one saved video.",

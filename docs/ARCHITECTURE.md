@@ -898,8 +898,10 @@ chrome.downloads.onChanged (complete | interrupted) ──▶ #settleSave
   item's `filename` tells). *Show in folder* of both tabs and the click on the notification go
   through `revealSavedFile`, which looks the download up first: there, `downloads.show`; gone,
   *File missing* (a notification, for the click on one); unknown to Chrome, `downloads.showDefaultFolder`
-  and "Chrome's download list was cleared" with the file's name. That is also said as a
-  notification, made first: the folder's window takes the focus, which closes the popup.
+  and "Chrome's download list was cleared" with the full path the file was saved to, which may be a
+  subfolder of Downloads or anywhere else ("ask where to save"); with the file's name only when no path
+  was kept. That is also said as a notification, made first: the folder's window takes the focus, which
+  closes the popup.
 - **Typed names** (1.6.2) lose an ending `.mp4`, `.m4v`, `.mkv`, `.webm` or `.mov` when the task is
   made; the file gets its ending from its container. Only such an ending counts as no name.
 - **Measured** (Chromium, production bundle under the extension CSP, 8-minute 360p demo): download
@@ -1162,18 +1164,28 @@ pump: one slot ─▶ chrome.downloads.download(url, baseName.mp4|.webm) ── 
 - **One file under two links** (1.6.2). A link may be signed anew on every request: the check then ends
   at another address than the player did, and the address says nothing. So the file has a print
   (`ProgressiveInfo.print`: its size and a hash of the first 64 KiB, which the check reads anyway), and rows of a
-  tab with one print become one (`#foldSameFile`). Without a size, or when the server sent less than was asked for,
-  there is no print and nothing is folded. The older row keeps its id and place; the other's links go to its
-  `childKeys`. Its title is the best known: an element's, a post's, a guess, the page's; `<track>`s stay. What
-  follows from that:
+  tab with one print become one (`#foldSameFile`). Without a size there is no print and nothing is folded; nor for a
+  media element's file when the server sent less than was asked for. A script file's print then ends with the
+  number of bytes, and says nothing next to one of another number: the links decide (`samePrint`). The older row keeps its id and place; the other's links go to its
+  `childKeys`. Its title is the best known: an element's, a post's, a guess, the page's; `<track>`s stay. The same
+  goes for rows of files that turn out to be one video (`#groupFiles`). Two prints that differ are two files,
+  whatever their links say (`samePrint`): `dedupeKey` leaves out tokens, so `/play/1` and `/play/2` may lead to one
+  key. Such a key stays with the row that had it first (`#isOfOtherFile`). What follows from that:
   - `url` may be another link than `dedupeKey` names. It is the one that redirected when it was checked
     (`redirects`: it outlives the addresses it leads to), else the one the player asked for last.
   - A row that has `files` takes the link instead, whichever is older, and the page's data may go on from a
-    folded row.
+    folded row. Its file keeps the link that redirects, and the mark, in the same way (`TrackFile.info`).
   - The row is found by the id of a folded one too (`#rowOf`), and a download finds its video by any of the links or by
     the print (`isVideoOf`), which its task keeps. The popup follows ticked, opened and failed rows (`movedRows`).
   - Removing a row also dismisses its links and its print, so a new address does not bring it back. Until that address
-    is checked, it is listed as being inspected.
+    is checked, it is listed as being inspected. When the print is known, a link whose key leaves out a token is
+    dismissed only at the addresses known to lead to the file (`#isDismissed`): one with another token is checked,
+    for it may be another video. When that check gives no print to compare, the address stays away. The removed
+    row's preview is dropped (`PreviewHost.forget`), as another video may get its id. The same file loaded by script and not listed yet is removed with it.
+  - Known limit: while a row is listed, a request whose key is one of its links counts as its own, unchecked. Another
+    video behind that key is listed only when it is also seen under a link of its own. A row without `redirects`
+    even takes the other address as its `url` (`#refresh`), and then saves the other video, as in 1.6.1. An element
+    at such an address gives the row no title or `<track>`s when the key is only one of its `childKeys`.
 - **Tasks** (`task-service.ts`, `download-task.ts`). `source.protocol` is `progressive` and
   `progressive = { container, fetch, bytes?, resumeId? }`; the default name is the title without
   a quality. The output format setting does not apply: the file keeps its container. Duplicate
@@ -1294,12 +1306,15 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
 - **A download waits for the sound** (1.6.2). For a picture file of a video with no sound file yet,
   `TaskService.start` first asks `DetectionManager.soundChecked`: it resolves when the row is no longer
   `soundPending`, when it is gone (removed, page left, tab closed), or after 10 s, with the id of the row
-  the video is in by then. Each request of a press waits on its own, the videos that need no wait are queued at once, and the row is read again after the wait. With a sound file
+  the video is in by then. Until then the row is not evicted (`soundWaits`). Each request of a press waits on its own, the videos that need no wait are queued at once, and the row is read again after the wait. With a sound file
   both are saved; still pending: "still being inspected"; none: refused with `errNoSoundFound`. A picture is
   saved alone only when the request says `withoutSound`: the row showed its "no sound" note when Download was
   pressed. So neither a check that ended a moment ago nor a restarted worker, which forgets the checks it
   ran, leads to a silent file without a warning. A second press during the wait (the popup opened anew)
   is prepared after the first one's tasks are stored, and refused as already queued.
+  The popup keeps the reply (refusals, counts, errors) in App with the tab and the list (`listStartedAt`) it was asked on,
+  so one that comes while another popup tab is open is shown on the way back to Detected; leaving
+  Detected drops what was shown.
 - **Qualities the player did not load** come from the page's own data, when the popup opens (1.6.1, below).
 - **`trackFiles`** (at most 60 per tab) are stored with the tab's detections, so a service-worker
   restart does not lose or fetch them again. A new page starts without them; files the next page of a

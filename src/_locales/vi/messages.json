@@ -1176,6 +1176,15 @@
       }
     }
   },
+  "listClearedPath": {
+    "message": "Không thể chọn sẵn tệp. Hãy tìm tệp tại đây: $PATH$",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "C:\\Users\\Anna\\Downloads\\Videos\\Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Mở thư mục chứa $FILE$",
     "placeholders": {
