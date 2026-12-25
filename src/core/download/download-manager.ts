@@ -8,6 +8,7 @@ import type { TrackLayout } from '@/core/models/media-info';
 import type { MediaSegment } from '@/core/models/media-segment';
 import type { FetchFunction } from '@/core/network/manifest-fetcher';
 import { isRedirect, linkRequest, type NamedLink } from '@/core/network/named-link';
+import { raceAbort } from '@/core/protocols/manifest-cache';
 import { describeDrm } from '@/core/protocols/drm';
 import type { StreamingManifest, SubtitleTrack } from '@/core/models/streaming-manifest';
 import type { VideoVariant } from '@/core/models/video-variant';
@@ -426,7 +427,7 @@ export class DownloadManager {
         return await this.#plan(spec, source, signal);
       } catch (error) {
         if (!(error instanceof TaskFailure) || error.reason !== 'expired' || attempt >= 2) throw error;
-        const fresh = await this.#deps.freshSource(spec.taskId).catch(() => null);
+        const fresh = await this.#freshSource(spec.taskId, signal);
         if (!fresh || sameSource(fresh, source)) throw error;
         source = fresh;
         run.refreshes += 1;
@@ -613,7 +614,7 @@ export class DownloadManager {
       if (run.refreshes >= (this.#deps.maxRefreshes ?? 2)) return false;
       run.refreshes += 1;
       run.refreshing = (async () => {
-        const fresh = await this.#deps.freshSource(run.spec.taskId).catch(() => null);
+        const fresh = await this.#freshSource(run.spec.taskId, signal);
         if (fresh) await this.#deps.releaseContexts(run.spec.taskId); // context may have changed; rules are re-acquired lazily
         const { segments } = await this.#plan(run.spec, fresh ?? sourceOf(run.spec), signal);
         if (planSignature(segments) !== planSignature(run.plan)) {
@@ -858,7 +859,7 @@ export class DownloadManager {
           if (kind === 'aborted' || error instanceof TaskFailure) throw error;
           if (error instanceof StorageWriteError) throw await this.#storageFailure(error);
           if (kind === 'expired') {
-            if (await this.#refreshFile(run, container)) {
+            if (await this.#refreshFile(run, container, signal)) {
               attempt -= 1; // a fresh link is not a failed attempt; refreshes are capped
               continue;
             }
@@ -924,16 +925,30 @@ export class DownloadManager {
   }
 
   /** A newer link (or context) for a progressive file whose link expired; false when there is none. */
-  async #refreshFile(run: Run, container: ProgressiveContainer): Promise<boolean> {
+  async #refreshFile(run: Run, container: ProgressiveContainer, signal: AbortSignal): Promise<boolean> {
     if (run.refreshes >= (this.#deps.maxRefreshes ?? 2)) return false;
     run.refreshes += 1;
-    const fresh = await this.#deps.freshSource(run.spec.taskId).catch(() => null);
+    const fresh = await this.#freshSource(run.spec.taskId, signal);
     const current = run.plan[0]?.url ?? run.spec.manifestUrl;
-    if (!fresh || (fresh.manifestUrl === current && sameContext(fresh.context, run.spec.context))) return false;
+    const named = run.plan[0] ? run.plan[0].named : run.spec.file?.named;
+    // The same link that may now be asked for another way is a newer one: the player loaded it meanwhile.
+    if (!fresh || (fresh.manifestUrl === current && fresh.named === named && sameContext(fresh.context, run.spec.context))) return false;
     await this.#deps.releaseContexts(run.spec.taskId).catch(() => undefined); // rules are re-acquired with the new context
     run.plan = [fileSegment(fresh.manifestUrl, container, fresh.named)];
     run.spec = { ...run.spec, manifestUrl: fresh.manifestUrl, context: fresh.context };
     return true;
+  }
+
+  /**
+   * The list's newest link, or null. Looking for one may read pages again for many seconds (1.6.1):
+   * Cancel does not wait for it.
+   * @throws AbortError once the run is cancelled
+   */
+  #freshSource(taskId: string, signal: AbortSignal): Promise<TaskSource | null> {
+    return raceAbort(
+      this.#deps.freshSource(taskId).catch(() => null),
+      signal,
+    );
   }
 
   /** Manifest → chosen variant and audio tracks → ordered segment list and its layout. */
@@ -1168,11 +1183,19 @@ function pageSubtitleTracks(spec: EngineTaskSpec, segments: readonly MediaSegmen
 }
 
 function sourceOf(spec: EngineTaskSpec): TaskSource {
-  return { manifestUrl: spec.manifestUrl, context: spec.context, ...(spec.files ? { files: spec.files } : {}) };
+  const named = spec.file?.named ?? spec.files?.video.named;
+  return { manifestUrl: spec.manifestUrl, context: spec.context, ...(named ? { named } : {}), ...(spec.files ? { files: spec.files } : {}) };
 }
 
 function sameSource(a: TaskSource, b: TaskSource): boolean {
-  return a.manifestUrl === b.manifestUrl && a.files?.audio.url === b.files?.audio.url && sameContext(a.context, b.context);
+  return (
+    a.manifestUrl === b.manifestUrl &&
+    a.named === b.named &&
+    a.files?.video.named === b.files?.video.named &&
+    a.files?.audio.url === b.files?.audio.url &&
+    a.files?.audio.named === b.files?.audio.named &&
+    sameContext(a.context, b.context)
+  );
 }
 
 function sameContext(a: RequestContext, b: RequestContext): boolean {

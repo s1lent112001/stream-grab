@@ -1,7 +1,7 @@
 # StreamGrab roadmap
 
-Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.6.0
-(videos on social networks, December 2026) is the latest.
+Plan agreed on 2026-11-11. Released versions are in [CHANGELOG.md](../CHANGELOG.md); v1.6.1
+(all qualities and sounds of videos on social networks, 2026-12-25) is the latest.
 
 StreamGrab is built and tested by one person. There is no beta group: the release candidate is
 checked against the checklist below, and then the public Chrome Web Store listing collects real
@@ -27,7 +27,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.4.1 | Fixes after 1.4.0: the frame of a short looping video, the quality-change warning's text, a wider and shorter popup (480 × 520) (below) |
 | v1.5.0 | Eleven languages with a Language setting, and a rating tab that appears after 5 downloads (below); the next store update |
 | v1.6.0 | Social networks: videos whose player loads MP4 / WebM files by script, also with picture and sound in two files, saved as one MP4; the video being watched comes first in the list (below) |
-| v1.6.1 | Fixes after 1.6.0: every quality of a video and its sound, from the data the page keeps beside its player; the overall progress bar counts bytes; upright videos named as players do; long feeds folded (below) |
+| v1.6.1 | Fixes after 1.6.0: every quality of a video and its sound, from the data the page keeps beside its player; the overall progress bar counts bytes; upright videos named as players do; long feeds folded (below). Released 2026-12-25 |
 | v1.7.0 | Proposed, decided after v1.6.0: a download button on the video itself (below) |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
@@ -1131,6 +1131,21 @@ read the page's data. D is HLS and has all its qualities already.
    list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
    without React; check, e2e on the newest Chrome and Chrome 116. By hand: A, B and C signed out, E by the owner,
    and the one-hour video of the report at 1080p with its sound. Docs, GitHub Release, store upload.
+
+   **Done 2026-12-25.** A review of the whole version in three parts, then of its fixes. Fixed: a page's manifest
+   text could keep the service worker busy for 10 s and more (its attributes were copied to every representation);
+   previews the list hides could push the page's own video out of a list of 50; Cancel waited while a page was read
+   again for a new link; a ticked row could drop into the folded section when two rows merged; the overall bar ran
+   high before the sound of a stream had a sample; a guessed caption could be a byline or a date; and, older than
+   this version, a short crafted DASH manifest could run the service worker out of memory (`dash-limits.ts`).
+   Known limits left: asking for a variant playlist does not make its video newer in a full list; a crafted DASH
+   manifest of a megabyte or more can still be expensive for the parser (for a later version: count attributes and
+   timeline entries before `inheritAttributes`, or parse away from the service worker).
+   Checked: check, build, verify:dist, e2e on Chrome 157 and 116 (the page data tests had not run on 116: one
+   counted the WebM that stands in for H.264 there as a video; the test was fixed). By hand, signed out: A, B and C
+   list, name and save a video with picture and sound (A 720p and B 1080p, neither loaded by the player); a long
+   feed folded on A; the overall bar with two running downloads matched the bytes; ordinary HLS, DASH and MP4
+   pages saved and played. The one-hour video of the report was not reachable signed out.
 
 Limits known now: a page that keeps no data beside its player lists what the player loaded, as in
 1.6.0. A site may change its data at any time; the list then falls back to the same.

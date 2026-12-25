@@ -86,12 +86,13 @@ export class NamedLinks {
     if (this.#loaded.has(asked)) return this.#loaded.get(asked);
     const parts = partsOf(key);
     if (!this.#paths.has(parts.path) || this.#loaded.size >= MAX_COMPARED) return undefined;
-    const found = this.#withAdded(parts, bytes);
+    const found = this.withAdded(parts, bytes);
     this.#loaded.set(asked, found);
     return found;
   }
 
-  #withAdded(parts: ReturnType<typeof partsOf>, bytes: number | undefined): string | undefined {
+  /** The work `loadedAs` remembers. Not a `#` method: its test counts the calls. */
+  private withAdded(parts: ReturnType<typeof partsOf>, bytes: number | undefined): string | undefined {
     const within = this.#within(parts);
     // A size the page gives is exact: the same one is the file, another one is not.
     const like =

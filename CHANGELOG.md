@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-25
+
 ### Changed
 
 - **Qualities of upright videos** are named as players name them, by the shorter side of the picture:
@@ -44,6 +46,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   its request for the sound, when another quality is chosen in the player, and when another file is
   loaded at the same moment. The sound a page names is found even when the player never loaded it. While a file that may be the sound is being checked, the row no longer
   says that the sound is missing.
+- **A crafted DASH manifest** of a few hundred bytes could stop the extension's background worker (out of
+  memory). A manifest that stands for an impossible number of segments, or of characters, is now
+  refused. This was also so before 1.6.1.
 
 ## [1.6.0] - 2026-12-23
 

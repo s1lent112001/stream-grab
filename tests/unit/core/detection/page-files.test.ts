@@ -1,9 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { answerOf, checkPageFiles, linkRule, MAX_TAB_ANSWERS_LENGTH, pageFilesOf, tagGroups, withPageFiles, type LoadedFile } from '@/core/detection/page-files';
 import { MAX_PAGE_FILES, MAX_TAB_ANSWERS, parseStoredPageFiles, type PageFiles } from '@/core/models/page-files';
+import { NamedLinks } from '@/core/detection/same-link';
 import type { ProgressiveInfo } from '@/core/models/detected-stream';
 import { PAGE_FILES_LIMITS, parsePageFilesReport, type PageGroup, type PageVideo } from '@/shared/types/page-files';
+import { stableHash } from '@/shared/utils/hash';
 import { dedupeKey } from '@/shared/utils/url';
+
+// Spies that keep the code: one test counts the calls.
+vi.mock('@/shared/utils/hash', { spy: true });
+vi.mock('@/shared/utils/url', { spy: true });
 
 /** What the service worker takes of a page's own data about its videos (1.6.1). */
 
@@ -140,16 +146,22 @@ describe('checkPageFiles: what one answer says', () => {
       const file = loaded(at(`${query(59)}&p69=x${n}`));
       return { key: file.key, url: file.url, frameId: 0, info: file.info, requestContext: {}, requestedAt: 0, firstSeen: 0, lastSeen: 0 };
     });
-    const start = performance.now();
-    for (let n = 1; n <= files.length; n++) tagGroups(files.slice(0, n), answers);
-    // 19 s before the answers were remembered.
-    expect(performance.now() - start).toBeLessThan(2000);
+    const linksPerAnswer = 17;
+    // The work is counted, not timed: the time depends on the machine.
+    const compared = vi.spyOn(NamedLinks.prototype as unknown as { withAdded: () => unknown }, 'withAdded');
+    vi.mocked(dedupeKey).mockClear();
+    vi.mocked(stableHash).mockClear();
+    for (let again = 0; again < 3; again++) tagGroups(files, answers);
+    expect(compared).toHaveBeenCalledTimes(files.length * answers.length);
+    // The links of an answer, and their marks, are built once (19 s for a growing list before they were remembered).
+    expect(vi.mocked(dedupeKey).mock.calls.length).toBeLessThanOrEqual(2 * linksPerAnswer * answers.length);
+    expect(vi.mocked(stableHash).mock.calls.length).toBeLessThan(3 * files.length + linksPerAnswer * answers.length + 100);
     // More links than are ever compared, each file under 21 of them.
-    const again = performance.now();
     const many = files.map((file, n) => ({ ...file, otherKeys: Array.from({ length: 20 }, (_, k) => dedupeKey(at(`${query(59)}&p69=x${n}-${k}`))) }));
-    for (let n = 1; n <= many.length; n++) tagGroups(many.slice(0, n), answers);
-    expect(performance.now() - again).toBeLessThan(4000);
-  });
+    for (let again = 0; again < 2; again++) tagGroups(many, answers);
+    expect(compared.mock.calls.length).toBeLessThanOrEqual(1000 * answers.length);
+    compared.mockRestore();
+  }, 30_000); // Nothing here is timed: a busy machine must not fail it.
 
   it('compares no more links and parameters than it has to: a page could make them many', () => {
     const answer = (count: number, params: number) => {
@@ -327,6 +339,16 @@ describe('checkPageFiles: pages that lie', () => {
     for (const manifest of manifests) expect(checkPageFiles(video([{ own: [], files: [], manifest }]), PAGE, [loaded(link('a'))])).toBeUndefined();
     expect(performance.now() - start).toBeLessThan(1000);
   });
+
+  it('copies only what it reads of a set into its representations', () => {
+    const attributes = Array.from({ length: 10_000 }, (_, n) => `a${n}=''`).join(' ');
+    const manifest = `<MPD><Period><AdaptationSet ${attributes}>${'<Representation></Representation>'.repeat(2800)}</AdaptationSet></Period></MPD>`;
+    expect(manifest.length).toBeLessThan(PAGE_FILES_LIMITS.manifestLength);
+    const start = performance.now();
+    expect(checkPageFiles(video([{ own: [], files: [], manifest }]), PAGE, [loaded(link('a'))])).toBeUndefined();
+    // Ten seconds when each representation copied every attribute.
+    expect(performance.now() - start).toBeLessThan(2000);
+  }, 30_000);
 
   it('takes no list whose loaded files are different videos', () => {
     const files = [loaded(link('a')), loaded(link('ok'), { durationSec: 95 })];

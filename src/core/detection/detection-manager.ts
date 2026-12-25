@@ -1609,6 +1609,7 @@ export class DetectionManager {
       (async () => {
         const kept = await this.#kept(tab.tabId);
         if (!this.#isCurrent(tab, generation)) return;
+        this.#markJunk(tab);
         const rows = [...tab.streams.values()];
         const excess = rows.length - this.#limits.maxStreamsPerTab;
         if (excess > 0) this.#evict(tab, removable(rows, kept, new Set(rows.slice(-1))).slice(0, excess));
@@ -2158,7 +2159,8 @@ export class DetectionManager {
       if (written.failed) {
         if (pagesChanged) tab.pagesChanged = true;
         if (pageFilesChanged) tab.pageFilesChanged = true;
-        this.#unsaved.set(tab, written.size);
+        // Not for a tab closed during the write: nothing would ever take it out again.
+        if (!tab.removed) this.#unsaved.set(tab, written.size);
         this.#logger?.error('Could not save tab detections', { tabId: tab.tabId, error: errorMessage(written.error) });
       } else {
         this.#unsaved.delete(tab);

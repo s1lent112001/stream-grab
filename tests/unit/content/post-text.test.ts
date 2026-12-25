@@ -408,4 +408,16 @@ describe('describePost (1.6.0)', () => {
     markPlayed(0);
     expect(post(0, true)).toBeUndefined();
   });
+
+  it('reads the member links of an element once, however many headings lead to a group (1.6.1)', () => {
+    const feedLink = 't'.repeat(60);
+    const headings = Array.from({ length: 50 }, (_, i) => `<h2><a href="/groups/${i}?t=${feedLink}">Group ${i}</a></h2>`).join('');
+    const members = Array.from({ length: 50 }, (_, i) => `<a href="/groups/999/user/${i}/">Member ${i}</a>`).join('');
+    document.body.innerHTML = `<div role="main"><div><div>${headings}<video></video>${members}</div></div></div>`;
+    const read = [...document.querySelectorAll('a[href*="/user/"]')].map((link) => vi.spyOn(link, 'getAttribute'));
+    expect(post()).toBeUndefined();
+    const reads = read.reduce((sum, spy) => sum + spy.mock.calls.filter(([name]) => name === 'href').length, 0);
+    // A few passes over each, at every level: not one for each heading.
+    expect(reads).toBeLessThan(50 * 20);
+  });
 });

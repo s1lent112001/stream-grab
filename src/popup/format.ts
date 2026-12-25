@@ -1,4 +1,4 @@
-import { estimateDownload, estimateSize, type SizeEstimate } from '@/core/download/estimate';
+import { estimateDownload, estimateSize, MIN_SEGMENT_SAMPLES, type SizeEstimate } from '@/core/download/estimate';
 import { extensionFor, plainText } from '@/core/download/file-name';
 import { formatBitrate, variantLabel as coreVariantLabel, type QualityLike } from '@/core/download/labels';
 import { freeBytesOf, type StorageEstimateLike } from '@/core/download/storage-space';
@@ -202,9 +202,17 @@ export interface OverallProgress {
   bytesPerSecond: number;
 }
 
-/** The total bytes of a running download for the overall bar: the declared size, an estimate, or bitrate x length. */
+/**
+ * The total bytes of a running download for the overall bar: an estimate, the declared size, or
+ * bitrate x length. An estimate without the picture's size would overstate the percentage: not used.
+ */
 function totalBytesOf({ progress, progressive, selection }: DownloadTask): number | undefined {
-  const known = (progress && estimateSize(progress)?.total) ?? progressive?.bytes;
+  const estimate = progress && estimateSize(progress);
+  // A partial estimate is a lower bound. Without samples of the picture it is far too low; without
+  // those of the sound alone it is close, as it stays for the whole of many streams' picture.
+  const main = progress?.tracks?.find((track) => track.trackId === 'main');
+  const usable = estimate?.partial !== true || (main !== undefined && (main.declaredBytes !== undefined || main.segmentsDone >= MIN_SEGMENT_SAMPLES));
+  const known = (usable ? estimate?.total : undefined) ?? progressive?.bytes;
   if (known !== undefined && known > 0) return known;
   const { bandwidth, durationSec } = selection;
   const guess = bandwidth !== undefined && durationSec !== undefined ? (bandwidth / 8) * durationSec : 0;

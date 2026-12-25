@@ -180,9 +180,12 @@ describe('the page’s own data beside its players', () => {
     const url = `https://${PAGE_DATA_HOSTS.page}${PAGE_DATA_PATH}`;
     await page.goto(url);
     await page.waitForSelector('body[data-done]', { timeout: 20_000 });
-    const { tabId } = await listOf(ext, url, (streams) => streams.length === PAGE_DATA_VIDEOS.length);
+    // Without H.264 (Chrome for Testing 116) the players are fed a WebM instead, which is listed too.
+    const videos = (all: DetectedStream[]) => all.filter((stream) => !stream.url.endsWith(PAGE_DATA_WEBM_PATH));
+    const { tabId } = await listOf(ext, url, (streams) => videos(streams).length === PAGE_DATA_VIDEOS.length);
     await send(ext, 'detections/readPage', { tabId });
-    const { streams } = await listOf(ext, url, (all) => all.every((stream) => (stream.media?.variants.length ?? 0) > 1));
+    const listed = await listOf(ext, url, (all) => videos(all).every((stream) => (stream.media?.variants.length ?? 0) > 1));
+    const streams = videos(listed.streams);
     // 90 and 180 lines are what the files hold, whatever the page calls them.
     expect(streams.map((stream) => stream.media?.variants.map(({ height, silent }) => [height, silent ?? false]))).toEqual(PAGE_DATA_VIDEOS.map(() => [[180, false], [90, false]]));
     await ext.evaluate((key) => chrome.storage.local.remove(key), STORAGE_KEYS.settings);

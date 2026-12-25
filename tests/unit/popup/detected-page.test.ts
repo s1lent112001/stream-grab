@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { detectionStorageKey } from '@/core/detection/detection-store';
+import { mediaOfFiles, streamIdFor } from '@/core/detection/video-files';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import { App } from '@/popup/App';
 import { DetectedPage } from '@/popup/pages/DetectedPage';
@@ -168,8 +169,8 @@ describe('Detected tab: a long feed (1.6.1)', () => {
   const scrolled = (count: number) => Array.from({ length: count }, (_, i) => stream(`v${i + 1}`, { title: `Video ${i + 1}`, firstSeen: i * 4_000 }));
   const names = (from: number, to: number) => Array.from({ length: from - to + 1 }, (_, i) => `v${from - i}`);
 
-  async function show(streams: DetectedStream[]) {
-    const chrome = await installPopupChrome({ activeTab: TAB, answers: { 'detections/watched': { streamId: 'v3' }, 'downloads/start': { created: [], failed: [] } } });
+  async function show(streams: DetectedStream[], watched = 'v3') {
+    const chrome = await installPopupChrome({ activeTab: TAB, answers: { 'detections/watched': { streamId: watched }, 'downloads/start': { created: [], failed: [] } } });
     const store = (list: DetectedStream[]) => chrome.session.set({ [detectionStorageKey(TAB.id)]: { version: 1, tabId: TAB.id, generation: 1, streams: list, updatedAt: 1 } });
     await store(streams);
     const view = await render(DetectedPage, { onShowQueue: () => undefined });
@@ -220,6 +221,41 @@ describe('Detected tab: a long feed (1.6.1)', () => {
     expect(page.text()).toContain('12 of 25 selected');
     await page.toggle();
     expect(page.text()).toContain('11 of 11 selected');
+  });
+
+  it('keeps a ticked row in sight when it becomes part of a row of the folded section', async () => {
+    const file = (name: string, height: number, firstSeen: number) => ({
+      key: `https://v.example.com/${name}.mp4`,
+      frameId: 0,
+      url: `https://v.example.com/${name}.mp4`,
+      info: { container: 'mp4' as const, acceptsRanges: true, bytes: height * 10_000, durationSec: 30, width: (height * 16) / 9, height, tracks: { video: 'avc1', audio: 'mp4a' } },
+      requestContext: {},
+      requestedAt: firstSeen,
+      firstSeen,
+      lastSeen: firstSeen,
+    });
+    const row = (title: string, ...files: ReturnType<typeof file>[]): DetectedStream => {
+      const [first] = files as [ReturnType<typeof file>];
+      const { manifest: _manifest, ...base } = stream(streamIdFor(first.key), { title, firstSeen: first.firstSeen });
+      return { ...base, protocol: 'progressive', url: first.url, dedupeKey: first.key, childKeys: files.slice(1).map((entry) => entry.key), files, progressive: first.info, media: mediaOfFiles(files) };
+    };
+    const feed = Array.from({ length: 25 }, (_, i) => row(`Video ${i + 1}`, file(`v${i + 1}`, 720, i * 4_000)));
+    const twin = file('whole3', 1080, 100_000);
+    const twinId = streamIdFor(twin.key);
+    const page = await show([...feed, row('Video 3', twin)], twinId);
+    await page.tick(twinId);
+    expect(page.text()).toContain('1 of 11 selected');
+    // The page's data says the two rows are one video.
+    const merged = feed[2]!.files![0] as ReturnType<typeof file>;
+    await page.store(feed.map((entry, i) => (i === 2 ? row('Video 3', merged, twin) : entry)));
+    const id = feed[2]!.id;
+    expect(page.open()[0]).toBe(id);
+    expect(page.open()).toHaveLength(11);
+    expect(page.text()).toContain('1 of 11 selected');
+    expect(page.find('#older-streams-toggle')?.textContent).toBe('Videos scrolled past (14)');
+    await page.toggle();
+    expect(page.older()).not.toContain(id);
+    expect(page.ids()).toHaveLength(25);
   });
 
   it('moves no row under the pointer when newer videos arrive', async () => {

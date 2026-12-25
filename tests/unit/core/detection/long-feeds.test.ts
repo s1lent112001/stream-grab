@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { DetectionManager, type DetectionCandidate, type DetectionManagerOptions } from '@/core/detection/detection-manager';
+import { removable } from '@/core/detection/eviction';
 import { detectionPagesKey, detectionStorageKey, parseStoredTabDetections, SessionDetectionStore } from '@/core/detection/detection-store';
 import { inspectManifest } from '@/core/detection/manifest-inspector';
 import type { DetectedStream } from '@/core/models/detected-stream';
+import hlsMaster from '@tests/fixtures/manifests/hls/master.m3u8?raw';
 import hlsTs from '@tests/fixtures/manifests/hls/media-ts.m3u8?raw';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
 
@@ -182,5 +184,78 @@ describe('DetectionManager: long feeds (1.6.1)', () => {
     page.area.failWrites = false;
     await page.scroll(2, 32, 32);
     expect(page.stored(2)).toEqual(range(1, 32));
+  });
+});
+
+describe('DetectionManager: what leaves a full list first (1.6.1)', () => {
+  /** A tab whose manifests are the fixture's, and whose files are previews: 320x180, 8 seconds. */
+  function watch(area = new FakeStorageArea('session')) {
+    const manager = new DetectionManager({
+      store: new SessionDetectionStore(area),
+      inspect: (url, _context, kind) => {
+        if (kind !== 'manifest') return Promise.resolve({ kind: 'progressive', finalUrl: url, info: { container: 'mp4', bytes: 300_000 + url.length, durationSec: 8, width: 320, height: 180 } });
+        const result = inspectManifest(hlsMaster, url);
+        return Promise.resolve(result.ok ? { kind: 'manifest', info: result.info, finalUrl: url } : { kind: 'failed', reason: result.reason });
+      },
+      resolvePageInfo: () => Promise.resolve({}),
+      keptStreams: () => Promise.resolve(() => false),
+      flushDelayMs: 0,
+    });
+    const ask = async (url: string, timestamp: number, props: Partial<DetectionCandidate> = {}): Promise<void> => {
+      await manager.handleCandidate({ tabId: 1, frameId: 0, url, match: { protocol: 'hls', evidence: 'extension' }, requestContext: {}, timestamp, ...props });
+    };
+    const listed = async () => (await manager.getStreams(1)).map((stream) => stream.url);
+    return { manager, ask, listed };
+  }
+  const main = 'https://cdn.example.com/main/master.m3u8';
+  const other = (n: number): string => `https://cdn.example.com/more/${n}/index.m3u8`;
+
+  it('lets the hidden previews leave before the video of the page', async () => {
+    const page = watch();
+    await page.ask(main, 1_000);
+    await page.manager.idle();
+    for (let n = 1; n <= 60; n++) {
+      await page.ask(`https://cdn.example.com/previews/${n}.mp4`, 2_000 + n * 500, { match: { protocol: 'progressive', evidence: 'content-type' }, progressive: { container: 'mp4' } });
+    }
+    await page.manager.idle();
+    const rows = await page.listed();
+    expect(rows).toHaveLength(50);
+    expect(rows).toContain(main);
+  });
+
+  it('takes no mark of a video still being inspected for a reason to leave', () => {
+    const row = (name: string, lastSeen: number, extra: Partial<DetectedStream> = {}) => ({ url: name, lastSeen, status: 'ready', ...extra }) as DetectedStream;
+    const rows = [row('old', 1), row('film', 2, { hidden: 'preview-path', status: 'pending' }), row('preview', 3, { hidden: 'preview-path' })];
+    expect(removable(rows, () => false, new Set()).map((stream) => stream.url)).toEqual(['preview', 'old', 'film']);
+  });
+
+  it('forgets a tab that was closed while its write failed', async () => {
+    const area = new FakeStorageArea('session');
+    area.QUOTA_BYTES = 10_485_760;
+    const page = watch(area);
+    await page.manager.resetTab(1, 'https://a.example/', 0);
+    await page.manager.resetTab(2, 'https://b.example/', 0);
+    await page.ask(other(1), 1, { tabId: 2 });
+    await page.manager.idle();
+    const set = area.set.bind(area);
+    let fail: (() => void) | undefined;
+    area.set = async (items) => {
+      if (!items[detectionStorageKey(1)]) return set(items);
+      await new Promise<void>((resolve) => (fail = resolve));
+      throw new Error('QUOTA_BYTES quota exceeded');
+    };
+    await page.ask(main, 5, { title: 'x'.repeat(20_000) });
+    await vi.waitFor(() => expect(fail).toBeDefined());
+    const closed = page.manager.dropTab(1);
+    fail!();
+    await closed;
+    await page.manager.idle();
+    area.set = set;
+    // Room for a little more, but not for that and the closed tab's list.
+    area.QUOTA_BYTES = (await area.getBytesInUse(null)) + 8_000;
+    await page.manager.changePage(2, { kind: 'push', url: 'https://b.example/next', at: 100 });
+    await page.ask(other(2), 200, { tabId: 2 });
+    await page.manager.idle();
+    expect(area.data.has(detectionPagesKey(2))).toBe(true);
   });
 });

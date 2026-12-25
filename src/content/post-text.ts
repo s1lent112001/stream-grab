@@ -34,7 +34,7 @@ const MAX_AUTHOR_LENGTH = 60;
 /** Shorter (a letter of a script without spaces counts twice), it is a label or a date rather than a caption. */
 const MIN_CAPTION_WIDTH = 9;
 /** A later text this many times as long is the caption: the first one was a label ("Replying to @name"). */
-const MUCH_LONGER = 3;
+export const MUCH_LONGER = 3;
 /** One word up to this long in an element that acts as a button is its label ("Following"); captions can be pressed, too. */
 const MAX_LABEL_LENGTH = 13;
 /** Longer, an element that acts as a button inside a line is a part of its text. */
@@ -199,8 +199,9 @@ export const isMemberPage = (page: { parts: string[] } | undefined): boolean => 
 /**
  * The first line after the author's name that reads as a caption, up to the next name that stands
  * alone (another post, a comment). `around`: what the name stands in, no part of the caption.
+ * `choose`: which of the lines that read as a caption it is.
  */
-export function captionAfter(doc: Document, win: Window, scope: Element, author: Author, authors: readonly Author[], texts: readonly Text[], around: readonly Node[] = []): string | undefined {
+export function captionAfter(doc: Document, win: Window, scope: Element, author: Author, authors: readonly Author[], texts: readonly Text[], around: readonly Node[] = [], choose = firstUnlessMuchLonger): string | undefined {
   const own = authors.filter(({ key }) => key === author.key);
   // Also a name no rule knows as one ("Bob Smith" leading to `/bob.7`): a link to a page of the first level that has its line for itself.
   const [first] = sitePage(doc, author.element)?.parts ?? [];
@@ -216,7 +217,7 @@ export function captionAfter(doc: Document, win: Window, scope: Element, author:
   const next = [...links, ...authors.filter(({ key }) => key !== author.key)]
     .filter((other) => precedes(author.element, other.element) && standsAlone(win, other))
     .reduce<Author | undefined>((first, other) => (first && precedes(first.element, other.element) ? first : other), undefined);
-  let caption: string | undefined;
+  const lines: string[] = [];
   let line: Node[] = [];
   for (const [at, text] of texts.entries()) {
     const parent = text.parentElement;
@@ -232,10 +233,14 @@ export function captionAfter(doc: Document, win: Window, scope: Element, author:
     const read = cleanText(readText(line, own));
     if (read === undefined || isLabel(read) || !isShown(parent)) continue;
     if (parent.closest('[role="button"]') && !/[\s#]/.test(read) && read.length <= MAX_LABEL_LENGTH) continue;
-    if (caption === undefined || widthOf(read) >= widthOf(caption) * MUCH_LONGER) caption = read;
+    lines.push(read);
   }
-  return caption;
+  return choose(lines);
 }
+
+/** The first line, unless a later one is much longer. */
+const firstUnlessMuchLonger = (lines: readonly string[]): string | undefined =>
+  lines.reduce<string | undefined>((caption, read) => (caption === undefined || widthOf(read) >= widthOf(caption) * MUCH_LONGER ? read : caption), undefined);
 
 /** One of several lines inside a link to another site, not one that is such a link itself: an advertisement or a page the post shows as a card. */
 export function isInCard(doc: Document, link: Element, line: readonly Node[]): boolean {
@@ -337,18 +342,19 @@ function headingName(doc: Document, link: Element): Author | undefined {
 }
 
 /** A post in a group: its heading leads to the group (`/groups/1`), a link under it to the member who posted (`/groups/1/user/2`). */
-function memberUnder(doc: Document, element: Element, link: Element): Author | undefined {
+function memberUnder(doc: Document, link: Element, members: () => readonly Author[], isNamed: (heading: Element | null) => boolean): Author | undefined {
   const group = sitePage(doc, link);
-  if (group?.parts.length !== 2 || !isFeedLink(doc, link)) return undefined;
-  if ([...(link.closest(HEADING)?.querySelectorAll('a[href]') ?? [])].some((other) => headingName(doc, other))) return undefined;
-  for (const other of [...element.querySelectorAll('a[href*="/user/"]')].slice(0, MAX_LINKS)) {
-    const page = sitePage(doc, other);
-    const name = textOf(other);
-    if (name === '' || name.length > MAX_AUTHOR_LENGTH || !page || !isMemberPage(page) || !page.key.startsWith(`${group.key}/`)) continue;
-    if (precedes(link, other)) return { element: other, name, key: page.key, by: 'heading' };
-  }
-  return undefined;
+  if (group?.parts.length !== 2 || !isFeedLink(doc, link) || isNamed(link.closest(HEADING))) return undefined;
+  return members().find((member) => member.key.startsWith(`${group.key}/`) && precedes(link, member.element));
 }
+
+/** The links of an element to members of a group, by their names. */
+const memberLinks = (doc: Document, element: Element): Author[] =>
+  [...element.querySelectorAll('a[href*="/user/"]')].slice(0, MAX_LINKS).flatMap((link): Author[] => {
+    const page = sitePage(doc, link);
+    const name = textOf(link);
+    return page && isMemberPage(page) && name !== '' && name.length <= MAX_AUTHOR_LENGTH ? [{ element: link, name, key: page.key, by: 'heading' }] : [];
+  });
 
 /**
  * A member's name stands right under the heading, alone or before a "·". One that begins a caption is a
@@ -369,11 +375,23 @@ const headingNames = (doc: Document, element: Element): Author[] => namesByHeadi
 /** "Ann is with Bob" is one post: how many headings have a name. */
 const namedHeadings = (doc: Document, element: Element): number => new Set(namesByHeading(doc, element).map(({ heading }) => heading)).size;
 
-const namesByHeading = (doc: Document, element: Element): { author: Author; heading: Element | null }[] =>
-  [...element.querySelectorAll('h1 a[href*="?"], h2 a[href*="?"], h3 a[href*="?"], h4 a[href*="?"]')].slice(0, MAX_LINKS).flatMap((link) => {
-    const author = headingName(doc, link) ?? memberUnder(doc, element, link);
+function namesByHeading(doc: Document, element: Element): { author: Author; heading: Element | null }[] {
+  // Read once, however many links ask: a page may have hundreds of each.
+  let members: Author[] | undefined;
+  const headings = new Map<Element | null, boolean>();
+  const isNamed = (heading: Element | null): boolean => {
+    let named = headings.get(heading);
+    if (named === undefined) {
+      named = [...(heading?.querySelectorAll('a[href]') ?? [])].some((other) => headingName(doc, other));
+      headings.set(heading, named);
+    }
+    return named;
+  };
+  return [...element.querySelectorAll('h1 a[href*="?"], h2 a[href*="?"], h3 a[href*="?"], h4 a[href*="?"]')].slice(0, MAX_LINKS).flatMap((link) => {
+    const author = headingName(doc, link) ?? memberUnder(doc, link, () => (members ??= memberLinks(doc, element)), isNamed);
     return author ? [{ author, heading: link.closest(HEADING) }] : [];
   });
+}
 
 /**
  * One of several posts. Two parts of one post may be made the same way too (measured on one platform):

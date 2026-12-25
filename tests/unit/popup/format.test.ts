@@ -239,6 +239,44 @@ describe('popup formatting', () => {
       expect(overallProgress([planning('a'), planning('b')])).toEqual({ running: 2, percent: undefined, bytesPerSecond: 0 });
     });
 
+    it('takes no lower bound for a size: a track without samples is not in it', () => {
+      // Video: 3 of 100 segments of 1 MB; sound apart: none yet.
+      const partial = (id: string, selection: Partial<DownloadTask['selection']> = {}) => ({
+        ...planning(id, selection),
+        ...file(3 * MB, undefined, {
+          segmentsTotal: 200,
+          segmentsDone: 3,
+          percent: 1.5,
+          tracks: [
+            { trackId: 'video', segmentsTotal: 100, segmentsDone: 3, bytes: 3 * MB },
+            { trackId: 'audio', segmentsTotal: 100, segmentsDone: 0, bytes: 0 },
+          ],
+        }),
+      });
+      // 8 Mbit/s for 1000 s: 1000 MB each, not the 100 MB of the video alone.
+      const long = { bandwidth: 8_000_000, durationSec: 1000 };
+      expect(overallProgress([makeTask('a', partial('a', long)), makeTask('b', partial('b', long))]).percent).toBe(0.3);
+      expect(overallProgress([makeTask('a', partial('a')), makeTask('b', partial('b'))]).percent).toBeUndefined();
+      expect(overallProgress([makeTask('a', partial('a')), makeTask('k', file(50 * MB, 100 * MB))]).percent).toBe(50);
+    });
+
+    it('keeps the estimate of a stream whose sound alone has no samples yet: the picture is nearly all of it', () => {
+      // Picture: 50 of 100 segments of 1 MB; sound: 2, one short of a sample. The declared bitrate is a peak, far above.
+      const half = (id: string) => ({
+        ...planning(id, { bandwidth: 16_000_000, durationSec: 100 }),
+        ...file(50 * MB, undefined, {
+          segmentsTotal: 200,
+          segmentsDone: 52,
+          percent: 26,
+          tracks: [
+            { trackId: 'main', segmentsTotal: 100, segmentsDone: 50, bytes: 50 * MB },
+            { trackId: 'audio-0', segmentsTotal: 100, segmentsDone: 2, bytes: 0 },
+          ],
+        }),
+      });
+      expect(overallProgress([makeTask('a', half('a')), makeTask('b', half('b'))]).percent).toBe(50);
+    });
+
     it('says 100% only when everything is in', () => {
       const done = (id: string) => makeTask(id, file(20 * MB, 20 * MB, { segmentsDone: 1, percent: 100 }));
       expect(overallProgress([done('a'), makeTask('b', file(99_999, 100_000))]).percent).toBe(99.9);

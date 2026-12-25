@@ -38,9 +38,51 @@ describe('guessPost (1.6.1)', () => {
     }
   });
 
+  it('names the member though the group’s own name is longer than a name may be', () => {
+    const long = 'Home Cooking Recipes and Kitchen Tips for Busy Families in Europe';
+    expect(long.length).toBeGreaterThan(60);
+    player(heading(`/groups/7?t=${LONG}`, long) + member(5, 'Ann Lee') + `<div>${CAPTION}</div>`);
+    expect(guess()).toEqual({ author: 'Ann Lee', caption: CAPTION, guess: true });
+  });
+
   it('names an anonymous post after its group, not after a member it tags', () => {
-    player(`${group}<div><span>Anonymous member</span><span>·</span></div><div><a href="/groups/7/user/6/">Bob Ray</a> look at all of this</div>`, VIDEO);
-    expect(guess()?.author).toBe('Cooking At Home');
+    const anonymous = `${group}<div><span>Anonymous member</span><span>·</span></div>`;
+    player(`${anonymous}<div><a href="/groups/7/user/6/">Bob Ray</a> look at all of this</div>`, VIDEO);
+    expect(guess()).toEqual({ author: 'Cooking At Home', guess: true });
+    player(`${anonymous}<div>${CAPTION}</div>`, VIDEO);
+    expect(guess()).toEqual({ author: 'Cooking At Home', caption: CAPTION, guess: true });
+  });
+
+  it('takes no line about the post or its author for the caption', () => {
+    const own = heading('/people/ann/1', 'Ann Lee');
+    for (const about of ['Anonymous member · 19 December', 'Posted by admin · 3 h', 'Cooking club · 12 members', 'Anonymous member ·', '12,345 followers']) {
+      player(`${own}<div>${about}</div><div>${CAPTION}</div>`, VIDEO);
+      expect(guess()).toEqual({ author: 'Ann Lee', caption: CAPTION, guess: true });
+      player(`${own}<div>${about}</div>`, VIDEO);
+      expect(guess()).toEqual({ author: 'Ann Lee', guess: true });
+    }
+  });
+
+  it('gives the author alone when several lines could be the caption', () => {
+    const own = heading('/people/ann/1', 'Ann Lee');
+    for (const about of ['Marketing Director at Acme', 'Posted by admin in News']) {
+      player(`${own}<div>${about}</div><div>${CAPTION}</div>`, VIDEO);
+      expect(guess()).toEqual({ author: 'Ann Lee', guess: true });
+    }
+    const long = `${CAPTION}, with every goal and every save of both of the teams that played there`;
+    player(`${own}<div>Posted by admin in News</div><div>${long}</div>`, VIDEO);
+    expect(guess()).toEqual({ author: 'Ann Lee', caption: long, guess: true });
+  });
+
+  it('takes a heading too long for a name for the caption, not a name cut short', () => {
+    const headline = 'Storm closes the harbour and the ferries stay in port until Sunday';
+    expect(headline.length).toBeGreaterThan(60);
+    feed(cid, post(heading('/2026/12/storm', headline, 'h4'), '', VIDEO), dan);
+    expect(guess()).toEqual({ caption: headline, guess: true });
+    // A byline under such a headline takes nothing from it.
+    const longer = `${headline}, the office of the harbour master said on Friday evening`;
+    feed(cid, post(heading('/2026/12/storm', longer, 'h4'), '<a href="/ann.lee">Ann Lee</a> · 3 h', VIDEO), dan);
+    expect(guess()).toEqual({ caption: longer, guess: true });
   });
 
   it('reads the text under the player before the next video is there, by whatever link', () => {

@@ -73,4 +73,23 @@ declare module 'mpd-parser' {
   }
 
   export function parse(manifestString: string, options?: MpdParseOptions): MpdManifest;
+
+  /** The steps of `parse` before segments are written out (1.6.1, `dash-limits.ts`). */
+  export interface MpdXmlNode {
+    tagName?: string;
+    childNodes: ArrayLike<MpdXmlNode>;
+  }
+
+  export interface MpdRepresentationInfo {
+    attributes: Record<string, unknown>;
+    segmentInfo: {
+      template?: Record<string, unknown>;
+      base?: Record<string, unknown>;
+      list?: Record<string, unknown> & { segmentUrls?: unknown[] };
+      segmentTimeline?: Record<string, unknown>[];
+    };
+  }
+
+  export function stringToMpdXml(manifestString: string): MpdXmlNode;
+  export function inheritAttributes(mpd: MpdXmlNode, options?: MpdParseOptions): { representationInfo: MpdRepresentationInfo[] };
 }

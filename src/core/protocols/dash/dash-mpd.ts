@@ -14,6 +14,7 @@ import {
 import { SegmentListBuilder, type MediaFields } from '@/core/protocols/segment-builder';
 import { errorMessage } from '@/shared/utils/errors';
 import { resolveHttpUrl } from '@/shared/utils/url';
+import { assertExpandable } from './dash-limits';
 import { scanDashManifest, type DashScan } from './dash-scan';
 import type { JsonPlaylistRepresentation } from './json-playlist';
 
@@ -116,6 +117,7 @@ export function parseMpd(text: string, url: string, now: number): ParsedMpd {
   if (!scan) throw invalid('Not a DASH MPD (root element is not <MPD>)');
   // MPDs never need a DTD; refusing one rules out entity-expansion tricks in the XML parser.
   if (/<!(?:DOCTYPE|ENTITY)/i.test(body)) throw invalid('MPDs with a document type declaration are not supported');
+  assertExpandable(body, url, now);
   const manifest = runParser(body, url, now);
 
   const mainRepresentations = new Map<string, MpdPlaylist>();

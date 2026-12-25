@@ -167,6 +167,24 @@ describe('the engine', () => {
     expect(web.asked.some(({ url }) => url === OTHER)).toBe(false);
   });
 
+  it('does not make Cancel wait while a newer link is looked for', async () => {
+    const web = server();
+    web.moved.add(`${CDN}whole`);
+    let asked = 0;
+    const found = engine(web, memory(), {
+      partialFiles: new SyncPartialFiles(new MemoryOutputFiles()),
+      freshSource: () => {
+        asked += 1;
+        return new Promise<TaskSource | null>(() => undefined);
+      },
+    });
+    found.manager.sync([{ taskId: 't1', protocol: 'progressive', manifestUrl: `${CDN}whole`, context: {}, variant: { id: 'file' }, audioTrackIds: [], concurrency: 1, file: { container: 'mp4', named: 'omit' } }]);
+    await vi.waitFor(() => { expect(asked).toBe(1); });
+    await found.manager.cancel(['t1']);
+    await found.manager.idle();
+    expect(found.outcome()).toBe('cancelled');
+  }, 5000);
+
   it('asks the same way for a file saved as it is, also when a later run goes on with it', async () => {
     const web = server();
     const body = bodyFor(`${CDN}whole`, 300_000);

@@ -18,6 +18,7 @@ import {
   lineOf,
   MAX_LEVELS,
   MENU,
+  MUCH_LONGER,
   PAGE,
   precedes,
   readText,
@@ -40,8 +41,8 @@ import {
 const HEADINGS = `${HEADING}, h5, h6, [role="heading"]`;
 /** Beside the page's content or over it: no part of a post. */
 const ASIDE = 'dialog, [role="dialog"], [aria-modal="true"], aside, footer';
-/** Longer, a heading is what the post says, not who posted it. */
-const MAX_NAME_LENGTH = 100;
+/** Longer, a heading is what the post says, not who posted it; a name is never cut short. */
+const MAX_NAME_LENGTH = METADATA_LIMITS.maxAuthorLength;
 /** So many alike elements with text are a list, whatever is in them; two parts of one post may be alike, too. */
 const MIN_ALIKE = 3;
 /** Links and headings looked at for one video: this runs where it finds nothing, too. */
@@ -143,6 +144,16 @@ function* linesOf(doc: Document, win: Window, texts: readonly Text[]): Generator
   }
 }
 
+/** "Anonymous member · 19 December", "Posted by admin ·": about the post, not what it says. */
+const isAboutPost = (text: string): boolean =>
+  isCountOf(text) || text.split(/[·•∙⋅]/).slice(1).map((part) => part.trim()).some((part) => COUNT.test(part) || DATE.test(part) || isCountOf(part));
+
+/** The line that is clearly the caption; of several alike, none: a wrong one is worse than none. */
+function guessedCaption(lines: readonly string[]): string | undefined {
+  const [longest, second] = [...new Set(lines)].filter((line) => !isAboutPost(line)).sort((a, b) => widthOf(b) - widthOf(a));
+  return longest !== undefined && second !== undefined && widthOf(longest) < widthOf(second) * MUCH_LONGER ? undefined : longest;
+}
+
 /** The caption on the name's side of the player; under it, no further than the next line that begins with a link: who comments. */
 function captionBeside(doc: Document, win: Window, post: Element, video: HTMLVideoElement, author: Author, texts: readonly Text[]): string | undefined {
   const heading = author.element.closest(HEADINGS);
@@ -151,8 +162,7 @@ function captionBeside(doc: Document, win: Window, post: Element, video: HTMLVid
   const links = isOver ? [] : some(post, 'a[href]').filter((link) => precedes(author.element, link) && !around.some((node) => node.contains(link)));
   const next = linksFirst(doc, win, links).find((other) => other.author.key !== author.key)?.author;
   const read = texts.filter((text) => (isOver ? precedes(text, video) : !next || precedes(text, next.element)));
-  const caption = captionAfter(doc, win, post, author, [author], read, around);
-  return caption === undefined || isCountOf(caption) ? undefined : caption;
+  return captionAfter(doc, win, post, author, [author], read, around, guessedCaption);
 }
 
 const keysOf = (authors: readonly Author[]): number => new Set(authors.map(({ key }) => key)).size;
@@ -180,14 +190,16 @@ export function guessPost(doc: Document, win: Window, video: HTMLVideoElement): 
     const [line, second] = linesOver;
     return line !== undefined && second === undefined && widthOf(line) >= MIN_ALONE_WIDTH ? { caption: line, guess: true } : undefined;
   }
-  if (author.name.length > MAX_NAME_LENGTH) {
-    const caption = cleanText(author.name);
+  const { key } = author;
+  const heading = author;
+  author = memberOf(doc, win, post, author, texts);
+  // A heading longer than a name says what was posted; a group's name over its member may be long.
+  if (author === heading && heading.name.length > MAX_NAME_LENGTH) {
+    const caption = cleanText(heading.name);
     return caption === undefined ? undefined : { caption, guess: true };
   }
-  const { key } = author;
   // Somebody else over the player: a post that shares another, or two labels.
   if (linksFirst(doc, win, some(post, 'a[href]').filter(isOver)).some(({ author: other, rest }) => other.key !== key && !other.key.startsWith(`${key}/`) && isByline(rest))) return undefined;
-  author = memberOf(doc, win, post, author, texts);
   const name = cleanText(author.name, METADATA_LIMITS.maxAuthorLength);
   if (name === undefined) return undefined;
   const caption = captionBeside(doc, win, post, video, author, texts);

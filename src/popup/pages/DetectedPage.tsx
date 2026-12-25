@@ -142,10 +142,13 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
 
   const listed = listedStreams(detections.streams, filterOn);
   // A row that became part of another (1.6.1) keeps what the user did with it.
-  const moved = movedRows(detections.streams, [...ticked, ...opened, ...Object.keys(choices)]);
+  const moved = movedRows(detections.streams, [...ticked, ...opened, ...Object.keys(choices), ...(shown?.open ?? []), ...(shown?.older ?? [])]);
   const follow = (ids: ReadonlySet<string>): ReadonlySet<string> => (moved.size === 0 ? ids : new Set([...ids].map((id) => moved.get(id) ?? id)));
   const [selected, expanded] = [follow(ticked), follow(opened)];
-  const { open: mainStreams, older: olderStreams } = splitList(listed, watched.streamId, shown);
+  // The held order follows too, or a ticked row could drop into the folded section; open wins.
+  const heldOpen = follow(new Set(shown?.open));
+  const held = shown && { open: [...heldOpen], older: [...follow(new Set(shown.older))].filter((id) => !heldOpen.has(id)) };
+  const { open: mainStreams, older: olderStreams } = splitList(listed, watched.streamId, held);
   const hiddenStreams = filterOn ? detections.streams.filter((stream) => stream.hidden !== undefined) : [];
   const hiddenCount = hiddenStreams.length;
   const streams = [...mainStreams, ...(showOlder ? olderStreams : []), ...(showHidden ? hiddenStreams : [])];

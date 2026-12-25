@@ -160,6 +160,8 @@ function looksLikeMedia(link: string, vouching: readonly string[]): boolean {
  * loaded vouches for it. `origin`: that of the page that was read, as the browser says it.
  */
 export function checkPageFiles(video: PageVideo, page: { frameId: number; at: number; origin: string | undefined }, loaded: readonly LoadedFile[]): PageFiles | undefined {
+  // Without a loaded file of this length nothing can vouch: the page's text is not read at all.
+  if (!loaded.some((file) => file.frameId === page.frameId && isOfLength(video, file))) return undefined;
   // What another frame loaded says nothing about this one: an embed may name the page's video.
   const read = readGroups(video.groups);
   const own = loaded.filter((file) => file.frameId === page.frameId).map((file) => asNamed(file, read.links));

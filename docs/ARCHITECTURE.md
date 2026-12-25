@@ -351,6 +351,14 @@ core/models/                         StreamingManifest, VideoVariant, AudioTrack
   systems by scheme UUID; a bare CENC marker counts as DRM).
 - **Hardening.** MPDs with `<!DOCTYPE`/`<!ENTITY` are refused (no DTD is ever needed; rules out
   entity-expansion tricks). Segment, representation and audio-track counts are capped like HLS.
+- **What a manifest stands for** (`dash-limits.ts`, 1.6.1). The parser writes out every segment before
+  anything can look at them, and a few hundred bytes can stand for billions: the service worker then runs
+  out of memory. So they are counted first, from the parser's own steps before the expansion
+  (`stringToMpdXml`, `inheritAttributes`): a manifest of more than 3,000,000 segments, more than
+  50,000 periods, sets and representations (base URLs multiply them), more than 10^9 characters of segment
+  URLs, or numbers padded to more than 20 digits is not read. A day in 2 s segments with 16
+  representations on 3 CDNs has 2,100,000 segments. Not covered: crafted manifests of a megabyte or more
+  that make the parser's own attribute merging expensive (ROADMAP).
 - **Model mapping.** Each video Representation becomes a `VideoVariant` (`dash.representationId`;
   duplicates created by several BaseURLs are dropped). Each audio AdaptationSet becomes one
   `AudioTrack`: named by `Label`, or language plus role ("fr (dub)"); default from role `main`;
@@ -1078,7 +1086,9 @@ popup `estimateDownload`):
   a segment count has no estimate and no ETA.
 - *Overall bar* (`overallProgress`, 1.6.1): bytes received / total bytes of the running downloads. The
   total of each is its size estimate, else the file's declared size, else bitrate x length of the chosen quality; one
-  without any of these is left out of both sums ("preparing" when none is left). A single download
+  without any of these is left out of both sums ("preparing" when none is left). An estimate without samples
+  of the picture track is a lower bound far below the truth and is not used here; one that lacks only the
+  sound is close to it and is used. A single download
   shows its row's percentage. 100% only when everything of every running download is in. A recording
   from the player is not counted.
 
@@ -1359,7 +1369,9 @@ of caption at most). The file name follows from the title as always.
   elements with a video, headings or, three and more, text; or still empty ones, as in a feed that shows one video at a time).
   Outside a list, and for a shelf of videos, there is no answer. The name is the one link in the post's headings, of whatever form, and for a group the
   member under it. A heading under the player counts only when nothing stands over the player and nothing between the two. The caption has to be
-  on the name's side of the player; under the player it ends at the next line that begins with a link (a comment). Without a heading that names anybody, a single long line over the player is given alone. No answer for two names (a post
+  on the name's side of the player; under the player it ends at the next line that begins with a link (a comment). Counts and lines
+  like "Anonymous member · 2 h" are passed over, and when no line is clearly the longest the name is given alone: a guess has no
+  way to tell a byline from the text. A heading longer than a name is a caption. Without a heading that names anybody, a single long line over the player is given alone. No answer for two names (a post
   that shares another, its author in a heading or in a link that begins a line), or a name inside a heading's sentence; a heading without a link ("Suggested for you") and a link
   outside a heading ("New York") are no names.
   `VideoPost.guess` goes along to the row as `titleFrom: 'guess'`: it takes the place of a title that only names the site, and
@@ -1385,11 +1397,14 @@ of caption at most). The file name follows from the title as always.
   when opened. "Select all" covers the open list; folding unticks. Once the user is at the list (pointer,
   key, "Select all") no row moves until the popup closes: the open and the folded rows stay, and videos
   found since go after the open ones. The count above the list and the badge are of every listed video.
-- **At most 50 videos per tab** (`maxStreamsPerTab`). The one not asked for the longest leaves, never
+- **At most 50 videos per tab** (`maxStreamsPerTab`). Ads and previews the list hides leave first (once inspected), then
+  the one not asked for the longest, never
   the newest found, nor one `keptStreams` names: the video being watched (`findWatchedStream`) and one
   with a download that is not completed, by stream id or file (`hasUnfinishedDownload`). The page is
   asked only when the list is full, so the list is shortened a moment after the new video (`#trim`).
   When which videos to keep cannot be told (the tasks cannot be read), none leaves.
+  Known limit: asking for a variant playlist does not count as asking for its video, so a video whose
+  player only changes quality looks old; it is kept while it is the one being watched.
 - **Session storage** (Chrome's 10 MB for all tabs). Above 80%, or when a write fails for want of room,
   the remembered lists of the pages left are removed first (all tabs), then the oldest videos of all
   tabs until 70% is used (`#freeRoom`, `#dropRememberedPages`, `#dropOldVideos`). One pass at a time,
@@ -1450,7 +1465,8 @@ DASH manifest as text. The popup lists them once their first bytes were found to
 - **Expired links.** When the list has no newer link, `freshSource` reads the page again (`readPageAgain`: the tab
   that lists the video, or tabs at its address, three at most) and checks what it names like the first time.
 - **Manifests** (`page-manifest.ts`). Not the DASH parser: text a page wrote can keep that busy for minutes, and
-  the service worker with it. One pass over the tags takes the single files of a static manifest with one period;
+  the service worker with it. One pass over the tags takes the single files of a static manifest with one period
+  (of each tag only the attributes used are kept, so representations cannot multiply a set's thousands);
   comments, a DTD, segment templates or lists, and encryption end it without files.
 - **Keeping.** `detectionPageFiles:<tabId>` in session storage, apart from the list, so a change of one does not
   write the other: the 10 newest answers, 24 files each, 40,000 characters each and 200,000 a tab. A
