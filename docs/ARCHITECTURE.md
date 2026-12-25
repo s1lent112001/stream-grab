@@ -1405,6 +1405,15 @@ DASH manifest as text. The popup lists them once their first bytes were found to
   credentials, and on the very host of the file that vouches or, on the default port, one of its registrable domain
   (`core/network/site.ts`, `tldts` with the private part of the Public Suffix List and further shared
   hosts). An address, a local name or an unknown suffix counts as that exact host only.
+- **The player's own parameters** (`same-link.ts`). A player may add query parameters to the link it was given (measured
+  on B: an id, a time, a retry counter; none is ever missing). A loaded link is therefore a named one when host
+  and path are the same, it has every parameter of the named link with the same value, and the byte counts agree
+  where the page gives one. Of several, the one most like it. Two links the page itself names are one file only
+  when it also gives both the same byte count: qualities may differ by a parameter alone. For the same reason nothing counts as added that
+  another file of the page has on that path (`/play` beside `/play?id=1`), unless the byte count proves it. Up to 16 links a path and 64
+  parameters a link are compared; beyond that only the very same link counts. Each loaded link is compared with an answer once, 1000 links at most. This decides which file is spoken of, not what may be asked
+  for: hosts, cookies and redirects follow the loaded files as before, and the page's link is the one kept (two servers of a file, and a third link when the page names it in both forms). Known limit: a link kept only as a mark (`others`) is not known with something
+  added until the page is read again.
 - **Cookies.** `PageFile.cookies` is set only for links of the page's own site.
 - **Asking for a file only the page names** (`core/network/named-link.ts`). `NamedLink` is `omit` (no cookies) or
   `include` (the page's own site); either way `redirect: 'manual'`, and a redirect counts as an expired link. The mark is
@@ -1435,7 +1444,7 @@ DASH manifest as text. The popup lists them once their first bytes were found to
   storage is nearly full. `DetectionManager.getPageFiles(tabId, streamId)` gives those of a listed video.
 - **Measured** (Chrome for Testing 157): 0.4 ms for a list of 14 files, 6 ms beside a heavy player (3,400 objects);
   1.6 ms and 25 ms with the CPU slowed four times. One object of 200,000 properties takes 21 ms (about 120 ms slowed):
-  listing its names cannot be cut short. The largest answers the checks let through keep the service worker busy for about 0.1 s.
+  listing its names cannot be cut short. The largest answers the checks let through keep the service worker busy for about 0.3 s.
 
 Download of a file with sound (or without any to add) is the progressive path above: a server that
 wants the page's cookie and Referer refuses Chrome's own download, and the engine fetches the file
@@ -1450,7 +1459,7 @@ other files, 1.4.0).
 Testing: `script-files.test.ts` (unit: the manager's rules and the grouping; integration: the fixture site's
 `/files/script` pages through the real classifier, inspectors and adapters), `media-head.test.ts`,
 `file-inspector.test.ts`, `post-text.test.ts`, and end-to-end scenarios on the same pages. The page's own data:
-`page-reader.test.ts`, `page-files*.test.ts`, `page-qualities.test.ts`, `named-links.test.ts`, `moved-rows.test.ts`,
+`page-reader.test.ts`, `page-files*.test.ts` (with `same-link.ts`), `page-qualities.test.ts`, `named-links.test.ts`, `moved-rows.test.ts`,
 `site.test.ts`, and `page-files.e2e.ts` on `/files/data` over HTTPS (a certificate made for each run, hosts mapped to
 this machine): every shape of data, and a page that lies, downloaded from with cookies and redirects watched for at the server.
 

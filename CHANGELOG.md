@@ -32,6 +32,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   received out of all bytes of the running downloads, so a large video counts for more than a small one.
 - **Videos in a home feed** that mixes pictures, texts and videos are named after their author and caption, no
   longer after the page. A post in a group is named after the member who posted it.
+- **Missing qualities, and one video in two or three rows**, on pages whose player adds something of its own to
+  the links it is given: mostly short videos and videos opened by a link.
 - **The video being watched** was not put first, nor named after its post, when the player shows its picture a
   pixel or two larger or smaller than the file says.
 - **A post with an advertisement** is no longer named after the advertisement's text.

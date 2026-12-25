@@ -313,6 +313,83 @@ describe('the qualities a page names (1.6.1)', () => {
     expect(await setup(page.area).rows()).toEqual([]);
   });
 
+  it('are found though the player adds parameters of its own to the page’s links', async () => {
+    const page = setup();
+    const adds = '&vid=v0d&retry=0';
+    for (const height of [360, 720, 1080]) page.put(link(`w${height}`), BOTH, height);
+    page.put(`${link('w360')}${adds}`, BOTH, 360);
+    await page.load(`${link('w360')}${adds}`);
+    const files = [360, 720, 1080].map((height) => ({ urls: [link(`w${height}`)], height, bytes: height * 10_000 }));
+    await page.note(files);
+    await page.read();
+    expect(page.asked.map(({ url }) => url)).toEqual([link('w1080'), link('w720')]);
+    const stream = await page.row();
+    expect(heights(stream)).toEqual([1080, 720, 360]);
+    // What the row itself is asked for by stays the player's link.
+    expect(stream.url).toBe(`${link('w360')}${adds}`);
+    // Another quality, chosen in the player: asked for in its way, and known.
+    page.put(`${link('w720')}&vid=v0d&retry=1`, BOTH, 720);
+    page.at(60_000);
+    await page.load(`${link('w720')}&vid=v0d&retry=1`);
+    expect((await page.rows()).map(heights)).toEqual([[1080, 720, 360]]);
+  });
+
+  it('are found when a link with less in it is another quality', async () => {
+    const page = setup();
+    const clip = 'https://v1.example.com/v/clip.mp4';
+    for (const [url, height] of [[clip, 1080], [`${clip}?q=360`, 360], [`${clip}?q=720`, 720]] as const) page.put(url, BOTH, height, { print: url });
+    await page.load(`${clip}?q=360`);
+    await page.note([{ urls: [clip], height: 1080 }, { urls: [`${clip}?q=360`], height: 360 }, { urls: [`${clip}?q=720`], height: 720 }]);
+    await page.read();
+    expect(heights(await page.row())).toEqual([1080, 720, 360]);
+  });
+
+  it('are looked at again under a new link, also when the player loaded one with something added', async () => {
+    const page = setup();
+    const unknown = { bytes: 0, print: '' };
+    page.put(link('low'), BOTH, 360);
+    // A server that tells no size: nothing but the link says that it is one file.
+    for (const url of [link('high'), link('high', '2'), `${link('high')}&player=1`]) {
+      page.put(url, BOTH, 1080, unknown);
+      const { bytes: _, print: __, ...info } = (page.server.get(url) as { info: ProgressiveInfo }).info;
+      page.server.set(url, { kind: 'progressive', finalUrl: url, info });
+    }
+    await page.load(link('low'));
+    await page.note([{ urls: [link('low')], height: 360 }, { urls: [link('high')], height: 1080 }]);
+    await page.read();
+    await page.load(`${link('high')}&player=1`);
+    await page.note([{ urls: [link('low')], height: 360 }, { urls: [link('high', '2')], height: 1080 }]);
+    page.asked.length = 0;
+    await page.manager.renewPageFiles(1, (await page.row()).id, { key: dedupeKey(link('high')) }, 30);
+    expect(page.asked).toEqual([{ url: link('high', '2'), named: 'include' }]);
+  });
+
+  it('are one row with the whole file the player goes on with, loaded by script and by its element', async () => {
+    const page = setup();
+    const whole = (time: number) => `${link('whole')}&time=${time}`;
+    page.put(`${link('p720')}&player=1`, PICTURE, 720);
+    page.put(`${link('sound')}&player=1`, SOUND);
+    for (const time of [1, 2, 3]) page.put(whole(time), BOTH, 1080);
+    page.put(link('p1080'), PICTURE, 1080);
+    await Promise.all([page.load(`${link('p720')}&player=1`), page.load(`${link('sound')}&player=1`)]);
+    page.at(3000);
+    await page.load(whole(1));
+    await page.load(whole(2), { match: { protocol: 'progressive', evidence: 'content-type' } });
+    await page.manager.idle();
+    expect((await page.rows()).length).toBeGreaterThan(1);
+    const [older] = await page.rows();
+    await page.note([{ urls: [link('whole')], height: 1080 }, { urls: [link('p720')], height: 720 }, { urls: [link('sound')], kind: 'audio' }]);
+    await page.read((await page.rows()).at(-1)?.id);
+    const rows = await page.rows();
+    expect(rows.map(heights)).toEqual([[1080, 720]]);
+    expect(rows[0]?.id).toBe(older?.id);
+    expect(silent(rows[0]!)).toBe(false);
+    // And with what it asks for from here on.
+    page.at(9000);
+    await page.load(whole(3));
+    expect(await page.rows()).toHaveLength(1);
+  });
+
   it('are looked for beside a file a media element loads', async () => {
     const page = setup();
     page.put(link('a'), BOTH, 360);

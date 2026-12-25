@@ -9,6 +9,7 @@ import { dedupeKey, parseHttpUrl, withoutByteRange } from '@/shared/utils/url';
 import { isBlockedUrl } from './blocked-sites';
 import { filesOfManifest } from './page-manifest';
 import { lengthApart, type PlayedVideo } from './player-match';
+import { NamedLinks } from './same-link';
 import { lacksSound } from './video-files';
 
 /**
@@ -16,7 +17,8 @@ import { lacksSound } from './video-files';
  * trusted: a page could name any address to have the extension ask for it with the browser's cookies.
  *
  * 1. An answer counts only when one of its links is a file the tab really loaded, and the extension
- *    found to be media, of the length (and picture size) the `<video>` shows.
+ *    found to be media, of the length (and picture size) the `<video>` shows. The player may have added
+ *    parameters of its own to the link (`NamedLinks`).
  * 2. Of everything beside the player, only what belongs to that file is used: the object that names
  *    it, and those that name one more file of that object. The rest are other videos.
  * 3. Other links count over HTTPS only, without a user name, on the host of such a loaded file or on
@@ -37,7 +39,7 @@ export interface LoadedFile {
   info: NonNullable<DetectedStream['progressive']>;
 }
 
-/** Links kept of one file. */
+/** Links kept of one file, and one more when the page names one of them also with something added: a server may want that. */
 const MAX_LINKS = 2;
 /** Links of one file looked at: a real one has a few servers in a few lists. */
 const MAX_NAMED_LINKS = 40;
@@ -56,24 +58,41 @@ const SAME_SHAPE = 0.03;
 
 const keyOf = (url: string): string => dedupeKey(withoutByteRange(url));
 
+/** `keys`: of its links, in their order (`NamedLinks.keyOf`). */
+interface NamedFile {
+  file: PageLinks;
+  keys: string[];
+}
+
 interface Group {
-  files: { file: PageLinks; keys: string[] }[];
+  files: NamedFile[];
   own: string[];
   /** Of its files; of its other links when it lists none. */
   keys: Set<string>;
 }
 
 /** The groups of an answer, the files of their manifests with them. */
-function readGroups(groups: readonly PageGroup[]): Group[] {
+function readGroups(groups: readonly PageGroup[]): { groups: Group[]; links: NamedLinks } {
   const manifests = new Map<string, PageLinks[]>();
-  const read = groups.map(({ own, files, manifest }): Group => {
+  const raw = groups.map(({ own, files, manifest }) => {
     if (manifest !== undefined && !manifests.has(manifest) && manifests.size < MAX_MANIFESTS) manifests.set(manifest, filesOfManifest(manifest));
     const all = [...files, ...(manifests.get(manifest ?? '') ?? [])].map((file) => ({ file, keys: file.urls.map(keyOf) }));
-    return { files: all, own, keys: new Set(all.length > 0 ? all.flatMap(({ keys }) => keys) : own.map(keyOf)) };
+    return { files: all, own, ownKeys: all.length > 0 ? [] : own.map(keyOf) };
+  });
+  const links = new NamedLinks(raw.flatMap(({ files, ownKeys }) => [...files.flatMap(({ file, keys }) => keys.map((key) => ({ key, bytes: file.bytes }))), ...ownKeys.map((key) => ({ key }))]));
+  const read = raw.map(({ files, own, ownKeys }): Group => {
+    const all = files.map(({ file, keys }) => ({ file, keys: keys.map((key) => links.keyOf(key)) }));
+    return { files: all, own, keys: new Set(all.length > 0 ? all.flatMap(({ keys }) => keys) : ownKeys.map((key) => links.keyOf(key))) };
   });
   // Links outside a list say little (an author's page is one too): only when the page has no list.
   const lists = read.filter(({ files }) => files.length > 0);
-  return [...lists, ...read.filter(({ files }) => files.length === 0)];
+  return { groups: [...lists, ...read.filter(({ files }) => files.length === 0)], links };
+}
+
+/** A loaded file, known by the page's links to it as well. */
+function asNamed(file: LoadedFile, links: NamedLinks): LoadedFile {
+  const named = [file.key, ...(file.otherKeys ?? [])].flatMap((key) => links.loadedAs(key, file.info.bytes) ?? []);
+  return named.length === 0 ? file : { ...file, otherKeys: [...new Set([...(file.otherKeys ?? []), ...named])] };
 }
 
 const holds = (file: LoadedFile, keys: ReadonlySet<string>): boolean => [file.key, ...(file.otherKeys ?? [])].some((key) => keys.has(key));
@@ -142,8 +161,9 @@ function looksLikeMedia(link: string, vouching: readonly string[]): boolean {
  */
 export function checkPageFiles(video: PageVideo, page: { frameId: number; at: number; origin: string | undefined }, loaded: readonly LoadedFile[]): PageFiles | undefined {
   // What another frame loaded says nothing about this one: an embed may name the page's video.
-  const own = loaded.filter((file) => file.frameId === page.frameId);
-  const groups = groupsOfVideo(readGroups(video.groups), video, own);
+  const read = readGroups(video.groups);
+  const own = loaded.filter((file) => file.frameId === page.frameId).map((file) => asNamed(file, read.links));
+  const groups = groupsOfVideo(read.groups, video, own);
   if (groups.length === 0) return undefined;
   const keys = new Set(groups.flatMap((group) => [...group.keys]));
   const vouching = own.filter((file) => holds(file, keys) && isOfLength(video, file));
@@ -152,20 +172,25 @@ export function checkPageFiles(video: PageVideo, page: { frameId: number; at: nu
   const vouched = new Set(vouching.flatMap((file) => [file.key, ...(file.otherKeys ?? [])]));
 
   const listed = groups.flatMap((group) => group.files);
-  const named = listed.length > 0 ? listed : groups.flatMap((group) => group.own.filter((url) => looksLikeMedia(url, links)).map((url) => ({ file: { urls: [url] }, keys: [keyOf(url)] })));
+  const named = listed.length > 0 ? listed : groups.flatMap((group) => group.own.filter((url) => looksLikeMedia(url, links)).map((url): NamedFile => ({ file: { urls: [url] }, keys: [read.links.keyOf(keyOf(url))] })));
   // Each file by its links' keys: one link of each, of two signatures the nearest to the player.
-  const found: { file: PageLinks; links: Map<string, string> }[] = [];
+  const found: { file: PageLinks; links: { key: string; own: string; url: string }[] }[] = [];
   const byKey = new Map<string, (typeof found)[number]>();
+  /** The links as the page gives them, `own` above: two of them may have one key. */
+  const marked = new Set<string>();
   for (const { file, keys: names } of named) {
     let known = names.map((key) => byKey.get(key)).find((other) => other !== undefined);
     // One file in two lists: what either says about it.
     if (known) known.file = { ...file, ...known.file };
-    else found.push((known = { file, links: new Map() }));
+    else found.push((known = { file, links: [] }));
     for (const [n, key] of names.entries()) {
+      const url = file.urls[n] ?? '';
+      const own = keyOf(url);
       // A page may name links in a chain, which would make one file of thousands.
-      if (byKey.has(key) || known.links.size >= MAX_NAMED_LINKS) continue;
+      if (marked.has(own) || (byKey.get(key) ?? known) !== known || known.links.length >= MAX_NAMED_LINKS) continue;
       byKey.set(key, known);
-      known.links.set(key, file.urls[n] ?? '');
+      known.links.push({ key, own, url });
+      marked.add(own);
     }
   }
 
@@ -173,14 +198,20 @@ export function checkPageFiles(video: PageVideo, page: { frameId: number; at: nu
   const files: PageFile[] = [];
   for (const { file, links: named } of found) {
     const { urls: _, ...hints } = file;
-    // The link the page used first, then the other servers in the page's order.
-    const all = [...named].filter(([, url]) => isUsable(url));
-    const isLoaded = all.some(([key]) => vouched.has(key));
-    const usable = all.toSorted(([a], [b]) => Number(vouched.has(b)) - Number(vouched.has(a))).map(([, url]) => withoutByteRange(url));
-    if (usable.length === 0) continue;
+    // The link the page used first, then the other servers in the page's order, then other links to the same ones.
+    const all = named.filter(({ url }) => isUsable(url));
+    const isLoaded = all.some(({ key }) => vouched.has(key));
+    const second = new Set(all.filter(({ key }, n) => all.findIndex((other) => other.key === key) < n));
+    const rank = (link: (typeof all)[number]): number => (vouched.has(link.own) ? 0 : second.has(link) ? 3 : vouched.has(link.key) ? 1 : 2);
+    const sorted = all.toSorted((a, b) => rank(a) - rank(b));
+    const [best] = sorted;
+    if (!best) continue;
     // With or without cookies: one rule for all links of a file.
-    const cookies = isSameSite(page.origin, usable[0] ?? '');
-    const kept = usable.filter((url) => isSameSite(page.origin, url) === cookies).slice(0, MAX_LINKS);
+    const cookies = isSameSite(page.origin, best.url);
+    const usable = sorted.filter(({ url }) => isSameSite(page.origin, url) === cookies);
+    const few = usable.slice(0, MAX_LINKS);
+    const other = few.some((link) => second.has(link)) ? undefined : usable.find((link) => second.has(link));
+    const kept = [...few, ...(other ? [other] : [])].map(({ url }) => withoutByteRange(url));
     const checked: PageFile = { urls: kept, ...(cookies ? { cookies } : {}), ...hints, ...(hints.kind === undefined && codecKind(hints.codec ?? '') === 'audio' ? { kind: 'audio' as const } : {}) };
     files.push(checked);
     if (isLoaded) loadedFiles.add(checked);
@@ -196,20 +227,23 @@ export function checkPageFiles(video: PageVideo, page: { frameId: number; at: nu
   }
   const kept: PageFile[] = [];
   let length = 0;
-  for (const file of files.toSorted((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0))) {
+  const sorted = files.toSorted((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+  // Too long: rather all the files than a third link to some.
+  if (JSON.stringify(sorted.slice(0, MAX_PAGE_FILES)).length > MAX_ANSWER_LENGTH) for (const file of sorted) file.urls.length = Math.min(file.urls.length, MAX_LINKS);
+  for (const file of sorted) {
     length += JSON.stringify(file).length;
     if (kept.length >= MAX_PAGE_FILES || length > MAX_ANSWER_LENGTH) break;
     kept.push(file);
   }
   // One file says nothing the network did not.
   if (kept.length < 2) return undefined;
-  return { loaded: vouching.map((file) => stableHash(file.key)), frameId: page.frameId, at: page.at, durationSec: video.durationSec, files: kept, ...othersOf(kept, byKey.keys()) };
+  return { loaded: vouching.map((file) => stableHash(file.key)), frameId: page.frameId, at: page.at, durationSec: video.durationSec, files: kept, ...othersOf(kept, [...byKey.keys(), ...marked]) };
 }
 
 /** The links the page names besides those kept (other servers, other sites): the player may load one of them later. */
 function othersOf(kept: readonly PageFile[], keys: Iterable<string>): Pick<PageFiles, 'others'> {
   const known = new Set(kept.flatMap(({ urls }) => urls.map(keyOf)));
-  const others = [...keys].filter((key) => !known.has(key)).slice(0, MAX_OTHER_MARKS).map(stableHash);
+  const others = [...new Set(keys)].filter((key) => !known.has(key)).slice(0, MAX_OTHER_MARKS).map(stableHash);
   return others.length > 0 ? { others } : {};
 }
 
@@ -220,6 +254,22 @@ function marksOf(answer: PageFiles): ReadonlySet<string> {
   let marks = linkMarks.get(answer);
   if (!marks) linkMarks.set(answer, (marks = new Set([...answer.files.flatMap(({ urls }) => urls.map((url) => stableHash(keyOf(url)))), ...(answer.others ?? [])])));
   return marks;
+}
+
+const namedLinks = new WeakMap<PageFiles, NamedLinks>();
+
+/** The links of an answer that are kept as links, to know a file by that the player asked for with something added. */
+function linksOf(answer: PageFiles): NamedLinks {
+  let links = namedLinks.get(answer);
+  if (!links) namedLinks.set(answer, (links = new NamedLinks(answer.files.flatMap(({ urls, bytes }) => urls.map((url) => ({ key: keyOf(url), bytes }))))));
+  return links;
+}
+
+/** Whether a loaded file is this file of the answer, under a link with something added. */
+export function isLoadedAs(answer: PageFiles, { urls }: PageFile, file: Pick<TrackFile, 'key' | 'otherKeys' | 'info'>): boolean {
+  const links = linksOf(answer);
+  const own = new Set(urls.map((url) => links.keyOf(keyOf(url))));
+  return allKeys(file).some((key) => own.has(links.loadedAs(key, file.info.bytes) ?? ''));
 }
 
 const allKeys = ({ key, otherKeys }: Pick<TrackFile, 'key' | 'otherKeys'>): string[] => [key, ...(otherKeys ?? [])];
@@ -235,13 +285,14 @@ function sameShape(a: ProgressiveInfo, b: ProgressiveInfo): boolean {
  * it and was read of a video of its length (a quality the player loaded after the page was read).
  */
 export function answerOf(answers: readonly PageFiles[], file: Pick<TrackFile, 'key' | 'otherKeys' | 'frameId' | 'info'>): PageFiles | undefined {
-  const marks = allKeys(file).map(stableHash);
-  const { durationSec } = file.info;
+  const keys = allKeys(file);
+  const marks = keys.map(stableHash);
+  const { durationSec, bytes } = file.info;
   return answers.findLast(
     (answer) =>
       answer.frameId === file.frameId &&
       (answer.loaded.some((mark) => marks.includes(mark)) ||
-        (durationSec !== undefined && Math.abs(durationSec - answer.durationSec) <= SAME_VIDEO_SEC && marks.some((mark) => marksOf(answer).has(mark)))),
+        (durationSec !== undefined && Math.abs(durationSec - answer.durationSec) <= SAME_VIDEO_SEC && (marks.some((mark) => marksOf(answer).has(mark)) || keys.some((key) => linksOf(answer).loadedAs(key, bytes) !== undefined)))),
   );
 }
 

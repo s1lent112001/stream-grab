@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkPageFiles, linkRule, MAX_TAB_ANSWERS_LENGTH, pageFilesOf, withPageFiles, type LoadedFile } from '@/core/detection/page-files';
+import { answerOf, checkPageFiles, linkRule, MAX_TAB_ANSWERS_LENGTH, pageFilesOf, tagGroups, withPageFiles, type LoadedFile } from '@/core/detection/page-files';
 import { MAX_PAGE_FILES, MAX_TAB_ANSWERS, parseStoredPageFiles, type PageFiles } from '@/core/models/page-files';
 import type { ProgressiveInfo } from '@/core/models/detected-stream';
 import { PAGE_FILES_LIMITS, parsePageFilesReport, type PageGroup, type PageVideo } from '@/shared/types/page-files';
@@ -53,6 +53,125 @@ describe('checkPageFiles: what one answer says', () => {
     );
     expect(urlsOf(found)).toEqual([[link('720')], [link('sound')], [link('1080')]]);
     expect(found?.files[2]).toMatchObject({ height: 1080, codec: 'av01.0.08M.08' });
+  });
+
+  it('knows a loaded file by its link with parameters the player added', () => {
+    const [low, high, sd] = [link('low'), link('high'), link('sd')];
+    const answer = (url: string, bytes?: number, info: Partial<ProgressiveInfo> = {}) =>
+      checkPageFiles(video([list({ urls: [link('low', 'v2.example.com'), low], height: 720, ...(bytes ? { bytes } : {}) }, { urls: [high], height: 1080 })]), PAGE, [loaded(url, { bytes: 5000, ...info })]);
+    const found = answer(`${low}&vid=v0d&retry=0`, 5000);
+    // The page's own link is kept, not the player's.
+    expect(urlsOf(found)).toEqual([[low, link('low', 'v2.example.com')], [high]]);
+    expect(found?.loaded).toHaveLength(1);
+    expect(pageFilesOf([found!], [dedupeKey(`${low}&vid=v0d&retry=0`)], 0)).toEqual(found);
+    expect(answer(`${low}&vid=v0d`)).toBeDefined();
+    // Another size, length, host or path is another file.
+    expect(answer(`${low}&vid=v0d`, 6000)).toBeUndefined();
+    expect(answer(`${low}&vid=v0d`, 5000, { durationSec: 34 })).toBeUndefined();
+    expect(answer(`${link('low', 'v3.example.com')}&vid=v0d`, 5000)).toBeUndefined();
+    expect(answer(`${sd}&vid=v0d`, 5000)).toBeUndefined();
+  });
+
+  it('puts lists together that name a file with and without what the player adds, by the size they give it', () => {
+    const [low, high, sound] = [link('low'), link('high'), link('sound')];
+    const first = list({ urls: [low], height: 720, bytes: 5000 }, { urls: [high], height: 1080, bytes: 9000 }, { urls: [link('sd')], height: 480, bytes: 2000 });
+    const second = list({ urls: [`${low}&player=1`], height: 720, bytes: 5000, codec: 'h265' }, { urls: [`${sound}&player=1`], kind: 'audio' });
+    const found = checkPageFiles(video([first, second]), PAGE, [loaded(`${low}&player=1`, { bytes: 5000 })]);
+    expect(urlsOf(found)).toEqual([[low, `${low}&player=1`], [high], [link('sd')], [`${sound}&player=1`]]);
+    expect(found?.files[0]).toMatchObject({ height: 720, bytes: 5000, codec: 'h265' });
+    // A file asked for later, by either link.
+    const later = (url: string) => answerOf([found!], { key: dedupeKey(url), frameId: 0, info: loaded(url, { bytes: 9000 }).info });
+    expect(later(high)).toBe(found);
+    expect(later(`${high}&player=2`)).toBe(found);
+    expect(answerOf([found!], { key: dedupeKey(`${high}&player=2`), frameId: 0, info: loaded(high, { bytes: 9001 }).info })).toBeUndefined();
+    expect(answerOf([found!], { key: dedupeKey(`${high}&player=2`), frameId: 0, info: loaded(high, { bytes: 9000, durationSec: 34 }).info })).toBeUndefined();
+  });
+
+  it('keeps qualities apart that differ by a parameter alone', () => {
+    const file = 'https://v1.example.com/video/clip.mp4';
+    const names = list({ urls: [file], height: 360 }, { urls: [`${file}?q=720`], height: 720 }, { urls: [`${file}?q=1080`], height: 1080 });
+    const read = (url: string) => urlsOf(checkPageFiles(video([names]), PAGE, [loaded(url)]));
+    expect(read(`${file}?q=720`)).toEqual([[`${file}?q=720`], [file], [`${file}?q=1080`]]);
+    expect(read(`${file}?q=720&retry=1`)).toEqual([[`${file}?q=720`], [file], [`${file}?q=1080`]]);
+    expect(read(`${file}?retry=1`)).toEqual([[file], [`${file}?q=720`], [`${file}?q=1080`]]);
+  });
+
+  it('takes nothing for added that tells the page’s own files apart', () => {
+    const play = 'https://www.example.com/video/play';
+    const groups = [{ own: [play, `${play}?id=A`, `${play}?id=A&q=1080`], files: [] }];
+    const one = loaded(`${play}?id=A`);
+    const found = checkPageFiles(video(groups), PAGE, [one])!;
+    // Another clip of the same length is not this one, and one of another length says nothing about the page's list.
+    const other = loaded(`${play}?id=B`);
+    expect(answerOf([found], { key: other.key, frameId: 0, info: other.info })).toBeUndefined();
+    expect(answerOf([found], { key: one.key, frameId: 0, info: one.info })).toBe(found);
+    expect(urlsOf(checkPageFiles(video(groups), PAGE, [one, loaded(`${play}?id=C`, { durationSec: 45 })]))).toEqual(urlsOf(found));
+    // The size of the file is proof enough.
+    const sized = [list({ urls: [`${play}?v=1`], height: 360, bytes: 100_000 }, { urls: [`${play}?v=1&q=720`], height: 720, bytes: 200_000 })];
+    const by = (url: string, bytes: number) => checkPageFiles(video(sized), PAGE, [loaded(url, { bytes })]);
+    expect(urlsOf(by(`${play}?v=1&q=auto`, 100_000))?.[0]).toEqual([`${play}?v=1`]);
+    expect(by(`${play}?v=1&q=auto`, 300_000)).toBeUndefined();
+  });
+
+  it('keeps both links to a file when the page gives it with and without what the player adds', () => {
+    const lists = [[link('low'), link('high')], [`${link('low')}&player=1`, `${link('high')}&player=1`]].map((urls) => list(...urls.map((url, n) => ({ urls: [url], height: [720, 1080][n]!, bytes: [5000, 9000][n]! }))));
+    expect(urlsOf(checkPageFiles(video(lists), PAGE, [loaded(link('low'), { bytes: 5000 })]))).toEqual([[link('low'), `${link('low')}&player=1`], [link('high'), `${link('high')}&player=1`]]);
+    // Beside the two servers kept of each: one of them may want what the player adds.
+    const both = (name: string, adds = '') => ['v1', 'v2', 'v3'].map((server) => `${link(name, `${server}.example.com`)}${adds}`);
+    const servers = ['', '&player=1'].map((adds) => list({ urls: both('low', adds), height: 720, bytes: 5000 }, { urls: both('high', adds), height: 1080, bytes: 9000 }));
+    const found = checkPageFiles(video(servers), PAGE, [loaded(`${link('low')}&player=1`, { bytes: 5000 })]);
+    expect(urlsOf(found)?.[1]).toEqual([...both('high').slice(0, 2), both('high', '&player=1')[0]]);
+  });
+
+  it('leaves out third links before it leaves out files', () => {
+    const long = (name: string, server: string, adds = '') => `${link(name, `${server}.example.com`)}&long=${'x'.repeat(700)}${adds}`;
+    const lists = ['', '&player=1'].map((adds) => list(...Array.from({ length: 24 }, (_, n) => ({ urls: ['v1', 'v2'].map((server) => long(`f${n}`, server, adds)), height: 100 + n, bytes: 5000 + n }))));
+    const found = checkPageFiles(video(lists), PAGE, [loaded(long('f0', 'v1'), { bytes: 5000 })]);
+    expect(urlsOf(found)?.map((urls) => urls.length)).toEqual(Array(24).fill(2));
+  });
+
+  it('compares each loaded file with an answer once, however often the list changes', () => {
+    // Links that each hold those before them, and files that hold them all and one parameter more.
+    const query = (count: number) => Array.from({ length: count }, (_, n) => `p${10 + n}=1`).join('&');
+    const at = (query: string, name = 'one') => `https://v1.example.com/${name}.mp4?${query}`;
+    const names = (n: number) => list({ urls: [link(`own${n}`)], height: 90 }, ...Array.from({ length: 16 }, (_, i) => ({ urls: [at(query(45 + i))], height: 100 + i })));
+    const answers = Array.from({ length: 10 }, (_, n) => checkPageFiles(video([names(n)]), PAGE, [loaded(link(`own${n}`))])!);
+    const files = Array.from({ length: 60 }, (_, n) => {
+      const file = loaded(at(`${query(59)}&p69=x${n}`));
+      return { key: file.key, url: file.url, frameId: 0, info: file.info, requestContext: {}, requestedAt: 0, firstSeen: 0, lastSeen: 0 };
+    });
+    const start = performance.now();
+    for (let n = 1; n <= files.length; n++) tagGroups(files.slice(0, n), answers);
+    // 19 s before the answers were remembered.
+    expect(performance.now() - start).toBeLessThan(2000);
+    // More links than are ever compared, each file under 21 of them.
+    const again = performance.now();
+    const many = files.map((file, n) => ({ ...file, otherKeys: Array.from({ length: 20 }, (_, k) => dedupeKey(at(`${query(59)}&p69=x${n}-${k}`))) }));
+    for (let n = 1; n <= many.length; n++) tagGroups(many.slice(0, n), answers);
+    expect(performance.now() - again).toBeLessThan(4000);
+  });
+
+  it('compares no more links and parameters than it has to: a page could make them many', () => {
+    const answer = (count: number, params: number) => {
+      const added = Array.from({ length: params }, (_, n) => `p${n}=1`).join('&');
+      const files = Array.from({ length: count }, (_, n) => ({ urls: [`https://v1.example.com/one.mp4?${added}&x=${n}`], height: 100 + n }));
+      return checkPageFiles(video([list(...files)]), PAGE, [loaded(`https://v1.example.com/one.mp4?${added}&x=1&player=1`)]);
+    };
+    expect(answer(10, 10)).toBeDefined();
+    expect(answer(20, 10)).toBeUndefined();
+    expect(answer(10, 100)).toBeUndefined();
+  });
+
+  it('is soon done with links made to be compared for long', () => {
+    // As many links on each path, and parameters in each, as are looked at; all but the last parameter alike.
+    const params = Array.from({ length: 60 }, (_, n) => `p${n}=${n}`).join('&');
+    const groups = Array.from({ length: PAGE_FILES_LIMITS.groups }, (_, g) =>
+      list(...Array.from({ length: PAGE_FILES_LIMITS.files }, (_, n) => ({ bytes: 5000, urls: [0, 1, 2, 3].map((u) => `https://v1.example.com/${g}-${Math.floor((n * 4 + u) / 16)}.mp4?${params}&x=${n * 4 + u}`) }))),
+    );
+    const files = Array.from({ length: 60 }, (_, n) => loaded(`https://v1.example.com/0-0.mp4?${params}&x=9&y=${n}`, { bytes: 5000 }));
+    const start = performance.now();
+    expect(checkPageFiles(video(groups), PAGE, files)).toBeDefined();
+    expect(performance.now() - start).toBeLessThan(1500);
   });
 
   it('is soon done with thousands of links that hang together', () => {

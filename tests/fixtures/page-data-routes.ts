@@ -27,11 +27,11 @@ export const PAGE_DATA_HOSTS = { page: 'www.streamgrab-fixture.com', cdn: ['v1.s
 const MEDIA = '/files/data-media/';
 export const PAGE_DATA_WEBM_PATH = `${MEDIA}player.webm`;
 
-/** `loads`: what the player asks for; `names`: the other files the page's data names. */
+/** `loads`: what the player asks for, `adds`: with this added to the link; `names`: the other files the page's data names. */
 export const PAGE_DATA_VIDEOS = [
-  { seconds: 9, loads: ['one-picture-360', 'one-sound'], names: ['one-picture-720', 'one-sound-low'] },
-  { seconds: 11, loads: ['two-360'], names: ['two-720'] },
-  { seconds: 13, loads: ['three-picture-360', 'three-sound'], names: ['three-picture-720'] },
+  { seconds: 9, adds: '', loads: ['one-picture-360', 'one-sound'], names: ['one-picture-720', 'one-sound-low'] },
+  { seconds: 11, adds: '&player_id=v0d00f&retry=0', loads: ['two-360'], names: ['two-720'] },
+  { seconds: 13, adds: '', loads: ['three-picture-360', 'three-sound'], names: ['three-picture-720'] },
 ] as const;
 /** One player; of the files its page names only `good` is what the page says. */
 export const PAGE_LIES_PATH = '/files/data/qualities';
@@ -57,12 +57,12 @@ const PLAYER = `
 const codecs = (name) => 'video/mp4; codecs="' + (name.includes('sound') ? 'mp4a.40.2' : name.includes('picture') ? 'avc1.64000b' : 'avc1.64000b,mp4a.40.2') + '"';
 // Chrome for Testing 116 has no H.264: the files are loaded all the same, and a WebM of the same length plays.
 const h264 = MediaSource.isTypeSupported('video/mp4; codecs="avc1.64000b"');
-async function fill(video, names, seconds) {
+async function fill(video, names, seconds, adds = '') {
   const source = new MediaSource();
   video.src = URL.createObjectURL(source);
   await new Promise((done) => source.addEventListener('sourceopen', done, { once: true }));
   const buffers = h264 ? names.map((name) => source.addSourceBuffer(codecs(name))) : [source.addSourceBuffer('video/webm; codecs="vp8,opus"')];
-  let bodies = await Promise.all(names.map((name) => fetch(link(name), { credentials: 'include' }).then((r) => r.arrayBuffer())));
+  let bodies = await Promise.all(names.map((name) => fetch(link(name) + adds, { credentials: 'include' }).then((r) => r.arrayBuffer())));
   if (!h264) bodies = [await fetch('${PAGE_DATA_WEBM_PATH}').then((r) => r.arrayBuffer())];
   await Promise.all(bodies.map((body, n) => new Promise((done) => { buffers[n].addEventListener('updateend', done, { once: true }); buffers[n].appendBuffer(body); })));
   if (!h264) source.duration = seconds;
@@ -105,14 +105,14 @@ ${PLAYER}
 window.errors = [];
 addEventListener('error', (event) => window.errors.push(event.message));
 (async () => {
-  for (const [n, { loads, seconds }] of videos.entries()) {
+  for (const [n, { loads, seconds, adds }] of videos.entries()) {
     const item = document.createElement('article');
     item.innerHTML = '<div><video muted width="320" height="180"></video></div>';
     document.body.append(item);
     const video = item.querySelector('video');
     video.muted = true;
     (n === 0 ? item : video.parentElement)['__props$' + Math.random().toString(36).slice(2)] = data[n];
-    await fill(video, loads, seconds);
+    await fill(video, loads, seconds, adds);
     await video.play();
     await new Promise((done) => setTimeout(done, 700));
   }

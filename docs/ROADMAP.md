@@ -1109,6 +1109,15 @@ read the page's data. D is HLS and has all its qualities already.
      - Known limits: on B the page sometimes names the files on a server of another site than the one the player used;
        the rule of 3a then drops them, and only the loaded quality is listed. Videos folded as scrolled past or hidden as
        junk are not looked at. The one-hour video of the report could not be opened signed out (A's search answered with an error): for Phase 4.
+   - **Missing qualities on B** (reported 2026-12-25, **fixed the same day**; signed in: for the owner to check). Of 15 videos looked at
+     signed out, 5 listed only the quality being played, or a part. Not the trust rule of 3a: the hosts were the same. The player
+     adds parameters of its own to the page's link, always for videos of one file with sound (under a minute) and
+     for a video opened by its link, so the link it loaded was not, letter for letter, one the page names, and the answer or its
+     fullest list was dropped. Such a video also stood in two or three rows: its two files, then the whole file the player
+     went on with. Links are now compared without what the player added (ARCHITECTURE "The player's own parameters").
+     Checked signed out: both reported videos list all their qualities (1080p to 576p, 1440p to 576p); 576p and 1440p, not loaded by
+     the player, were saved with picture and sound. A and C list what they did. Known limit: the reader's 25 ms was enough here, but with a
+     quarter of the time it found no list on B, so a slow computer may still list only what the player loaded.
    - **Names in a home feed** (reported on E 2026-12-25, **fixed the same day**, confirmed by the owner there). Videos of a feed that mixes
      pictures, texts and videos kept the page's title: two parts of a post look like a list, and most posts beside have no video
      (ARCHITECTURE "Names"). Two more reports of the same day, **fixed**: the video being watched

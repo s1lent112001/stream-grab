@@ -27,7 +27,7 @@ import { FEED_NEWEST } from './feed';
 import { junkMarks } from './junk-filter';
 import type { PageFile, PageFiles } from '@/core/models/page-files';
 import type { NamedLink } from '@/core/network/named-link';
-import { answerOf, checkPageFiles, filesToRead, isOfVideo, pageFilesOf, tagGroups, withPageFiles, type LoadedFile } from './page-files';
+import { answerOf, checkPageFiles, filesToRead, isLoadedAs, isOfVideo, pageFilesOf, tagGroups, withPageFiles, type LoadedFile } from './page-files';
 import { MAX_REMEMBERED_PAGES, MAX_TRACK_FILES, type DetectionStore, type StoredPage, type StoredTabDetections } from './detection-store';
 import type { ManifestInfo } from './manifest-inspector';
 import { lengthApart, mayPlay } from './player-match';
@@ -683,7 +683,7 @@ export class DetectionManager {
       if (!files || !answer) return;
       // A link of the page's that it has replaced meanwhile may have expired: its file is looked for again.
       const current = files.filter((file) => isLoaded(file) || answer.files.some(({ urls }) => urls.includes(file.url)));
-      const wanted = filesToRead(answer, current, (file) => this.#isRead(reads.refused, files, file)).filter(({ kind }) => !last || kind === 'audio').slice(0, last ? undefined : left);
+      const wanted = filesToRead(answer, current, (file) => this.#isRead(reads.refused, answer, files, file)).filter(({ kind }) => !last || kind === 'audio').slice(0, last ? undefined : left);
       if (wanted.length === 0) return;
       left -= wanted.length;
       if (!files.some(isSoundOnly)) reads.soundFor.add(own.key);
@@ -695,14 +695,14 @@ export class DetectionManager {
   }
 
   /** Whether a file the page names needs no look: known under the link the page names now, or refused before. */
-  #isRead(refused: ReadonlyMap<string, unknown>, files: readonly TrackFile[], { urls }: PageFile): boolean {
+  #isRead(refused: ReadonlyMap<string, unknown>, answer: PageFiles, files: readonly TrackFile[], named: PageFile): boolean {
+    const { urls } = named;
     if (urls.every((url) => refused.has(url))) return true;
-    return urls.some((url) => {
-      const key = dedupeKey(url);
-      const known = files.find((file) => isLinkOf(file, key));
-      // The player's own file; or the page's, unless the page has signed its link anew.
-      return known !== undefined && (known.named === undefined || refused.has(url) || urls.includes(known.url));
-    });
+    const known = urls.flatMap((url) => files.filter((file) => isLinkOf(file, dedupeKey(url))).map((file) => ({ url, file })));
+    // The player's own file; or the page's, unless the page has signed its link anew.
+    if (known.length > 0) return known.some(({ url, file }) => isLoaded(file) || refused.has(url) || urls.includes(file.url));
+    // The player asked for it with parameters of its own.
+    return files.some((file) => isLoaded(file) && isLoadedAs(answer, named, file));
   }
 
   /** A file a media element loaded has no tracks yet: they are read now, so that others can join it as qualities. */

@@ -126,14 +126,14 @@ describe('the page’s own data beside its players', () => {
     for (const deadline = Date.now() + 20_000; found.answers.length < 3 && Date.now() < deadline; found = await stored()) await new Promise((done) => setTimeout(done, 250));
 
     expect(found.answers.map(({ durationSec }) => durationSec)).toEqual(PAGE_DATA_VIDEOS.map(({ seconds }) => seconds));
-    for (const [n, { loads, names }] of PAGE_DATA_VIDEOS.entries()) {
+    for (const [n, { loads, names, adds }] of PAGE_DATA_VIDEOS.entries()) {
       const { files, loaded } = found.answers[n]!;
       expect(files.map(({ urls }) => urls[0]).sort()).toEqual([...loads, ...names].map((name) => pageDataLink(name)).sort());
       expect(files.every((file) => file.cookies === true)).toBe(true);
-      expect(loaded.sort()).toEqual(loads.map((name) => stableHash(dedupeKey(pageDataLink(name)))).sort());
+      expect(loaded.sort()).toEqual(loads.map((name) => stableHash(dedupeKey(pageDataLink(name) + adds))).sort());
       // It belongs to the listed video.
       const row = found.streams.find((stream) => stream.media?.durationSec === found.answers[n]?.durationSec || stream.progressive?.durationSec === found.answers[n]?.durationSec);
-      expect([row?.dedupeKey, ...(row?.childKeys ?? [])]).toContain(dedupeKey(pageDataLink(loads[0])));
+      expect([row?.dedupeKey, ...(row?.childKeys ?? [])]).toContain(dedupeKey(pageDataLink(loads[0]) + adds));
     }
     const [first] = found.answers;
     expect(first?.files.find(({ urls }) => urls[0] === pageDataLink('one-picture-720'))).toEqual({
