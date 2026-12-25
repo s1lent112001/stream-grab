@@ -25,7 +25,7 @@ import type { FixtureResponse } from './fixture-routes.ts';
 import type { SyntheticFiles } from './media/synthetic-files.ts';
 import { H264_CODEC, hlsMasterPlaylist, hlsMediaPlaylist } from './media/synthetic-manifests.ts';
 import type { Rendition, SyntheticMedia } from './media/synthetic-media.ts';
-import { JUNK_AD_HOST, serveFile } from './progressive-routes.ts';
+import { anotherFile, JUNK_AD_HOST, serveFile } from './progressive-routes.ts';
 
 export const PLAYED_PREFIX = '/previews/played/';
 export type PlayedPage = 'spa' | 'frame' | 'ad' | 'grid';
@@ -193,7 +193,10 @@ export function createPlayedRouter(
       return { ...response, headers: { ...response.headers, 'Access-Control-Allow-Origin': '*' } };
     }
     const grid = /^grid\/clip-(\d+)\.(mp4|webm)$/.exec(rest);
-    if (grid && Number(grid[1]) < PLAYED_GRID_SIZE) return file(grid[2] ?? 'mp4', request.range);
+    if (grid && Number(grid[1]) < PLAYED_GRID_SIZE) {
+      const [container, n] = [grid[2] === 'webm' ? 'webm' : 'mp4', Number(grid[1])] as const;
+      return serveFile(anotherFile(files[container], container, n), `video/${container}`, request.range);
+    }
 
     const stream = /^([\w-]+)\/(?:master\.m3u8|([\w-]+)\/(?:(index\.m3u8)|seg-(\d+)\.ts))$/.exec(rest);
     if (!stream || !STREAMS.has(stream[1] ?? '')) return undefined;

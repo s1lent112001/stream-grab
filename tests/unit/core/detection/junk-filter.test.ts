@@ -76,6 +76,20 @@ describe('hiddenReason', () => {
     expect(hiddenReason(hls('https://ads.springserve.com/vast/1.m3u8', 20, [720]), several)).toBe('ad-host');
   });
 
+  it('hides the ad files of a host that serves other files too, whatever their length (1.6.2)', () => {
+    const path = '/videoplayback/id/6bf0a1/itag/22/source/dclk_video_ads/expire/1766660000/signature/A1F/file/file.mp4';
+    for (const host of ['redirector.gvt1.com', 'r3---sn-abc.gvt1.com', 'gvt1.com']) {
+      expect(hiddenReason(file(`https://${host}${path}`, { durationSec: 35, bytes: 5e6, height: 720 }), several)).toBe('ad-host');
+      expect(hiddenReason(file(`https://${host}${path}`, {}, { durationHint: 1200 }), several)).toBe('ad-host');
+    }
+    expect(hiddenReason(file(`https://redirector.gvt1.com${path}`, { durationSec: 35 }), only)).toBeUndefined();
+    for (const url of ['https://redirector.gvt1.com/edgedl/film.mp4', `https://cdn.example${path}`, `https://notgvt1.com${path}`, 'https://redirector.gvt1.com/source/dclk_video_ads2/file.mp4', 'https://redirector.gvt1.com/film.mp4?x=/source/dclk_video_ads/']) {
+      expect(hiddenReason(file(url, { durationSec: 35, bytes: 5e6, height: 720 }), several)).toBeUndefined();
+    }
+    // One of the links of the file (one row, 1.6.2) is an ad's.
+    expect(hiddenReason(file('https://site.example/go/1.mp4', { durationSec: 35 }, { childKeys: [`https://redirector.gvt1.com${path}`] }), several)).toBe('ad-host');
+  });
+
   it('hides a short video only with one more sign: a path word, a small file or a low picture', () => {
     expect(hiddenReason(file('https://cdn.example/previews/1.mp4', { durationSec: 8, bytes: 3e6, height: 720 }), several)).toBe('short-clip');
     expect(hiddenReason(file('https://cdn.example/v/1.mp4', { durationSec: 8, bytes: 400_000 }), several)).toBe('short-clip');

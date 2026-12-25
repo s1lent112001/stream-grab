@@ -239,7 +239,7 @@ export function checkPageFiles(video: PageVideo, page: { frameId: number; at: nu
   }
   // One file says nothing the network did not.
   if (kept.length < 2) return undefined;
-  return { loaded: vouching.map((file) => stableHash(file.key)), frameId: page.frameId, at: page.at, durationSec: video.durationSec, files: kept, ...othersOf(kept, [...byKey.keys(), ...marked]) };
+  return { loaded: [...new Set(vouching.map((file) => stableHash(file.key)))], frameId: page.frameId, at: page.at, durationSec: video.durationSec, files: kept, ...othersOf(kept, [...byKey.keys(), ...marked]) };
 }
 
 /** The links the page names besides those kept (other servers, other sites): the player may load one of them later. */

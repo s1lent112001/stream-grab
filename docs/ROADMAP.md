@@ -1216,6 +1216,14 @@ Phases:
      row must also dismiss the links folded into it, or the ad comes back; the subtitles of a `<track>` stay with the row.
    - Tests: the measured links (time and signature in the path, both orders of arrival), a real video of another size on the same
      host, two different files of one length; e2e with a redirect that signs anew on every request.
+
+   **Done 2026-12-25** (ARCHITECTURE "One file under two links"). Beyond the plan: the row is asked for with the link that
+   redirects, not with an address already signed, which may expire; a download keeps the print of its file, so
+   Retry finds the video under new links, and the same file is not queued twice; a file loaded by script and by a
+   media element is one row as well; a row is an ad's when any of its links is on an ad host. Known limits: a new
+   address is listed as "being inspected" until it is checked, also after its row was removed; two links to a file
+   whose server does not say its size stay two rows; a site that answers several links with one and the same file (a
+   "not available" clip) has one row for them.
 3. **The popup's small things.**
    - One function for Queue, Completed and the notification looks the download up first. Known and there: show it. Known
      and gone: "File missing", in Queue as in Completed. Not known to Chrome: open the Downloads folder

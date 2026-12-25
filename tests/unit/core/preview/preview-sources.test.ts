@@ -53,6 +53,14 @@ describe('playingVideo', () => {
     expect(playingVideo(hls(), meta)?.index).toBe(1);
   });
 
+  it('matches a <video> pointing at another link of the file (1.6.2), not at a playlist of a master', () => {
+    const meta = frame({ videos: [{ src: 'https://site.example/ad.mp4' }, { src: 'https://site.example/play/7.mp4?sig=2' }] });
+    const childKeys = ['https://site.example/play/7.mp4'];
+    expect(playingVideo(file({ childKeys }), meta)?.index).toBe(1);
+    expect(playingVideo(file(), meta)).toBeUndefined();
+    expect(playingVideo(hls({ childKeys }), meta)).toBeUndefined();
+  });
+
   it('takes the frame’s only <video> when it plays no other URL (an MSE player)', () => {
     expect(playingVideo(hls(), frame({ videos: [{ hasPicture: true }] }))?.index).toBe(0);
     expect(playingVideo(hls(), frame({ videos: [{ src: 'https://ads.example/ad.mp4' }] }))).toBeUndefined();

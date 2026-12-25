@@ -42,6 +42,8 @@ export interface ProgressiveInfo {
    * them (1.6.0): Chrome's own download, which cannot send them, would save a web page instead.
    */
   needsContext?: boolean;
+  /** The link led to another address when it was checked (1.6.2): it may sign that one anew each time, and so outlives it. */
+  redirects?: boolean;
   /** Name the server suggests (Content-Disposition) or the last path segment of the URL. */
   fileName?: string;
   /**
@@ -55,8 +57,9 @@ export interface ProgressiveInfo {
   /** Files loaded by script (1.6.0): the tracks its header names. Absent for a file a media element plays. */
   tracks?: FileTracks;
   /**
-   * Files loaded by script (1.6.0): size and hash of the first bytes. One file served from several
-   * hosts or under several signed links has one print. Absent when the server does not say the size.
+   * Size and hash of the first bytes (files loaded by script 1.6.0, of media elements 1.6.2). One
+   * file served from several hosts or under several signed links has one print. Absent when the
+   * server does not say the size.
    */
   print?: string;
 }
@@ -244,7 +247,9 @@ export interface DetectedStream {
   frameId: number;
   protocol: MediaProtocol;
   /**
-   * Most recently seen manifest (or progressive file) URL (keeps the freshest signed token). With
+   * Most recently seen manifest (or progressive file) URL (keeps the freshest signed token). Of a file
+   * with several links (1.6.2) it may be another one than `dedupeKey` names: one that is signed anew on
+   * every request, else the newest. With
    * `files`: of the best one the player loaded, never a `named` one: previews ask for it as it is.
    */
   url: string;
@@ -270,7 +275,7 @@ export interface DetectedStream {
   domSubtitles?: SubtitleTrackSummary[];
   /**
    * Dedupe keys of what is folded under this stream and not listed on its own: playlists referenced by
-   * an HLS master, a file's redirect target, other links to a file loaded by script (1.6.0).
+   * an HLS master, a file's redirect target, other links to a file (loaded by script 1.6.0, any 1.6.2).
    */
   childKeys?: string[];
   /**

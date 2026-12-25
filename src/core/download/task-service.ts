@@ -386,7 +386,7 @@ export class TaskService {
       source: { protocol: 'progressive', manifestUrl: url, title, tabId: stream.tabId, streamId: stream.id },
       selection: { variantId: request.variantId, variantLabel: label, ...pictureOf(variant), audioTrackIds: [], audioTrackNames: [] },
       output: { baseName: uniqueBaseName(wanted, taken), format: settings.outputFormat },
-      progressive: { container: file.container, fetch, ...(file.bytes !== undefined ? { bytes: file.bytes } : {}), ...(chosen?.info.print !== undefined ? { print: chosen.info.print } : {}), ...(named ? { named } : {}) },
+      progressive: { container: file.container, fetch, ...(file.bytes !== undefined ? { bytes: file.bytes } : {}), ...(file.print !== undefined ? { print: file.print } : {}), ...(named ? { named } : {}) },
     };
     if (stream.pageUrl !== undefined) task.source.pageUrl = stream.pageUrl;
     const durationSec = file.durationSec ?? stream.durationHint;
@@ -482,6 +482,9 @@ function taskSubtitle(track: { id: string; name: string; language?: string; forc
 /** Same video (manifest without tokens), same quality, same audio tracks; subtitles do not change the video file. */
 function isSameDownload(a: DownloadTask, b: DownloadTask): boolean {
   const tracks = (task: DownloadTask) => [...task.selection.audioTrackIds].sort().join(',');
+  // One file may be listed under another of its links by now, or as one quality of several (1.6.2).
+  const print = a.progressive?.print;
+  if (print !== undefined && print === b.progressive?.print) return true;
   return (
     dedupeKey(a.source.manifestUrl) === dedupeKey(b.source.manifestUrl) &&
     a.selection.variantId === b.selection.variantId &&

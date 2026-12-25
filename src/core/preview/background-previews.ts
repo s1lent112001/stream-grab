@@ -269,7 +269,8 @@ export class BackgroundPreviews {
     const cached = await deps.cache.get(streamId).catch(() => undefined);
     if (cached?.status === 'ready') return;
     const stream = await deps.listedStream(tabId, streamId);
-    if (stream?.status !== 'ready') return;
+    // Another id: part of another row by now (1.6.2), which has its own turn.
+    if (stream?.status !== 'ready' || stream.id !== streamId) return;
     const [frame, top, videos] = await Promise.all([
       deps.frameMetadata(tabId, stream.frameId),
       stream.frameId === 0 ? Promise.resolve(null) : deps.frameMetadata(tabId, 0),

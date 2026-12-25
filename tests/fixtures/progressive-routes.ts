@@ -12,7 +12,7 @@
  */
 import type { DemoRequest } from './download-routes.ts';
 import type { FixtureResponse } from './fixture-routes.ts';
-import type { SyntheticFiles } from './media/synthetic-files.ts';
+import { withLength, type SyntheticFiles } from './media/synthetic-files.ts';
 
 export const PROGRESSIVE_PAGE_PATH = '/files';
 
@@ -116,6 +116,44 @@ ad.muted = true;
 ad.preload = 'auto';
 ad.src = 'http://${JUNK_AD_HOST}:' + location.port + '${JUNK_AD_PATH}';
 document.getElementById('ad').append(ad);
+</script>
+</body></html>`;
+}
+
+/**
+ * Links signed anew on every request (1.6.2): each answer redirects to an address with a new time and
+ * signature in its path, so what the player loads is another address than what a check of the link
+ * finds. A video of the site, an ad of Google's as measured (the e2e Chrome resolves the hosts to the
+ * fixture site), and a file of the same host that is no ad.
+ */
+export const SIGNED_PAGE_PATH = '/files/signed';
+export const SIGNED_VIDEO_PATH = '/files/signed/go/talk.mp4';
+export const SIGNED_TITLE = 'A signed talk';
+export const SIGNED_AD_HOST = 'redirector.gvt1.com';
+export const SIGNED_AD_PATH = '/files/signed/videoplayback/id/6bf0a1/itag/22/source/dclk_video_ads/acao/yes/file/file.mp4';
+export const SIGNED_OTHER_PATH = '/files/signed/edgedl/film.mp4';
+const SIGNED_TARGET = /^\/files\/signed\/t\d+\/s[0-9a-f]+\/talk\.mp4$/;
+const SIGNED_AD_TARGET = /^\/files\/signed\/videoplayback\/id\/6bf0a1\/itag\/22\/source\/dclk_video_ads\/expire\/\d+\/signature\/[0-9A-F]+\/file\/file\.mp4$/;
+
+function signedPage(): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>StreamGrab signed links</title></head>
+<body style="font:14px system-ui;max-width:760px;margin:24px auto;line-height:1.4">
+<h1>Links signed anew on every request</h1>
+<p>The popup should list the talk and the film once each, and hide one ad. <button onclick="again()">Load all again</button> changes nothing.</p>
+<div id="players"></div>
+<script>
+const at = 'http://${SIGNED_AD_HOST}:' + location.port;
+const players = [['${SIGNED_VIDEO_PATH}', '${SIGNED_TITLE}'], [at + '${SIGNED_AD_PATH}', ''], [at + '${SIGNED_OTHER_PATH}', 'A film']].map(([src, title]) => {
+  const video = document.createElement('video');
+  if (title) video.title = title;
+  video.muted = true;
+  video.preload = 'auto';
+  video.width = 240;
+  video.src = src;
+  document.getElementById('players').append(video);
+  return video;
+});
+const again = () => players.forEach((video) => video.load());
 </script>
 </body></html>`;
 }
@@ -240,6 +278,16 @@ export function serveFile(body: Uint8Array<ArrayBuffer>, contentType: string, ra
   };
 }
 
+/** The same video as a file of its own, `n` bytes of filler longer: one file under two links is one video (1.6.2). */
+export function anotherFile(file: Uint8Array<ArrayBuffer>, container: 'mp4' | 'webm', n: number): Uint8Array<ArrayBuffer> {
+  // An MP4 `free` box, or a WebM Void element.
+  const head = container === 'mp4' ? [0, 0, 0, 8 + n, 0x66, 0x72, 0x65, 0x65] : [0xec, 0x80 + n];
+  const out = new Uint8Array(file.length + head.length + n);
+  out.set(file);
+  out.set(head, file.length);
+  return out;
+}
+
 /** True when the request comes from (or replays the Referer of) this page (the /files page by default). */
 function fromFilesPage(referer: string | undefined, page = PROGRESSIVE_PAGE_PATH): boolean {
   if (referer === undefined) return false;
@@ -255,6 +303,12 @@ export function createProgressiveRouter(files: SyntheticFiles): (pathname: strin
   const slow = slowFileBytes(files);
   const mseSegment = firstFragment(files.mp4Fragmented);
   const slowProtected = slowProtectedBytes(files);
+  const junkAd = anotherFile(files.mp4FastStart, 'mp4', 1);
+  /** Longer than a preview; the talk and the film have one size. */
+  const [signedTalk, signedFilm] = [withLength(files.mp4Fragmented, 26_000), withLength(files.mp4Fragmented, 40_000)];
+  const signedAd = anotherFile(signedTalk, 'mp4', 1);
+  let signed = 0;
+  const moved = (location: string): FixtureResponse => ({ status: 302, contentType: 'text/plain', body: '', headers: { location, 'cache-control': 'no-store' } });
   return (pathname, request) => {
     if (pathname === PROGRESSIVE_PAGE_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: page() };
     if (pathname === SLOW_PAGE_PATH) {
@@ -290,7 +344,15 @@ export function createProgressiveRouter(files: SyntheticFiles): (pathname: strin
     if (pathname === HISTORY_PLAIN_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: HISTORY_PLAIN_PAGE, headers: CACHEABLE_PAGE };
     if (/^\/files\/history\/video-\d+\.mp4$/.test(pathname)) return serveFile(files.mp4FastStart, 'video/mp4', request?.range);
     if (pathname === JUNK_PAGE_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: junkPage() };
-    if (pathname === JUNK_PREVIEW_PATH || pathname === JUNK_AD_PATH) return serveFile(files.mp4FastStart, 'video/mp4', request?.range);
+    if (pathname === JUNK_PREVIEW_PATH || pathname === JUNK_AD_PATH) return serveFile(pathname === JUNK_AD_PATH ? junkAd : files.mp4FastStart, 'video/mp4', request?.range);
+    if (pathname === SIGNED_PAGE_PATH) return { status: 200, contentType: 'text/html; charset=utf-8', body: signedPage() };
+    if (pathname === SIGNED_VIDEO_PATH || pathname === SIGNED_AD_PATH) {
+      const [time, signature] = [1_766_000_000 + (signed += 1), (signed * 7919).toString(16)];
+      return moved(pathname === SIGNED_VIDEO_PATH ? `/files/signed/t${time}/s${signature}/talk.mp4` : pathname.replace('/acao/yes/', `/expire/${time}/signature/${signature.toUpperCase()}/`));
+    }
+    if (SIGNED_TARGET.test(pathname)) return serveFile(signedTalk, 'video/mp4', request?.range);
+    if (SIGNED_AD_TARGET.test(pathname)) return serveFile(signedAd, 'video/mp4', request?.range);
+    if (pathname === SIGNED_OTHER_PATH) return serveFile(signedFilm, 'video/mp4', request?.range);
     if (pathname === MSE_SEGMENT_PATH) return serveFile(mseSegment, 'video/mp4', request?.range);
     if (pathname === REDIRECT_TARGET_PATH) return serveFile(files.mp4Fragmented, 'video/mp4', request?.range);
     const fixture = PROGRESSIVE_FILES.find((candidate) => candidate.path === pathname);

@@ -82,6 +82,8 @@ Serves a test site bound to 127.0.0.1, with these pages:
   Referer (downloaded through the extension's fallback), and an MP4 behind a redirect; the page
   also fetches an `.mp4` by script, which must not be listed. <http://localhost:5180/files/slow>
   serves a 6 MiB file at 1 MiB/s, to cancel, retry or close Chrome during the download.
+  <http://localhost:5180/files/signed> (1.6.2) redirects its links to an address signed anew on every request: a talk
+  that must be listed once, and an ad and a film on a host the e2e Chrome resolves to the site.
 - <http://localhost:5180/previews>: **preview pictures** (1.2.0). One page per source of a
   row's picture: a poster, a playing MSE player (also one after an empty ad-slot `<video>`, of an
   HLS MPEG-TS stream), a playing file from the other local host

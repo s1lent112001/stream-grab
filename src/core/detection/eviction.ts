@@ -1,7 +1,7 @@
 import type { DetectedStream } from '@/core/models/detected-stream';
 import { printOf, type DownloadTask } from '@/core/models/download-task';
 import { dedupeKey } from '@/shared/utils/url';
-import { isFile } from './video-files';
+import { isVideoOf } from './video-files';
 
 /**
  * Which videos of a tab's list may leave it (1.6.1): when the list is full, and when session storage is.
@@ -25,7 +25,6 @@ export function hasUnfinishedDownload(stream: DetectedStream, tasks: readonly Do
   return tasks.some((task) => {
     if (task.status === 'completed') return false;
     if (task.source.streamId === stream.id) return true;
-    const video = dedupeKey(task.source.manifestUrl);
-    return stream.files ? stream.files.some((own) => isFile(own, { key: video, print: printOf(task) })) : dedupeKey(stream.url) === video;
+    return isVideoOf(stream, { key: dedupeKey(task.source.manifestUrl), print: printOf(task) });
   });
 }

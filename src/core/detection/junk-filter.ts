@@ -12,7 +12,8 @@ import { hasSound } from './video-files';
  * costs the download:
  *
  * - A known video ad host (the file's URL, or the Referer of the frame that
- *   loaded it) hides a video.
+ *   loaded it) hides a video. So does a path only ads have on a host that serves
+ *   other files too (1.6.2).
  * - A short video (SHORT_CLIP_SEC or less) is hidden only with one more weak
  *   sign: a path word such as `thumb`, `preview`, `sprite`, `hover`, `ad`; a
  *   file under SMALL_FILE_BYTES; a picture SMALL_HEIGHT or lower. The file's size is no sign for a
@@ -84,6 +85,8 @@ const AD_DOMAINS = [
 ] as const;
 /** Ad hosts whose parent domain also serves other things. */
 const AD_EXACT_HOSTS = ['imasdk.googleapis.com'] as const;
+/** Google's ad files (1.6.2): of a domain that also serves files that are no ads, with this in the path. */
+const AD_FILES = { domain: 'gvt1.com', path: '/source/dclk_video_ads/' } as const;
 
 /** Path words that name a thumbnail, preview, sprite sheet or ad (compared after removing trailing digits). */
 const PREVIEW_WORDS = new Set([
@@ -110,13 +113,20 @@ const PREVIEW_WORDS = new Set([
 export function isAdHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.$/, '');
   if ((AD_EXACT_HOSTS as readonly string[]).includes(host)) return true;
-  return AD_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+  return AD_DOMAINS.some((domain) => isUnder(host, domain));
 }
+
+const isUnder = (host: string, domain: string): boolean => host === domain || host.endsWith(`.${domain}`);
 
 function onAdHost(url: string | undefined): boolean {
   const parsed = url === undefined ? null : parseHttpUrl(url);
-  return parsed !== null && isAdHost(parsed.hostname);
+  if (parsed === null) return false;
+  return isAdHost(parsed.hostname) || (isUnder(parsed.hostname.replace(/\.$/, ''), AD_FILES.domain) && `${parsed.pathname}/`.includes(AD_FILES.path));
 }
+
+/** The file's links: one that leads to an ad host names an ad, whichever of them the row has (1.6.2). */
+const linksOf = ({ url, protocol, files, dedupeKey, childKeys }: DetectedStream): string[] =>
+  protocol === 'progressive' && files === undefined ? [url, dedupeKey, ...(childKeys ?? [])] : [url];
 
 /** The first path word of the URL that names a preview or an ad (`/thumbs/12.mp4`, `videoPreview3.webm`, `ad_1.mp4`). */
 export function previewPathWord(url: string): string | undefined {
@@ -169,7 +179,7 @@ export function hiddenReason(stream: DetectedStream, context: JunkContext): Hidd
   if (context.onlyVideo || stream.manifest?.live === true) return undefined;
   // The ad host check comes before the <video> element's length: an ad can play in the page's own
   // element and inherit the length of the video it interrupts.
-  if (onAdHost(stream.url) || onAdHost(stream.requestContext.referer) || onAdHost(stream.requestContext.origin)) return 'ad-host';
+  if (linksOf(stream).some(onAdHost) || onAdHost(stream.requestContext.referer) || onAdHost(stream.requestContext.origin)) return 'ad-host';
   const duration = knownDurationSec(stream);
   if (duration !== undefined && duration >= LONG_HINT_SEC) return undefined;
 

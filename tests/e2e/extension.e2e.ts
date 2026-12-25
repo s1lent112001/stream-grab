@@ -19,7 +19,7 @@ import { formatBytes } from '@/shared/utils/bytes';
 import { NodeFfmpegRunner } from '@tests/fakes/ffmpeg-node';
 import { DEMO_MEDIA, JSON_PLAYLIST_PATH, SIDECAR_CUE_SHIFT_SEC, SIDECAR_SUBTITLE_PATH } from '@tests/fixtures/download-routes';
 import { LIVE_PAGE_PATH, LIVE_PATH, LIVE_RELOADS, LIVE_VOD_PATH } from '@tests/fixtures/fixture-routes';
-import { syntheticFiles } from '@tests/fixtures/media/synthetic-files';
+import { syntheticFiles, withLength } from '@tests/fixtures/media/synthetic-files';
 import {
   BACKGROUND_COOKIE,
   backgroundPagePath,
@@ -35,6 +35,12 @@ import {
   HISTORY_WATCH_PATH,
   historyVideoPath,
   JUNK_AD_HOST,
+  SIGNED_AD_HOST,
+  SIGNED_AD_PATH,
+  SIGNED_OTHER_PATH,
+  SIGNED_PAGE_PATH,
+  SIGNED_TITLE,
+  SIGNED_VIDEO_PATH,
   SW_SITE_PATH,
   JUNK_AD_PATH,
   JUNK_PAGE_PATH,
@@ -376,7 +382,7 @@ async function launch(): Promise<void> {
       '--no-first-run',
       '--no-default-browser-check',
       // And a known ad host (1.1.0).
-      `--host-resolver-rules=MAP ${BLOCKED_HOST} 127.0.0.1, MAP ${JUNK_AD_HOST} 127.0.0.1`,
+      `--host-resolver-rules=MAP ${BLOCKED_HOST} 127.0.0.1, MAP ${JUNK_AD_HOST} 127.0.0.1, MAP ${SIGNED_AD_HOST} 127.0.0.1`,
       ...(legacy ? [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`] : []),
     ],
   });
@@ -1118,6 +1124,60 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
       await setHideJunk(true);
     }
     await waitFor('the badge to leave the hidden out again', async () => ((await badge()) === '1' ? true : undefined), 10_000);
+    await page.close();
+    await ext.close();
+  });
+
+  it('lists a file once whose link is signed anew on every request, hides such an ad, and keeps both away once removed (1.6.2)', async () => {
+    const pageUrl = `${site.origin}${SIGNED_PAGE_PATH}`;
+    const page = await browser.newPage();
+    await page.goto(pageUrl);
+    const ext = await extensionPage();
+    const paths = [SIGNED_VIDEO_PATH, SIGNED_AD_PATH, SIGNED_OTHER_PATH];
+    const { tabId } = await detected(ext, pageUrl, paths);
+    const rows = async () => {
+      const stored = await ext.evaluate(async (key) => ((await chrome.storage.session.get(key))[key] as { streams: DetectedStream[] } | undefined)?.streams ?? [], `detections:${tabId}`);
+      return Object.fromEntries(stored.map((stream) => [new URL(stream.url).pathname, stream]));
+    };
+    const shown = (list: Record<string, DetectedStream>) => Object.fromEntries(Object.entries(list).map(([path, { title, hidden, status }]) => [path, [hidden ?? 'listed', status, ...(hidden === undefined ? [title] : [])]]));
+    const once = {
+      [SIGNED_VIDEO_PATH]: ['listed', 'ready', SIGNED_TITLE],
+      [SIGNED_AD_PATH]: ['ad-host', 'ready'],
+      [SIGNED_OTHER_PATH]: ['listed', 'ready', 'A film'],
+    };
+    const targets = () => new Set(site.requests.filter(({ path }) => /^\/files\/signed\/t\d/.test(path)).map(({ path }) => path));
+    /** The player's own address and the one the check of its link led to. */
+    const settled = (count: number) => waitFor('both links of the talk to be checked', async () => (targets().size >= count && Object.values(await rows()).every(({ status }) => status === 'ready') ? true : undefined), 15_000);
+    await settled(2);
+    expect(shown(await rows())).toEqual(once);
+    expect(await ext.evaluate((id) => chrome.action.getBadgeText({ tabId: id }), tabId)).toBe('2');
+
+    // Loaded again, under a new address: still the same rows.
+    const before = await rows();
+    const known = targets().size;
+    await page.bringToFront();
+    await page.evaluate('again()');
+    await settled(known + 1);
+    await new Promise((done) => setTimeout(done, 1000));
+    const after = await rows();
+    expect(shown(after)).toEqual(once);
+    expect(Object.values(after).map(({ id }) => id).sort()).toEqual(Object.values(before).map(({ id }) => id).sort());
+
+    const talk = after[SIGNED_VIDEO_PATH]!;
+    const started = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests: [request(tabId, talk)] });
+    expect(started.failed).toEqual([]);
+    const task = await waitFor('the saved talk', async () => (await tasks(ext)).find((entry) => entry.id === started.created[0]?.taskId && entry.status === 'completed'), 30_000);
+    expect(Buffer.compare(readFileSync(task.output.saved?.path ?? ''), withLength((await syntheticFiles()).mp4Fragmented, 26_000))).toBe(0);
+
+    // Removed: neither the known addresses nor a new one brings them back.
+    for (const path of [SIGNED_VIDEO_PATH, SIGNED_AD_PATH]) await send(ext, 'detections/remove', { tabId, streamId: after[path]!.id });
+    expect(Object.keys(await rows())).toEqual([SIGNED_OTHER_PATH]);
+    const last = targets().size;
+    await page.bringToFront();
+    await page.evaluate('again()');
+    await waitFor('the page to load them again', () => Promise.resolve(targets().size > last ? true : undefined), 10_000);
+    await new Promise((done) => setTimeout(done, 1500));
+    expect(Object.keys(await rows())).toEqual([SIGNED_OTHER_PATH]);
     await page.close();
     await ext.close();
   });

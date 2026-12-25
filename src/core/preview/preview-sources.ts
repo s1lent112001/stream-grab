@@ -1,4 +1,5 @@
 import { isNearSize, lengthOf, loadedByScript, maybeSameVideo, mayPlay, playsAnother, sizesKnown, type PlayedVideo } from '@/core/detection/player-match';
+import { isLinkOfRow } from '@/core/detection/video-files';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { FrameMetadata, VideoElementInfo } from '@/shared/types/page-metadata';
 import { cleanText } from '@/shared/types/page-metadata';
@@ -44,7 +45,7 @@ export const PREVIEW_SOURCE_KINDS = Object.keys(KINDS) as readonly PreviewSource
 
 export type PreviewStream = Pick<
   DetectedStream,
-  'url' | 'dedupeKey' | 'protocol' | 'status' | 'frameId' | 'manifest' | 'progressive' | 'media' | 'evidence'
+  'url' | 'dedupeKey' | 'childKeys' | 'protocol' | 'status' | 'frameId' | 'manifest' | 'progressive' | 'media' | 'evidence'
 >;
 
 /** A tab's videos: those its list shows, and those the junk filter hides from it (a player may be showing one: an ad before the film). */
@@ -71,7 +72,7 @@ export interface PlayingVideo {
 
 export function pointsAt(video: VideoElementInfo, stream: PreviewStream): boolean {
   const urls = [video.src, ...(video.sources ?? [])].filter((url) => url !== undefined);
-  return urls.some((url) => url === stream.url || dedupeKey(url) === stream.dedupeKey);
+  return urls.some((url) => url === stream.url || isLinkOfRow(stream, dedupeKey(url)));
 }
 
 /** It plays no http(s) file or manifest of its own: an MSE player (`blob:` src), or an empty element. */

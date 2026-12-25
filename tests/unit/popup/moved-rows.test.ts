@@ -71,6 +71,29 @@ describe('a row that became part of another', () => {
     expect(movedRows([before], [other.id])).toEqual(new Map());
   });
 
+  it('is followed when its file is listed under another link (1.6.2), with its name and the subtitles offered there', () => {
+    const { files: _, ...plain } = row([large]);
+    const track = (id: string) => ({ id, name: id, isDefault: false, url: `https://v.example.com/${id}.vtt` });
+    const now: DetectedStream = {
+      ...plain,
+      id: 'older',
+      childKeys: [large.key],
+      media: { variants: [{ id: PROGRESSIVE_VARIANT_ID, audioOnly: false, audioTrackIds: [], subtitleTrackIds: ['track-0'] }], audioTracks: [], subtitleTracks: [track('track-0')] },
+    };
+    expect(movedRows([now], [plain.id])).toEqual(new Map([[plain.id, 'older']]));
+    const choice = { variantId: PROGRESSIVE_VARIANT_ID, audioTrackIds: [], subtitleTrackIds: ['track-0', 'track-1'], fileName: 'Mine', fileNameEdited: true };
+    expect(choiceOfMovedRow(now, plain.id, choice)).toEqual({ ...choice, subtitleTrackIds: ['track-0'] });
+    // The playlists of a master are no rows the user had picked something in.
+    expect(movedRows([{ ...now, protocol: 'hls' }], [plain.id])).toEqual(new Map());
+  });
+
+  it('keeps its quality when it was another link to one of several files (1.6.2)', () => {
+    const [formerKey, whole] = ['https://site.example.com/play/7.mp4', file('small', 360, { key: 'https://v.example.com/w360.mp4' })];
+    const now = row([whole, { ...large, otherKeys: [formerKey] }]);
+    const made = { variantId: PROGRESSIVE_VARIANT_ID, audioTrackIds: [], subtitleTrackIds: [], fileName: 'Mine', fileNameEdited: true };
+    expect(heightOf(now, choiceOfMovedRow(now, streamIdFor(formerKey), made).variantId)).toBe(1080);
+  });
+
   it('keeps the quality picked in it', () => {
     const made = defaultChoice(other, 'highest')!;
     expect(made.variantId).toBe(PROGRESSIVE_VARIANT_ID);

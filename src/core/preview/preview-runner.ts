@@ -75,6 +75,7 @@ export class PreviewRunner {
     this.#deps = deps;
   }
 
+  /** Kept under `streamId`: the video's row may have another id by now (one file under two links, 1.6.2). */
   async run(streamId: string, tabId: number | undefined, signal: AbortSignal): Promise<PreviewOutcome> {
     const deps = this.#deps;
     const cached: PreviewRecord | undefined = await deps.cache.get(streamId).catch(() => undefined);
@@ -103,15 +104,15 @@ export class PreviewRunner {
         signal.aborted ? Promise.resolve<Attempt>({ failure: 'cancelled' }) : this.#attempt(stream, source, signal),
       );
       if ('image' in attempt) {
-        await deps.cache.put(readyPreview(stream.id, attempt.image, source.kind, deps.now()));
+        await deps.cache.put(readyPreview(streamId, attempt.image, source.kind, deps.now()));
         return 'ready';
       }
       if (attempt.failure === 'cancelled') return 'none';
       if (attempt.failure === 'failed') tried.add(source.kind);
     }
     // A picture cached meanwhile (a frame of the video as it played, 1.2.4) is not replaced by a failure.
-    if (tried.size > before && (await deps.cache.get(stream.id).catch(() => undefined))?.status !== 'ready') {
-      await deps.cache.put({ key: stream.id, status: 'failed', tried: [...tried], savedAt: deps.now() });
+    if (tried.size > before && (await deps.cache.get(streamId).catch(() => undefined))?.status !== 'ready') {
+      await deps.cache.put({ key: streamId, status: 'failed', tried: [...tried], savedAt: deps.now() });
     }
     return 'none';
   }

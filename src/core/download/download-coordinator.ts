@@ -1,7 +1,7 @@
 import { TextError } from '@/shared/i18n/text-error';
 import { errorText, note, type Note, type Text } from '@/shared/i18n/text';
 import { BLOCKED_SITE_MESSAGE, involvesBlockedSite } from '@/core/detection/blocked-sites';
-import { isFile, type FileRef } from '@/core/detection/video-files';
+import { isFile, isVideoOf, type FileRef } from '@/core/detection/video-files';
 import { containerExtension } from '@/core/media/containers';
 import { taskIdOfMergeFile, type OutputFileStore } from '@/core/media/output-files';
 import { taskIdOfPartialFile } from './partial-files';
@@ -1406,11 +1406,9 @@ export class DownloadCoordinator {
 
   /** The detected stream of the task's video: in its own tab first, else the most recently seen in any tab. */
   async #currentStream(task: DownloadTask): Promise<DetectedStream | undefined> {
-    const video = dedupeKey(task.source.manifestUrl);
     const own = await this.#deps.getStream(task.source.tabId, task.source.streamId).catch(() => undefined);
-    const file: FileRef = { key: video, print: printOf(task) };
-    const lists = (stream: DetectedStream): boolean =>
-      stream.files ? stream.files.some((own) => isFile(own, file)) : dedupeKey(stream.url) === video;
+    const file: FileRef = { key: dedupeKey(task.source.manifestUrl), print: printOf(task) };
+    const lists = (stream: DetectedStream): boolean => isVideoOf(stream, file);
     if (own && lists(own)) return own;
     const elsewhere = (await this.#deps.findStreams?.(task.source.streamId, file).catch(() => [])) ?? [];
     return elsewhere.filter(lists).sort((a, b) => b.lastSeen - a.lastSeen)[0];

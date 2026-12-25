@@ -3,7 +3,7 @@ import { summarizeManifest } from '@/core/detection/manifest-inspector';
 import { mediaOfFiles } from '@/core/detection/video-files';
 import { parseDownloadRequests, TaskService } from '@/core/download/task-service';
 import { TaskStore } from '@/core/download/task-store';
-import type { DetectedStream } from '@/core/models/detected-stream';
+import type { DetectedStream, TrackFile } from '@/core/models/detected-stream';
 import type { DownloadRequest } from '@/core/models/download-task';
 import { ManifestFetcher, type FetchFunction } from '@/core/network/manifest-fetcher';
 import { DashAdapter } from '@/core/protocols/dash/dash-adapter';
@@ -378,6 +378,32 @@ describe('TaskService.start', () => {
     expect(failures(again)).toEqual([{ streamId: 'mp4', message: 'This video is already in the queue with the same quality and audio.' }]);
     const wrong = await service.start([request('webm', { variantId: 'video-0' })]);
     expect(failures(wrong)[0]?.message).toMatch(/no longer offered/);
+  });
+
+  it('refuses a file that is already in the queue under another of its links (1.6.2)', async () => {
+    const { service, streams, store } = await setup();
+    const file = (url: string, print?: string): DetectedStream => ({
+      ...baseStream('v', url),
+      protocol: 'progressive',
+      progressive: { container: 'mp4', ...(print !== undefined ? { print } : {}) },
+      media: { variants: [{ id: 'file', audioOnly: false, audioTrackIds: [] }], audioTracks: [] },
+    });
+    streams.set('v', file('https://edge.example.com/t1/7.mp4', '9-a'));
+    await service.start([request('v', { variantId: 'file' })]);
+    expect((await store.list())[0]?.progressive).toMatchObject({ print: '9-a' });
+    streams.set('v', file('https://site.example/play/7.mp4', '9-a'));
+    expect(failures(await service.start([request('v', { variantId: 'file' })]))[0]?.message).toMatch(/already in the queue/);
+    // Or as one of several qualities by now.
+    const listed: TrackFile = { key: 'https://site.example/v/7.mp4', url: 'https://site.example/v/7.mp4', frameId: 0, requestContext: {}, requestedAt: 1, firstSeen: 1, lastSeen: 1, info: { container: 'mp4', bytes: 9, durationSec: 30, width: 1280, height: 720, tracks: { video: 'avc1', audio: 'mp4a' }, print: '9-a' } };
+    const small: TrackFile = { ...listed, key: 'https://site.example/v/6.mp4', url: 'https://site.example/v/6.mp4', info: { ...listed.info, width: 640, height: 360, print: '6-a' } };
+    const media = mediaOfFiles([small, listed]);
+    streams.set('v', { ...file(listed.url, '9-a'), files: [small, listed], media });
+    const better = media.variants.find(({ height }) => height === 720)!;
+    expect(failures(await service.start([request('v', { variantId: better.id })]))[0]?.message).toMatch(/already in the queue/);
+    for (const other of [file('https://site.example/play/8.mp4', '9-b'), file('https://site.example/play/9.mp4')]) {
+      streams.set('v', other);
+      expect((await service.start([request('v', { variantId: 'file' })])).created).toHaveLength(1);
+    }
   });
 
   it('has the engine fetch a file whose server refuses Chrome, when the page context is known (1.6.0)', async () => {

@@ -154,7 +154,7 @@ export function withVariant(
 
 /**
  * Rows that became part of another one while the popup is open (1.6.1): the page's data may say that
- * two rows are one video. Which row each of `ids` is now, for those that are no row any more.
+ * two rows are one video, or two links turn out to be one file (1.6.2). Which row each of `ids` is now, for those that are no row any more.
  */
 export function movedRows(streams: readonly DetectedStream[], ids: Iterable<string>): Map<string, string> {
   const known = new Set(streams.map((stream) => stream.id));
@@ -162,7 +162,7 @@ export function movedRows(streams: readonly DetectedStream[], ids: Iterable<stri
   const moved = new Map<string, string>();
   if (gone.size === 0) return moved;
   for (const stream of streams) {
-    if (!stream.files) continue;
+    if (stream.protocol !== 'progressive') continue;
     for (const key of stream.childKeys ?? []) if (gone.has(streamIdFor(key))) moved.set(streamIdFor(key), stream.id);
   }
   return moved;
@@ -171,8 +171,11 @@ export function movedRows(streams: readonly DetectedStream[], ids: Iterable<stri
 /** What the user picked for a row that is now part of this one: its quality has another id here. */
 export function choiceOfMovedRow(stream: DetectedStream, formerId: string, choice: StreamChoice): StreamChoice {
   const files = stream.files ?? [];
-  const own = choice.variantId === PROGRESSIVE_VARIANT_ID ? files.find((file) => streamIdFor(file.key) === formerId) : undefined;
-  return own ? { ...choice, variantId: variantIdOf(files, own) } : choice;
+  const own = choice.variantId === PROGRESSIVE_VARIANT_ID ? files.find((file) => [file.key, ...(file.otherKeys ?? [])].some((key) => streamIdFor(key) === formerId)) : undefined;
+  const variantId = own ? variantIdOf(files, own) : choice.variantId;
+  // Subtitles only the other row's element had are not offered here.
+  const offered = offeredSubtitles(stream, stream.media?.variants.find((variant) => variant.id === variantId)).map((track) => track.id);
+  return { ...choice, variantId, subtitleTrackIds: choice.subtitleTrackIds.filter((id) => offered.includes(id)) };
 }
 
 /** A quality picked before a better file was found for it stays picked, under the id it is listed with now (1.6.1). */

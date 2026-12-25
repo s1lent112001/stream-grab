@@ -394,6 +394,13 @@ async function inspectOnce(
         head = { ...(durationSec !== undefined ? { durationSec } : {}), ...(width !== undefined && height !== undefined ? { width, height } : {}) };
       }
       Object.assign(info, head);
+      // Not from less than a server should have sent (1.6.2): two files may begin alike.
+      if (info.bytes !== undefined && prefix.byteLength >= Math.min(FILE_SNIFF_BYTES, info.bytes)) {
+        // Everything is read: a header rule is not held for the hash.
+        await release().catch(() => undefined);
+        release = () => Promise.resolve();
+        info.print = await filePrint(prefix, info.bytes);
+      }
       return answered({ kind: 'progressive', info, finalUrl });
     }
     const head = await readWholeHead(prefix, sniff.container, bytes, readPart);

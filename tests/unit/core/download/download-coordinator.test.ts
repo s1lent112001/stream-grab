@@ -19,6 +19,7 @@ import { isFile } from '@/core/detection/video-files';
 import type { DetectedStream, RequestContext } from '@/core/models/detected-stream';
 import type { DownloadTask, EngineTaskSpec, EngineWork, MediaProgress, MediaTaskSpec, TaskProgress } from '@/core/models/download-task';
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings/settings';
+import { dedupeKey } from '@/shared/utils/url';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
 import { MemoryOutputFiles } from '@tests/fakes/output-files';
 import { FakeFiles, FakeNotifier } from '@tests/fakes/fake-files';
@@ -694,6 +695,7 @@ describe('DownloadCoordinator', () => {
       id: 's1',
       tabId: 3,
       url: 'https://cdn.example.com/master.m3u8?token=fresh',
+      dedupeKey: 'https://cdn.example.com/master.m3u8',
       requestContext: { referer: 'https://site.example/again' },
     } as DetectedStream;
     const { coordinator, store } = await setup([{ task: makeTask('t') }, { task: makeTask('other', { source: { ...makeTask('x').source, streamId: 'zzz' } }) }], {
@@ -757,6 +759,7 @@ describe('DownloadCoordinator', () => {
         id: 's1',
         tabId: 3,
         url: 'https://cdn.example.com/master.m3u8?token=fresh',
+        dedupeKey: dedupeKey(overrides.url ?? 'https://cdn.example.com/master.m3u8'),
         requestContext: { referer: 'https://site.example/watch' },
         lastSeen: 1,
         ...overrides,
@@ -888,6 +891,19 @@ describe('DownloadCoordinator', () => {
         context: { referer: 'https://site.example/watch' },
       });
       expect((await store.list())[0]?.source.tabId).toBe(14);
+    });
+
+    it('goes on with a file whose row became part of another (1.6.2): by its link, or by its print once the links are new', async () => {
+      const [own, listed, fresh] = ['https://site.example/play/7.mp4', 'https://edge.example/t1/7.mp4', 'https://edge.example/t9/7.mp4'];
+      const file = (id: string, url: string, childKeys?: string[]) =>
+        stream({ id, url, dedupeKey: url, protocol: 'progressive', progressive: { container: 'mp4', print: '9-a' }, ...(childKeys ? { childKeys } : {}) });
+      const task = (manifestUrl: string, print?: string) =>
+        makeTask('t', { status: 'downloading', source: { ...makeTask('x').source, protocol: 'progressive', manifestUrl }, progressive: { container: 'mp4', fetch: 'extension', ...(print ? { print } : {}) } });
+      const freshUrl = async (made: DownloadTask, row: DetectedStream) => (await (await setup([{ task: made }], { streams: [row] })).coordinator.freshSource('t'))?.manifestUrl;
+      expect(await freshUrl(task(own), file('s1', listed, [own]))).toBe(listed);
+      expect(await freshUrl(task(listed, '9-a'), file('s1', fresh))).toBe(fresh);
+      expect(await freshUrl(task(listed, '9-b'), file('s1', fresh))).toBeUndefined();
+      expect(await freshUrl(task(listed), file('s1', fresh))).toBeUndefined();
     });
 
     it('deletes data no task needs: removed, cancelled and completed tasks', async () => {

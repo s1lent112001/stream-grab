@@ -13,6 +13,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   of a quality was still being checked. The best quality is now the default from the moment it is listed,
   and the download waits for the check, 10 seconds at most. When no sound is found, nothing is saved until
   Download is pressed again, with the "no sound" warning in view.
+- **A player's advertisement was listed**, often twice, the second time under the title of the page's own video. Google's
+  ad files are now hidden as likely ads whatever their length.
+- **A video whose link is signed anew on every request** was listed twice, once for the player's link and once for the
+  page's. It is now one row, recognised by the size and the first bytes of the file, and removing it keeps
+  both links away.
 
 ## [1.6.1] - 2026-12-25
 

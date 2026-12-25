@@ -1146,6 +1146,21 @@ pump: one slot ─▶ chrome.downloads.download(url, baseName.mp4|.webm) ── 
   redirects folds its target under it (`childKeys`), whichever is seen first. A ready file is
   listed with one variant, `file` ("Single quality"), so the Detected tab's selection works
   unchanged; an element's own title wins over frame-level titles even when its request came first.
+- **One file under two links** (1.6.2). A link may be signed anew on every request: the check then ends
+  at another address than the player did, and the address says nothing. So the file has a print
+  (`ProgressiveInfo.print`: its size and a hash of the first 64 KiB, which the check reads anyway), and rows of a
+  tab with one print become one (`#foldSameFile`). Without a size, or when the server sent less than was asked for,
+  there is no print and nothing is folded. The older row keeps its id and place; the other's links go to its
+  `childKeys`. Its title is the best known: an element's, a post's, a guess, the page's; `<track>`s stay. What
+  follows from that:
+  - `url` may be another link than `dedupeKey` names. It is the one that redirected when it was checked
+    (`redirects`: it outlives the addresses it leads to), else the one the player asked for last.
+  - A row that has `files` takes the link instead, whichever is older, and the page's data may go on from a
+    folded row.
+  - The row is found by the id of a folded one too (`#rowOf`), and a download finds its video by any of the links or by
+    the print (`isVideoOf`), which its task keeps. The popup follows ticked, opened and failed rows (`movedRows`).
+  - Removing a row also dismisses its links and its print, so a new address does not bring it back. Until that address
+    is checked, it is listed as being inspected.
 - **Tasks** (`task-service.ts`, `download-task.ts`). `source.protocol` is `progressive` and
   `progressive = { container, fetch, bytes?, resumeId? }`; the default name is the title without
   a quality. The output format setting does not apply: the file keeps its container. Duplicate
@@ -2885,8 +2900,8 @@ Text made in the service worker or the engine and shown later in the popup (a ta
   resumption is Chrome's decision (server ranges and validators). Files show no resolution or
   codecs (no FFmpeg analysis). Audio-only files and Matroska/MOV are not
   listed (files fetched by script: see "Files loaded by script"); each candidate costs one 64 KiB request, so single-use links fail inspection; a server
-  sending a decoy of exactly the detected size is not noticed; two links redirecting to the same
-  file are listed twice.
+  sending a decoy of exactly the detected size is not noticed; two links to the same file are listed
+  twice when the server does not say its size.
 
 - Merging is stream copy only: no re-encoding, so a forced MP4 of codecs MP4 cannot hold fails
   (after the download, keeping the data; since 0.6.0 the Queue offers

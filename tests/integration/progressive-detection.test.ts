@@ -224,6 +224,7 @@ describe('progressive detection on the fixture site', () => {
       durationSec: 2.008,
       width: 160,
       height: 90,
+      print: expect.stringMatching(new RegExp(`^${files.webm.length}-`)) as string,
     });
     expect(mp4?.progressive).toMatchObject({ durationSec: 2, width: 160, height: 90 });
     expect(protectedMp4?.progressive).toMatchObject({ bytes: files.mp4.length });

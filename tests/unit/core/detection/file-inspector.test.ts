@@ -194,8 +194,10 @@ describe('inspectProgressiveFile', () => {
         durationSec: 2,
         width: 160,
         height: 90,
+        print: expect.stringMatching(new RegExp(`^${big.length}-[0-9a-f]{24}$`)) as string,
       },
     });
+    expect(server.requests).toHaveLength(1);
     expect(new Headers(server.requests[0]?.init.headers).get('range')).toBe(`bytes=0-${FILE_SNIFF_BYTES - 1}`);
     expect(server.requests[0]?.init).toMatchObject({ credentials: 'include', redirect: 'follow' });
     expect(acquireContext).toHaveBeenCalledWith(URL_MP4, context, expect.any(AbortSignal));
@@ -360,6 +362,38 @@ describe('inspectProgressiveFile', () => {
     });
     expect(segment.fetch).toHaveBeenCalledOnce();
     expect(acquireContext).not.toHaveBeenCalled();
+  });
+});
+
+describe('the print of a media element’s file (1.6.2)', () => {
+  const printOf = async (file: Served, inspect = inspectProgressiveFile) => {
+    const server = serve(file);
+    const outcome = await inspect({ fetch: server.fetch }, URL_MP4, {});
+    expect(server.requests).toHaveLength(1);
+    return outcome.kind === 'progressive' ? outcome.info.print : 'no file';
+  };
+
+  it('is the one the same file has when a player loads it by script, with or without ranges', async () => {
+    const body = padded(files.mp4FastStart, 200_000);
+    const known = await printOf({ body, ranges: true });
+    expect(known).toMatch(/^200000-[0-9a-f]{24}$/);
+    expect(await printOf({ body, ranges: false })).toBe(known);
+    expect(await printOf({ body, ranges: true }, inspectScriptFile)).toBe(known);
+    expect(await printOf({ body: files.mp4FastStart, ranges: true })).toMatch(new RegExp(`^${files.mp4FastStart.length}-`));
+  });
+
+  it('differs for another size and for other bytes; absent without a size, or when the server sent less than asked for', async () => {
+    const body = padded(files.mp4FastStart, 200_000);
+    const known = await printOf({ body, ranges: true });
+    const edited = body.slice();
+    edited[60_000] = 1;
+    expect(await printOf({ body: edited, ranges: true })).not.toBe(known);
+    expect(await printOf({ body: padded(files.mp4FastStart, 200_001), ranges: true })).not.toBe(known);
+    expect(await printOf({ body, ranges: true, unknownTotal: true })).toBeUndefined();
+    const short = new Response(body.slice(0, 30_000), { status: 206, headers: { 'content-range': `bytes 0-29999/${body.length}`, 'content-type': 'video/mp4' } });
+    const outcome = await inspectProgressiveFile({ fetch: () => Promise.resolve(short) }, URL_MP4, {});
+    expect(outcome).toMatchObject({ kind: 'progressive', info: { bytes: body.length } });
+    expect(outcome).not.toHaveProperty('info.print');
   });
 });
 

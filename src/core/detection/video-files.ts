@@ -1,4 +1,4 @@
-import { PROGRESSIVE_VARIANT_ID, type MediaSummary, type TrackFile, type VariantSummary } from '@/core/models/detected-stream';
+import { PROGRESSIVE_VARIANT_ID, type DetectedStream, type MediaSummary, type TrackFile, type VariantSummary } from '@/core/models/detected-stream';
 import { shorterSide } from '@/core/download/labels';
 import { codecFamily } from '@/core/protocols/codecs';
 import { stableHash } from '@/shared/utils/hash';
@@ -101,6 +101,16 @@ export function isFile(file: TrackFile, ref: FileRef): boolean {
   const { print } = file.info;
   if (ref.print !== undefined && print === ref.print) return true;
   return isLinkOf(file, ref.key) && (file.named === undefined || ref.print === undefined || print === undefined);
+}
+
+/** Whether `key` (a `dedupeKey`) is a link to the video of this row: a file has several (1.6.2). */
+export const isLinkOfRow = (row: Pick<DetectedStream, 'protocol' | 'dedupeKey' | 'childKeys'>, key: string): boolean =>
+  row.dedupeKey === key || (row.protocol === 'progressive' && row.childKeys?.includes(key) === true);
+
+/** Whether a download's file is the video of this row, or one of its files. */
+export function isVideoOf(row: DetectedStream, ref: FileRef): boolean {
+  if (row.files) return row.files.some((file) => isFile(file, ref));
+  return isLinkOfRow(row, ref.key) || (ref.print !== undefined && row.progressive?.print === ref.print);
 }
 
 const bitsPerSecond = (file: TrackFile): number | undefined =>
