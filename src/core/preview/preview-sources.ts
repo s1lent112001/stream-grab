@@ -1,4 +1,4 @@
-import { lengthOf, loadedByScript, maybeSameVideo, mayPlay, playsAnother, sizesKnown, type PlayedVideo } from '@/core/detection/player-match';
+import { isNearSize, lengthOf, loadedByScript, maybeSameVideo, mayPlay, playsAnother, sizesKnown, type PlayedVideo } from '@/core/detection/player-match';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { FrameMetadata, VideoElementInfo } from '@/shared/types/page-metadata';
 import { cleanText } from '@/shared/types/page-metadata';
@@ -110,12 +110,15 @@ export function playingVideo(stream: PreviewStream, frame: FrameMetadata | null,
   // An MSE player has no http src; an element playing another file or manifest (an ad) is never taken.
   const players = frame.videos.flatMap((video, at) => (playsNoUrl(video) ? [{ index: at, video, played: playedOf(video) }] : []));
   const fitting = players.filter(({ played }) => played !== undefined && fits(stream, played));
-  const player = fitting.length === 1 ? fitting[0] : undefined;
-  if (player?.played) {
+  // One of the very same size wins over one of nearly that size (1.6.1).
+  const exact = fitting.filter(({ played }) => played !== undefined && !isNearSize(stream, played));
+  const [player, ...more] = exact.length > 0 ? exact : fitting;
+  const isRival = (other: PreviewStream, played: PlayedVideo): boolean => fits(other, played) && (isNearSize(stream, played) || !isNearSize(other, played));
+  if (player?.played && more.length === 0) {
     const { played } = player;
     // Without a picture size to agree on, a video whose length is not known yet could be the one, too.
     const sized = sizesKnown(stream, played);
-    if (!rivals.some((other) => fits(other, played) || (!sized && lengthOf(other) === undefined && mayPlay(other, played)))) return player;
+    if (!rivals.some((other) => isRival(other, played) || (!sized && lengthOf(other) === undefined && mayPlay(other, played)))) return player;
   }
 
   const only = frame.videos.length === 1 ? players[0] : undefined;
@@ -131,7 +134,7 @@ export function playingVideo(stream: PreviewStream, frame: FrameMetadata | null,
   const unread = rivals.some((other) => lengthOf(other) === undefined && mayPlay(other, played));
   if ((loadedByScript(stream) || others.length > 0 || unread) && playsAnother(stream, played)) return undefined;
   // One video listed twice, or as a stream and as a file: both are what plays.
-  return rivals.some((other) => fits(other, played) && !maybeSameVideo(other, stream)) ? undefined : likely;
+  return rivals.some((other) => isRival(other, played) && !maybeSameVideo(other, stream)) ? undefined : likely;
 }
 
 /** The listed streams of a frame that its `<video>` at `index` may be said to play: several when one video is listed twice. */
@@ -146,6 +149,12 @@ export function playedStreams<T extends PreviewStream>(frameId: number, frame: F
 export function fitsElement(stream: PreviewStream, video: VideoElementInfo): boolean {
   const played = playedOf(video);
   return played !== undefined && fits(stream, played);
+}
+
+/** `fitsElement`, and not only by a nearly equal picture size (1.6.1). */
+export function fitsElementExactly(stream: PreviewStream, video: VideoElementInfo): boolean {
+  const played = playedOf(video);
+  return played !== undefined && fits(stream, played) && !isNearSize(stream, played);
 }
 
 /** Protected by DRM: the player's canvas shows black, and no frame can be made. */

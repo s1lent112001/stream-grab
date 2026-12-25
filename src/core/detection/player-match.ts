@@ -19,6 +19,12 @@ export interface PlayedVideo {
 export const PLAYER_LENGTH_SEC = 0.25;
 
 /**
+ * How much the picture's sides may differ (share): a file's header and its player round them each in
+ * their own way (measured: 850 x 478 and 852 x 479). Less than between two qualities of one video.
+ */
+const SAME_SIDE_SHARE = 0.005;
+
+/**
  * A manifest's length and its player's differ more when the player counts what it buffered: below this
  * (seconds, or share of the length) an HLS or DASH stream is not ruled out.
  */
@@ -43,12 +49,18 @@ export function mayPlay(stream: MatchedStream, played: PlayedVideo): boolean {
   return stream.protocol !== 'progressive' || loadedByScript(stream);
 }
 
+/** Seconds between the player's length and the stream's, or its picture file's: a sound file is often a little longer (measured: up to 0.23), and players go by the picture. */
+function lengthDifference(stream: Pick<DetectedStream, 'media' | 'progressive'>, played: PlayedVideo): number | undefined {
+  const lengths = [stream.media?.durationSec, stream.progressive?.durationSec].filter((length) => length !== undefined);
+  return lengths.length === 0 ? undefined : Math.min(...lengths.map((length) => Math.abs(length - played.durationSec)));
+}
+
 /** Whether the player's length says that it plays another video than the stream. */
 export function playsAnother(stream: MatchedStream, played: PlayedVideo): boolean {
   const durationSec = lengthOf(stream);
   if (durationSec === undefined) return false;
   const allowed = loadedByScript(stream) ? PLAYER_LENGTH_SEC : Math.max(OTHER_VIDEO_SEC, durationSec * OTHER_VIDEO_SHARE);
-  return Math.abs(durationSec - played.durationSec) > allowed;
+  return (lengthDifference(stream, played) ?? 0) > allowed;
 }
 
 /**
@@ -66,15 +78,20 @@ export function sizesKnown(stream: Pick<DetectedStream, 'media' | 'progressive'>
   return played.width !== undefined && played.height !== undefined && pictureSizes(stream).length > 0;
 }
 
+/** The sizes fit only by `SAME_SIDE_SHARE`: a stream or a player of the very same size is the likelier one. */
+export function isNearSize(stream: Pick<DetectedStream, 'media' | 'progressive'>, played: PlayedVideo): boolean {
+  return sizesKnown(stream, played) && !pictureSizes(stream).some((size) => size.width === played.width && size.height === played.height);
+}
+
+const sameSide = (a = 0, b = 0): boolean => Math.abs(a - b) <= Math.max(a, b) * SAME_SIDE_SHARE;
+
 const pictureSizes = (stream: Pick<DetectedStream, 'media' | 'progressive'>) =>
   [...(stream.media?.variants ?? []), ...(stream.progressive ? [stream.progressive] : [])].filter((size) => size.width !== undefined && size.height !== undefined);
 
 /** Seconds between the player's length and the stream's; undefined when the player cannot be playing it. */
 export function lengthApart(stream: Pick<DetectedStream, 'media' | 'progressive'>, played: PlayedVideo): number | undefined {
-  const durationSec = lengthOf(stream);
-  if (durationSec === undefined) return undefined;
-  const apart = Math.abs(durationSec - played.durationSec);
-  if (apart > PLAYER_LENGTH_SEC) return undefined;
+  const apart = lengthDifference(stream, played);
+  if (apart === undefined || apart > PLAYER_LENGTH_SEC) return undefined;
   // Any of its qualities: the player may show another than the best one.
-  return sizesKnown(stream, played) && !pictureSizes(stream).some((size) => size.width === played.width && size.height === played.height) ? undefined : apart;
+  return sizesKnown(stream, played) && !pictureSizes(stream).some((size) => sameSide(size.width, played.width) && sameSide(size.height, played.height)) ? undefined : apart;
 }

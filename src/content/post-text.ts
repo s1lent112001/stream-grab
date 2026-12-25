@@ -211,7 +211,7 @@ function captionAfter(doc: Document, win: Window, scope: Element, author: Author
     .reduce<Author | undefined>((first, other) => (first && precedes(first.element, other.element) ? first : other), undefined);
   let caption: string | undefined;
   let line: Node[] = [];
-  for (const text of texts) {
+  for (const [at, text] of texts.entries()) {
     const parent = text.parentElement;
     if (!parent || !precedes(author.element, text) || line.some((node) => node.contains(text))) continue;
     if (next && !precedes(text, next.element)) break;
@@ -219,12 +219,41 @@ function captionAfter(doc: Document, win: Window, scope: Element, author: Author
     const link = parent.closest('a[href]');
     if (link && isMixedUp(doc, link)) continue;
     line = lineOf(win, text);
+    if (link && isInCard(doc, link, line)) continue;
+    // "Was live 5 hours ago", "3 h": beside the name of a post, with a "·" between them.
+    if (author.by === 'heading' && isBeforeDot(texts, at, line)) continue;
     const read = cleanText(readText(line, own));
     if (read === undefined || isLabel(read) || !isShown(parent)) continue;
     if (parent.closest('[role="button"]') && !/[\s#]/.test(read) && read.length <= MAX_LABEL_LENGTH) continue;
     if (caption === undefined || widthOf(read) >= widthOf(caption) * MUCH_LONGER) caption = read;
   }
   return caption;
+}
+
+/** One of several lines inside a link to another site, not one that is such a link itself: an advertisement or a page the post shows as a card. */
+function isInCard(doc: Document, link: Element, line: readonly Node[]): boolean {
+  if (!line.every((node) => node !== link && link.contains(node)) || line.map((node) => node.textContent ?? '').join('').replace(/\s+/g, ' ').trim() === textOf(link)) return false;
+  try {
+    const url = new URL(link.getAttribute('href') ?? '', doc.baseURI);
+    return /^https?:$/.test(url.protocol) && url.host !== new URL(doc.baseURI).host;
+  } catch {
+    return false;
+  }
+}
+
+function boxOf(text: Text): DOMRect {
+  const range = text.ownerDocument.createRange();
+  range.selectNodeContents(text);
+  return range.getBoundingClientRect();
+}
+
+/** The next text is a "·" alone, beside the line: not one below it, as between the lines of a caption or under a post. */
+function isBeforeDot(texts: readonly Text[], at: number, line: readonly Node[]): boolean {
+  const next = texts.slice(at + 1).find((text) => !line.some((node) => node.contains(text)));
+  if (!next || !/^\s*[·•∙⋅]\s*$/.test(next.data)) return false;
+  // Of the texts: an element may hold the whole post.
+  const [here, there] = [boxOf(texts[at]!), boxOf(next)];
+  return here.top < there.bottom && there.top < here.bottom;
 }
 
 /** One long word of Latin letters with digits in three places or more: no caption, and no word of one. Not a tag, a file name, a short link. */

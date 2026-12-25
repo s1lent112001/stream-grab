@@ -1285,7 +1285,9 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
 - **Which player plays which video** (`playingVideo` in `preview-sources.ts`, for posters, player frames
   and frames taken as a video plays). After an element that points at the stream: the one MSE player
   whose length is within 0.25 s of the stream's and that shows one of its picture sizes, when no other
-  video of the tab, also a hidden one, fits that player (`player-match.ts`). When the sizes cannot be
+  video of the tab, also a hidden one, fits that player (`player-match.ts`). The sides may differ by 0.5%
+  (1.6.1: a file's header said 850 x 478, its player 852 x 479; one of the very same size wins), and the length may be the picture file's, whose sound is
+  often a little longer. When the sizes cannot be
   compared, a stream whose length is not known yet counts as a rival. A file loaded by script is not
   matched by length while others are being checked (`TabVideos.checking`): a frame taken as a video
   plays is held until they are known, and the popup waits 2 s at most, then makes the picture from the
@@ -1329,6 +1331,10 @@ of caption at most). The file name follows from the title as always.
   The caption is the first line of text after that name which is no number, date, control or one-word
   label (a line three times as long that follows wins: "Replying to …"), up to the next name that stands on a line of its own (a comment, another
   post). A name inside a sentence is a mention, never the author.
+  Nor is the caption one of several lines inside a link to another host (`isInCard`, 1.6.1): the card of an advertisement,
+  longer than a caption that is folded; a line that is such a link itself counts. Where the name is a heading, what a "·" of
+  its own follows on the same row stands beside the name ("Was live 5 hours ago") and is left out as well. Limits: a card
+  of one line, or one that leads to a page of the site, is read like any text.
 - **Text beside the list.** Outside the video's own item of a list (`isListItem`, or another `<video>` in the
   same element), the text counts only for the video being watched, once it has played, and when it names one author.
   Measured: platform A shows the names of the current post in a panel of its own, and loads the next

@@ -4,7 +4,7 @@ import { pickWatched } from '@/core/detection/watched-video';
 import type { DetectedStream } from '@/core/models/detected-stream';
 import type { FrameMetadata, VideoElementInfo } from '@/shared/types/page-metadata';
 import { namedByPost, postNames, type StreamName } from './post-names';
-import { fitsElement, playedStreams, type TabVideos } from './preview-sources';
+import { fitsElement, fitsElementExactly, playedStreams, type TabVideos } from './preview-sources';
 
 /**
  * The listed video of a tab being watched (1.6.0): the popup puts it first. The page says which
@@ -31,12 +31,12 @@ type Player = VideoElementInfo & { frameId: number };
  * For the order only: a picture is kept, and is made from the file instead.
  */
 function sameLength(watched: Player, players: readonly Player[], { listed, hidden = [] }: TabVideos<DetectedStream>): DetectedStream | undefined {
-  const fitting = (streams: readonly DetectedStream[]) => streams.filter((stream) => stream.frameId === watched.frameId && fitsElement(stream, watched));
+  const fitting = (streams: readonly DetectedStream[]) => streams.filter((stream) => stream.frameId === watched.frameId && fitsElementExactly(stream, watched));
   const [first, ...others] = fitting(listed);
   if (!first || watched.src !== undefined) return undefined;
   const lengths = [...others, ...fitting(hidden)].map((stream) => Math.abs((lengthOf(stream) ?? 0) - (lengthOf(first) ?? 0)));
   // Another player it fits as well may be the one that shows it.
-  const alone = players.every((player) => player === watched || player.frameId !== watched.frameId || !fitsElement(first, player));
+  const alone = players.every((player) => player === watched || player.frameId !== watched.frameId || !fitsElementExactly(first, player));
   return alone && lengths.every((apart) => apart <= SAME_LENGTH_SEC) ? first : undefined;
 }
 

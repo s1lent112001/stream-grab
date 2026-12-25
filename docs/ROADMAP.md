@@ -1111,7 +1111,10 @@ read the page's data. D is HLS and has all its qualities already.
        junk are not looked at. The one-hour video of the report could not be opened signed out (A's search answered with an error): for Phase 4.
    - **Names in a home feed** (reported on E 2026-12-25, **fixed the same day**, to be confirmed by the owner there). Videos of a feed that mixes
      pictures, texts and videos kept the page's title: two parts of a post look like a list, and most posts beside have no video
-     (ARCHITECTURE "Names"). Open: the same video opened from the feed in E's full-screen player.
+     (ARCHITECTURE "Names"). Two more reports of the same day, **fixed**, to be confirmed there: the video being watched
+     was neither put first nor named when its player rounds the picture size differently from the file, and a post with an
+     advertisement got the advertisement's text as its caption. Open: the same video opened from the feed in E's
+     full-screen player; its page has the name in a heading beside the player, and the rules find it there once the next video is loaded.
 4. **Regression and release.** Other bugs found while testing any phase are fixed in this version; a large one is discussed first. Unit and fixture tests for each shape of data (lists, separate sound
    list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
    without React; check, e2e on the newest Chrome and Chrome 116. By hand: A, B and C signed out, E by the owner,

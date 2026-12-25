@@ -95,6 +95,18 @@ describe('playingVideo by length and picture size (1.6.0)', () => {
     expect(at(one, [player(31)], [one])).toBeUndefined();
   });
 
+  it('takes a player of nearly the size, unless another video or player has the very same (1.6.1)', () => {
+    const [near, same] = [clip('near', 15, [718, 1276]), clip('same', 15.1, [720, 1280])];
+    expect(at(near, [player(15), player(48)], [near, three])).toBe(0);
+    const both = [player(15, { width: 718, height: 1276 }), player(15.1)];
+    expect([near, same].map((stream) => at(stream, both, [near, same]))).toEqual([0, 1]);
+    // Only the player of one of them is there.
+    expect([near, same].map((stream) => at(stream, [player(15.1), player(48)], [near, same]))).toEqual([undefined, 0]);
+    // Two that are nearly alike.
+    const other = clip('other', 15.05, [722, 1282]);
+    expect([near, other].map((stream) => at(stream, [player(15), player(48)], [near, other]))).toEqual([undefined, undefined]);
+  });
+
   it('is not sure when two videos, or two players, have the length', () => {
     const twin = clip('twin', 31.2);
     expect(at(two, [player(31.1), player(48.2)], [...listed, twin])).toBeUndefined();

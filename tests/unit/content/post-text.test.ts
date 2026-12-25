@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { describePost } from '@/content/post-text';
 
 /** What the feeds measured on 2026-12-23 look like, reduced to what the rules read. */
@@ -260,6 +260,57 @@ describe('describePost (1.6.0)', () => {
       document.body.innerHTML = `<main><ul><li><a href="/@ann">ann</a><p><a href="${href}">A cat that opens every door</a></p>${VIDEO}</li><li>x</li></ul></main>`;
       expect(post()?.caption).toBe('A cat that opens every door');
     }
+  });
+
+  describe('an advertisement in the post (1.6.1, reported)', () => {
+    const AD = 'Buy the new pan set today with free delivery all over the country and a second one for half the price until Sunday';
+    const card = (text = AD) => `<a href="https://out.example/l?u=1"><div><div>${text}</div><div>shop.example</div></div></a>`;
+    /** Where the lines stand, which happy-dom does not know: `data-y` is the top of a line 16 px high. */
+    beforeEach(() => {
+      vi.spyOn(Range.prototype, 'getBoundingClientRect').mockImplementation(function (this: Range) {
+        const parent = this.startContainer.parentElement;
+        return new DOMRect(0, Number(parent?.getAttribute('data-y') ?? -1000), 100, 16);
+      });
+    });
+    const header = '<div><div data-y="20">Was live here for five hours</div><div data-y="20">·</div><div role="button" data-y="20">Someone else</div><div data-y="20">·</div><div aria-hidden="true">Shared with everybody</div><div data-y="20">·</div><svg><title>Everybody</title></svg></div>';
+    const named = (text: string, inside: string) => {
+      document.body.innerHTML = home(unit(1, 'Ann Lee', text, inside), unit(2, 'Bob Ray', 'Pictures of the holiday', '<img>'));
+      return post(0, true);
+    };
+
+    it('takes no text of its card for the caption, however long, over or under the video', () => {
+      expect(named('Cooking a fish soup', VIDEO + card())).toEqual({ author: 'Ann Lee', caption: 'Cooking a fish soup' });
+      expect(named('Cooking a fish soup', card() + VIDEO)).toEqual({ author: 'Ann Lee', caption: 'Cooking a fish soup' });
+      expect(named(`${header}<div>Cooking a fish soup</div>`, VIDEO + card())).toEqual({ author: 'Ann Lee', caption: 'Cooking a fish soup' });
+    });
+
+    it('takes neither the card nor what stands beside the name when there is no caption', () => {
+      document.body.innerHTML = home(unit(1, 'Ann Lee', header, VIDEO + card()), unit(2, 'Bob Ray', 'Pictures', '<img>')).replaceAll('A link out of the site under the video', '');
+      expect(post(0, true)).toEqual({ author: 'Ann Lee' });
+    });
+
+    it('keeps a caption that is such a link itself or has one, and a card of the site', () => {
+      expect(named('<a href="https://out.example/l?u=1">Read how the soup is made</a>', VIDEO)?.caption).toBe('Read how the soup is made');
+      expect(named('<a style="display:block" href="https://out.example/l?u=1">Read how the soup is made</a>', VIDEO)?.caption).toBe('Read how the soup is made');
+      expect(named('<a style="display:block" href="https://out.example/l?u=1">Read <b style="display:inline">how</b> the soup is made</a>', VIDEO)?.caption).toBe('Read how the soup is made');
+      expect(named('See <a href="https://out.example/l?u=1">how the soup is made</a> at home', VIDEO)?.caption).toBe('See how the soup is made at home');
+      expect(named('<a href="/watch/1"><div>Cooking a fish soup</div></a>', VIDEO)?.caption).toBe('Cooking a fish soup');
+    });
+
+    it('keeps a caption with a dot somewhere below it', () => {
+      const lines = '<div data-y="40">Cooking a fish soup</div><div data-y="60">•</div><div data-y="80">•</div><div data-y="100">#soup #fish #dinner</div>';
+      expect(named(lines, VIDEO)?.caption).toBe('Cooking a fish soup');
+      // The lines inside the element that holds the first one.
+      expect(named('<div data-y="40">Cooking a fish soup<div data-y="60">•</div><div data-y="80">#soup #fish #dinner</div></div>', VIDEO)?.caption).toBe('Cooking a fish soup');
+      for (const footer of ['<div data-y="400"><button>Like</button> · <button>Comment</button></div>', '<div data-y="400"><time>3 h</time> · <a href="/x/y/z">12 comments on this</a></div>']) {
+        expect(named('<div data-y="40">Cooking a fish soup</div>', VIDEO + footer)?.caption).toBe('Cooking a fish soup');
+      }
+    });
+
+    it('keeps a caption before a dot where the name is no heading', () => {
+      document.body.innerHTML = `<ul><li><a href="/@ann">ann</a><div data-y="20">A cat that opens every door</div><div data-y="20">·</div><div>3 h</div>${VIDEO}</li><li>x</li></ul>`;
+      expect(post()).toEqual({ author: 'ann', caption: 'A cat that opens every door' });
+    });
   });
 
   it('leaves an item without classes only at a list element', () => {

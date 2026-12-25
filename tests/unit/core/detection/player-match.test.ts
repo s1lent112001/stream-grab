@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lengthApart } from '@/core/detection/player-match';
+import { lengthApart, playsAnother } from '@/core/detection/player-match';
 import type { DetectedStream, VariantSummary } from '@/core/models/detected-stream';
 
 const stream = (durationSec: number | undefined, sizes: [number, number][] = [], extra: Partial<DetectedStream> = {}): DetectedStream => ({
@@ -28,6 +28,22 @@ describe('lengthApart (1.6.0)', () => {
     expect(lengthApart(video, { durationSec: 246.036, width: 576, height: 1024 })).toBeCloseTo(0.136);
     expect(lengthApart(video, { durationSec: 246.2, width: 576, height: 1024 })).toBeUndefined();
     expect(lengthApart(video, { durationSec: 245.9, width: 720, height: 1280 })).toBeUndefined();
+  });
+
+  it('accepts sides a player rounds in its own way, not another quality (1.6.1, reported)', () => {
+    expect(lengthApart(stream(10771.167, [[850, 478]]), { durationSec: 10771.1667, width: 852, height: 479 })).toBeCloseTo(0);
+    for (const [width, height] of [[854, 480], [640, 360], [852, 640]] as const) {
+      expect(lengthApart(stream(60, [[1280, 720]]), { durationSec: 60, width, height })).toBeUndefined();
+    }
+    expect(lengthApart(stream(60, [[716, 1280]]), { durationSec: 60, width: 720, height: 1280 })).toBeUndefined();
+  });
+
+  it('goes by the picture file too when its sound is longer (1.6.1)', () => {
+    const video = stream(60.4, [[1280, 720]], { protocol: 'progressive', progressive: { container: 'mp4', durationSec: 60, width: 1280, height: 720 } });
+    expect(lengthApart(video, { durationSec: 60, width: 1280, height: 720 })).toBe(0);
+    expect(playsAnother(video, { durationSec: 60 })).toBe(false);
+    expect(lengthApart(video, { durationSec: 59.7, width: 1280, height: 720 })).toBeUndefined();
+    expect(playsAnother(video, { durationSec: 59.7 })).toBe(true);
   });
 
   it('goes by the length alone when a size is not known, and never without a length', () => {

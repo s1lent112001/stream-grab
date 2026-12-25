@@ -44,6 +44,29 @@ describe('findWatchedStream (1.6.0)', () => {
     expect(await find([...feed, clip('file', 5, { evidence: ['dom'] })], { 0: [playing(5, { src: 'https://cdn.example/file' }), waiting(31)] })).toBe('file');
   });
 
+  it('knows and names a video whose player rounds the picture size in its own way (1.6.1, reported)', async () => {
+    const file = (id: string, durationSec: number, width: number, height: number) => clip(id, durationSec, { progressive: { container: 'mp4', durationSec: durationSec - 0.2, width, height } });
+    const names: Record<string, string> = {};
+    const listed = [file('short', 95.1, 1280, 720), file('long', 10771.387, 850, 478), file('next', 11435.42, 1280, 720)];
+    const players = [playing(10771.1667, { width: 852, height: 479, post: { author: 'ann' } }), { ...waiting(11435.2333), width: 1280, height: 720, post: { author: 'bob' } }];
+    expect(await find(listed, { 0: players }, names)).toBe('long');
+    expect(names).toEqual({ long: 'ann', next: 'bob' });
+  });
+
+  it('takes the first of several of one length only among those of the very same picture size (1.6.1)', async () => {
+    const file = (id: string, durationSec: number, width: number, height: number) => clip(id, durationSec, { progressive: { container: 'mp4', durationSec, width, height } });
+    const watched = playing(15, { width: 720, height: 1280, post: { author: 'ann' } });
+    const other = { ...waiting(48), width: 720, height: 1280 };
+    const near = [file('near', 15, 718, 1276), file('near-too', 15.005, 722, 1282)];
+    const same = [file('same', 15, 720, 1280), file('same-too', 15, 720, 1280)];
+    const names: Record<string, string> = {};
+    expect(await find(near, { 0: [watched, other] }, names)).toBeUndefined();
+    expect(names).toEqual({});
+    expect(await find([near[0]!, ...same], { 0: [watched, other] }, names)).toBe('same');
+    expect(await find(same, { 0: [watched, { ...waiting(15), width: 718, height: 1276 }] })).toBe('same');
+    expect(names).toEqual({ same: 'ann' });
+  });
+
   it('gives the listed videos the names of their posts', async () => {
     const names: Record<string, string> = {};
     const post = (author: string) => ({ post: { author, caption: 'A caption' } });
