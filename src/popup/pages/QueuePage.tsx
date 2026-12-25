@@ -6,6 +6,7 @@ import { sendToBackground } from '@/shared/messaging/client';
 import { hostnameOf } from '@/shared/utils/url';
 import { Badge, ProtocolBadge } from '../components/Badge';
 import { InfoTip } from '../components/InfoTip';
+import { ListClearedNote } from '../components/ListClearedNote';
 import { BUTTON } from '../components/buttons';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
@@ -32,7 +33,9 @@ import { useLocale } from '../hooks/useLocale';
 import { useNow } from '../hooks/useNow';
 import { taskPreview } from '../previews';
 import { isPlayerRecording, recordingEndNote, recordingLine, recordingNotes, recordingQualityNote } from '../recording';
+import { useSavedFiles } from '../hooks/useSavedFiles';
 import { useSettings } from '../hooks/useSettings';
+import { useShowInFolder } from '../hooks/useShowInFolder';
 import { useStorageEstimate } from '../hooks/useStorageEstimate';
 
 export type Action = 'cancel' | 'stop' | 'retry' | 'mkv' | 'remove' | 'show' | 'dismiss';
@@ -74,15 +77,12 @@ function actionClass(action: Action): string {
   return BUTTON.secondary;
 }
 
-/** Opens the folder of a saved file, with the file selected (no permission beyond "downloads" needed). */
-export function showSavedFile(task: DownloadTask): void {
-  if (task.output.downloadId !== undefined) chrome.downloads.show(task.output.downloadId);
-}
-
-function Actions({ task, onAction }: { task: DownloadTask; onAction: (task: DownloadTask, action: Action) => void }) {
+function Actions({ task, missing, onAction }: { task: DownloadTask; missing: boolean; onAction: (task: DownloadTask, action: Action) => void }) {
+  // A file that is gone cannot be shown.
+  const actions = actionsFor(task).filter((action) => action !== 'show' || !missing);
   return (
     <span className="ml-auto flex shrink-0 gap-1.5">
-      {actionsFor(task).map((action) => (
+      {actions.map((action) => (
         <button
           key={action}
           type="button"
@@ -242,14 +242,21 @@ function ProcessingBody({ task, actions }: { task: DownloadTask; actions: ReactN
  * progress report re-renders only its own row. The one-second clock runs only in a row that is
  * downloading, to show it stalled when no report comes.
  */
-const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; onAction: (task: DownloadTask, action: Action) => void }) {
+interface TaskRowProps {
+  task: DownloadTask;
+  /** A finished task whose saved file is gone (1.6.2). */
+  missing?: boolean;
+  onAction: (task: DownloadTask, action: Action) => void;
+}
+
+const TaskRow = memo(function TaskRow({ task, missing = false, onAction }: TaskRowProps) {
   // Memoised: a switch of language must re-render it too (1.5.0).
   useLocale();
   const phase = taskPhase(task.status);
   const recording = isPlayerRecording(task);
   // Mỗi giây khi đang tải: nhận ra lượt tải đứng yên dù engine không báo gì.
   const now = useNow(1000, phase === 'downloading' && !recording);
-  const actions = <Actions task={task} onAction={onAction} />;
+  const actions = <Actions task={task} missing={missing} onAction={onAction} />;
   const tooltip = t('queueRowTip', task.source.title, outputFileName(task));
   const host = hostnameOf(task.source.pageUrl) || hostnameOf(task.source.manifestUrl);
   const meta = taskMeta(task);
@@ -257,7 +264,9 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
   const stats =
     phase === 'downloading' && progress?.segmentsTotal && !progress.stale ? downloadStats(progress, { now, reportedAt: task.updatedAt }) : undefined;
   // Trạng thái luôn có chữ (màu không bao giờ là tín hiệu duy nhất); đứng yên thì "Stalled".
-  const view: StatusView = stats?.stalled
+  const view: StatusView & { title?: string } = missing
+    ? { label: t('completedFileMissing'), tone: 'warning', title: t('completedFileMissingTip') }
+    : stats?.stalled
     ? { label: t('statStalled'), tone: 'warning' }
     : recording && phase === 'downloading'
       ? { label: task.progress?.recording?.state === 'stopping' ? t('queueStoppingBadge') : t('queueRecordingBadge'), tone: 'progress' }
@@ -282,7 +291,7 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
     <li className="flex gap-2.5 px-4 pt-2.5 pb-3">
       <PosterTile
         host={host}
-        state={phase === 'failed' ? 'failed' : phase === 'completed' ? 'done' : 'play'}
+        state={phase === 'failed' ? 'failed' : phase === 'completed' && !missing ? 'done' : 'play'}
         preview={taskPreview(task)}
       />
       <div className="min-w-0 flex-1">
@@ -294,7 +303,9 @@ const TaskRow = memo(function TaskRow({ task, onAction }: { task: DownloadTask; 
             <ProtocolBadge protocol={task.source.protocol} container={(task.progressive ?? task.files?.video)?.container} />
             {meta && ` · ${meta}`}
           </span>
-          <Badge tone={view.tone}>{view.label}</Badge>
+          <Badge tone={view.tone} title={view.title}>
+            {view.label}
+          </Badge>
         </p>
         {/* Lý do lỗi đứng ngay dưới dòng tên, trước Retry/Remove. */}
         {recording && phase === 'processing' && (recordingEndNote(task) || recordingQualityNote(task)) && (
@@ -370,6 +381,8 @@ const ATTENTION: readonly TaskStatus[] = ['failed', 'cancelled'];
 export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
   const [error, setError] = useState<string | null>(null);
   const { settings, error: settingsError } = useSettings();
+  const exists = useSavedFiles((tasks ?? []).filter((task) => task.status === 'completed' && !task.dismissed));
+  const { cleared, show } = useShowInFolder();
   const send = useCallback((action: Exclude<Action, 'show'>, taskIds: string[]) => {
     setError(null);
     const request =
@@ -391,10 +404,10 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
   // The same function on every render, so memoised rows are not re-rendered for it.
   const act = useCallback(
     (task: DownloadTask, action: Action) => {
-      if (action === 'show') showSavedFile(task);
+      if (action === 'show') show(task);
       else send(action, [task.id]);
     },
-    [send],
+    [send, show],
   );
   // 1.4.0: nothing until settings are read (or failed to be): "Remove finished tasks" decides
   // whether finished tasks are listed, so the list would flash "No downloads" first.
@@ -416,7 +429,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
   const rows = (list: DownloadTask[]) => (
     <ul>
       {list.map((task) => (
-        <TaskRow key={task.id} task={task} onAction={act} />
+        <TaskRow key={task.id} task={task} missing={exists.get(task.id) === false} onAction={act} />
       ))}
     </ul>
   );
@@ -439,6 +452,7 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
           </button>
         </p>
       )}
+      {cleared !== null && <ListClearedNote name={cleared} />}
       {inQueue.length === 0 && attention.length === 0 && finished.length === 0 ? (
         <EmptyState title={t('queueEmptyTitle')} icon="queue">
           {t('queueEmptyBody')}
@@ -446,22 +460,6 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto pb-1">
           {rows(inQueue)}
-          {finished.length > 0 && (
-            <>
-              <SectionHeader title={t('queueFinished')}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    send('dismiss', finished.map((task) => task.id));
-                  }}
-                  className={`${BUTTON.link} ml-auto`}
-                >
-                  {t('queueClearAll')}
-                </button>
-              </SectionHeader>
-              {rows(finished)}
-            </>
-          )}
           {attention.length > 0 && (
             <>
               <SectionHeader title={t('queueFailedHeading')}>
@@ -479,6 +477,22 @@ export function QueuePage({ tasks }: { tasks: DownloadTask[] | null }) {
                 )}
               </SectionHeader>
               {rows(attention)}
+            </>
+          )}
+          {finished.length > 0 && (
+            <>
+              <SectionHeader title={t('queueFinished')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    send('dismiss', finished.map((task) => task.id));
+                  }}
+                  className={`${BUTTON.link} ml-auto`}
+                >
+                  {t('queueClearAll')}
+                </button>
+              </SectionHeader>
+              {rows(finished)}
             </>
           )}
         </div>

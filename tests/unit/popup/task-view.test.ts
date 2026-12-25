@@ -217,7 +217,7 @@ describe('completed items', () => {
 
   it('sums the saved files and counts the missing ones', () => {
     const tasks = [saved({ id: 'a' }, 100 * MB), saved({ id: 'b', output: { baseName: 'b', format: 'auto', downloadId: 9, saved: { path: '/b.mp4', bytes: 10 * MB, savedAt: 2 } } })];
-    expect(completedSummary(tasks, new Map([[9, false]]))).toEqual({ count: 2, bytes: 110 * MB, missing: 1 });
+    expect(completedSummary(tasks, new Map([['b', false]]))).toEqual({ count: 2, bytes: 110 * MB, missing: 1 });
     expect(completedSummary(tasks, new Map())).toEqual({ count: 2, bytes: 110 * MB, missing: 0 });
   });
 });

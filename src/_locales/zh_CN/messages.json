@@ -1164,6 +1164,18 @@
   "completedFileMissingTip": {
     "message": "文件已不在 Chrome 保存它的位置（已移动、重命名或删除）。"
   },
+  "listClearedTitle": {
+    "message": "Chrome 的下载记录已清除"
+  },
+  "listClearedBody": {
+    "message": "无法选中该文件。请在“下载”文件夹中查找 $NAME$。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "在文件夹中显示 $FILE$",
     "placeholders": {

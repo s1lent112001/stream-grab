@@ -125,7 +125,7 @@ describe('Queue tab', () => {
       { type: 'downloads/retry', payload: { taskIds: ['fail', 'fail2'] } },
       { type: 'downloads/dismiss', payload: { taskIds: ['done'] } },
     ]);
-    expect(shown).toEqual([7]);
+    await vi.waitFor(() => expect(shown).toEqual([7]));
   });
 
   it('shows nothing, not "No downloads", until Settings say whether finished videos are listed (1.4.0)', async () => {
@@ -238,7 +238,7 @@ describe('Completed tab', () => {
     expect(searches).toEqual([{ limit: 0, startedAfter: new Date(oldest - 60_000).toISOString() }]);
 
     await click(view.container, 'Show Movie.mp4 in its folder');
-    expect(shown).toEqual([9]);
+    await vi.waitFor(() => expect(shown).toEqual([9]));
     // The missing file has no "Show in folder"; removing an entry (in the overflow menu) never touches the file.
     expect(view.container.querySelector('[aria-label="Show Lecture.mkv in its folder"]')).toBeNull();
     expect(view.container.querySelector('[role="menu"]')).toBeNull();
@@ -323,5 +323,82 @@ describe('Completed tab: subtitles (0.7.0)', () => {
     expect(line?.getAttribute('title')).toBe('English: in video, .srt\nTiếng Việt: not saved (The subtitle file could not be saved.)');
     expect(line?.querySelector('.text-warning')?.textContent).toBe('Tiếng Việt (not saved)');
     expect(rows[0]?.textContent).not.toContain('Subtitles');
+  });
+});
+
+describe('the small things of the popup (1.6.2)', () => {
+  const movie = saved('movie', 7, 'C:\\Users\\me\\Downloads\\Movie (1).mp4', 5 * 1024 ** 2, 2);
+  /** The pause in which Chrome's look at the disk ends, and React draws what it said. */
+  const diskCheck = () => act(async () => new Promise((resolve) => setTimeout(resolve, 400)));
+  const showButton = (container: HTMLElement) => [...container.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Show in folder');
+
+  it('lists failed and cancelled downloads above the finished ones', async () => {
+    await installPopupChrome();
+    const view = await render(QueuePage, { tasks: [movie, makeTask('fail', { status: 'failed' })] });
+    unmount = () => view.root.unmount();
+    expect([...view.container.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(['Failed or cancelled', 'Finished']);
+  });
+
+  it('says "File missing" in the Queue as well, and offers no Show in folder there', async () => {
+    await installPopupChrome({ missingDownloads: [7] });
+    const view = await render(QueuePage, { tasks: [movie] });
+    unmount = () => view.root.unmount();
+    expect(view.container.querySelector('li')?.textContent).toContain('File missing');
+    expect(showButton(view.container)).toBeUndefined();
+  });
+
+  it.each([
+    ['Completed', CompletedPage],
+    ['Queue', QueuePage],
+  ] as const)('says "File missing" on the first opening of %s, when the disk check of Chrome ends', async (_, page) => {
+    await installPopupChrome({ lateMissingDownloads: [7] });
+    const view = await render(page, { tasks: [movie] });
+    unmount = () => view.root.unmount();
+    await diskCheck();
+    expect(view.container.querySelector('li')?.textContent).toContain('File missing');
+    expect(showButton(view.container)).toBeUndefined();
+  });
+
+  it('says nothing about a file when Chrome now has another download under its ID', async () => {
+    await installPopupChrome({ downloadPaths: { 7: 'C:\\Users\\me\\Downloads\\other.zip' }, lateMissingDownloads: [7] });
+    const view = await render(CompletedPage, { tasks: [movie] });
+    unmount = () => view.root.unmount();
+    await diskCheck();
+    expect(view.container.querySelector('li')?.textContent).not.toContain('File missing');
+    expect(showButton(view.container)).toBeDefined();
+  });
+
+  it('keeps two videos apart that Chrome saved under the same ID, before and after its list was cleared', async () => {
+    const before = saved('before', 3, '/Downloads/Before.mp4', 1_000, 1);
+    const after = saved('after', 3, '/Downloads/After.mp4', 1_000, 9);
+    await installPopupChrome({ downloadPaths: { 3: '/Downloads/After.mp4' }, missingDownloads: [3] });
+    const view = await render(CompletedPage, { tasks: [before, after] });
+    unmount = () => view.root.unmount();
+    const missing = [...view.container.querySelectorAll('li')].map((row) => row.textContent?.includes('File missing') ?? false);
+    // Newest first: only the file Chrome still knows is said to be gone.
+    expect(missing).toEqual([true, false]);
+    expect(view.container.textContent).toContain('Remove missing (1)');
+  });
+
+  it.each([
+    ['Completed', CompletedPage],
+    ['Queue', QueuePage],
+  ] as const)('%s opens Downloads and says the list was cleared for a download Chrome forgot', async (_, page) => {
+    const { shown, folders, notified } = await installPopupChrome({ forgottenDownloads: [7] });
+    const view = await render(page, { tasks: [movie] });
+    unmount = () => view.root.unmount();
+    expect(view.container.textContent).not.toContain('download list was cleared');
+    await act(async () => {
+      showButton(view.container)?.click();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(folders).toHaveLength(1);
+    expect(shown).toEqual([]);
+    const said = view.container.querySelector('[role="status"]')?.textContent ?? '';
+    expect(said).toContain('download list was cleared');
+    expect(said).toContain('Movie (1).mp4');
+    // The folder window takes the focus, which closes the popup: a notification says it too.
+    expect(notified).toHaveLength(1);
+    expect(notified[0]?.message).toContain('Movie (1).mp4');
   });
 });

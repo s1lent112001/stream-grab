@@ -9,6 +9,7 @@ import {
   parseDownloadFolder,
   sanitizeBaseName,
   uniqueBaseName,
+  withoutVideoEnding,
 } from '@/core/download/file-name';
 
 describe('parseDownloadFolder (0.4.0)', () => {
@@ -127,5 +128,24 @@ describe('extensionFor', () => {
     expect(extensionFor('mp4')).toBe('.mp4');
     expect(extensionFor('auto')).toBe('.mp4');
     expect(extensionFor('mkv')).toBe('.mkv');
+  });
+});
+
+describe('a typed name (1.6.2)', () => {
+  it.each([
+    ['clip.mp4', 'clip'],
+    ['Clip.MKV', 'Clip'],
+    ['a.m4v', 'a'],
+    ['a.webm', 'a'],
+    ['a.mov', 'a'],
+    ['clip .mp4. ', 'clip'],
+    ['Show S01.E02.1080p.mp4', 'Show S01.E02.1080p'],
+    ['version 1.2', 'version 1.2'],
+    ['clip.mp4.part', 'clip.mp4.part'],
+    ['holiday_mp4', 'holiday_mp4'],
+    ['.mp4', ''],
+    ['  .WebM ', ''],
+  ])('loses the ending of a video: %j becomes %j', (typed, name) => {
+    expect(withoutVideoEnding(typed)).toBe(name);
   });
 });

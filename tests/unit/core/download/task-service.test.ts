@@ -147,6 +147,18 @@ describe('TaskService.start', () => {
     expect(result.created.map((entry) => entry.baseName)).toEqual(['My Movie', 'my movie_2', 'Done', 'My_Movie_2']);
   });
 
+  it('takes the ending of a video off a typed name, which the file gets from its container (1.6.2)', async () => {
+    const { service } = await setup();
+    const result = await service.start([
+      request('hls', { variantId: 'video-0', fileName: 'clip.mp4' }),
+      request('hls', { variantId: 'video-1', fileName: 'Part.2.mkv' }),
+      // Only an ending: as if nothing was typed.
+      request('hls', { variantId: 'video-2', fileName: '.webm' }),
+    ]);
+    const unnamed = await (await setup()).service.start([request('hls', { variantId: 'video-2' })]);
+    expect(result.created.map((entry) => entry.baseName)).toEqual(['clip', 'Part.2', unnamed.created[0]?.baseName]);
+  });
+
   it('prevents duplicate downloads of the same video, quality and audio', async () => {
     const { service } = await setup();
     const first = await service.start([request('hls', { audioTrackIds: ['audio-0'] })]);
@@ -483,6 +495,15 @@ describe('parseDownloadRequests', () => {
       }),
     ).toEqual([request('hls', { audioTrackIds: ['audio-0'], fileName: 'x' })]);
     expect(parseDownloadRequests(null)).toEqual([]);
+  });
+});
+
+describe('a typed name of a recording (1.6.2)', () => {
+  it('loses the ending of a video', async () => {
+    const { service } = await setup();
+    const recording = { tabId: 3, frameId: 0, videoIndex: 0, title: 'Talk', pageUrl: 'https://site.example/talk' };
+    expect((await service.record({ ...recording, fileName: 'talk.mp4' })).baseName).toBe('talk');
+    expect((await service.record({ ...recording, tabId: 4, title: 'Other talk', fileName: '.mp4' })).baseName).toBe('Other_talk');
   });
 });
 

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { chromeNotifier, countingNotifier, fileNameOf, notificationContent, notificationIdOf, taskIdOfNotification } from '@/background/notifier';
+import { chromeNotifier, countingNotifier, fileNameOf, notificationContent, notificationIdOf, openSavedFile, taskIdOfNotification } from '@/background/notifier';
 import type { DownloadTask } from '@/core/models/download-task';
 import { startI18n } from '@/shared/i18n/i18n';
 import { installLocales, resetLocales, switchLocale } from '@tests/fakes/i18n';
+import { installPopupChrome } from '@tests/fakes/popup-dom';
 import { makeTask } from '@tests/fakes/tasks';
 
 afterEach(resetLocales);
@@ -71,5 +72,45 @@ describe('notifications', () => {
     expect(taskIdOfNotification(notificationIdOf('t-1'))).toBe('t-1');
     expect(taskIdOfNotification('other')).toBeUndefined();
     expect(fileNameOf('/home/me/Downloads/a.mkv')).toBe('a.mkv');
+  });
+});
+
+describe('a click on "Video saved" (1.6.2)', () => {
+  const task = makeTask('a', {
+    status: 'completed',
+    output: { baseName: 'Movie', format: 'auto', downloadId: 3, saved: { path: 'C:\\Users\\me\\Downloads\\Movie (1).mp4', bytes: 10, savedAt: 1 } },
+  });
+
+  it('shows the file', async () => {
+    const chrome = await installPopupChrome();
+    await openSavedFile(task);
+    expect(chrome.shown).toEqual([3]);
+    expect(chrome.notified).toEqual([]);
+  });
+
+  it('says "File missing" for a file that is gone, also when Chrome only finds out as it is asked', async () => {
+    for (const gone of [{ missingDownloads: [3] }, { lateMissingDownloads: [3] }]) {
+      const chrome = await installPopupChrome(gone);
+      await openSavedFile(task);
+      expect(chrome.shown).toEqual([]);
+      expect(chrome.folders).toEqual([]);
+      expect(chrome.notified).toMatchObject([{ title: 'File missing', message: 'Movie (1).mp4' }]);
+      // Not the ID of the task: a click on it does not come back here.
+      expect(taskIdOfNotification(chrome.notified[0]?.id ?? '')).toBeUndefined();
+    }
+  });
+
+  it('opens Downloads and names the file when the list of Chrome was cleared', async () => {
+    const chrome = await installPopupChrome({ forgottenDownloads: [3] });
+    await openSavedFile(task);
+    expect(chrome.folders).toHaveLength(1);
+    expect(chrome.notified).toMatchObject([{ title: 'Chrome\'s download list was cleared', message: expect.stringContaining('Movie (1).mp4') as string }]);
+  });
+
+  it('takes an ID that Chrome now uses for another file as a download it forgot', async () => {
+    const chrome = await installPopupChrome({ downloadPaths: { 3: 'C:\\Users\\me\\Downloads\\other.zip' } });
+    await openSavedFile(task);
+    expect(chrome.shown).toEqual([]);
+    expect(chrome.folders).toHaveLength(1);
   });
 });

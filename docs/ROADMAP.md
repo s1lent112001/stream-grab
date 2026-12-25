@@ -1237,6 +1237,15 @@ Phases:
      tab still loading, and Chrome's "on click" site access, have no `tab.url` either and must not be told so wrongly.
    - Queue: "Failed or cancelled" above "Finished".
    - Tests: unit tests, and an e2e that clears Chrome's list and deletes a file.
+
+   **Done 2026-12-25** (ARCHITECTURE "A file that is gone, a list that was cleared"). Measured in Chrome 116 and 157:
+   `onChanged` brings `exists` in both, after a first search that still says the file is there; a tab on its way to
+   its first page has a `pendingUrl`; with site access "on click" no tab has an address, and
+   `permissions.contains` for all sites is false, so "Nothing to detect here" is said only with full access, for a
+   loaded tab without an address. Beyond the plan: the cleared list is also said as a notification, since the folder
+   closes the popup; a download ID that Chrome now uses for another file counts as forgotten. Known limits: with
+   access "on click" or for some sites only, such pages keep "Start playing a video"; a file deleted within 10 s of
+   Chrome's last look at it shows as there until the popup is opened again.
 4. **Regression and release.** Review of the whole version; check, build, verify:dist, e2e on the newest Chrome and Chrome 116. By
    hand, signed out: A (first opening of the popup on several videos), C, a page with an ad before its video, ordinary HLS, DASH and
    MP4 pages; B and E by the owner. Changelog, docs, GitHub Release, store upload by the owner.

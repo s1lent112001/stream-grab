@@ -19,7 +19,7 @@ import { recordingStreamId } from '@/core/recording/recording-values';
 import type { Settings } from '@/shared/settings/settings';
 import { isRecord } from '@/shared/utils/guards';
 import { dedupeKey, fileNameOf, parseHttpUrl } from '@/shared/utils/url';
-import { defaultBaseName, sanitizeBaseName, uniqueBaseName } from './file-name';
+import { defaultBaseName, sanitizeBaseName, uniqueBaseName, withoutVideoEnding } from './file-name';
 import { variantLabel } from './labels';
 import type { TaskStore } from './task-store';
 import { matchVariant } from './variant-choice';
@@ -108,6 +108,12 @@ function chosenSubtitles(ids: readonly string[] | undefined, offered: readonly T
   });
 }
 
+
+/** The name the user typed, without a video's ending (1.6.2); else the default one. */
+function wantedName(typed: string | undefined, byDefault: () => string): string {
+  const name = withoutVideoEnding(typed ?? '');
+  return name === '' ? byDefault() : sanitizeBaseName(name);
+}
 
 /**
  * Turns the popup's download requests into queued tasks.
@@ -205,7 +211,7 @@ export class TaskService {
     };
     checkTab(active);
     const title = request.title.trim() || page.hostname;
-    const wanted = request.fileName === undefined || request.fileName.trim() === '' ? defaultBaseName(title) : sanitizeBaseName(request.fileName);
+    const wanted = wantedName(request.fileName, () => defaultBaseName(title));
     const recording: RecordingTaskInfo = { frameId: request.frameId, videoIndex: request.videoIndex };
     if (request.startSec !== undefined && request.startSec > 0) recording.startSec = request.startSec;
     if (request.endSec !== undefined && request.endSec > (recording.startSec ?? 0)) recording.endSec = request.endSec;
@@ -305,7 +311,7 @@ export class TaskService {
 
     const label = variantLabel(variant);
     const title = stream.title ?? (fileNameOf(stream.url) || 'video');
-    const wanted = request.fileName.trim() === '' ? defaultBaseName(title, label) : sanitizeBaseName(request.fileName);
+    const wanted = wantedName(request.fileName, () => defaultBaseName(title, label));
     const now = this.#now();
     const task: DownloadTask = {
       id: this.#newId(),
@@ -371,7 +377,7 @@ export class TaskService {
     );
     const label = variantLabel(variant ?? { audioOnly: false });
     const title = stream.title ?? (fileNameOf(url) || 'video');
-    const wanted = request.fileName.trim() === '' ? defaultBaseName(title, severalQualities(stream) ? label : undefined) : sanitizeBaseName(request.fileName);
+    const wanted = wantedName(request.fileName, () => defaultBaseName(title, severalQualities(stream) ? label : undefined));
     const now = this.#now();
     const context = chosen?.requestContext ?? stream.requestContext;
     // Known to refuse Chrome's own download (1.6.0): not tried, it would save (or ask where to save) a web page first.
@@ -420,7 +426,7 @@ export class TaskService {
     );
     const label = variantLabel(variant ?? { audioOnly: false });
     const title = stream.title ?? (fileNameOf(picture.url) || 'video');
-    const wanted = request.fileName.trim() === '' ? defaultBaseName(title, severalQualities(stream) ? label : undefined) : sanitizeBaseName(request.fileName);
+    const wanted = wantedName(request.fileName, () => defaultBaseName(title, severalQualities(stream) ? label : undefined));
     const now = this.#now();
     const file = ({ key, url, info, named }: TrackFile): SourceFile => ({ key, url, container: info.container, ...(info.print !== undefined ? { print: info.print } : {}), ...(named ? { named } : {}) });
     const task: DownloadTask = {

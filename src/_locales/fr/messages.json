@@ -1256,6 +1256,18 @@
   "completedFileMissingTip": {
     "message": "Le fichier n'est plus là où Chrome l'a enregistré (déplacé, renommé ou supprimé)."
   },
+  "listClearedTitle": {
+    "message": "La liste des téléchargements de Chrome a été effacée"
+  },
+  "listClearedBody": {
+    "message": "Impossible de sélectionner le fichier. Cherchez $NAME$ dans votre dossier Téléchargements.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Afficher $FILE$ dans son dossier",
     "placeholders": {

@@ -613,12 +613,12 @@ export interface CompletedSummary {
 }
 
 /** Tóm tắt tab Completed. `exists`: downloadId → file còn tồn tại (từ chrome.downloads.search). */
-export function completedSummary(tasks: readonly DownloadTask[], exists: ReadonlyMap<number, boolean>): CompletedSummary {
+export function completedSummary(tasks: readonly DownloadTask[], exists: ReadonlyMap<string, boolean>): CompletedSummary {
   let bytes = 0;
   let missing = 0;
   for (const task of tasks) {
     bytes += task.output.saved?.bytes ?? 0;
-    if (task.output.downloadId !== undefined && exists.get(task.output.downloadId) === false) missing += 1;
+    if (exists.get(task.id) === false) missing += 1;
   }
   return { count: tasks.length, bytes, missing };
 }

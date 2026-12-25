@@ -1517,6 +1517,20 @@
     "message": "The file is no longer where Chrome saved it (moved, renamed or deleted).",
     "description": "Tooltip of the File missing badge."
   },
+  "listClearedTitle": {
+    "message": "Chrome's download list was cleared",
+    "description": "Queue, Completed and a notification: heading after Show in folder, when Chrome no longer knows the download, so the Downloads folder was opened instead."
+  },
+  "listClearedBody": {
+    "message": "The file cannot be selected. Look for $NAME$ in your Downloads folder.",
+    "description": "Under that heading. NAME is the file name.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Show $FILE$ in its folder",
     "description": "Screen-reader name of the Show in folder button of one saved video.",

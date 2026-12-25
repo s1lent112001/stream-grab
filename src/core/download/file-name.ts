@@ -21,6 +21,11 @@ export function sanitizeBaseName(input: string, maxLength: number = MAX_BASE_NAM
   return sanitizeName(input, maxLength) || FALLBACK_NAME;
 }
 
+/** A typed name without a video's ending, which the saved file gets from its container; '' when nothing else was typed (1.6.2). */
+export function withoutVideoEnding(name: string): string {
+  return name.trim().replace(/\.(?:mp4|m4v|mkv|webm|mov)[\s.]*$/i, '').trim();
+}
+
 /** The same rules as `sanitizeBaseName`, but nothing left is '' (a folder name that is only dots or reserved characters). */
 function sanitizeName(input: string, maxLength: number): string {
   let name = input

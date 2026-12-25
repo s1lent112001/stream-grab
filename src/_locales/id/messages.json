@@ -1164,6 +1164,18 @@
   "completedFileMissingTip": {
     "message": "File tidak lagi ada di tempat Chrome menyimpannya (dipindah, diganti nama, atau dihapus)."
   },
+  "listClearedTitle": {
+    "message": "Daftar download Chrome sudah dihapus"
+  },
+  "listClearedBody": {
+    "message": "File tidak bisa dipilih. Cari $NAME$ di folder Downloads.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Tampilkan $FILE$ di foldernya",
     "placeholders": {

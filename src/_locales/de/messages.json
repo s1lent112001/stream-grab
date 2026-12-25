@@ -1256,6 +1256,18 @@
   "completedFileMissingTip": {
     "message": "Die Datei ist nicht mehr dort, wo Chrome sie gespeichert hat (verschoben, umbenannt oder gelöscht)."
   },
+  "listClearedTitle": {
+    "message": "Die Downloadliste von Chrome wurde gelöscht"
+  },
+  "listClearedBody": {
+    "message": "Die Datei kann nicht markiert werden. Suchen Sie im Download-Ordner nach $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "$FILE$ im Ordner anzeigen",
     "placeholders": {

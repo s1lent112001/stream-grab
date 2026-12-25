@@ -1452,6 +1452,18 @@
   "completedFileMissingTip": {
     "message": "Файла больше нет там, где его сохранил Chrome (перемещён, переименован или удалён)."
   },
+  "listClearedTitle": {
+    "message": "Список загрузок Chrome очищен"
+  },
+  "listClearedBody": {
+    "message": "Выделить файл не получится. Найдите $NAME$ в папке «Загрузки».",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Показать $FILE$ в папке",
     "placeholders": {

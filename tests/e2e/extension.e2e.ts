@@ -1262,6 +1262,113 @@ describe('StreamGrab in Chrome (Chrome for Testing, unpacked dist/)', () => {
     await ext.close();
   });
 
+  it('says "File missing" for a deleted file, and opens Downloads for a download Chrome forgot (1.6.2)', async () => {
+    const ext = await extensionPage();
+    const pageUrl = `${site.origin}${PROGRESSIVE_PAGE_PATH}?forgotten`;
+    const filesPage = await browser.newPage();
+    await filesPage.goto(pageUrl);
+    const found = await detected(ext, pageUrl, ['/files/sample.mp4', '/files/sample.webm']);
+    // Typed with the ending of a video, which the file gets from its container.
+    const names = ['Clip to delete.mp4', 'Clip to keep.WEBM'];
+    const requests = found.streams.map((stream, index) => ({ ...request(found.tabId, stream), fileName: names[index] ?? '' }));
+    const started = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests });
+    expect(started.failed).toEqual([]);
+    const ids = started.created.map((created) => created.taskId);
+    const [gone, kept] = await waitFor('two videos saved', async () => {
+      const list = (await tasks(ext)).filter((task) => ids.includes(task.id));
+      return list.length === 2 && list.every((task) => task.status === 'completed') ? ids.map((id) => list.find((task) => task.id === id)) : undefined;
+    });
+    expect([gone?.output.saved?.path, kept?.output.saved?.path]).toEqual([
+      join(profile, 'Downloads', 'Clip to delete.mp4'),
+      join(profile, 'Downloads', 'Clip to keep.webm'),
+    ]);
+
+    // Chrome looks at the disk at most every 10 s per download, and saving them just made it look.
+    await new Promise((done) => setTimeout(done, 11_000));
+    rmSync(join(profile, 'Downloads', 'Clip to delete.mp4'));
+    // Recorded instead of done: no window or notification of the computer that runs the test.
+    await ext.evaluate(() => {
+      const calls: unknown[][] = [];
+      Object.assign(window, { calls });
+      chrome.downloads.show = (id: number) => {
+        calls.push(['show', id]);
+      };
+      chrome.downloads.showDefaultFolder = () => {
+        calls.push(['folder']);
+      };
+      chrome.notifications.create = ((id: string, options: { title: string; message: string }) => {
+        calls.push(['notification', options.title, options.message]);
+        return Promise.resolve(id);
+      }) as unknown as typeof chrome.notifications.create;
+    });
+    const calls = () => ext.evaluate(() => (window as unknown as { calls: unknown[][] }).calls);
+    const clickTab = (name: string) =>
+      ext.evaluate((name) => {
+        [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => tab.textContent?.startsWith(name))?.click();
+      }, name);
+    /** The row of a video: what it says, and whether it offers Show in folder. */
+    const row = (name: string) =>
+      ext.evaluate((name) => {
+        const item = [...document.querySelectorAll('li')].find((li) => li.innerHTML.includes(name));
+        if (!item) return undefined;
+        return { missing: item.textContent?.includes('File missing') ?? false, show: [...item.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'Show in folder') };
+      }, name);
+    const show = (name: string) =>
+      ext.evaluate((name) => {
+        const item = [...document.querySelectorAll('li')].find((li) => li.innerHTML.includes(name));
+        [...(item?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === 'Show in folder')?.click();
+      }, name);
+
+    // The first opening of each tab: Chrome's look at the disk ends after its first answer.
+    for (const tab of ['Queue', 'Completed']) {
+      await clickTab(tab);
+      await waitFor(`File missing in ${tab}`, async () => ((await row('Clip to delete'))?.missing ? true : undefined), 10_000);
+      expect(await row('Clip to delete')).toEqual({ missing: true, show: false });
+      expect(await row('Clip to keep')).toEqual({ missing: false, show: true });
+    }
+    await show('Clip to keep');
+    await waitFor('the file shown', async () => ((await calls()).length > 0 ? true : undefined), 10_000);
+    expect(await calls()).toEqual([['show', kept?.output.downloadId]]);
+
+    // "Clear all" of chrome://downloads, for the file that is kept.
+    await ext.evaluate((id) => chrome.downloads.erase({ id }), kept?.output.downloadId ?? 0);
+    for (const tab of ['Completed', 'Queue']) {
+      await clickTab(tab);
+      await waitFor(`the row of ${tab}`, () => row('Clip to keep'), 10_000);
+      await ext.evaluate(() => {
+        (window as unknown as { calls: unknown[][] }).calls.length = 0;
+      });
+      await show('Clip to keep');
+      await ext.waitForFunction(() => document.querySelector('[role="status"]')?.textContent?.includes('Clip to keep.webm'), { polling: 100, timeout: 10_000 });
+      expect(await calls()).toEqual([['notification', "Chrome's download list was cleared", expect.stringContaining('Clip to keep.webm')], ['folder']]);
+    }
+    expect(existsSync(join(profile, 'Downloads', 'Clip to keep.webm'))).toBe(true);
+    await filesPage.close();
+    await ext.close();
+  });
+
+  it('says there is nothing to detect on a page that is not a web page (1.6.2)', async ({ skip }) => {
+    skip(chromeMajor < POPUP_WINDOW_CHROME, `the popup window needs Chrome ${POPUP_WINDOW_CHROME}+`);
+    const page = await browser.newPage();
+    const popupText = async (url: string): Promise<string> => {
+      await page.goto(url);
+      await page.bringToFront();
+      const known = new Set(browser.targets());
+      const worker = await (await serviceWorker()).worker();
+      await worker?.evaluate(() => chrome.action.openPopup());
+      const target = await browser.waitForTarget((target) => !known.has(target) && target.url().includes('/popup/index.html'), { timeout: 10_000 });
+      const popup = await target.asPage();
+      await popup.waitForFunction(() => /Nothing to detect here|No streams detected/.test(document.body.innerText), { polling: 100, timeout: 10_000 });
+      const text = await popup.evaluate(() => document.body.innerText);
+      await popup.close();
+      return text;
+    };
+    expect(await popupText('chrome://version')).toContain('Nothing to detect here');
+    expect(await popupText('about:blank')).toContain('Nothing to detect here');
+    expect(await popupText(`${site.origin}/nothing-here`)).toContain('No streams detected on this page yet');
+    await page.close();
+  });
+
   it('ticks subtitles of the Settings languages in the real popup, puts them in the video and saves them as SRT files (0.7.0)', async ({ skip }) => {
     skip(chromeMajor < POPUP_WINDOW_CHROME, `the popup window needs Chrome ${POPUP_WINDOW_CHROME}+`);
     const ext = await extensionPage();

@@ -1256,6 +1256,18 @@
   "completedFileMissingTip": {
     "message": "El archivo ya no está donde Chrome lo guardó (se movió, cambió de nombre o se eliminó)."
   },
+  "listClearedTitle": {
+    "message": "Se borró la lista de descargas de Chrome"
+  },
+  "listClearedBody": {
+    "message": "No se puede seleccionar el archivo. Busca $NAME$ en tu carpeta Descargas.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Mostrar $FILE$ en su carpeta",
     "placeholders": {

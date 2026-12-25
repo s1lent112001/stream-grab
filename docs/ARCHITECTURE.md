@@ -888,7 +888,20 @@ chrome.downloads.onChanged (complete | interrupted) ──▶ #settleSave
   (`downloads/dismiss`), unless Settings → *Remove finished tasks from the queue* is on.
   Completed: every saved video, newest first, with file name (as saved, e.g. "Movie (1).mp4"),
   size, time, quality, what FFmpeg found, *Show in folder*, and *Remove* (the entry, never the
-  file); a file moved or deleted since is marked as such (`chrome.downloads.search` → `exists`).
+  file). *Failed or cancelled* stands above *Finished* (1.6.2).
+- **A file that is gone, a list that was cleared** (1.6.2). Queue and Completed mark a file moved or
+  deleted since as *File missing* and offer no *Show in folder*. `useSavedFiles` takes `exists` from
+  one `chrome.downloads.search` and then follows `downloads.onChanged`: the search answers before
+  Chrome has looked at the disk (at most once in 10 s per download), and what it finds comes as an
+  event (measured in Chrome 116 and 157). The result is kept by task: Chrome starts its IDs anew
+  after its download list was cleared, so an ID may name two tasks, or another download by now (the
+  item's `filename` tells). *Show in folder* of both tabs and the click on the notification go
+  through `revealSavedFile`, which looks the download up first: there, `downloads.show`; gone,
+  *File missing* (a notification, for the click on one); unknown to Chrome, `downloads.showDefaultFolder`
+  and "Chrome's download list was cleared" with the file's name. That is also said as a
+  notification, made first: the folder's window takes the focus, which closes the popup.
+- **Typed names** (1.6.2) lose an ending `.mp4`, `.m4v`, `.mkv`, `.webm` or `.mov` when the task is
+  made; the file gets its ending from its container. Only such an ending counts as no name.
 - **Measured** (Chromium, production bundle under the extension CSP, 8-minute 360p demo): download
   of 241 segments 0.8 s from localhost, analysis + merge + check 0.4 s; the 5.3 MB MP4 plays in a
   `<video>` element (480 s, 640×360, seekable). Multi-GB merges: see Phase 10.
@@ -1055,7 +1068,7 @@ Version 0.2.0 changes what the popup shows, not how videos are detected, downloa
 | FFmpeg stage and percentage | `task.processing` (`MediaProgress`, unchanged) |
 | Resolution, duration, codecs, channels, container (Completed) | `task.media` (FFmpeg's analysis of the downloaded data) |
 | Final file size (Completed) | `task.output.saved.bytes`: the size Chrome reports for the saved file (`DownloadItem.fileSize`) |
-| File missing (Completed) | `chrome.downloads.search(…).exists`: one search for every file since 1.4.0, the downloads started from a minute before the oldest task was created |
+| File missing (Queue, Completed) | `chrome.downloads.search(…).exists`, then `downloads.onChanged`: one search for every file since 1.4.0, the downloads started from a minute before the oldest task was created |
 
 `tracks` and `averageBytesPerSecond` are optional fields of `TaskProgress`: progress stored by
 0.1.0 has neither and is still read (the parsers in `engine-messages.ts` and `task-store.ts`

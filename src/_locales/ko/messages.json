@@ -1164,6 +1164,18 @@
   "completedFileMissingTip": {
     "message": "Chrome이 저장한 위치에 파일이 더 이상 없습니다(이동, 이름 변경 또는 삭제됨)."
   },
+  "listClearedTitle": {
+    "message": "Chrome 다운로드 목록이 삭제되었습니다"
+  },
+  "listClearedBody": {
+    "message": "파일을 선택할 수 없습니다. 다운로드 폴더에서 $NAME$ 파일을 찾으세요.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "폴더에서 $FILE$ 보기",
     "placeholders": {

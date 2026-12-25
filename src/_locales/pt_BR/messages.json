@@ -1256,6 +1256,18 @@
   "completedFileMissingTip": {
     "message": "O arquivo não está mais onde o Chrome o salvou (movido, renomeado ou excluído)."
   },
+  "listClearedTitle": {
+    "message": "A lista de downloads do Chrome foi limpa"
+  },
+  "listClearedBody": {
+    "message": "Não é possível selecionar o arquivo. Procure $NAME$ na sua pasta Downloads.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Mostrar $FILE$ na pasta",
     "placeholders": {

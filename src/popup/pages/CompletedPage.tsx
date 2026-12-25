@@ -9,15 +9,23 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { Icon } from '../components/Icon';
 import { InfoTip } from '../components/InfoTip';
+import { ListClearedNote } from '../components/ListClearedNote';
 import { Menu } from '../components/Menu';
 import { PosterTile } from '../components/PosterTile';
 import { completedFacts, completedSubtitles, completedSummary, completedTasks, formatBytes, formatCompletedDate, formatSavedAt, outputFileName } from '../format';
 import { useSavedFiles } from '../hooks/useSavedFiles';
 import { taskPreview } from '../previews';
 import { recordingEndNote, recordingQualityNote } from '../recording';
-import { showSavedFile } from './QueuePage';
+import { useShowInFolder } from '../hooks/useShowInFolder';
 
-function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: boolean | undefined; onRemove: (task: DownloadTask) => void }) {
+interface CompletedRowProps {
+  task: DownloadTask;
+  exists: boolean | undefined;
+  onShow: (task: DownloadTask) => void;
+  onRemove: (task: DownloadTask) => void;
+}
+
+function CompletedRow({ task, exists, onShow, onRemove }: CompletedRowProps) {
   const saved = task.output.saved;
   const facts = completedFacts(task);
   const subtitles = completedSubtitles(task);
@@ -90,7 +98,7 @@ function CompletedRow({ task, exists, onRemove }: { task: DownloadTask; exists: 
               <button
                 type="button"
                 onClick={() => {
-                  showSavedFile(task);
+                  onShow(task);
                 }}
                 aria-label={t('completedShowAria', fileName)}
                 className={BUTTON.download}
@@ -128,11 +136,8 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
   const [confirming, setConfirming] = useState(false);
   const removeAllButton = useRef<HTMLButtonElement>(null);
   const completed = completedTasks(tasks ?? []);
-  const saved = completed.filter((task) => task.output.downloadId !== undefined);
-  const exists = useSavedFiles(
-    saved.map((task) => task.output.downloadId ?? 0),
-    saved.length === 0 ? undefined : Math.min(...saved.map((task) => task.createdAt)),
-  );
+  const exists = useSavedFiles(completed);
+  const { cleared, show } = useShowInFolder();
   if (tasks === null) return null;
   if (completed.length === 0) {
     return (
@@ -148,9 +153,7 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
       setError(describeError(cause));
     });
   };
-  const missingIds = completed.flatMap((task) =>
-    task.output.downloadId !== undefined && exists.get(task.output.downloadId) === false ? [task.id] : [],
-  );
+  const missingIds = completed.filter((task) => exists.get(task.id) === false).map((task) => task.id);
   const closeDialog = () => {
     setConfirming(false);
     removeAllButton.current?.focus();
@@ -194,12 +197,14 @@ export function CompletedPage({ tasks }: { tasks: DownloadTask[] | null }) {
           {error}
         </p>
       )}
+      {cleared !== null && <ListClearedNote name={cleared} />}
       <ul className="min-h-0 flex-1 overflow-y-auto pb-1">
         {completed.map((task) => (
           <CompletedRow
             key={task.id}
             task={task}
-            exists={task.output.downloadId !== undefined ? exists.get(task.output.downloadId) : undefined}
+            exists={exists.get(task.id)}
+            onShow={show}
             onRemove={(entry) => {
               remove([entry.id]);
             }}

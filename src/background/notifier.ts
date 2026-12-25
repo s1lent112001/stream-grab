@@ -1,5 +1,6 @@
 import type { Notifier } from '@/core/download/download-coordinator';
 import type { DownloadTask } from '@/core/models/download-task';
+import { notifyAboutFile, revealSavedFile } from '@/shared/downloads/saved-file';
 import { formatSize, i18nReady, t, textOf } from '@/shared/i18n/i18n';
 
 const PREFIX = 'streamgrab-task:';
@@ -51,6 +52,15 @@ function show(kind: 'completed' | 'failed', task: DownloadTask): void {
       }),
     )
     .catch(() => undefined);
+}
+
+/** A click on "Video saved": the file in its folder, or why it cannot be shown (1.6.2). */
+export async function openSavedFile(task: DownloadTask): Promise<void> {
+  const { downloadId, saved, baseName } = task.output;
+  if (downloadId === undefined) return;
+  const name = saved ? fileNameOf(saved.path) : baseName;
+  if ((await revealSavedFile({ downloadId, name, path: saved?.path })) !== 'missing') return;
+  await notifyAboutFile(downloadId, () => ({ title: t('completedFileMissing'), message: name, contextMessage: t('completedFileMissingTip') }));
 }
 
 /**

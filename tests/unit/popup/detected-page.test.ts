@@ -639,3 +639,28 @@ describe('Detected tab: hidden ads and previews (1.1.0)', () => {
     expect(view.container.textContent).not.toContain('hidden');
   });
 });
+
+describe('a page that is not a web page (1.6.2)', () => {
+  const shownFor = async (tab: { url?: string; pendingUrl?: string; status?: 'loading' | 'complete' }, allSites = true) => {
+    await installPopupChrome({ activeTab: { id: 7, ...tab }, allSites });
+    const nothing = () => undefined;
+    const view = await render(DetectedPage, { showHidden: false, onShowHiddenChange: nothing, showOlder: false, onShowOlderChange: nothing, onShowQueue: nothing, onQueueing: nothing, onQueueAborted: nothing, onQueued: nothing });
+    unmount = () => view.root.unmount();
+    return view.container.textContent ?? '';
+  };
+
+  it('says there is nothing to detect where Chrome gives no address, as on chrome:// and blank pages', async () => {
+    expect(await shownFor({ status: 'complete' })).toContain('Nothing to detect here');
+  });
+
+  it.each([
+    ['a tab still loading', { status: 'loading' as const }, true],
+    ['a tab on its way to a web page', { status: 'loading' as const, pendingUrl: 'https://video.example.com/' }, true],
+    ['site access "on click", or some sites only', { status: 'complete' as const }, false],
+    ['a web page', { status: 'complete' as const, url: 'https://video.example.com/' }, true],
+  ])('does not say so for %s', async (_, tab, allSites) => {
+    const text = await shownFor(tab, allSites);
+    expect(text).not.toContain('Nothing to detect here');
+    expect(text).toContain('No streams detected on this page yet');
+  });
+});

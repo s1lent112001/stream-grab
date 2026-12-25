@@ -18,6 +18,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A video whose link is signed anew on every request** was listed twice, once for the player's link and once for the
   page's. It is now one row, recognised by the size and the first bytes of the file, and removing it keeps
   both links away.
+- **"Show in folder" did nothing** after Chrome's download list was cleared. It now opens the Downloads folder and
+  says so, with the name the file was saved under. A file that was deleted or moved is marked "File missing" in the
+  Queue too, and the first time the popup is opened.
+- **A name typed with a video's ending**, such as "clip.mp4", was saved as "clip.mp4.mp4".
+- **Pages that are not web pages**, such as `chrome://` and blank pages, asked to start a video; they now say
+  "Nothing to detect here".
+
+### Changed
+
+- In the Queue, failed and cancelled downloads now stand above the finished ones.
 
 ## [1.6.1] - 2026-12-25
 

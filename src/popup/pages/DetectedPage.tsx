@@ -7,7 +7,6 @@ import type { DetectedStream } from '@/core/models/detected-stream';
 import { describeError, currentLocaleTag, formatNumber, t, textOf, tn } from '@/shared/i18n/i18n';
 import { sendToBackground } from '@/shared/messaging/client';
 import { parseSubtitleLanguages } from '@/shared/settings/settings';
-import { parseHttpUrl } from '@/shared/utils/url';
 import { EmptyState } from '../components/EmptyState';
 import { FoldedSection } from '../components/FoldedSection';
 import { RecordSection } from '../components/RecordSection';
@@ -277,7 +276,6 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
   );
 
   const detectionOff = settings?.autoDetect === false;
-  const httpPage = tab.url === undefined || parseHttpUrl(tab.url) !== null;
   const blockedPage = isBlockedUrl(tab.url);
 
   return (
@@ -323,7 +321,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
           {t('detectedBlockedBody')}
         </EmptyState>
       ) : listed.length === 0 && hiddenCount === 0 ? (
-        httpPage ? (
+        !tab.notWeb ? (
           <EmptyState title={t('detectedEmptyTitle')} icon="search">
             {t('detectedEmptyBody')}
           </EmptyState>
@@ -390,7 +388,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
           </div>
         </>
       )}
-      {!blockedPage && httpPage && tab.url !== undefined && (
+      {!blockedPage && !tab.notWeb && tab.url !== undefined && (
         <RecordSection
           tabId={tab.tabId}
           liveHint={detections.streams.some((stream) => stream.manifest?.live === true)}

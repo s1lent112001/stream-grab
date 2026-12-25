@@ -46,7 +46,7 @@ import { startDetectionService } from './detection-service';
 import { offscreenEngine } from './engine-channel';
 import { chromeFileSaver } from './file-saver';
 import { registerMessageRouter } from './message-router';
-import { chromeNotifier, countingNotifier, taskIdOfNotification } from './notifier';
+import { chromeNotifier, countingNotifier, openSavedFile, taskIdOfNotification } from './notifier';
 import { ensureOffscreenDocumentForPreview, holdOffscreenDocument, onOffscreenReleased } from './offscreen-host';
 import { PreviewHost } from './preview-host';
 
@@ -379,8 +379,8 @@ chrome.notifications.onClicked.addListener((notificationId) => {
   taskStore
     .list()
     .then((list) => {
-      const downloadId = list.find((task) => task.id === taskId && task.status === 'completed')?.output.downloadId;
-      if (downloadId !== undefined) chrome.downloads.show(downloadId);
+      const task = list.find((candidate) => candidate.id === taskId && candidate.status === 'completed');
+      return task && openSavedFile(task);
     })
     .catch(() => undefined);
 });

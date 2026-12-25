@@ -1164,6 +1164,18 @@
   "completedFileMissingTip": {
     "message": "Tệp không còn ở nơi Chrome đã lưu (đã bị chuyển, đổi tên hoặc xóa)."
   },
+  "listClearedTitle": {
+    "message": "Danh sách tải xuống của Chrome đã bị xóa"
+  },
+  "listClearedBody": {
+    "message": "Không thể chọn sẵn tệp. Hãy tìm $NAME$ trong thư mục Tải xuống.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "Mở thư mục chứa $FILE$",
     "placeholders": {

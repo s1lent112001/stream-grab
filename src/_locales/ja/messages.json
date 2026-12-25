@@ -1164,6 +1164,18 @@
   "completedFileMissingTip": {
     "message": "ファイルが Chrome の保存場所にありません（移動、名前の変更、または削除されました）。"
   },
+  "listClearedTitle": {
+    "message": "Chrome のダウンロード履歴が消去されています"
+  },
+  "listClearedBody": {
+    "message": "ファイルを選択できません。ダウンロード フォルダで $NAME$ を探してください。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Movie.mp4"
+      }
+    }
+  },
   "completedShowAria": {
     "message": "$FILE$ をフォルダに表示",
     "placeholders": {
