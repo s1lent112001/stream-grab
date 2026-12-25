@@ -1333,6 +1333,16 @@ of caption at most). The file name follows from the title as always.
   same element), the text counts only for the video being watched, once it has played, and when it names one author.
   Measured: platform A shows the names of the current post in a panel of its own, and loads the next
   video beside a post that has none.
+- **A home feed of pictures, texts and few videos** (1.6.1, reported on platform E). Two parts of one post may be made
+  the same way and look like a list (`isAmongPosts` tells them from posts), and most posts beside have no video. So only when
+  the rules above find nobody, a name in a heading *over* the video counts (`postUnderHeading`): its link has to be one to a
+  person as such feeds have them (`/profile.php?id=`, or a parameter of 40 characters and more; a front page's "Sports" or a
+  film has neither), and a post beside has to have a video or such a name. One under the player may be a related film. A post
+  that shares another one, with both names in headings around the video, keeps the page's title. Limit: a video without a
+  name in a column with one named post, beside columns with one named post each, gets the name of its neighbour; a heading that is no person's, with such a
+  parameter, is taken for one.
+  A link to the front page whose text is one long word with digits in several places is no caption: platform E mixes up a
+  post's date like that.
 - **From the post to the row** (`post-names.ts`). `VideoElementInfo.post` comes with a frame's metadata
   (the popup's question which video is watched) and with each played frame, so a video scrolled past keeps its name. The
   `<video>` is matched to its row by the rule of the pictures. HLS and DASH rows are named only when the

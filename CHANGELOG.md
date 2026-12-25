@@ -30,6 +30,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **The overall progress in the Queue** stayed at 0.0% while files were saved whole. It is now the bytes
   received out of all bytes of the running downloads, so a large video counts for more than a small one.
+- **Videos in a home feed** that mixes pictures, texts and videos are named after their author and caption, no
+  longer after the page.
 - **"No sound was found" for videos that have sound**: when a feed is scrolled fast and the page gives up
   its request for the sound, when another quality is chosen in the player, and when another file is
   loaded at the same moment. The sound a page names is found even when the player never loaded it. While a file that may be the sound is being checked, the row no longer

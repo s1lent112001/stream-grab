@@ -162,7 +162,7 @@ function readText(nodes: Iterable<Node>, own: readonly Author[]): string {
       if (element.tagName === 'BR') out += ' ';
       // "See more" at the end of the line; a caption that can be pressed is inside such an element instead.
       else if (element.matches('[role="button"]') && textOf(element).length <= MAX_BUTTON_LENGTH) out += ' ';
-      else if (!element.matches(UNREAD) && !own.some((author) => author.element === element)) out += readText(element.childNodes, own);
+      else if (!element.matches(UNREAD) && !(element.matches('a[href]') && isMixedUp(element.ownerDocument, element)) && !own.some((author) => author.element === element)) out += readText(element.childNodes, own);
     }
   }
   return out;
@@ -216,6 +216,8 @@ function captionAfter(doc: Document, win: Window, scope: Element, author: Author
     if (!parent || !precedes(author.element, text) || line.some((node) => node.contains(text))) continue;
     if (next && !precedes(text, next.element)) break;
     if (parent.closest(UNREAD) || own.some(({ element }) => element.contains(text))) continue;
+    const link = parent.closest('a[href]');
+    if (link && isMixedUp(doc, link)) continue;
     line = lineOf(win, text);
     const read = cleanText(readText(line, own));
     if (read === undefined || isLabel(read) || !isShown(parent)) continue;
@@ -223,6 +225,22 @@ function captionAfter(doc: Document, win: Window, scope: Element, author: Author
     if (caption === undefined || widthOf(read) >= widthOf(caption) * MUCH_LONGER) caption = read;
   }
   return caption;
+}
+
+/** One long word of Latin letters with digits in three places or more: no caption, and no word of one. Not a tag, a file name, a short link. */
+const isMixedUpWord = (text: string): boolean =>
+  text.length >= 12 && text.length <= 300 && !/^#|[._/]/.test(text) && /^[\p{sc=Latn}\p{M}\p{N}\p{P}\p{S}]+$/u.test(text) && /\p{L}/u.test(text) && (text.match(/\p{N}+/gu)?.length ?? 0) >= 3;
+
+/** A link to the site's front page whose text is mixed up: one platform hides a post's date so (measured). */
+function isMixedUp(doc: Document, element: Element): boolean {
+  const href = element.getAttribute('href');
+  if (href === null || !isMixedUpWord(textOf(element))) return false;
+  try {
+    const url = new URL(href, doc.baseURI);
+    return url.host === new URL(doc.baseURI).host && url.pathname === '/' && url.hash === '';
+  } catch {
+    return false;
+  }
 }
 
 /** What is made the same way beside an element of a list. Plain `<div>`s in a row are no list. */
@@ -252,12 +270,95 @@ function inFeed(doc: Document, scope: Element): boolean {
   return false;
 }
 
+/** Alike elements looked at on each side of one: a long feed has thousands. */
+const NEAR = 30;
+
+function alikeNear(element: Element): Element[] {
+  const all = [...(element.parentElement?.children ?? [])];
+  const at = all.indexOf(element);
+  const near = new Set(all.slice(Math.max(0, at - NEAR), at + NEAR + 1));
+  return likeIt(element).filter((other) => near.has(other));
+}
+
+/** A link with one parameter this long tells the site where in its feed it was pressed; a playlist's id is shorter. */
+const MIN_FEED_PARAMETER = 40;
+
+/** A link to a person as a feed has them: `/profile.php?id=1`, or any page of the first level with a long parameter. Not a front page's `/sports`, a film's `/watch?v=a1`, a `/category.php?id=3`. */
+function isFeedLink(doc: Document, link: Element): boolean {
+  const { pathname, searchParams } = new URL(link.getAttribute('href') ?? '', doc.baseURI);
+  const [page = ''] = pathParts(pathname);
+  if (page.endsWith('.php')) return page === 'profile.php' && searchParams.has('id');
+  return !NOBODY.test(page.toLowerCase()) && [...searchParams].some(([key, value]) => value.length >= MIN_FEED_PARAMETER && !key.startsWith('utm_'));
+}
+
+/** The names in the headings of an element, by links as a feed has them. */
+const headingNames = (doc: Document, element: Element): Author[] =>
+  [...element.querySelectorAll('h1 a[href*="?"], h2 a[href*="?"], h3 a[href*="?"], h4 a[href*="?"]')].slice(0, MAX_LINKS).flatMap((link) => {
+    const author = linkedAuthor(doc, link);
+    return author?.by === 'heading' && isFeedLink(doc, link) ? [author] : [];
+  });
+
 /**
- * The post `video` belongs to. Outside the video's own item of a list, only for the one being watched
+ * One of several posts. Two parts of one post may be made the same way too (measured on one platform):
+ * beside such a part is no other video, and at most one name, the post's own. Then the post is itself
+ * one of a list, and most of the others there have one name as well; a column or a week of posts has more.
+ */
+function isAmongPosts(doc: Document, element: Element): boolean {
+  const others = alikeNear(element);
+  if (others.length === 0) return false;
+  if (/^(?:ARTICLE|LI|SECTION)$/.test(element.tagName) || others.some((other) => other.querySelector('video') !== null)) return true;
+  let names = 0;
+  for (const other of others) {
+    names += headingNames(doc, other).length;
+    if (names > 1) return true;
+  }
+  if (names === 0) return false;
+  for (let post = element.parentElement; post && !post.matches(PAGE) && post !== doc.body; post = post.parentElement) {
+    const counts = alikeNear(post).map((other) => headingNames(doc, other).length).filter((count) => count > 0);
+    if (counts.length > 0) return counts.filter((count) => count === 1).length * 2 <= counts.length;
+  }
+  return true;
+}
+
+/** Inside an item of a feed whose other items have a video, or somebody's name in a heading: most posts of a mixed feed have no video. */
+function inNamedFeed(doc: Document, scope: Element): boolean {
+  for (let element: Element | null = scope; element && !element.matches(PAGE) && element !== scope.ownerDocument.body; element = element.parentElement) {
+    if (alikeNear(element).some((other) => other.querySelector('video') !== null || headingNames(doc, other).length > 0)) return true;
+  }
+  return false;
+}
+
+/**
+ * By a name in a heading over the video, in a feed. Where two parts of the post look like a list, or no
+ * post beside has a video, the rules of a list find nobody. Not for a post that shares somebody
+ * else's, both named around the video: whose it is, is not sure.
+ */
+function postUnderHeading(doc: Document, win: Window, video: HTMLVideoElement): VideoPost | undefined {
+  let scope = video.parentElement;
+  for (let level = 0; scope && scope !== doc.body && level < MAX_LEVELS; level += 1, scope = scope.parentElement) {
+    if (scope.matches(PAGE) || scope.querySelector(PAGE) || scope.querySelectorAll('video').length > 1) return undefined;
+    const [author] = headingNames(doc, scope).filter(({ element }) => precedes(element, video));
+    if (author) {
+      if (!inNamedFeed(doc, scope) || isMention(win, author)) return undefined;
+      const texts = textsOf(doc, scope);
+      const authors = authorsIn(doc, scope, texts).filter(({ by }) => by !== 'plain');
+      if (authors.some((other) => other.key !== author.key && other.by === 'heading' && standsAlone(win, other))) return undefined;
+      const name = cleanText(author.name, METADATA_LIMITS.maxAuthorLength);
+      if (name === undefined) return undefined;
+      const caption = captionAfter(doc, win, scope, author, authors, texts);
+      return caption === undefined ? { author: name } : { author: name, caption };
+    }
+    if (isAmongPosts(doc, scope)) return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * By the rules of a list. Outside the video's own item of a list, only for the one being watched
  * once it played, and when the text there names one author (measured: one platform keeps the names of
  * the current post in a panel of its own, and loads the next video beside a post without one).
  */
-export function describePost(doc: Document, win: Window, video: HTMLVideoElement, watched: boolean): VideoPost | undefined {
+function listedPost(doc: Document, win: Window, video: HTMLVideoElement, watched: boolean): VideoPost | undefined {
   /** The text looked at is outside the video's own item. */
   let left = false;
   let scope = video.parentElement;
@@ -284,4 +385,9 @@ export function describePost(doc: Document, win: Window, video: HTMLVideoElement
     if (isListItem(scope)) left = true;
   }
   return undefined;
+}
+
+/** The post `video` belongs to; `watched`: it is the video being watched. What the rules of a list say stands. */
+export function describePost(doc: Document, win: Window, video: HTMLVideoElement, watched: boolean): VideoPost | undefined {
+  return listedPost(doc, win, video, watched) ?? postUnderHeading(doc, win, video);
 }

@@ -1109,6 +1109,9 @@ read the page's data. D is HLS and has all its qualities already.
      - Known limits: on B the page sometimes names the files on a server of another site than the one the player used;
        the rule of 3a then drops them, and only the loaded quality is listed. Videos folded as scrolled past or hidden as
        junk are not looked at. The one-hour video of the report could not be opened signed out (A's search answered with an error): for Phase 4.
+   - **Names in a home feed** (reported on E 2026-12-25, **fixed the same day**, to be confirmed by the owner there). Videos of a feed that mixes
+     pictures, texts and videos kept the page's title: two parts of a post look like a list, and most posts beside have no video
+     (ARCHITECTURE "Names"). Open: the same video opened from the feed in E's full-screen player.
 4. **Regression and release.** Other bugs found while testing any phase are fixed in this version; a large one is discussed first. Unit and fixture tests for each shape of data (lists, separate sound
    list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
    without React; check, e2e on the newest Chrome and Chrome 116. By hand: A, B and C signed out, E by the owner,

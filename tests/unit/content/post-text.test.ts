@@ -162,6 +162,106 @@ describe('describePost (1.6.0)', () => {
     expect(post()).toBeUndefined();
   });
 
+  // Reported 2026-12-25: a home feed of pictures, texts and few videos, whose posts have two parts made the same way.
+  const FEED = 'ref=feed&token=AZbC0123456789abcdefghijklmnopqrstuvwxyz';
+  const unit = (id: number, name: string, text: string, inside: string, where: 'over' | 'part' = 'over') => {
+    const heading = `<div><h4><a href="/profile.php?id=${id}&ref=x${id}"><strong>${name}</strong></a></h4></div>`;
+    return `<div class="unit"><div>${where === 'over' ? heading : ''}<div class="part">${where === 'part' ? heading : ''}<div>${text}</div></div>
+      <div class="part"><div>${inside}</div><a href="https://other.example/x">A link out of the site under the video</a></div></div></div>`;
+  };
+  const home = (...units: string[]) => `<div role="main"><div><div>${units.join('')}</div></div></div>`;
+  const VIDEO = '<video></video>';
+
+  it('reads the name over a video when two parts of its post look like a list', () => {
+    for (const where of ['over', 'part'] as const) {
+      for (const neighbour of [VIDEO, '<img>']) {
+        document.body.innerHTML = home(unit(1, 'Ann Lee', 'A cat that opens every door', VIDEO, where), unit(2, 'Bob Ray', 'Pictures of the holiday', neighbour, where), unit(3, 'Cid Fox', 'More pictures of it', '<img>', where));
+        expect(post(0, true)).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
+        expect(post(0, false)).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
+      }
+    }
+  });
+
+  it('gives a post without a name none of its neighbours\'', () => {
+    const nameless = `<div class="unit"><div><div class="part"><div>Suggested for you today</div></div><div class="part">${VIDEO}</div></div></div>`;
+    document.body.innerHTML = home(unit(1, 'Ann Lee', 'A cat that opens every door', '<img>'), nameless, unit(2, 'Bob Ray', 'Pictures of the holiday', '<img>'));
+    markPlayed(0);
+    expect(post(0, true)).toBeUndefined();
+    expect(post(0, false)).toBeUndefined();
+  });
+
+  it('gives it none either in a column or a week of posts by one person', () => {
+    const nameless = `<div class="unit"><div>Suggested for you today</div>${VIDEO}</div>`;
+    const column = (...inside: string[]) => `<div class="column">${inside.join('')}</div>`;
+    const ann = unit(1, 'Ann Lee', 'My garden in the spring', '<img>');
+    for (const others of [column(unit(2, 'Bob Ray', 'Pictures', '<img>'), unit(3, 'Cid Fox', 'More', '<img>')), column(ann, ann)]) {
+      document.body.innerHTML = home(column(ann, nameless), others);
+      markPlayed(0);
+      expect(post(0, true)).toBeUndefined();
+      expect(post(0, false)).toBeUndefined();
+    }
+  });
+
+  it('takes no section or film for an author', () => {
+    for (const tag of ['section', 'div']) {
+      for (const paths of [['sports', 'politics'], ['sports?ref=home', 'politics?ref=home'], ['category.php?id=3', 'category.php?id=4'], ['watch?v=a1', 'watch?v=b2'], ['playlist?list=PLabcdefghijklmnopqrstuvwxyz012345', 'playlist?list=PLzbcdefghijklmnopqrstuvwxyz012345'], ['sports?utm_source=homepage&utm_medium=block&utm_campaign=top', 'politics?utm_source=homepage&utm_medium=block&utm_campaign=top']]) {
+        const block = (path: string, name: string, inside: string) => `<${tag} class="block"><h2><a href="/${path}">${name}</a></h2><div><p>Final goes to extra time tonight</p>${inside}</div></${tag}>`;
+        document.body.innerHTML = `<main><div>${block(paths[0]!, 'Sports', VIDEO)}${block(paths[1]!, 'Politics', '')}</div></main>`;
+        expect(post(0, true)).toBeUndefined();
+      }
+    }
+  });
+
+  it('knows people by a page of their own too, by the parameters of a feed', () => {
+    const named = (path: string, name: string, text: string, inside: string) => unit(1, name, text, inside).replace(/profile\.php[^"]*/, `${path}?${FEED}`);
+    document.body.innerHTML = home(named('ann.lee', 'Ann Lee', 'A cat that opens every door', VIDEO), named('bob', 'Bob Ray', 'Pictures of the holiday', '<img>'));
+    expect(post()).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
+  });
+
+  it('does not let a heading nearer to the video win over the author further out', () => {
+    const entry = (topic: string, name: string, inside: string) => `<article><div><h3><a href="/${topic}?${FEED}">All about ${topic}</a></h3>${inside}</div><div><a href="/@${name}">@${name}</a><p>A caption that says something</p></div></article>`;
+    document.body.innerHTML = `<div role="main"><div><div>${entry('cooking', 'ann', VIDEO)}${entry('travel', 'bob', '')}</div></div></div>`;
+    expect(post()).toEqual({ author: 'ann', caption: 'A caption that says something' });
+  });
+
+  it('names nobody for a post that shares somebody else\'s video, with the name under it', () => {
+    const shared = `${VIDEO}<h4><a href="/profile.php?id=9">Zed Original</a></h4><div>I filmed my own cat today</div>`;
+    document.body.innerHTML = home(unit(1, 'Ann Lee', 'Look at this one here', shared), unit(2, 'Bob Ray', 'Pictures of the holiday', '<img>'));
+    expect(post(0, true)).toBeUndefined();
+  });
+
+  it('keeps the author the other rules find beside a name in a heading', () => {
+    const entry = (path: string, name: string, inside: string) => `<article><h3><a href="/${path}?${FEED}">${name}</a></h3><span>@${path}</span><p>A caption that says something</p>${inside}</article>`;
+    document.body.innerHTML = `<main><div>${entry('ann', 'Ann Lee', VIDEO)}${entry('bob', 'Bob Ray', '')}</div></main>`;
+    expect(post()).toEqual({ author: 'ann', caption: 'A caption that says something' });
+  });
+
+  it('takes no heading under the player for a name, though the rows beside it have such headings', () => {
+    const row = (inside: string, film: string) => `<div class="row">${inside}<h3><a href="/${film}?from=home&token=AZbC0123456789abcdefghijklmnopqrstuvwxyz">The film ${film}</a></h3><p>Teaser of another film you may like</p></div>`;
+    document.body.innerHTML = `<main><div>${row(VIDEO, 'one')}${row('<img>', 'two')}${row('<img>', 'three')}</div></main>`;
+    markPlayed(0);
+    expect(post(0, true)).toBeUndefined();
+  });
+
+  it('takes no mixed-up date in a link to the front page for the caption', () => {
+    const date = '<a href="/?ref=x"><span>w3S1opnse9tdo7rh5ac20f8u6gi4m</span></a>';
+    for (const line of [date, `<div><span>${date}</span><span> · </span></div>`]) {
+      document.body.innerHTML = home(unit(1, 'Ann Lee', `${line}<p>A cat that opens every door</p>`, VIDEO), unit(2, 'Bob Ray', 'Pictures of the holiday', '<img>'));
+      expect(post(0, true)).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
+    }
+    const linked = (text: string) => {
+      document.body.innerHTML = `<main><ul><li><a href="/@ann">ann</a><p>${text}</p>${VIDEO}</li><li>x</li></ul></main>`;
+      return post()?.caption;
+    };
+    expect(linked('<a href="/?p=12">2025年分手当天学姐和系统一起找上门</a>')).toBe('2025年分手当天学姐和系统一起找上门');
+    expect(linked('Enjoy <a href="/?tag=1">#summer2025vibes4you2</a> with <a href="/?tag=2">summer2025vibes</a> and us')).toBe('Enjoy #summer2025vibes4you2 with summer2025vibes and us');
+    expect(linked('<a href="/?v=12">VID_20251225_123456.mp4</a>')).toBe('VID_20251225_123456.mp4');
+    for (const href of ['/?p=12', '/#/post/12', '?p=12', '']) {
+      document.body.innerHTML = `<main><ul><li><a href="/@ann">ann</a><p><a href="${href}">A cat that opens every door</a></p>${VIDEO}</li><li>x</li></ul></main>`;
+      expect(post()?.caption).toBe('A cat that opens every door');
+    }
+  });
+
   it('leaves an item without classes only at a list element', () => {
     document.body.innerHTML = `<ul><li><div><video></video></div><div><a href="/@ann">ann</a></div><div>A caption to read</div></li><li><p>Another</p></li></ul>`;
     expect(post()).toEqual({ author: 'ann', caption: 'A caption to read' });
