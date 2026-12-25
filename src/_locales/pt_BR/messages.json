@@ -2541,6 +2541,9 @@
   "errStillInspecting": {
     "message": "Este stream ainda está sendo analisado. Tente de novo em instantes."
   },
+  "errNoSoundFound": {
+    "message": "Nenhum som foi encontrado para esta qualidade, por isso ela não foi baixada. Confira a qualidade e clique em Baixar novamente."
+  },
   "errDrmUnsupported": {
     "message": "Streams protegidos por DRM não são compatíveis."
   },

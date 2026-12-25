@@ -10,6 +10,9 @@
  * `/files/data/qualities` (PAGE_LIES) names, beside one good file, files that are not what it says and
  * a link that sends on to another site; its links can expire.
  *
+ * `/files/data/slow-sound` (PAGE_SLOW, 1.6.2): players with whole small files, and data that names a larger
+ * picture and its sound, which the server takes its time to answer.
+ *
  * Each player loads one quality only. The data also holds what a page should not get away with: links
  * to another site, over plain HTTP, to an address, and objects that throw when they are read.
  *
@@ -40,6 +43,13 @@ export const PAGE_LIES = { seconds: 17, loads: ['lies-picture-360', 'lies-sound'
 export const PAGE_LIES_EXPIRE_PATH = '/files/data/expire';
 /** Where those links lead: nothing may ever ask for it. */
 export const PAGE_LIES_TARGET_PATH = `${MEDIA}account.mp4`;
+/** Each player loads a whole file; the page names a larger picture and the sound for it, answered after `PAGE_SLOW_MS`. */
+export const PAGE_SLOW_PATH = '/files/data/slow-sound';
+export const PAGE_SLOW = [
+  { seconds: 19, loads: ['slow-one-360'], names: ['slow-one-picture-720', 'slow-one-sound'] },
+  { seconds: 23, loads: ['slow-two-360'], names: ['slow-two-picture-720', 'slow-two-sound'] },
+] as const;
+const PAGE_SLOW_MS = 4_000;
 /** Set by the page for all hosts of its site. */
 export const PAGE_DATA_COOKIE = 'data_pass=secret';
 export const pageDataLink = (name: string, host: string = PAGE_DATA_HOSTS.cdn[0]): string => `https://${host}${MEDIA}${name}.mp4?sig=fixture`;
@@ -152,6 +162,32 @@ ${PLAYER}
   );
 }
 
+function slowPage(): FixtureResponse {
+  return html(
+    'StreamGrab slow sound',
+    `The larger quality's sound is answered after ${PAGE_SLOW_MS / 1000} seconds.`,
+    `
+const link = (name) => 'https://${PAGE_DATA_HOSTS.cdn[0]}${MEDIA}' + name + '.mp4?sig=fixture';
+${PLAYER}
+(async () => {
+  for (const { seconds, loads, names } of ${JSON.stringify(PAGE_SLOW)}) {
+    const item = document.createElement('article');
+    item.innerHTML = '<div><video muted width="320" height="180"></video></div>';
+    document.body.append(item);
+    const video = item.querySelector('video');
+    video.muted = true;
+    item['__props$' + Math.random().toString(36).slice(2)] = { children: { props: { source: {
+      qualities: [[loads[0], 360], [names[0], 720]].map(([name, height]) => ({ bitrate: height * 1000, codec: 'h264', width: height * 16 / 9, height, url: link(name) })),
+      sounds: [{ mediaType: 'audio', bitrate: 64000, url: link(names[1]) }],
+    } } } };
+    await fill(video, loads, seconds);
+    await video.play();
+  }
+  document.body.dataset.done = 'true';
+})();`,
+  );
+}
+
 export function createPageDataRouter(files: SyntheticFiles): (pathname: string, request?: DemoRequest) => FixtureResponse | undefined {
   const bodies = new Map<string, Uint8Array<ArrayBuffer>>();
   const put = (name: string, seconds: number, padding: number): void => {
@@ -166,12 +202,15 @@ export function createPageDataRouter(files: SyntheticFiles): (pathname: string, 
   for (const { seconds, loads, names } of PAGE_DATA_VIDEOS) for (const [n, name] of [...loads, ...names].entries()) put(name, seconds, 100 * (n + 1));
   for (const [n, name] of [...PAGE_LIES.loads, PAGE_LIES.good].entries()) put(name, PAGE_LIES.seconds, 1000 + 100 * n);
   put(PAGE_LIES.long, 40, 2000);
+  for (const [n, { seconds, loads, names }] of PAGE_SLOW.entries()) for (const [m, name] of [...loads, ...names].entries()) put(name, seconds, 4000 + 100 * (3 * n + m));
+  const slow = new Set<string>(PAGE_SLOW.map(({ names }) => names[1]));
   put('account', PAGE_LIES.seconds, 3000);
   /** Links with this signature lead to the other site from now on. */
   let expired = '';
   return (pathname, request) => {
     if (pathname === PAGE_DATA_PATH) return page();
     if (pathname === PAGE_LIES_PATH) return { ...liesPage(), headers: { 'set-cookie': `${PAGE_DATA_COOKIE}; Domain=streamgrab-fixture.com; Path=/; SameSite=None; Secure` } };
+    if (pathname === PAGE_SLOW_PATH) return slowPage();
     if (pathname === PAGE_LIES_EXPIRE_PATH) {
       expired = 'first';
       return { status: 200, contentType: 'text/plain', body: 'expired' };
@@ -188,6 +227,6 @@ export function createPageDataRouter(files: SyntheticFiles): (pathname: string, 
     const body = bodies.get(pathname);
     if (!body) return undefined;
     const response = serveFile(body, 'video/mp4', request?.range);
-    return { ...response, headers: { ...response.headers, ...cors } };
+    return { ...response, headers: { ...response.headers, ...cors }, ...(slow.has(name) ? { delayMs: PAGE_SLOW_MS } : {}) };
   };
 }

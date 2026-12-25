@@ -2541,6 +2541,9 @@
   "errStillInspecting": {
     "message": "Ce flux est encore en cours d'analyse. Réessayez dans un instant."
   },
+  "errNoSoundFound": {
+    "message": "Aucun son trouvé pour cette qualité : elle n'a pas été téléchargée. Vérifiez la qualité, puis cliquez à nouveau sur Télécharger."
+  },
   "errDrmUnsupported": {
     "message": "Les flux protégés par DRM ne sont pas pris en charge."
   },

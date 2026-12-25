@@ -6,15 +6,16 @@ import puppeteer, { TargetType, type Browser, type Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PageFiles } from '@/core/models/page-files';
 import type { DetectedStream } from '@/core/models/detected-stream';
-import type { DownloadTask } from '@/core/models/download-task';
+import type { DownloadRequest, DownloadTask } from '@/core/models/download-task';
 import { mergeStoredTasks } from '@/core/download/task-store';
 import { parseProbeOutput, probeJob } from '@/core/media/probe';
+import { defaultChoice, toRequest, withVariant } from '@/popup/selection';
 import { STORAGE_KEYS } from '@/shared/constants';
 import { englishOf } from '@/shared/i18n/i18n';
 import { stableHash } from '@/shared/utils/hash';
 import { dedupeKey } from '@/shared/utils/url';
 import { NodeFfmpegRunner } from '@tests/fakes/ffmpeg-node';
-import { PAGE_DATA_COOKIE, PAGE_DATA_HOSTS, PAGE_DATA_PATH, PAGE_DATA_VIDEOS, PAGE_DATA_WEBM_PATH, PAGE_LIES, PAGE_LIES_EXPIRE_PATH, PAGE_LIES_PATH, PAGE_LIES_TARGET_PATH, pageDataLink } from '@tests/fixtures/page-data-routes';
+import { PAGE_DATA_COOKIE, PAGE_DATA_HOSTS, PAGE_DATA_PATH, PAGE_DATA_VIDEOS, PAGE_DATA_WEBM_PATH, PAGE_LIES, PAGE_LIES_EXPIRE_PATH, PAGE_LIES_PATH, PAGE_LIES_TARGET_PATH, PAGE_SLOW, PAGE_SLOW_PATH, pageDataLink } from '@tests/fixtures/page-data-routes';
 import { startFixtureSite, type FixtureSite } from './fixture-site';
 
 /**
@@ -29,12 +30,14 @@ const chromeBuild = process.env['STREAMGRAB_CHROME_BUILD'];
 let site: FixtureSite;
 let browser: Browser;
 let profile: string;
+let chromeMajor = 0;
 
 beforeAll(async () => {
   const chrome = (await getInstalledBrowsers({ cacheDir: resolve(root, '.cache/chrome') }))
     .filter((candidate) => candidate.browser === BrowserKind.CHROME && (!chromeBuild || candidate.buildId.startsWith(`${chromeBuild}.`)))
     .sort((x, y) => y.buildId.localeCompare(x.buildId, 'en', { numeric: true }))[0];
   if (!chrome) throw new Error('Chrome for Testing is missing: run `npm run e2e:install` first.');
+  chromeMajor = Number.parseInt(chrome.buildId, 10);
   site = await startFixtureSite({ latencyMs: 0, https: true });
   const port = new URL(site.origin).port;
   profile = mkdtempSync(join(tmpdir(), 'streamgrab-data-'));
@@ -252,6 +255,92 @@ describe('the page’s own data beside its players', () => {
 
     for (const name of [good, moved, long, text]) expect(cookies(asked(name, since))).toEqual(['']);
     expect(site.requests.filter(({ path, host }) => path === PAGE_LIES_TARGET_PATH || host?.startsWith(PAGE_DATA_HOSTS.other))).toEqual([]);
+    await page.close();
+    await ext.close();
+  });
+
+  it('saves the higher quality with its sound, also when Download is pressed while the sound is still being checked (1.6.2)', async () => {
+    const ext = await extensionPage();
+    const page = await browser.newPage();
+    const url = `https://${PAGE_DATA_HOSTS.page}${PAGE_SLOW_PATH}`;
+    /** The page opened anew and read as the popup does, at the moment both pictures are listed and no sound is known. */
+    const open = async () => {
+      await page.bringToFront();
+      await page.goto(url);
+      await page.waitForSelector('body[data-done]', { timeout: 20_000 });
+      const { tabId } = await listOf(ext, url, (all) => all.length === PAGE_SLOW.length && all.every((stream) => stream.files?.length !== 2));
+      const read = send(ext, 'detections/readPage', { tabId });
+      // Awaited by the test; not left unhandled when that fails first.
+      read.catch(() => undefined);
+      const pending = (all: DetectedStream[]) => all.length === PAGE_SLOW.length && all.every((stream) => stream.soundPending === true && stream.media?.variants.length === 2);
+      const { streams } = await listOf(ext, url, pending);
+      return { streams, read };
+    };
+    const start = async (requests: DownloadRequest[]) => {
+      const answer = await send<{ created: { taskId: string }[]; failed: unknown[] }>(ext, 'downloads/start', { requests });
+      expect(answer.failed).toEqual([]);
+      return answer.created.map(({ taskId }) => taskId);
+    };
+    const ffmpeg = new NodeFfmpegRunner();
+    const tracksOf = async (id: string) => {
+      const saved = await ended(ext, id);
+      expect(englishOf(saved.statusMessage ?? '')).toBe('');
+      const probe = parseProbeOutput((await ffmpeg.run(probeJob('saved.mp4', new Blob([new Uint8Array(readFileSync(saved.output.saved!.path))])))).stdout);
+      return probe?.streams.map(({ kind, height }) => [kind, height]);
+    };
+    const complete = [['video', 180], ['audio', undefined]];
+
+    // The default, "Highest".
+    const first = await open();
+    const [one] = first.streams;
+    const [byDefault] = await start([toRequest(one!, defaultChoice(one!, 'highest')!)]);
+    expect(await tracksOf(byDefault!)).toEqual(complete);
+    await first.read;
+
+    // The same quality picked by hand, with a lower one as the default.
+    const second = await open();
+    const [again] = second.streams;
+    const high = again!.media!.variants.find(({ height }) => height === 180)!;
+    const [byHand] = await start([toRequest(again!, withVariant(again!, defaultChoice(again!, 'lowest')!, high.id))]);
+    expect(await tracksOf(byHand!)).toEqual(complete);
+    await second.read;
+
+    // "Download selected" with both videos; in the real popup where a test can open it (Chrome 127+).
+    const known = new Set((await ext.evaluate((key) => chrome.storage.local.get(key), STORAGE_KEYS.tasks).then((items) => mergeStoredTasks(items[STORAGE_KEYS.tasks], undefined))).map(({ id }) => id));
+    if (chromeMajor >= 127) {
+      await page.bringToFront();
+      await page.goto(url);
+      await page.waitForSelector('body[data-done]', { timeout: 20_000 });
+      await listOf(ext, url, (all) => all.length === PAGE_SLOW.length);
+      const before = new Set(browser.targets());
+      const worker = await (await browser.waitForTarget((target) => target.type() === TargetType.SERVICE_WORKER)).worker();
+      await worker?.evaluate(() => chrome.action.openPopup());
+      const popup = await (await browser.waitForTarget((target) => !before.has(target) && target.url().includes('/popup/index.html'), { timeout: 10_000 })).asPage();
+      // Both rows show the higher quality, and no word of missing sound.
+      await popup.waitForFunction(() => {
+        const shown = [...document.querySelectorAll<HTMLSelectElement>('li[data-stream-id] select')].map((select) => select.selectedOptions[0]?.textContent);
+        return shown.length === 2 && shown.every((text) => text === '180p');
+      }, { timeout: 15_000, polling: 50 });
+      await popup.evaluate(() => {
+        for (const box of document.querySelectorAll<HTMLInputElement>('li[data-stream-id] input[type="checkbox"]')) box.click();
+      });
+      await popup.waitForFunction(() => document.querySelectorAll('li[data-selected="true"]').length === 2);
+      await popup.evaluate(() => {
+        [...document.querySelectorAll('button')].find((button) => /^Download selected/.test(button.textContent.trim()))?.click();
+      });
+      await popup.waitForFunction(() => document.querySelector('[role="status"]') !== null, { timeout: 20_000 });
+      await popup.close();
+    } else {
+      const { streams, read } = await open();
+      await start(streams.map((stream) => toRequest(stream, defaultChoice(stream, 'highest')!)));
+      await read;
+    }
+    const both = await waitFor('both downloads', async () => {
+      const items = await ext.evaluate((key) => chrome.storage.local.get(key), STORAGE_KEYS.tasks);
+      const added = mergeStoredTasks(items[STORAGE_KEYS.tasks], undefined).filter(({ id }) => !known.has(id));
+      return added.length === 2 ? added : undefined;
+    });
+    for (const { id } of both) expect(await tracksOf(id)).toEqual(complete);
     await page.close();
     await ext.close();
   });

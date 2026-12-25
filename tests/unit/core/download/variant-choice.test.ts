@@ -18,6 +18,9 @@ describe('chooseVariant', () => {
     const silent = v('silent', 1080, { silent: true });
     for (const preference of ['highest', 'lowest', '1080'] as const) expect(chooseVariant([v('360', 360), silent], preference)?.id).toBe('360');
     expect(chooseVariant([silent], 'highest')?.id).toBe('silent');
+    // While its sound may still be found, it counts as one with sound (1.6.2).
+    expect(chooseVariant([silent, v('360', 360)], 'highest', true)?.id).toBe('silent');
+    expect(chooseVariant([silent, v('360', 360)], '720', true)?.id).toBe('360');
   });
 
   it('picks the highest or lowest video quality', () => {

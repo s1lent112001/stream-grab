@@ -34,7 +34,7 @@ import { lengthApart, mayPlay } from './player-match';
 import { isPartOf, mediaShapesOf, onlyLoadedByScript, ScriptFileChecks, withGoneStreams, withOtherKey, type StreamParts } from './script-files';
 import type { InspectionKind, InspectionOutcome } from './stream-inspector';
 import { isSiteTitle } from './stream-title';
-import { fileOfVariant, groupVideoFiles, isFile, streamIdFor, hasPicture, hasSound, isLikelyHalfOf, isLinkOf, isSoundOnly, lacksSound, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
+import { bestFirst, fileOfVariant, groupVideoFiles, isFile, streamIdFor, hasPicture, hasSound, isLikelyHalfOf, isLinkOf, isSoundOnly, lacksSound, mediaOfFiles, videoIdsOf, type FileRef, type VideoGroup } from './video-files';
 import type { SubtitleFileInspection } from './subtitle-inspector';
 import { cueOffsetSec } from '@/core/subtitles/cue-offset';
 import { pageKey, type PageChange, type PlayerStart } from '@/shared/types/page-change';
@@ -96,6 +96,8 @@ export interface DetectionLimits {
   maxSubtitleFilesPerTab: number;
   /** WebVTT files fetched per page to check them (segments of a rendition are rejected but still cost a request). */
   maxSubtitleChecksPerPage: number;
+  /** How long a download waits for the check of a video's sound (1.6.2). */
+  soundWaitMs: number;
 }
 
 export const DEFAULT_DETECTION_LIMITS: Readonly<DetectionLimits> = {
@@ -104,6 +106,7 @@ export const DEFAULT_DETECTION_LIMITS: Readonly<DetectionLimits> = {
   retryFailedAfterMs: 5_000,
   maxSubtitleFilesPerTab: 8,
   maxSubtitleChecksPerPage: 30,
+  soundWaitMs: 10_000,
 };
 
 export interface DetectionManagerOptions {
@@ -142,6 +145,9 @@ export interface DetectionManagerOptions {
   limits?: Partial<DetectionLimits>;
   logger?: Logger;
 }
+
+/** How often a download that waits for a video's sound looks at its row (1.6.2). */
+const SOUND_LOOK_MS = 100;
 
 /** Videos of the pages before that one start of a player can bring into the list: the closest in length. */
 const MAX_BROUGHT_STREAMS = 3;
@@ -689,9 +695,12 @@ export class DetectionManager {
       left -= wanted.length;
       if (!files.some(isSoundOnly)) reads.soundFor.add(own.key);
       this.#noteSoundChecks(tab);
-      await Promise.all(wanted.map((file) => this.#pageLimit(() => this.#readNamed(tab, row, own, file, all))));
-      reads.soundFor.delete(own.key);
-      if (this.#isCurrent(tab, generation)) this.#noteSoundChecks(tab);
+      try {
+        await Promise.all(wanted.map((file) => this.#pageLimit(() => this.#readNamed(tab, row, own, file, all))));
+      } finally {
+        reads.soundFor.delete(own.key);
+        if (this.#isCurrent(tab, generation)) this.#noteSoundChecks(tab);
+      }
     }
   }
 
@@ -879,6 +888,25 @@ export class DetectionManager {
   async filesChecked(tabId: number): Promise<void> {
     const tab = await this.#tab(tabId);
     await Promise.allSettled([tab.script.settled(), ...tab.earlier.map((page) => page.checks.settled())]);
+  }
+
+  /**
+   * Resolves once it is known whether a listed video has sound (1.6.2: `soundPending` is gone), after
+   * `soundWaitMs` at the latest. The id the video is listed under then: two rows of one video become the
+   * older one. Undefined when it is not listed any more. Looks at the row again and again, for a check
+   * ends in many ways: with its page, its row or its tab.
+   */
+  async soundChecked(tabId: number, streamId: string): Promise<string | undefined> {
+    const tab = await this.#tab(tabId);
+    const keys = (tab.streams.get(streamId)?.files ?? []).map((file) => file.key);
+    const row = (): DetectedStream | undefined => {
+      if (tab.removed) return undefined;
+      return tab.streams.get(streamId) ?? keys.map((key) => this.#videoWith(tab, key)).find((stream) => stream !== undefined);
+    };
+    for (let waited = 0; row()?.soundPending === true && waited < this.#limits.soundWaitMs; waited += SOUND_LOOK_MS) {
+      await new Promise((done) => setTimeout(done, SOUND_LOOK_MS));
+    }
+    return row()?.id;
   }
 
   /** When the list of the tab's current page started (1.2.4: frames of an earlier page are dropped). */
@@ -1231,15 +1259,19 @@ export class DetectionManager {
     }
   }
 
-  /** Marks the videos without sound whose sound may be among the files being checked (1.6.1). */
+  /**
+   * Marks the videos whose sound may be among the files being checked (1.6.1), also those that have a
+   * whole file beside a picture without sound (1.6.2), and puts their qualities in the order of that.
+   */
   #noteSoundChecks(tab: TabState): void {
     for (const stream of tab.streams.values()) {
       const files = stream.files ?? [];
       const pending =
-        (!files.some(hasSound) && files.some((file) => tab.script.mayComplete(file))) || (lacksSound(files) && files.some((file) => tab.pageReads.soundFor.has(file.key)));
+        lacksSound(files) && files.some((file) => tab.pageReads.soundFor.has(file.key) || (hasPicture(file) && !hasSound(file) && tab.script.mayComplete(file)));
       if (pending === (stream.soundPending === true)) continue;
       if (pending) stream.soundPending = true;
       else delete stream.soundPending;
+      if (stream.media) stream.media.variants = bestFirst(stream.media.variants, pending);
       this.#markDirty(tab);
     }
   }
@@ -1314,7 +1346,7 @@ export class DetectionManager {
 
   /** Lists a video's files as its qualities; the entry's own link is the best quality's. */
   #applyFiles(tab: TabState, stream: DetectedStream, files: TrackFile[]): void {
-    const media = mediaOfFiles(files);
+    const media = mediaOfFiles(files, stream.soundPending);
     const loaded = files.filter(isLoaded);
     // Of what the player loaded: the entry's own link is asked for with cookies (previews).
     const best = fileOfVariant(loaded, mediaOfFiles(loaded).variants[0]?.id ?? '');

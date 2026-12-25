@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A video saved without its sound, or in a lower quality than asked for,** when Download was pressed while the sound
+  of a quality was still being checked. The best quality is now the default from the moment it is listed,
+  and the download waits for the check, 10 seconds at most. When no sound is found, nothing is saved until
+  Download is pressed again, with the "no sound" warning in view.
+
 ## [1.6.1] - 2026-12-25
 
 ### Changed

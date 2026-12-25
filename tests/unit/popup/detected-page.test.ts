@@ -107,6 +107,22 @@ describe('Detected tab: the video being watched comes first (1.6.0)', () => {
     expect(page.view.container.querySelector('.text-warning')?.textContent).toContain('saved without sound');
   });
 
+  it('says why a download did not start on the row its video is in by then (1.6.2)', async () => {
+    const file = { key: 'https://v.example.com/a.mp4', frameId: 0, url: 'https://v.example.com/a.mp4', info: { container: 'mp4' as const, tracks: { video: 'avc1', audio: 'mp4a' } }, requestContext: {}, requestedAt: 1, firstSeen: 1, lastSeen: 1 };
+    const row = (id: string, childKeys: string[] = []) => stream(id, { protocol: 'progressive', progressive: { container: 'mp4' }, files: [file], childKeys });
+    const [key, id] = ['https://v.example.com/twin.mp4', streamIdFor('https://v.example.com/twin.mp4')];
+    const chrome = await installPopupChrome({ activeTab: TAB, answers: { 'downloads/start': { created: [], failed: [{ streamId: id, message: 'No sound was found' }] } } });
+    const store = (list: DetectedStream[]) => act(() => chrome.session.set({ [detectionStorageKey(TAB.id)]: { version: 1, tabId: TAB.id, generation: 1, streams: list, updatedAt: 1 } }));
+    await store([row('older'), row(id)]);
+    const view = await render(DetectedPage, { onShowQueue: () => undefined });
+    unmount = () => view.root.unmount();
+    const alertOf = (streamId: string) => view.container.querySelector(`[data-stream-id="${streamId}"] [role="alert"]`)?.textContent;
+    await click(view.container.querySelector(`[data-stream-id="${id}"]`)!, 'Download Movie Title');
+    expect([alertOf('older'), alertOf(id)]).toEqual([undefined, 'No sound was found']);
+    await store([row('older', [key])]);
+    expect(alertOf('older')).toBe('No sound was found');
+  });
+
   it('puts it first and leaves the others in their order, also when more are found', async () => {
     const page = await show({ streamId: 'c' }, three);
     await page.settle();

@@ -1196,6 +1196,14 @@ Phases:
    - Tests: unit tests for order, default and the three ends of the wait; an e2e page as in the finding (whole file
      played, picture and slow sound named by the page): Download at once with the default, and with the quality picked by
      hand; both saved files have the higher quality **and** a sound track. "Download selected" with two such rows.
+
+   **Done 2026-12-25** (ARCHITECTURE "Files loaded by script", "A download waits for the sound"). Beyond the plan: a picture
+   is saved alone only when the row showed its "no sound" note as Download was pressed (the request says so), which
+   also covers a check that ended a moment before and a worker started anew; a picture without sound that the player
+   loaded beside a whole file is `soundPending` too while its sound is checked; each row waits on its own,
+   the others are queued at once. Known limits: when the page moves on to another address during the wait, the download
+   is refused, as "no longer listed", or as without sound when the new page has the video too (the check of the page
+   left is not used for it); and nobody sees a refusal when the popup was closed during the wait.
 2. **Advertisements.**
    - Google's ad files are `ad-host` whatever their length: host `gvt1.com` or a subdomain **and** `source/dclk_video_ads` in
      the path. Not the whole domain: it also serves files that are no ads. The rules "never the page's only video" and "never a live

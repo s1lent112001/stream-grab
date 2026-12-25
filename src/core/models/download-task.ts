@@ -107,6 +107,8 @@ export interface DownloadRequest {
   subtitleTrackIds?: string[];
   /** Base file name without extension; empty → generated. */
   fileName: string;
+  /** The row said that this quality has no sound (1.6.2): only then is a picture saved alone. */
+  withoutSound?: true;
 }
 
 /** A subtitle track chosen for a task (0.7.0). */

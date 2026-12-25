@@ -2541,6 +2541,9 @@
   "errStillInspecting": {
     "message": "Dieser Stream wird noch geprüft. Versuchen Sie es gleich noch einmal."
   },
+  "errNoSoundFound": {
+    "message": "Für diese Qualität wurde kein Ton gefunden, daher wurde sie nicht heruntergeladen. Prüfen Sie die Qualität und klicken Sie erneut auf „Download“."
+  },
   "errDrmUnsupported": {
     "message": "DRM-geschützte Streams werden nicht unterstützt."
   },

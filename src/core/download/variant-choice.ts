@@ -32,14 +32,16 @@ export function matchVariant(variants: readonly VideoVariant[], wanted: VariantR
  * lower one"), by the shorter side of its picture like its name (1.6.1); if
  * every variant is larger, the smallest one. Audio-only
  * variants are only chosen when nothing else exists. `variants` is best first.
+ * `soundPending` (1.6.2): a quality without sound counts as one with sound while that is being checked.
  */
 export function chooseVariant(
   variants: readonly VariantSummary[],
   preference: ResolutionPreference,
+  soundPending = false,
 ): VariantSummary | undefined {
   const video = variants.filter((variant) => !variant.audioOnly);
   // Without sound only when nothing else exists (1.6.0).
-  const withSound = video.filter((variant) => variant.silent !== true);
+  const withSound = video.filter((variant) => variant.silent !== true || soundPending);
   const candidates = withSound.length > 0 ? withSound : video.length > 0 ? video : [...variants];
   if (candidates.length === 0) return undefined;
   if (preference === 'highest') return candidates[0];

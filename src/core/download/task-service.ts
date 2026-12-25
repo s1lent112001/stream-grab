@@ -29,9 +29,16 @@ export interface StartDownloadsResult {
   failed: { streamId: string; message: Text }[];
 }
 
+interface RowRequest {
+  request: DownloadRequest;
+  row: string;
+}
+
 export interface TaskServiceDeps {
   store: TaskStore;
   getStream(tabId: number, streamId: string): Promise<DetectedStream | undefined>;
+  /** Waits while a video's sound is being checked (DetectionManager.soundChecked, 1.6.2): the id of its row then. */
+  soundChecked?(tabId: number, streamId: string): Promise<string | undefined>;
   protocols: ProtocolRegistry;
   getSettings(): Promise<Settings>;
   now?: () => number;
@@ -65,7 +72,7 @@ export function parseDownloadRequests(raw: unknown): DownloadRequest[] {
   const requests: DownloadRequest[] = [];
   for (const item of raw['requests'].slice(0, MAX_REQUESTS_PER_CALL)) {
     if (!isRecord(item)) continue;
-    const { tabId, streamId, variantId, audioTrackIds, subtitleTrackIds, fileName } = item;
+    const { tabId, streamId, variantId, audioTrackIds, subtitleTrackIds, fileName, withoutSound } = item;
     if (typeof tabId !== 'number' || !Number.isInteger(tabId) || tabId < 0) continue;
     if (typeof streamId !== 'string' || streamId.length === 0 || streamId.length > 64) continue;
     if (typeof variantId !== 'string' || variantId.length === 0 || variantId.length > 64) continue;
@@ -75,6 +82,7 @@ export function parseDownloadRequests(raw: unknown): DownloadRequest[] {
     if (subtitleTrackIds !== undefined && !isIdList(subtitleTrackIds)) continue;
     const request: DownloadRequest = { tabId, streamId, variantId, audioTrackIds, fileName };
     if (subtitleTrackIds !== undefined && subtitleTrackIds.length > 0) request.subtitleTrackIds = [...new Set(subtitleTrackIds)];
+    if (withoutSound === true) request.withoutSound = true;
     requests.push(request);
   }
   return requests;
@@ -114,6 +122,8 @@ export class TaskService {
   readonly #deps: TaskServiceDeps;
   readonly #now: () => number;
   readonly #newId: () => string;
+  /** The last start: the next one sees the tasks it added. */
+  #starting: Promise<unknown> = Promise.resolve();
 
   constructor(deps: TaskServiceDeps) {
     this.#deps = deps;
@@ -121,9 +131,39 @@ export class TaskService {
     this.#newId = deps.newId ?? (() => crypto.randomUUID());
   }
 
-  async start(requests: readonly DownloadRequest[]): Promise<StartDownloadsResult> {
+  /** `onQueued`: called whenever tasks were added, before the last of the requests is answered. */
+  async start(requests: readonly DownloadRequest[], onQueued?: () => void): Promise<StartDownloadsResult> {
+    if (requests.length === 0) return { created: [], failed: [] };
+    const waits = await Promise.all(requests.map((request) => this.#waitsForSound(request)));
+    const add = async (rows: readonly RowRequest[]): Promise<StartDownloadsResult> => {
+      // One after the other: a second press during a wait (the popup opened anew) sees the tasks of the first.
+      const adding = this.#starting.then(() => this.#add(rows));
+      this.#starting = adding.catch(() => undefined);
+      const result = await adding;
+      if (result.created.length > 0) onQueued?.();
+      return result;
+    };
+    const ready = requests.filter((_, index) => !waits[index]).map((request) => ({ request, row: request.streamId }));
+    // Each video waits for its own sound only.
+    const results = await Promise.all([
+      ...(ready.length > 0 ? [add(ready)] : []),
+      ...requests.filter((_, index) => waits[index]).map(async (request) => {
+        const row = await this.#deps.soundChecked?.(request.tabId, request.streamId).catch(() => undefined);
+        return add([{ request, row: row ?? request.streamId }]);
+      }),
+    ]);
+    return { created: results.flatMap(({ created }) => created), failed: results.flatMap(({ failed }) => failed) };
+  }
+
+  /** Whether the quality is a picture file whose sound is being checked (1.6.2): it is listed before that is known. */
+  async #waitsForSound({ tabId, streamId, variantId }: DownloadRequest): Promise<boolean> {
+    const stream = await this.#deps.getStream(tabId, streamId).catch(() => undefined);
+    return stream?.soundPending === true && stream.files !== undefined && isPictureAlone(stream.files, fileOfVariant(stream.files, variantId));
+  }
+
+  /** `row`: the video's entry now, which may have become another one than the request names. */
+  async #add(requests: readonly RowRequest[]): Promise<StartDownloadsResult> {
     const result: StartDownloadsResult = { created: [], failed: [] };
-    if (requests.length === 0) return result;
     const settings = await this.#deps.getSettings();
     const existing = await this.#deps.store.list();
     // Active tasks plus those created in this batch: names stay unique, duplicates are refused.
@@ -131,9 +171,9 @@ export class TaskService {
     const taken = new Set(active.map((task) => task.output.baseName));
 
     const entries: Parameters<TaskStore['add']>[0][number][] = [];
-    for (const request of requests) {
+    for (const { request, row } of requests) {
       try {
-        const { task, context } = await this.#prepare(request, settings, taken, active);
+        const { task, context } = await this.#prepare({ ...request, streamId: row }, settings, taken, active);
         taken.add(task.output.baseName);
         active.push(task);
         entries.push({ task, context });
@@ -231,6 +271,11 @@ export class TaskService {
       const picture = stream.files ? fileOfVariant(stream.files, request.variantId) : undefined;
       if (stream.files && !picture) throw new RequestError(note('errQualityGoneChooseAgain'));
       const sound = stream.files && picture && !hasSound(picture) ? soundFileOf(stream.files) : undefined;
+      if (stream.files && isPictureAlone(stream.files, picture)) {
+        // No answer in time (1.6.2); or none found, and the row has not said so yet.
+        if (stream.soundPending) throw new RequestError(note('errStillInspecting'));
+        if (request.withoutSound !== true) throw new RequestError(note('errNoSoundFound'));
+      }
       if (picture && sound) return this.#prepareFiles(request, stream, picture, sound, settings, taken, active);
       return this.#prepareFile(request, stream, picture, settings, taken, active);
     }
@@ -411,6 +456,10 @@ export class TaskService {
     return variant;
   }
 }
+
+/** Whether a quality is a picture file for which the video has no sound file. */
+const isPictureAlone = (files: readonly TrackFile[], picture: TrackFile | undefined): boolean =>
+  picture !== undefined && !hasSound(picture) && soundFileOf(files) === undefined;
 
 /** Several files to choose from (1.6.0): the file name then says which one. */
 const severalQualities = (stream: DetectedStream): boolean => (stream.media?.variants.length ?? 0) > 1;

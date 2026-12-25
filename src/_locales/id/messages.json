@@ -2394,6 +2394,9 @@
   "errStillInspecting": {
     "message": "Stream ini masih diperiksa. Coba lagi sebentar lagi."
   },
+  "errNoSoundFound": {
+    "message": "Suara untuk kualitas ini tidak ditemukan, jadi tidak diunduh. Periksa kualitasnya, lalu tekan Unduh lagi."
+  },
   "errDrmUnsupported": {
     "message": "Stream yang dilindungi DRM tidak didukung."
   },

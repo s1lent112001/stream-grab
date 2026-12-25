@@ -2394,6 +2394,9 @@
   "errStillInspecting": {
     "message": "仍在分析此视频流。请稍后再试。"
   },
+  "errNoSoundFound": {
+    "message": "未找到此画质的声音，因此没有下载。请确认画质，然后再次点击“下载”。"
+  },
   "errDrmUnsupported": {
     "message": "不支持受 DRM 保护的视频流。"
   },

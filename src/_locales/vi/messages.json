@@ -2394,6 +2394,9 @@
   "errStillInspecting": {
     "message": "Luồng này vẫn đang được kiểm tra. Hãy thử lại sau giây lát."
   },
+  "errNoSoundFound": {
+    "message": "Không tìm thấy âm thanh cho chất lượng này nên chưa tải. Hãy kiểm tra chất lượng rồi bấm Tải xuống lần nữa."
+  },
   "errDrmUnsupported": {
     "message": "Không hỗ trợ luồng có bảo vệ DRM."
   },

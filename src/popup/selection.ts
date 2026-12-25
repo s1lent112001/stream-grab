@@ -126,7 +126,7 @@ export function defaultChoice(
   preference: ResolutionPreference,
   languages: readonly string[] = [],
 ): StreamChoice | undefined {
-  const variant = chooseVariant(stream.media?.variants ?? [], preference);
+  const variant = chooseVariant(stream.media?.variants ?? [], preference, stream.soundPending);
   return variant ? choiceFor(stream, variant, languages) : undefined;
 }
 
@@ -212,6 +212,10 @@ export function selectAllState(selectableIds: readonly string[], selected: Reado
   return count === selectableIds.length ? 'all' : 'some';
 }
 
+/** Whether the row says that this quality has no sound (1.6.1): not while its sound may still be found. */
+export const showsNoSound = (stream: DetectedStream, variant: VariantSummary | undefined): boolean =>
+  variant?.silent === true && stream.soundPending !== true;
+
 /**
  * The request for the background. Subtitles the quality no longer offers (a progressive file's
  * `<track>` removed since they were picked) are left out instead of failing the request.
@@ -225,6 +229,7 @@ export function toRequest(stream: DetectedStream, choice: StreamChoice): Downloa
     fileName: choice.fileName,
   };
   const variant = stream.media?.variants.find((candidate) => candidate.id === choice.variantId);
+  if (showsNoSound(stream, variant)) request.withoutSound = true;
   const offered = new Set(offeredSubtitles(stream, variant).map((track) => track.id));
   const subtitleTrackIds = choice.subtitleTrackIds.filter((id) => offered.has(id));
   if (subtitleTrackIds.length > 0) request.subtitleTrackIds = subtitleTrackIds;

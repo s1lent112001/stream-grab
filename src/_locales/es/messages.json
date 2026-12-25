@@ -2541,6 +2541,9 @@
   "errStillInspecting": {
     "message": "Esta transmisión aún se está analizando. Inténtalo de nuevo en un momento."
   },
+  "errNoSoundFound": {
+    "message": "No se encontró el sonido de esta calidad, así que no se descargó. Revisa la calidad y vuelve a pulsar Descargar."
+  },
   "errDrmUnsupported": {
     "message": "Las transmisiones protegidas con DRM no son compatibles."
   },

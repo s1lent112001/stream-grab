@@ -86,6 +86,7 @@ const findStreams = async (streamId: string, file?: FileRef) => {
 const tasks = new TaskService({
   store: taskStore,
   getStream,
+  soundChecked: (tabId, streamId) => detection.manager.soundChecked(tabId, streamId),
   protocols: detection.protocols,
   getSettings: () => getSettingsStore().load(),
 });

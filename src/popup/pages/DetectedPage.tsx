@@ -142,7 +142,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
 
   const listed = listedStreams(detections.streams, filterOn);
   // A row that became part of another (1.6.1) keeps what the user did with it.
-  const moved = movedRows(detections.streams, [...ticked, ...opened, ...Object.keys(choices), ...(shown?.open ?? []), ...(shown?.older ?? [])]);
+  const moved = movedRows(detections.streams, [...ticked, ...opened, ...Object.keys(choices), ...Object.keys(failures), ...(shown?.open ?? []), ...(shown?.older ?? [])]);
   const follow = (ids: ReadonlySet<string>): ReadonlySet<string> => (moved.size === 0 ? ids : new Set([...ids].map((id) => moved.get(id) ?? id)));
   const [selected, expanded] = [follow(ticked), follow(opened)];
   // The held order follows too, or a ticked row could drop into the folded section; open wins.
@@ -174,6 +174,9 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
     return made ? withCurrentName(stream, made) : defaultChoice(stream, preference, subtitles.languages);
   };
 
+  /** Why a download did not start; its row may have become part of another while it waited for the sound (1.6.2). */
+  const failureOf = (id: string): string | undefined => failures[id] ?? [...moved].flatMap(([former, now]) => (now === id ? (failures[former] ?? []) : []))[0];
+
   const toggle = <T,>(set: ReadonlySet<T>, value: T, include: boolean): Set<T> => {
     const next = new Set(set);
     if (include) next.add(value);
@@ -204,6 +207,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
           const queuedIds = new Set(result.created.map((entry) => entry.streamId));
           setFailures((previous) => {
             const next = { ...previous };
+            for (const [former, now] of moved) if (ids.includes(now)) delete next[former];
             for (const id of ids) delete next[id];
             for (const failure of result.failed) next[failure.streamId] = textOf(failure.message);
             return next;
@@ -266,7 +270,7 @@ export function DetectedPage({ onShowQueue, onQueued, onQueueing, onQueueAborted
         startDownloads([stream.id]);
       }}
       busy={busy}
-      error={failures[stream.id]}
+      error={failureOf(stream.id)}
       onRemove={remove}
       showSource={(labelCounts.get(streamLabel(stream)) ?? 0) > 1}
     />

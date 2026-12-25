@@ -449,8 +449,17 @@ export function listedVariantId(files: readonly TrackFile[], variantId: string):
 /** A WebM CodecID (`V_VP9`, `A_OPUS`) as the codec string manifests use; an MP4's sample entry as it is. */
 const codecString = (codec: string): string => (/^[VA]_/.test(codec) ? codec.slice(2).toLowerCase().replace(/^av1$/, 'av01') : codec);
 
-/** What a video's files offer, best first; qualities without sound come after all others. */
-export function mediaOfFiles(files: readonly TrackFile[]): MediaSummary {
+/**
+ * Qualities best first; those without sound come after all others, but not while their sound may still
+ * be found (`soundPending`, 1.6.2): the best one is then the best from the moment it is listed.
+ */
+export function bestFirst(variants: readonly VariantSummary[], soundPending: boolean): VariantSummary[] {
+  const last = (variant: VariantSummary): number => Number(variant.silent === true && !soundPending);
+  return variants.toSorted((a, b) => last(a) - last(b) || (b.height ?? 0) - (a.height ?? 0) || (b.bandwidth ?? 0) - (a.bandwidth ?? 0));
+}
+
+/** What a video's files offer, in the order of `bestFirst`. */
+export function mediaOfFiles(files: readonly TrackFile[], soundPending = false): MediaSummary {
   const sound = soundFileOf(files);
   // Of what the player loaded: its length is the one to tell the video by.
   const loaded = files.filter((file) => file.named === undefined);
@@ -462,7 +471,7 @@ export function mediaOfFiles(files: readonly TrackFile[]): MediaSummary {
     media.variants = [{ id: PROGRESSIVE_VARIANT_ID, audioOnly: false, audioTrackIds: [] }];
     return media;
   }
-  media.variants = qualitiesOf(files).flatMap((quality): VariantSummary[] => {
+  const variants = qualitiesOf(files).flatMap((quality): VariantSummary[] => {
     const file = bestOf(quality, sound);
     const first = quality[0];
     if (!file || !first) return [];
@@ -481,8 +490,6 @@ export function mediaOfFiles(files: readonly TrackFile[]): MediaSummary {
       audioTrackIds: [],
     }];
   });
-  media.variants.sort(
-    (a, b) => Number(a.silent ?? false) - Number(b.silent ?? false) || (b.height ?? 0) - (a.height ?? 0) || (b.bandwidth ?? 0) - (a.bandwidth ?? 0),
-  );
+  media.variants = bestFirst(variants, soundPending);
   return media;
 }

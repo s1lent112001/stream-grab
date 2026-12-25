@@ -3023,6 +3023,10 @@
     "message": "This stream is still being inspected. Try again in a moment.",
     "description": "Detected tab: why a download cannot start."
   },
+  "errNoSoundFound": {
+    "message": "No sound was found for this quality, so it was not downloaded. Check the quality, then press Download again.",
+    "description": "Detected tab: why a download did not start: the check of its sound ended and found none. The quality shown may have changed meanwhile."
+  },
   "errDrmUnsupported": {
     "message": "DRM-protected streams are not supported.",
     "description": "Detected tab: why a download cannot start."

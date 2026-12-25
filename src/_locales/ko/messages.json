@@ -2394,6 +2394,9 @@
   "errStillInspecting": {
     "message": "이 스트림을 아직 확인하는 중입니다. 잠시 후 다시 시도하세요."
   },
+  "errNoSoundFound": {
+    "message": "이 화질의 소리를 찾지 못해 다운로드하지 않았습니다. 화질을 확인한 다음 다운로드 버튼을 다시 누르세요."
+  },
   "errDrmUnsupported": {
     "message": "DRM으로 보호된 스트림은 지원되지 않습니다."
   },

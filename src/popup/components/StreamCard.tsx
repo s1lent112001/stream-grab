@@ -3,7 +3,7 @@ import { joinNames, t, textOf, tn } from '@/shared/i18n/i18n';
 import { fileNameOf, hostnameOf } from '@/shared/utils/url';
 import { formatDuration, mediaFacts, qualityOptions, statusView, streamLabel, streamTags } from '../format';
 import type { SubtitleFormat, SubtitleMode } from '@/shared/settings/settings';
-import { offeredSubtitles, withVariant, type Availability, type StreamChoice } from '../selection';
+import { offeredSubtitles, showsNoSound, withVariant, type Availability, type StreamChoice } from '../selection';
 import { Badge, ProtocolBadge } from './Badge';
 import { BUTTON } from './buttons';
 import { Icon } from './Icon';
@@ -198,7 +198,7 @@ export function StreamCard(props: StreamCardProps) {
 
       {stream.statusMessage && <p className={`${WIDE} mt-1.5 text-meta text-muted`}>{textOf(stream.statusMessage)}</p>}
       {/* Còn đang kiểm tra file có thể là tiếng của video thì chưa nói là thiếu tiếng (1.6.1). */}
-      {ready && variant?.silent === true && stream.soundPending !== true && (
+      {ready && showsNoSound(stream, variant) && (
         <p className={`${WIDE} mt-2 rounded-field bg-warning-surface px-2.5 py-[7px] text-meta text-warning`}>{t('cardSilentNote')}</p>
       )}
       {stream.status === 'ready' && stream.manifest?.live && (

@@ -164,9 +164,8 @@ export function registerMessageRouter(context: BackgroundContext): void {
 
       'downloads/start': async (payload, sender) => {
         requireExtensionPage(sender);
-        const result = await context.tasks.start(parseDownloadRequests(payload));
-        if (result.created.length > 0) void downloads.pump();
-        return result;
+        // Some may wait for the check of their sound (1.6.2): the others start meanwhile.
+        return context.tasks.start(parseDownloadRequests(payload), () => void downloads.pump());
       },
 
       'downloads/remove': async (payload, sender) => {

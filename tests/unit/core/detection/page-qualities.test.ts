@@ -4,6 +4,7 @@ import { SessionDetectionStore } from '@/core/detection/detection-store';
 import type { InspectionKind, InspectionOutcome } from '@/core/detection/stream-inspector';
 import type { DetectedStream, FileTracks, ProgressiveInfo } from '@/core/models/detected-stream';
 import type { NamedLink } from '@/core/network/named-link';
+import { defaultChoice, toRequest, withCurrentName, withVariant } from '@/popup/selection';
 import type { PageLinks } from '@/shared/types/page-files';
 import { dedupeKey } from '@/shared/utils/url';
 import { FakeStorageArea } from '@tests/fakes/fake-storage';
@@ -16,7 +17,7 @@ const PICTURE: FileTracks = { video: 'avc1' };
 const SOUND: FileTracks = { audio: 'mp4a' };
 const BOTH: FileTracks = { video: 'avc1', audio: 'mp4a' };
 
-function setup(area = new FakeStorageArea('session')) {
+function setup(area = new FakeStorageArea('session'), limits: { soundWaitMs?: number } = {}) {
   let clock = 1000;
   /** What the server has under each link. */
   const server = new Map<string, InspectionOutcome>();
@@ -30,7 +31,7 @@ function setup(area = new FakeStorageArea('session')) {
     }
     return server.get(url) ?? { kind: 'failed', reason: 'HTTP 403' };
   });
-  const manager = new DetectionManager({ store: new SessionDetectionStore(area), inspect, resolvePageInfo: () => Promise.resolve({}), getTabUrl: () => Promise.resolve(`${ORIGIN}/feed`), now: () => clock, flushDelayMs: 0 });
+  const manager = new DetectionManager({ store: new SessionDetectionStore(area), inspect, resolvePageInfo: () => Promise.resolve({}), getTabUrl: () => Promise.resolve(`${ORIGIN}/feed`), now: () => clock, flushDelayMs: 0, limits });
   /** Puts a file on the server, `height` as for a wide picture. */
   const put = (url: string, tracks: FileTracks, height = 0, info: Partial<ProgressiveInfo> = {}) => {
     const size = height > 0 ? { width: Math.round((height * 16) / 9), height } : {};
@@ -268,6 +269,83 @@ describe('the qualities a page names (1.6.1)', () => {
     await reading;
     expect(silent(await page.row())).toBe(false);
     expect((await page.row()).soundPending).toBeUndefined();
+  });
+
+  describe('while the sound of a larger picture is being checked (1.6.2)', () => {
+    /** A whole small file beside a larger picture and its sound, whose answer waits for `answer`. */
+    const slowSound = async (options: { soundWaitMs?: number } = {}) => {
+      const page = setup(undefined, options);
+      page.put(link('whole'), BOTH, 360);
+      page.put(link('p1080'), PICTURE, 1080);
+      await page.load(link('whole'));
+      await page.note([{ urls: [link('whole')], height: 360 }, { urls: [link('p1080')], height: 1080 }, { urls: [link('sound')], kind: 'audio' }]);
+      const inspect = page.inspect.getMockImplementation()!;
+      let answer = (): void => undefined;
+      const answered = new Promise<void>((done) => (answer = done));
+      page.inspect.mockImplementation(async (url, ...rest) => {
+        if (url === link('sound')) await answered;
+        return inspect(url, ...rest);
+      });
+      const { id } = await page.row();
+      const reading = page.read();
+      await vi.waitFor(async () => { expect(await page.row()).toMatchObject({ soundPending: true, files: [{}, {}] }); });
+      return { ...page, id, reading, answer: () => { answer(); } };
+    };
+    const byDefault = (stream: DetectedStream) => defaultChoice(stream, 'highest')?.fileName;
+
+    it('is the best quality from the moment it is listed, and stays it when the sound is found', async () => {
+      const page = await slowSound();
+      page.put(link('sound'), SOUND);
+      expect([heights(await page.row()), byDefault(await page.row())]).toEqual([[1080, 360], expect.stringContaining('1080p')]);
+      const checked = page.manager.soundChecked(1, page.id);
+      page.answer();
+      expect(await checked).toBe(page.id);
+      const stream = await page.row();
+      expect([heights(stream), silent(stream), stream.soundPending, byDefault(stream)]).toEqual([[1080, 360], false, undefined, expect.stringContaining('1080p')]);
+      await page.reading;
+    });
+
+    it('goes last when there is none: the default falls back, the quality the user picked stays', async () => {
+      const page = await slowSound();
+      const before = await page.row();
+      const picked = withVariant(before, defaultChoice(before, 'lowest')!, before.media!.variants[0]!.id);
+      expect(toRequest(before, picked)).not.toHaveProperty('withoutSound');
+      page.answer();
+      await page.manager.soundChecked(1, page.id);
+      const stream = await page.row();
+      expect([heights(stream), stream.soundPending, byDefault(stream)]).toEqual([[360, 1080], undefined, expect.stringContaining('360p')]);
+      expect(toRequest(stream, withCurrentName(stream, picked))).toMatchObject({ variantId: picked.variantId, withoutSound: true });
+      expect(toRequest(stream, defaultChoice(stream, 'highest')!)).not.toHaveProperty('withoutSound');
+      await page.reading;
+    });
+
+    it('is waited for until the time is up, the row is removed, or the tab is left or closed', async () => {
+      const late = await slowSound({ soundWaitMs: 200 });
+      expect(await late.manager.soundChecked(1, late.id)).toBe(late.id);
+      expect((await late.row()).soundPending).toBe(true);
+      const ends: ((page: Awaited<ReturnType<typeof slowSound>>) => Promise<unknown>)[] = [
+        ({ manager, id }) => manager.removeStream(1, id),
+        ({ manager }) => manager.clearTab(1),
+        ({ manager }) => manager.resetTab(1, `${ORIGIN}/other`),
+        ({ manager }) => manager.dropTab(1),
+      ];
+      for (const end of ends) {
+        const page = await slowSound();
+        const checked = page.manager.soundChecked(1, page.id);
+        await end(page);
+        expect(await checked).toBeUndefined();
+      }
+      // Nothing to wait for.
+      expect(await late.manager.soundChecked(1, 'unknown')).toBeUndefined();
+    });
+
+    it('is not taken for the best after the worker was started anew: that check ended with it', async () => {
+      const page = await slowSound();
+      await vi.waitFor(async () => { expect(JSON.stringify(await page.area.get(null))).toContain('"soundPending":true'); });
+      const again = setup(page.area);
+      const stream = await again.row();
+      expect([heights(stream), stream.soundPending]).toEqual([[360, 1080], undefined]);
+    });
   });
 
   it('cost a feed little: a few files each, all of them only for the video being watched, nothing for the rest', async () => {

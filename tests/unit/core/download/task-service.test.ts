@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { summarizeManifest } from '@/core/detection/manifest-inspector';
 import { mediaOfFiles } from '@/core/detection/video-files';
 import { parseDownloadRequests, TaskService } from '@/core/download/task-service';
@@ -57,7 +57,7 @@ function baseStream(id: string, url: string, overrides: Partial<DetectedStream> 
   };
 }
 
-async function setup(options: { settings?: Partial<Settings>; existing?: ReturnType<typeof makeTask>[] } = {}) {
+async function setup(options: { soundChecked?: (tabId: number, streamId: string) => Promise<string | undefined>; settings?: Partial<Settings>; existing?: ReturnType<typeof makeTask>[] } = {}) {
   const fetcher = new ManifestFetcher({ fetch });
   const protocols = new ProtocolRegistry().register(new HlsAdapter({ fetcher })).register(new DashAdapter({ fetcher }));
   const hlsManifest = await protocols.forProtocol('hls')?.parseManifest(MASTER);
@@ -80,6 +80,7 @@ async function setup(options: { settings?: Partial<Settings>; existing?: ReturnT
   const service = new TaskService({
     store,
     getStream: (tabId, streamId) => Promise.resolve(tabId === 3 ? streams.get(streamId) : undefined),
+    ...(options.soundChecked ? { soundChecked: options.soundChecked } : {}),
     protocols,
     getSettings: () => Promise.resolve({ ...DEFAULT_SETTINGS, ...options.settings }),
     now: () => 1000,
@@ -233,7 +234,7 @@ describe('TaskService.start', () => {
     const result = await service.start([
       ask('several', variants[0]?.id),
       ask('several', variants[1]?.id),
-      ask('silent', streams.get('silent')?.media?.variants[0]?.id),
+      { ...ask('silent', streams.get('silent')?.media?.variants[0]?.id), withoutSound: true },
       ask('several', 'gone'),
     ]);
     expect(failures(result)).toMatchObject([{ streamId: 'several' }]);
@@ -248,6 +249,102 @@ describe('TaskService.start', () => {
       expect(task).toMatchObject({ source: { protocol: 'progressive' }, progressive: { container: 'mp4', fetch: 'browser', bytes: 4_000_000 } });
       expect(task).not.toHaveProperty('files');
     }
+  });
+
+  describe('while the sound of a picture file is being checked (1.6.2)', () => {
+    const file = (name: string, tracks: { video?: string; audio?: string }, height?: number) => ({
+      key: `https://cdn.example.com/${name}`,
+      frameId: 0,
+      url: `https://cdn.example.com/${name}`,
+      info: { container: 'mp4' as const, bytes: 4_000_000, durationSec: 40, tracks, ...(height !== undefined ? { width: (height * 16) / 9, height } : {}) },
+      requestContext: {},
+      requestedAt: 1,
+      firstSeen: 1,
+      lastSeen: 1,
+    });
+    const [picture, whole, sound] = [file('picture', { video: 'avc1' }, 1080), file('whole', { video: 'avc1', audio: 'mp4a' }, 360), file('sound', { audio: 'mp4a' })];
+    const row = (files: ReturnType<typeof file>[], pending: boolean, id = 'video'): DetectedStream =>
+      baseStream(id, picture.url, { protocol: 'progressive', progressive: { container: 'mp4' }, files, media: mediaOfFiles(files, pending), title: 'Clip', ...(pending ? { soundPending: true as const } : {}) });
+    const high = row([picture, whole], true).media?.variants.find(({ height }) => height === 1080)?.id ?? '';
+    const page = async () => {
+      const waiting: ((id?: string) => void)[] = [];
+      const soundChecked = vi.fn((_tabId: number, _streamId: string) => new Promise<string | undefined>((done) => waiting.push(done)));
+      const all = await setup({ soundChecked });
+      all.streams.set('video', row([picture, whole], true));
+      /** The check ends: the row is this one now. */
+      const end = async (stream: DetectedStream | undefined) => {
+        await vi.waitFor(() => { expect(waiting.length).toBeGreaterThan(0); });
+        all.streams.delete('video');
+        if (stream) all.streams.set(stream.id, stream);
+        for (const done of waiting.splice(0)) done(stream?.id);
+      };
+      const tasks = async () => (await all.store.list()).map(({ source, files }) => [source.manifestUrl, files?.audio.url]);
+      return { ...all, soundChecked, end, tasks };
+    };
+    const ask = (more: Partial<DownloadRequest> = {}) => request('video', { variantId: high, ...more });
+
+    it('waits, and saves both files once the sound is found', async () => {
+      const { service, end, tasks } = await page();
+      const started = service.start([ask()]);
+      await end(row([picture, whole, sound], false));
+      expect(await started).toMatchObject({ created: [{ streamId: 'video' }], failed: [] });
+      expect(await tasks()).toEqual([[picture.url, sound.url]]);
+    });
+
+    it('refuses when there is none, and saves the picture alone once the row has said so', async () => {
+      const { service, end, tasks } = await page();
+      const started = service.start([ask()]);
+      await end(row([picture, whole], false));
+      expect(failures(await started)).toEqual([{ streamId: 'video', message: expect.stringContaining('No sound was found') as string }]);
+      expect(await tasks()).toEqual([]);
+      // The popup had not heard of the end of the check yet, or the worker was started anew: no wait, and no silent file either.
+      expect(failures(await service.start([ask()]))).toHaveLength(1);
+      expect(await service.start([ask({ withoutSound: true })])).toMatchObject({ created: [{ streamId: 'video' }], failed: [] });
+      expect(await tasks()).toEqual([[picture.url, undefined]]);
+    });
+
+    it('says that the video is still being inspected when no answer comes in time, or no longer listed when it left', async () => {
+      const { service, end, tasks } = await page();
+      const late = service.start([ask()]);
+      await end(row([picture, whole], true));
+      expect(failures(await late)).toEqual([{ streamId: 'video', message: 'This stream is still being inspected. Try again in a moment.' }]);
+      const gone = service.start([ask()]);
+      await end(undefined);
+      expect(failures(await gone)).toEqual([{ streamId: 'video', message: expect.stringContaining('no longer') as string }]);
+      expect(await tasks()).toEqual([]);
+    });
+
+    it('holds back no video that needs no wait', async () => {
+      const { service, streams, end, tasks } = await page();
+      streams.set('ready', row([whole], false, 'ready'));
+      const queued = vi.fn();
+      const started = service.start([ask(), request('ready', { variantId: 'file' })], queued);
+      await vi.waitFor(() => { expect(queued).toHaveBeenCalledTimes(1); });
+      expect(await tasks()).toEqual([[whole.url, undefined]]);
+      await end(row([picture, whole, sound], false));
+      expect((await started).created.map(({ streamId }) => streamId)).toEqual(['ready', 'video']);
+      expect(queued).toHaveBeenCalledTimes(2);
+    });
+
+    it('follows a row that became part of another one, and answers for the one it was asked for', async () => {
+      const { service, end, tasks } = await page();
+      const started = service.start([ask()]);
+      await end(row([picture, whole, sound], false, 'older'));
+      expect(await started).toMatchObject({ created: [{ streamId: 'video' }], failed: [] });
+      expect(await tasks()).toEqual([[picture.url, sound.url]]);
+    });
+
+    it('waits for no quality that has sound, and queues a video once when Download is pressed again meanwhile', async () => {
+      const { service, soundChecked, end, tasks } = await page();
+      expect(await service.start([request('video', { variantId: 'file' })])).toMatchObject({ failed: [] });
+      expect(soundChecked).not.toHaveBeenCalled();
+      const started = [service.start([ask()]), service.start([ask()])];
+      await vi.waitFor(() => { expect(soundChecked).toHaveBeenCalledTimes(2); });
+      await end(row([picture, whole, sound], false));
+      const [first, second] = await Promise.all(started);
+      expect([first?.created.length, second?.created.length, second?.failed.length]).toEqual([1, 0, 1]);
+      expect(await tasks()).toEqual([[whole.url, undefined], [picture.url, sound.url]]);
+    });
   });
 
   it('queues progressive files (0.3.0): the original file in its own container, fetched by Chrome first', async () => {

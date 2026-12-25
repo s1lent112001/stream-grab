@@ -1258,10 +1258,20 @@ webRequest (XHR/fetch, MP4/WebM or MP4/WebM sound) ─▶ classifyResponse: evid
 - **Rows** (`#regroup`, `#applyFiles`). A row keeps its id while its picture file stays with it.
   `DetectedStream.files` holds every file; `media.variants` the qualities, those without any sound last
   and marked `silent` (the popup warns, "1080p · no sound", and defaults avoid them). While a file of the
-  moment or folder of a silent picture file is being checked, the row has `soundPending` and the popup
-  says nothing yet (1.6.1). `url` and `progressive` are the best
+  moment or folder of a silent picture file is being checked, or the sound its page names, the row has
+  `soundPending`: the popup says nothing yet (1.6.1), and the quality counts as one with sound, in the
+  order (`bestFirst`) as in the default (`chooseVariant`) (1.6.2). `url` and `progressive` are the best
   quality's. A picture file waits unlisted while files are being checked. One without an id, without
   any possible sound and shorter than 10 s is an effect of the page and stays in `trackFiles`.
+- **A download waits for the sound** (1.6.2). For a picture file of a video with no sound file yet,
+  `TaskService.start` first asks `DetectionManager.soundChecked`: it resolves when the row is no longer
+  `soundPending`, when it is gone (removed, page left, tab closed), or after 10 s, with the id of the row
+  the video is in by then. Each request of a press waits on its own, the videos that need no wait are queued at once, and the row is read again after the wait. With a sound file
+  both are saved; still pending: "still being inspected"; none: refused with `errNoSoundFound`. A picture is
+  saved alone only when the request says `withoutSound`: the row showed its "no sound" note when Download was
+  pressed. So neither a check that ended a moment ago nor a restarted worker, which forgets the checks it
+  ran, leads to a silent file without a warning. A second press during the wait (the popup opened anew)
+  is prepared after the first one's tasks are stored, and refused as already queued.
 - **Qualities the player did not load** come from the page's own data, when the popup opens (1.6.1, below).
 - **`trackFiles`** (at most 60 per tab) are stored with the tab's detections, so a service-worker
   restart does not lose or fetch them again. A new page starts without them; files the next page of a

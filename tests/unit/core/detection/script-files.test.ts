@@ -540,6 +540,23 @@ describe('videos made of several files loaded by script (1.6.0)', () => {
     expect((await pending())[1]).toEqual([true, false]);
   });
 
+  it('takes a picture whose sound is being checked for the best quality, also beside a whole file, and lets a download wait (1.6.2)', async () => {
+    const t = page();
+    await t.add(`a/whole?${linkId('1')}`, BOTH, 1_000, { width: 360, height: 640 });
+    await t.add(`b/large?${linkId('1')}`, PICTURE, 60_000, { width: 1080, height: 1920 });
+    expect(await t.rows()).toMatchObject([{ heights: [640, 1920], silent: [false, true] }]);
+    const sound = slow(t, `c/snd?${linkId('1')}`);
+    const checking = t.seen(sound.url, { timestamp: 60_050, requestedAt: 60_001 });
+    const row = async () => (await t.manager.getStreams(1))[0];
+    await vi.waitFor(async () => { expect((await row())?.soundPending).toBe(true); });
+    expect((await row())?.media?.variants.map(({ height }) => height)).toEqual([1920, 640]);
+    const checked = t.manager.soundChecked(1, (await row())?.id ?? '');
+    sound.answer(file(sound.url, SOUND));
+    expect(await checked).toBe((await row())?.id);
+    await checking;
+    expect(await t.rows()).toMatchObject([{ heights: [1920, 640], silent: [false, false] }]);
+  });
+
   it('checks the sound whose request the page cut off before its answer, once (1.6.1)', async () => {
     const t = page();
     const sound = 'https://cdn.example/tos/b/sound';
