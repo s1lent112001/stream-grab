@@ -218,6 +218,88 @@ describe('describePost (1.6.0)', () => {
     expect(post()).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
   });
 
+  it('knows a name of one word that is its page to the letter (1.6.1, reported)', () => {
+    const named = (path: string, name: string, text: string, inside: string) => unit(1, name, text, inside).replace(/profile\.php[^"]*/, `${path}?${FEED}`);
+    document.body.innerHTML = home(unit(2, 'Bob Ray', 'Another video', VIDEO), named('SportsOfTheWeek', 'SportsOfTheWeek', 'Every goal of last night', VIDEO), named('cooking', 'cooking', 'Pictures of a soup', '<img>'));
+    markPlayed(1);
+    expect(post(1, true)).toEqual({ author: 'SportsOfTheWeek', caption: 'Every goal of last night' });
+    // Without the parameters of a feed it may be any page of the site.
+    document.body.innerHTML = document.body.innerHTML.replaceAll(`?${FEED}`, '').replaceAll(`?${FEED.replace('&', '&amp;')}`, '');
+    markPlayed(1);
+    expect(post(1, true)).toBeUndefined();
+  });
+
+  it('takes a heading with two people for one post, and what it says of them for no caption (1.6.1)', () => {
+    for (const [path, other] of [['kim', 'kim'], ['kim.doe', 'Kim Doe']] as const) {
+      const both = (id: number, name: string, text: string, inside: string, where: 'over' | 'part') => unit(id, name, text, inside, where).replace('</a></h4>', `</a> is with <a href="/${path}?${FEED}">${other}</a></h4>`);
+      for (const where of ['over', 'part'] as const) {
+        document.body.innerHTML = home(both(2, 'Bob Ray', 'Pictures of the holiday', '<img>', where), unit(1, 'Ann Lee', 'A cat that opens every door', VIDEO, where), both(3, 'Cid Fox', 'More pictures of it', '<img>', where));
+        expect(post(0, true)).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
+        document.body.innerHTML = home(both(1, 'Ann Lee', 'A cat that opens every door', VIDEO, where), unit(2, 'Bob Ray', 'Pictures of the holiday', '<img>', where));
+        expect(post(0, true)).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
+      }
+    }
+  });
+
+  describe('posts in groups (1.6.1)', () => {
+    const inGroup = (line: string, text: string, inside: string) => `<div class="unit"><div><div><h4><a href="/groups/77?${FEED}"><b>Cooking At Home</b></a></h4>${line}</div>
+      <div class="part"><div>${text}</div></div><div class="part"><div>${inside}</div></div></div></div>`;
+    const member = (name: string, id = 5) => `<a href="/groups/77/user/${id}/?${FEED}"><span style="display:inline">${name}</span></a>`;
+    const soup = 'A fish soup in ten minutes';
+
+    it('are named after the member, not the group', () => {
+      for (const line of [`<div>${member('Sam Hill')}</div><div>·</div><div>3 h</div>`, `<div>${member('Sam Hill')} · 3 h</div>`]) {
+        for (const beside of [unit(1, 'Ann Lee', 'My garden', '<img>'), inGroup(`<div>${member('Kim Doe', 6)}</div>`, 'Pictures of a cake', '<img>')]) {
+          document.body.innerHTML = home(inGroup(line, soup, VIDEO), beside);
+          expect(post(0, true)).toEqual({ author: 'Sam Hill', caption: soup });
+        }
+      }
+    });
+
+    it('have no name when nobody is named under the heading', () => {
+      const beside = unit(1, 'Ann Lee', 'My garden', '<img>');
+      const nameless = '<div>Somebody of the group</div>';
+      for (const text of [soup, `${member('Kim Doe', 6)} look at this soup`, `Thanks to ${member('Kim Doe', 6)}`]) {
+        document.body.innerHTML = home(inGroup(nameless, text, VIDEO), beside);
+        expect(post(0, true)).toBeUndefined();
+      }
+      // Somebody who left a comment.
+      document.body.innerHTML = home(inGroup(nameless, soup, `${VIDEO}<div>${member('Kim Doe', 6)}</div>`), beside);
+      expect(post(0, true)).toBeUndefined();
+    });
+
+    it('have a caption of their own, not a comment, a badge or a member tagged in an anonymous post', () => {
+      const beside = unit(1, 'Ann Lee', 'My garden', '<img>');
+      const read = (line: string, text: string, comment = '') => {
+        document.body.innerHTML = home(inGroup(line, text, VIDEO + comment), beside).replaceAll('A link out of the site under the video', '');
+        return post(0, true);
+      };
+      const sam = `<div>${member('Sam Hill')}</div>`;
+      const comment = (text: string) => `<div><div>${member('Jonathan Smith', 6)}</div><div>${text}</div></div>`;
+      const long = 'What a very nice video this is, I will cook it on Sunday with all of my family';
+      expect(read(sam, 'My fish soup', comment(long))).toEqual({ author: 'Sam Hill', caption: 'My fish soup' });
+      expect(read(sam, '', comment(long))).toEqual({ author: 'Sam Hill' });
+      expect(read(sam, '', comment('Nice!'))).toEqual({ author: 'Sam Hill' });
+      expect(read(`<div>${member('Sam Hill')} · Top contributor · 3 h</div>`, 'My fish soup')).toEqual({ author: 'Sam Hill', caption: 'My fish soup' });
+      expect(read(`<div role="button">Join group</div><div>·</div>${sam}`, 'My fish soup')).toEqual({ author: 'Sam Hill', caption: 'My fish soup' });
+      for (const nobody of ['Anonymous participant', '匿名成员']) {
+        expect(read(`<div>${nobody}</div>`, `<div>${member('Kim Doe', 6)}</div><div>look at this fish soup</div>`)).toBeUndefined();
+      }
+    });
+
+    it('count as posts beside a person\'s', () => {
+      const other = inGroup(`<div>${member('Kim Doe', 6)}</div>`, 'Pictures of a cake', '<img>');
+      document.body.innerHTML = home(other, unit(1, 'Ann Lee', 'A cat that opens every door', VIDEO), other);
+      expect(post(0, true)).toEqual({ author: 'Ann Lee', caption: 'A cat that opens every door' });
+    });
+
+    it('leave a person named beside the group in the heading, whoever comments', () => {
+      const both = unit(1, 'Ann Lee', soup, `${VIDEO}<div>${member('Kim Doe', 6)}</div>`).replace('</a></h4>', `</a> in <a href="/groups/77?${FEED}">Cooking At Home</a></h4>`);
+      document.body.innerHTML = home(both, unit(2, 'Bob Ray', 'My garden', '<img>'));
+      expect(post(0, true)).toEqual({ author: 'Ann Lee', caption: soup });
+    });
+  });
+
   it('does not let a heading nearer to the video win over the author further out', () => {
     const entry = (topic: string, name: string, inside: string) => `<article><div><h3><a href="/${topic}?${FEED}">All about ${topic}</a></h3>${inside}</div><div><a href="/@${name}">@${name}</a><p>A caption that says something</p></div></article>`;
     document.body.innerHTML = `<div role="main"><div><div>${entry('cooking', 'ann', VIDEO)}${entry('travel', 'bob', '')}</div></div></div>`;

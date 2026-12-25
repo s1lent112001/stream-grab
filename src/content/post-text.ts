@@ -193,14 +193,21 @@ const widthOf = (text: string): number =>
 /** A number, a time, a date, or too short to say anything. */
 const isLabel = (text: string): boolean => COUNT.test(text) || DATE.test(text) || widthOf(text) < MIN_CAPTION_WIDTH;
 
-/** The first line after the author's name that reads as a caption, up to the next name that stands alone (another post, a comment). */
-function captionAfter(doc: Document, win: Window, scope: Element, author: Author, authors: readonly Author[], texts: readonly Text[]): string | undefined {
+/** The page of a member of a group: `/groups/1/user/2`. */
+const isMemberPage = (page: { parts: string[] } | undefined): boolean => page?.parts.length === 4 && page.parts[2] === 'user';
+
+/**
+ * The first line after the author's name that reads as a caption, up to the next name that stands
+ * alone (another post, a comment). `around`: what the name stands in, no part of the caption.
+ */
+function captionAfter(doc: Document, win: Window, scope: Element, author: Author, authors: readonly Author[], texts: readonly Text[], around: readonly Node[] = []): string | undefined {
   const own = authors.filter(({ key }) => key === author.key);
   // Also a name no rule knows as one ("Bob Smith" leading to `/bob.7`): a link to a page of the first level that has its line for itself.
   const [first] = sitePage(doc, author.element)?.parts ?? [];
   const links = [...scope.querySelectorAll('a[href]')].slice(0, MAX_LINKS).flatMap((element): Author[] => {
     const page = sitePage(doc, element);
     const name = bare(textOf(element));
+    if (page && page.key !== author.key && name !== '' && isMemberPage(page)) return [{ element, name, key: page.key, by: 'plain' }];
     if (page?.parts.length !== 1 || page.key === author.key || (page.key === page.parts[0]?.toLowerCase() && page.parts[0] === first)) return [];
     // One word that is not in the link is a label: "Follow" leading to `/login`.
     const person = !NOBODY.test(page.parts[0]?.toLowerCase() ?? '') && !name.startsWith('#') && !COUNT.test(name) && !DATE.test(name) && (name.includes(' ') || page.key.includes(name.toLowerCase()));
@@ -213,7 +220,7 @@ function captionAfter(doc: Document, win: Window, scope: Element, author: Author
   let line: Node[] = [];
   for (const [at, text] of texts.entries()) {
     const parent = text.parentElement;
-    if (!parent || !precedes(author.element, text) || line.some((node) => node.contains(text))) continue;
+    if (!parent || !precedes(author.element, text) || [...line, ...around].some((node) => node.contains(text))) continue;
     if (next && !precedes(text, next.element)) break;
     if (parent.closest(UNREAD) || own.some(({ element }) => element.contains(text))) continue;
     const link = parent.closest('a[href]');
@@ -320,11 +327,52 @@ function isFeedLink(doc: Document, link: Element): boolean {
   return !NOBODY.test(page.toLowerCase()) && [...searchParams].some(([key, value]) => value.length >= MIN_FEED_PARAMETER && !key.startsWith('utm_'));
 }
 
-/** The names in the headings of an element, by links as a feed has them. */
-const headingNames = (doc: Document, element: Element): Author[] =>
+const HEADING = 'h1, h2, h3, h4';
+
+/** The person a heading's link leads to. A name of one word may be its page's path to the letter, which is `plain` elsewhere. */
+function headingName(doc: Document, link: Element): Author | undefined {
+  const author = linkedAuthor(doc, link);
+  const named = author?.by === 'heading' || (author?.by === 'plain' && author.key !== pathParts(new URL(doc.URL).pathname).join('/').toLowerCase());
+  return named && isFeedLink(doc, link) ? { ...author, by: 'heading' } : undefined;
+}
+
+/** A post in a group: its heading leads to the group (`/groups/1`), a link under it to the member who posted (`/groups/1/user/2`). */
+function memberUnder(doc: Document, element: Element, link: Element): Author | undefined {
+  const group = sitePage(doc, link);
+  if (group?.parts.length !== 2 || !isFeedLink(doc, link)) return undefined;
+  if ([...(link.closest(HEADING)?.querySelectorAll('a[href]') ?? [])].some((other) => headingName(doc, other))) return undefined;
+  for (const other of [...element.querySelectorAll('a[href*="/user/"]')].slice(0, MAX_LINKS)) {
+    const page = sitePage(doc, other);
+    const name = textOf(other);
+    if (name === '' || name.length > MAX_AUTHOR_LENGTH || !page || !isMemberPage(page) || !page.key.startsWith(`${group.key}/`)) continue;
+    if (precedes(link, other)) return { element: other, name, key: page.key, by: 'heading' };
+  }
+  return undefined;
+}
+
+/**
+ * A member's name stands right under the heading, alone or before a "·". One that begins a caption is a
+ * mention, and so is one after other words: "Anonymous member" stands where the name would.
+ */
+function isMemberLine(win: Window, scope: Element, { element, name }: Author, texts: readonly Text[]): boolean {
+  const heading = [...scope.querySelectorAll(HEADING)].findLast((other) => precedes(other, element));
+  if (!heading) return false;
+  const between = texts.filter((text) => precedes(heading, text) && !heading.contains(text) && precedes(text, element) && !text.parentElement?.closest(`${UNREAD}, [role="button"]`));
+  if (between.some((text) => !COUNT.test(text.data.trim()) && !DATE.test(text.data.trim()))) return false;
+  const line = lineOf(win, element).map((node) => node.textContent ?? '').join('').replace(/\s+/g, ' ').trim();
+  return line.startsWith(name) && /^(?:\s*[·•∙⋅]|$)/.test(line.slice(name.length));
+}
+
+/** The names in the headings of an element, by links as a feed has them; of a post in a group, its member's. */
+const headingNames = (doc: Document, element: Element): Author[] => namesByHeading(doc, element).map(({ author }) => author);
+
+/** "Ann is with Bob" is one post: how many headings have a name. */
+const namedHeadings = (doc: Document, element: Element): number => new Set(namesByHeading(doc, element).map(({ heading }) => heading)).size;
+
+const namesByHeading = (doc: Document, element: Element): { author: Author; heading: Element | null }[] =>
   [...element.querySelectorAll('h1 a[href*="?"], h2 a[href*="?"], h3 a[href*="?"], h4 a[href*="?"]')].slice(0, MAX_LINKS).flatMap((link) => {
-    const author = linkedAuthor(doc, link);
-    return author?.by === 'heading' && isFeedLink(doc, link) ? [author] : [];
+    const author = headingName(doc, link) ?? memberUnder(doc, element, link);
+    return author ? [{ author, heading: link.closest(HEADING) }] : [];
   });
 
 /**
@@ -338,12 +386,12 @@ function isAmongPosts(doc: Document, element: Element): boolean {
   if (/^(?:ARTICLE|LI|SECTION)$/.test(element.tagName) || others.some((other) => other.querySelector('video') !== null)) return true;
   let names = 0;
   for (const other of others) {
-    names += headingNames(doc, other).length;
+    names += namedHeadings(doc, other);
     if (names > 1) return true;
   }
   if (names === 0) return false;
   for (let post = element.parentElement; post && !post.matches(PAGE) && post !== doc.body; post = post.parentElement) {
-    const counts = alikeNear(post).map((other) => headingNames(doc, other).length).filter((count) => count > 0);
+    const counts = alikeNear(post).map((other) => namedHeadings(doc, other)).filter((count) => count > 0);
     if (counts.length > 0) return counts.filter((count) => count === 1).length * 2 <= counts.length;
   }
   return true;
@@ -366,15 +414,18 @@ function postUnderHeading(doc: Document, win: Window, video: HTMLVideoElement): 
   let scope = video.parentElement;
   for (let level = 0; scope && scope !== doc.body && level < MAX_LEVELS; level += 1, scope = scope.parentElement) {
     if (scope.matches(PAGE) || scope.querySelector(PAGE) || scope.querySelectorAll('video').length > 1) return undefined;
-    const [author] = headingNames(doc, scope).filter(({ element }) => precedes(element, video));
+    const named = headingNames(doc, scope);
+    const author = named.find(({ element }) => precedes(element, video));
     if (author) {
       if (!inNamedFeed(doc, scope) || isMention(win, author)) return undefined;
       const texts = textsOf(doc, scope);
-      const authors = authorsIn(doc, scope, texts).filter(({ by }) => by !== 'plain');
+      const heading = author.element.closest(HEADING);
+      if (!heading && !isMemberLine(win, scope, author, texts)) return undefined;
+      const authors = [...named, ...authorsIn(doc, scope, texts).filter(({ by, element }) => by !== 'plain' && !named.some((other) => other.element === element))];
       if (authors.some((other) => other.key !== author.key && other.by === 'heading' && standsAlone(win, other))) return undefined;
       const name = cleanText(author.name, METADATA_LIMITS.maxAuthorLength);
       if (name === undefined) return undefined;
-      const caption = captionAfter(doc, win, scope, author, authors, texts);
+      const caption = captionAfter(doc, win, scope, author, authors, texts, heading ? [heading] : lineOf(win, author.element));
       return caption === undefined ? { author: name } : { author: name, caption };
     }
     if (isAmongPosts(doc, scope)) return undefined;

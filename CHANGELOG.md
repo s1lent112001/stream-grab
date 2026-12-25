@@ -31,7 +31,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The overall progress in the Queue** stayed at 0.0% while files were saved whole. It is now the bytes
   received out of all bytes of the running downloads, so a large video counts for more than a small one.
 - **Videos in a home feed** that mixes pictures, texts and videos are named after their author and caption, no
-  longer after the page.
+  longer after the page. A post in a group is named after the member who posted it.
 - **The video being watched** was not put first, nor named after its post, when the player shows its picture a
   pixel or two larger or smaller than the file says.
 - **A post with an advertisement** is no longer named after the advertisement's text.

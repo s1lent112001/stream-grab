@@ -1343,7 +1343,10 @@ of caption at most). The file name follows from the title as always.
   the same way and look like a list (`isAmongPosts` tells them from posts), and most posts beside have no video. So only when
   the rules above find nobody, a name in a heading *over* the video counts (`postUnderHeading`): its link has to be one to a
   person as such feeds have them (`/profile.php?id=`, or a parameter of 40 characters and more; a front page's "Sports" or a
-  film has neither), and a post beside has to have a video or such a name. One under the player may be a related film. A post
+  film has neither), and a post beside has to have a video or such a name. A name of one word that is its page's path to
+  the letter counts there too. A post in a group has the group in the heading (`/groups/1`): it is named after the member
+  right under it (`/groups/1/user/2`), when the name stands alone or before a "·"; an anonymous one has no name. What
+  else the heading says ("is with Bob") is no caption. One under the player may be a related film. A post
   that shares another one, with both names in headings around the video, keeps the page's title. Limit: a video without a
   name in a column with one named post, beside columns with one named post each, gets the name of its neighbour; a heading that is no person's, with such a
   parameter, is taken for one.

@@ -1113,7 +1113,8 @@ read the page's data. D is HLS and has all its qualities already.
      pictures, texts and videos kept the page's title: two parts of a post look like a list, and most posts beside have no video
      (ARCHITECTURE "Names"). Two more reports of the same day, **fixed**, to be confirmed there: the video being watched
      was neither put first nor named when its player rounds the picture size differently from the file, and a post with an
-     advertisement got the advertisement's text as its caption. Open: the same video opened from the feed in E's
+     advertisement got the advertisement's text as its caption. Then two kinds of posts without a name, **fixed** as well: by
+     somebody whose name is one word and the same as their page's path, and posts in a group. Open: the same video opened from the feed in E's
      full-screen player; its page has the name in a heading beside the player, and the rules find it there once the next video is loaded.
 4. **Regression and release.** Other bugs found while testing any phase are fixed in this version; a large one is discussed first. Unit and fixture tests for each shape of data (lists, separate sound
    list, manifest text), a page that lies (foreign hosts, another video's links, huge data), pages
