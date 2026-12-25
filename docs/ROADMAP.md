@@ -28,6 +28,7 @@ use. 1.0.0 means "stable and public", not a feature milestone.
 | v1.5.0 | Eleven languages with a Language setting, and a rating tab that appears after 5 downloads (below); the next store update |
 | v1.6.0 | Social networks: videos whose player loads MP4 / WebM files by script, also with picture and sound in two files, saved as one MP4; the video being watched comes first in the list (below) |
 | v1.6.1 | Fixes after 1.6.0: every quality of a video and its sound, from the data the page keeps beside its player; the overall progress bar counts bytes; upright videos named as players do; long feeds folded (below). Released 2026-12-25 |
+| v1.6.2 | Fixes after 1.6.1: a video is never saved without its sound because its check still runs; the ads of players hidden, and one file under two links listed once; Show in folder and "File missing"; small fixes in the popup (below) |
 | v1.7.0 | Proposed, decided after v1.6.0: a download button on the video itself (below) |
 | Later | fMP4 `wvtt` subtitles (deferred from 0.7.0, again on 2026-11-23); previews of HLS streams with MPEG-TS segments through FFmpeg (left out of 1.2.0); a two-level merge for streams with more than 8192 runs (left out of 1.4.0); no version yet |
 
@@ -1149,6 +1150,84 @@ read the page's data. D is HLS and has all its qualities already.
 
 Limits known now: a page that keeps no data beside its player lists what the player loaded, as in
 1.6.0. A site may change its data at any time; the list then falls back to the same.
+
+**v1.6.2: a video never loses its sound, ads of players, Show in folder** (agreed 2026-12-25;
+one session per phase, Phases 2 and 3 are short and can share one). Fixes only. All of it was found by
+using the released v1.6.1 ZIP in Chrome as a user does, on real sites (signed out) and on the local test pages:
+
+- **A video saved without its sound, or in a lower quality than asked for** (new in 1.6.1). A quality that only the
+  page's data names can be a picture file with its sound in another file. It is listed as soon as the picture is
+  checked; until the sound is checked too, the row is `soundPending`. In that time (seen for about 2 to 4 s on A; as
+  long as the server takes to answer):
+  - `chooseVariant` skips the quality as one without sound, and `mediaOfFiles` sorts it last. "Highest" shows and
+    downloads 720p, and changes to 1080p a moment later. Seen on A in three openings of the popup, one of them
+    with a download queued as 720p; most openings there show no such time.
+  - A user who picks the quality and presses Download gets **the picture alone, without a warning**:
+    `TaskService` finds no sound file and takes the video for one without sound, and the card holds its "no sound" note
+    back while the check runs. Reproduced on a local page (whole 90p file played, 180p picture and sound named by the
+    page, sound answered after 4 s): the saved file has no sound track. Not caught on A itself.
+- **A player's advertisement is listed, often twice** (in 1.5.0 as well). Google's ad files come from
+  `redirector.gvt1.com`, which is not in `AD_DOMAINS`. The path word `ads` alone hides only a clip of 15 s or less; these
+  are 15.07 s, 26 s and 35 s long. The link redirects to one with a time and a signature in its **path**, new on
+  every request, so the target the extension finds is not the one the player loaded, and `#applyProgressive` does not
+  fold it: the ad stands there again, under the title of the page's own video. On 6 of 6 pages of a site
+  with ads before its videos, twice on 5 of them.
+- **Show in folder does nothing** when Chrome no longer knows the download (the user cleared Chrome's download list; the
+  file is still there): `chrome.downloads.show` fails with "Invalid downloadId" and nobody looks. The same in Queue for a
+  file that was deleted or moved. Completed says "File missing" only the second time it is opened, because
+  `downloads.search` answers before Chrome has looked at the disk.
+- Small: a name typed as `clip.mp4` is saved as `clip.mp4.mp4`; the popup on `chrome://` and blank pages says "Start playing
+  a video"; in Queue, failed downloads stand below all finished ones, out of sight after a few videos.
+
+Phases:
+
+1. **The sound.** Two rules, so that neither the shown quality nor the saved file depends on when the user presses:
+   - While `soundPending`, a quality without sound counts as one with sound: for the order in `mediaOfFiles`, and for
+     `chooseVariant`. "Highest" is then 1080p from the moment 1080p is listed. If the check finds no sound, the quality
+     goes last and the default falls back, as today; a quality the user picked stays picked and shows its note.
+   - Download waits for the check. `DetectionManager` gets a method that resolves once a row is no longer `soundPending`
+     (at most 10 s), and `TaskService` calls it before it takes the files of a quality without sound, then reads the row
+     again. Sound found: both files are saved. None found: not queued, the row says so (one new text, 11 languages), and
+     Download pressed again saves the picture alone, now with the note in view. No answer in time: the existing "still
+     being inspected, try again in a moment".
+   - Both ways a row becomes `soundPending` are covered: the page's data, and a sound file loaded by script.
+   - Not covered, on purpose: Download pressed before the page's files are read at all (about half a second after the
+     popup opens) takes the best quality listed at that moment.
+   - Tests: unit tests for order, default and the three ends of the wait; an e2e page as in the finding (whole file
+     played, picture and slow sound named by the page): Download at once with the default, and with the quality picked by
+     hand; both saved files have the higher quality **and** a sound track. "Download selected" with two such rows.
+2. **Advertisements.**
+   - Google's ad files are `ad-host` whatever their length: host `gvt1.com` or a subdomain **and** `source/dclk_video_ads` in
+     the path. Not the whole domain: it also serves files that are no ads. The rules "never the page's only video" and "never a live
+     stream" stay.
+   - One file under two links is one row: `ProgressiveInfo.print` (size and hash of the first 64 KB, so far only for files
+     loaded by script) is also made for files of media elements, without another request. `#applyProgressive` folds rows of the same
+     tab with the same print: the older one stays, takes the other's link into its `childKeys`, and a title from the
+     element wins over the page's. Without a known size nothing is folded.
+   - To watch: `movedRows` follows only rows with `files`, so a ticked row that is folded has to be followed too; removing a
+     row must also dismiss the links folded into it, or the ad comes back; the subtitles of a `<track>` stay with the row.
+   - Tests: the measured links (time and signature in the path, both orders of arrival), a real video of another size on the same
+     host, two different files of one length; e2e with a redirect that signs anew on every request.
+3. **The popup's small things.**
+   - One function for Queue, Completed and the notification looks the download up first. Known and there: show it. Known
+     and gone: "File missing", in Queue as in Completed. Not known to Chrome: open the Downloads folder
+     (`downloads.showDefaultFolder`) and say that Chrome's list was cleared, with the name the file was saved under. An
+     extension cannot select a file Chrome has forgotten.
+   - `useSavedFiles` follows `downloads.onChanged` (`exists`), which Chrome sends when its look at the disk ends, so "File
+     missing" appears the first time. To be checked first: that the event comes in Chrome 116 too.
+   - A typed name loses an ending `.mp4`, `.m4v`, `.mkv`, `.webm` or `.mov` when the download starts, not while typing; other dots stay.
+     A name that is only such an ending counts as empty.
+   - Pages that are not web pages say "Nothing to detect here" (the text exists; `tab.url` is undefined there). To be checked first: a
+     tab still loading, and Chrome's "on click" site access, have no `tab.url` either and must not be told so wrongly.
+   - Queue: "Failed or cancelled" above "Finished".
+   - Tests: unit tests, and an e2e that clears Chrome's list and deletes a file.
+4. **Regression and release.** Review of the whole version; check, build, verify:dist, e2e on the newest Chrome and Chrome 116. By
+   hand, signed out: A (first opening of the popup on several videos), C, a page with an ad before its video, ordinary HLS, DASH and
+   MP4 pages; B and E by the owner. Changelog, docs, GitHub Release, store upload by the owner.
+
+Left as they are: when the last real video of a page is removed from the list, a hidden preview takes its place (the
+page's only video is never hidden); with automatic detection just turned on, the page has to be loaded again.
+Not looked at in that test: the sites that ask for a human check when signed out (B among them), and E.
 
 **Later: all qualities on E** (reported 2026-12-25, put off by the owner: not a big problem; no version yet). There only
 the quality the player loaded is listed; another one appears after it was chosen in the player and the popup opened again.
