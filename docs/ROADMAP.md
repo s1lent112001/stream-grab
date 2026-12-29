@@ -203,6 +203,7 @@ so the listing never promises a feature the store version lacks.
 | v1.4.1 | Same | Same | Same (no feature change) |
 | v1.4.2 | Same | Same | Same (a fix: videos whose player loads its manifest as JSON) |
 | v1.5.0 (store) | **StreamGrab - Video Downloader & Recorder**, the part after "StreamGrab" translated | With "record live streams", translated | Every feature up to v1.5.0; translated into four languages (Phase 5b) |
+| v1.6.2 (store) | English: **StreamGrab - Video Downloader** again; the other ten languages keep theirs | English: the one of v1.0.0 again | Rewritten in five languages: free, open source and the formats first, then questions and answers |
 
 **v1.0.0: new repository and store search.** No feature change. In this order:
 

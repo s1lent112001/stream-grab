@@ -2,11 +2,12 @@
 
 <img src="public/icons/icon-128.png" width="96" height="96" alt="StreamGrab icon">
 
-# StreamGrab
+# StreamGrab: open-source video downloader for Chrome
 
-**Video downloader & recorder for Chrome.** Save the videos a web page plays as one MP4 file,
-with sound and subtitles, or record live streams. Free, no account, everything happens in your
-browser.
+**StreamGrab is a free, open-source Chrome extension that downloads the videos a web page plays.**
+It saves HLS (`.m3u8`), MPEG-DASH (`.mpd`), MP4 and WebM videos, merges the segments into one MP4
+file with sound and subtitles, and records live streams. No account, no ads, no tracking, nothing
+uploaded: everything happens in your browser.
 
 [![Chrome Web Store](https://img.shields.io/chrome-web-store/v/mfdeanadgjolbgnbaimnbfohfgcldcok?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&color=FF8A33)](https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok)
 [![License: GPL-3.0](https://img.shields.io/github/license/s1lent112001/stream-grab?color=1B2030)](LICENSE)
@@ -32,8 +33,8 @@ browser.
 ## What it does
 
 Open a page that plays a video, click the StreamGrab icon, pick a video and press **Download**.
-StreamGrab finds the streams the page loads, downloads them and joins video, audio and subtitles
-into one file in your Downloads folder.
+StreamGrab finds the streams the page loads, downloads their segments and merges video, audio and
+subtitles into one MP4 file in your Downloads folder. No FFmpeg install and no companion app.
 
 - **Pick the quality**: every resolution the site offers, with the audio track and subtitles you
   want.
@@ -45,8 +46,9 @@ into one file in your Downloads folder.
 - **Several videos at once**: they download in the background, with progress, speed and time left.
   Close the popup, they keep going; after a crash or a browser restart they continue where they
   stopped.
-- **Record live streams**: *Record from the page* saves what the page's player plays, for live
-  streams and players that hide their video.
+- **Record live streams and `blob:` videos**: *Record from the page* saves what the page's player
+  receives, in its original quality, for live streams and players that hide their video.
+- **Embedded videos**: players a page embeds from another site are found too.
 - **Big files are fine**: a video of several gigabytes is written straight to disk, not kept in
   memory.
 - **A clean list**: likely ads and hover previews are hidden, each video shows a preview picture.
@@ -87,6 +89,25 @@ and choose **Add to Chrome**. Updates arrive automatically. Needs Chrome 116 or 
 
 ## FAQ
 
+**How do I download a video from a website that has no download button?**
+Install StreamGrab, open the page and start the video, then click the StreamGrab icon. It lists the
+videos the player loads; pick a quality and press **Download**.
+
+**How do I save an m3u8 (HLS) or mpd (DASH) stream as MP4?**
+Play the video on its page. StreamGrab reads the playlist, downloads the segments in parallel,
+decrypts AES-128 where the stream uses it, and merges everything into one MP4 without re-encoding.
+
+**Can it download a `blob:` video?**
+A `blob:` address is not a file; it points to data the player builds in memory. The video behind it
+is often an HLS or DASH stream, which StreamGrab lists. If nothing is listed, use *Record from the
+page*.
+
+**Can it save subtitles?**
+Yes, as SRT or VTT files next to the video, inside the video, or both.
+
+**Which videos can it not download?**
+DRM-protected videos (Widevine, PlayReady, FairPlay) and YouTube. No extension works on every site.
+
 **Is it really free?**
 Yes, every feature, with no account and no ads. If it saves you time you can
 [support it on Ko-fi](https://ko-fi.com/s1lent91505); nothing in the extension depends on it.
@@ -108,6 +129,10 @@ overwritten.
 
 **Does it upload my videos or browsing anywhere?**
 No. Downloading and joining (FFmpeg compiled to WebAssembly) run inside your browser.
+
+**Is this the same as other projects named StreamGrab?**
+No. Several unrelated programs use the same name. This one is the Chrome extension by s1lent, with
+the store ID `mfdeanadgjolbgnbaimnbfohfgcldcok`; it needs no desktop app and has no paid version.
 
 ## Languages
 

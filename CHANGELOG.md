@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The English name in the Chrome Web Store is "StreamGrab - Video Downloader" again, with the summary of 1.0.0.
+  The other ten languages keep theirs. The README opens with what the extension is and answers more questions.
+
 ## [1.6.2] - 2026-12-25
 
 ### Fixed
