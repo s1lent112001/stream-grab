@@ -22,6 +22,7 @@ uploaded: everything happens in your browser.
 ![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)
 
 [**Add to Chrome**](https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok) ·
+[Watch the video](https://youtu.be/N6NNfwwRSJ8) ·
 [What's new](CHANGELOG.md) ·
 [Report a problem](https://github.com/s1lent112001/stream-grab/issues) ·
 [Support on Ko-fi](https://ko-fi.com/s1lent91505)
@@ -35,6 +36,12 @@ uploaded: everything happens in your browser.
 Open a page that plays a video, click the StreamGrab icon, pick a video and press **Download**.
 StreamGrab finds the streams the page loads, downloads their segments and merges video, audio and
 subtitles into one MP4 file in your Downloads folder. No FFmpeg install and no companion app.
+
+<div align="center">
+<a href="https://youtu.be/N6NNfwwRSJ8"><img src="https://img.youtube.com/vi/N6NNfwwRSJ8/maxres1.jpg" width="640" alt="Watch the StreamGrab video: a claw catches a play button"></a>
+
+[Watch StreamGrab in 47 seconds on YouTube](https://youtu.be/N6NNfwwRSJ8)
+</div>
 
 - **Pick the quality**: every resolution the site offers, with the audio track and subtitles you
   want.
