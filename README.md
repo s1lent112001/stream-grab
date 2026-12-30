@@ -46,9 +46,9 @@ https://github.com/user-attachments/assets/18c3b5d2-e597-4aed-a0f4-2710b84357a5
 
 - **Pick the quality**: every resolution the site offers, with the audio track and subtitles you
   want.
-- **Feeds and short videos**: videos a player loads by script, also with picture and sound in two
-  files, are saved as one MP4. The video you are watching comes first, named after its author and
-  caption.
+- **Social networks and short videos**: videos a player loads by script, also with picture and
+  sound in two files, are saved as one MP4. The video you are watching comes first, named after its
+  author and caption.
 - **One file with sound**: video and audio are joined into one MP4 (or MKV when MP4 cannot hold
   them); subtitles are saved next to it as SRT or VTT, or put inside the video.
 - **Several videos at once**: they download in the background, with progress, speed and time left.
@@ -109,6 +109,13 @@ decrypts AES-128 where the stream uses it, and merges everything into one MP4 wi
 A `blob:` address is not a file; it points to data the player builds in memory. The video behind it
 is often an HLS or DASH stream, which StreamGrab lists. If nothing is listed, use *Record from the
 page*.
+
+**Which social networks does it work with?**
+Facebook, Instagram, TikTok, X and Douyin have been tried. Open the video or the feed, let it play,
+then click the StreamGrab icon: the video you are watching comes first, named after its author and
+caption. On Facebook only the quality the player is loading may be listed. These sites change their
+players often, so [open an issue](https://github.com/s1lent112001/stream-grab/issues) if a video is
+not found. StreamGrab is an independent project, not affiliated with any of them.
 
 **Can it save subtitles?**
 Yes, as SRT or VTT files next to the video, inside the video, or both.

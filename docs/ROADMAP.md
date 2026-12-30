@@ -829,7 +829,8 @@ back to English.
 
 The main goal after 1.5.0: people who save videos from social networks and short-video platforms
 are a very large group, and StreamGrab lists little or nothing there today. Rules are generic (how
-a player loads its video), never a list of site names, in the code and in the store listing. No new
+a player loads its video), never a list of site names in the code. The store description names three
+networks as examples since the 1.6.2 upload (decided 2026-12-30; the store allows five at most). No new
 permission is planned. DRM and blocked sites stay as they are.
 
 What is known from the code:
@@ -1288,7 +1289,7 @@ it changes what users see on every page, and it only makes sense when detection 
 that work today are the first thing to check after Phases 2a and 2b. Social networks change their players
 without notice, so each one needs a hand check before every release and quick patch releases after
 it. If a link cannot be fetched again, recording from the player (v1.3.0) stays the way to save
-that video. Store listing: no platform names or logos.
+that video. Store listing: no platform logos, and no platform in the name, summary or images.
 
 Dropped (2026-11-20): download a time range, audio only, file name templates, copy the stream URL
 or an ffmpeg command.
