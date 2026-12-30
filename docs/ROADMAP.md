@@ -1281,6 +1281,23 @@ manifests, one of them with 11 single files, one period, not protected).
   page"), ARCHITECTURE ("It wraps nothing") and the changelog have to say so. The owner decides before it is built.
 - Not known: whether the links in those manifests are the files the player loads (they are on C, which has the same format).
 
+**Later: whole files named `.m4s`** (found 2026-12-30 with the packed 1.6.2; no version yet). On a large
+video site the video plays and the list stays empty (2 of 2 videos, signed out).
+
+- *Cause.* The player loads one picture file and one sound file by script, asking for byte ranges
+  (`206`, `video/mp4`, `content-range: bytes 0-977/21239023`). They are whole MP4 files, but named
+  `.m4s`, and `scriptFile` in `manifest-detector.ts` refuses that extension before reading a byte.
+- *Direction.* Let such a link through when the answer itself shows a whole file: `206`, a range that
+  starts at 0 and a total far larger than the part. Real segments are expected to come as `200`,
+  or with a total of their own size, and stay refused. The check of the head and the pairing of 1.6.0 should then do the rest.
+- *Qualities.* The page keeps them in inline JSON shaped like a DASH manifest (`video` and `audio`
+  lists, `base_url`, `segment_base`): 6 pictures up to 480p and 3 sounds signed out. A second step; the
+  first alone gives the quality being played.
+- *To measure first.* Whether the links can be fetched again from the service worker (cookie,
+  `Referer`), whether one file has several links (the same file came from two hosts), what is listed
+  when signed in, and that no site with real `.m4s` segments gets new rows.
+- *Until then.* Recording from the player may work there; not tried.
+
 **v1.7.0: a button on the video (proposed)**. A small download button over the video in the feed,
 which saves the best quality without opening the popup; can be turned off. Decided after v1.6.0:
 it changes what users see on every page, and it only makes sense when detection is reliable.
