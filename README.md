@@ -38,9 +38,10 @@ StreamGrab finds the streams the page loads, downloads their segments and merges
 subtitles into one MP4 file in your Downloads folder. No FFmpeg install and no companion app.
 
 <div align="center">
-<a href="https://youtu.be/N6NNfwwRSJ8"><img src="https://img.youtube.com/vi/N6NNfwwRSJ8/maxres1.jpg" width="640" alt="Watch the StreamGrab video: a claw catches a play button"></a>
 
-[Watch StreamGrab in 47 seconds on YouTube](https://youtu.be/N6NNfwwRSJ8)
+https://github.com/user-attachments/assets/18c3b5d2-e597-4aed-a0f4-2710b84357a5
+
+[Watch it on YouTube](https://youtu.be/N6NNfwwRSJ8)
 </div>
 
 - **Pick the quality**: every resolution the site offers, with the audio track and subtitles you
