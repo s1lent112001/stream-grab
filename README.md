@@ -95,57 +95,83 @@ and choose **Add to Chrome**. Updates arrive automatically. Needs Chrome 116 or 
 3. Choose **Load unpacked** and select the extracted folder (the one that contains
    `manifest.json`).
 
-## FAQ
+## Frequently asked questions
 
-**How do I download a video from a website that has no download button?**
+### Is there a free, open-source video downloader extension for Chrome?
+
+Yes. StreamGrab is free and open source (GPL-3.0). It saves HLS (`.m3u8`) and DASH streams as one MP4
+with sound and subtitles, and MP4 and WebM files as they are. Everything runs inside the browser: no
+FFmpeg install, no companion app, no account, no ads and no tracking. It is on the
+[Chrome Web Store](https://chromewebstore.google.com/detail/mfdeanadgjolbgnbaimnbfohfgcldcok), and its
+full source code is in this repository.
+
+### Is there an open-source alternative to Video DownloadHelper?
+
+Yes, StreamGrab is one for Chrome. It finds the videos a page plays, lets you pick the quality, sound
+and subtitles, and joins them into one MP4 without a companion app or a paid version. It does not
+support YouTube. StreamGrab is an independent project, not affiliated with Video DownloadHelper.
+
+### How do I download a video from a website that has no download button?
+
 Install StreamGrab, open the page and start the video, then click the StreamGrab icon. It lists the
 videos the player loads; pick a quality and press **Download**.
 
-**How do I save an m3u8 (HLS) or mpd (DASH) stream as MP4?**
+### How do I save an m3u8 (HLS) or mpd (DASH) stream as MP4?
+
 Play the video on its page. StreamGrab reads the playlist, downloads the segments in parallel,
 decrypts AES-128 where the stream uses it, and merges everything into one MP4 without re-encoding.
 
-**Can it download a `blob:` video?**
+### Can it download a `blob:` video?
+
 A `blob:` address is not a file; it points to data the player builds in memory. The video behind it
 is often an HLS or DASH stream, which StreamGrab lists. If nothing is listed, use *Record from the
 page*.
 
-**Which social networks does it work with?**
+### Which social networks does it work with?
+
 Facebook, Instagram, TikTok, X and Douyin have been tried. Open the video or the feed, let it play,
 then click the StreamGrab icon: the video you are watching comes first, named after its author and
 caption. On Facebook only the quality the player is loading may be listed. These sites change their
 players often, so [open an issue](https://github.com/s1lent112001/stream-grab/issues) if a video is
 not found. StreamGrab is an independent project, not affiliated with any of them.
 
-**Can it save subtitles?**
+### Can it save subtitles?
+
 Yes, as SRT or VTT files next to the video, inside the video, or both.
 
-**Which videos can it not download?**
+### Which videos can it not download?
+
 DRM-protected videos (Widevine, PlayReady, FairPlay) and YouTube. No extension works on every site.
 
-**Is it really free?**
+### Is it really free?
+
 Yes, every feature, with no account and no ads. If it saves you time you can
 [support it on Ko-fi](https://ko-fi.com/s1lent91505); nothing in the extension depends on it.
 
-**Why does Chrome say it can "read and change all your data on all websites"?**
+### Why does Chrome say it can "read and change all your data on all websites"?
+
 Videos play on any site, so StreamGrab must see the media requests a page makes to find them, and
 fetch the video from the site that hosts it. It never changes the pages you visit and sends
 nothing anywhere. The full list of permissions and why each is needed is in the
 [privacy policy](docs/PRIVACY.md).
 
-**A video is not listed. What can I do?**
+### A video is not listed. What can I do?
+
 Start playing it, then open the popup again. If it still does not show, try
 *Record from the page*. If that fails too, [open an issue](https://github.com/s1lent112001/stream-grab/issues)
 with the page's address.
 
-**Where are the files saved?**
+### Where are the files saved?
+
 In your Downloads folder, or a subfolder you choose in Settings. An existing file is never
 overwritten.
 
-**Does it upload my videos or browsing anywhere?**
+### Does it upload my videos or browsing anywhere?
+
 No. Downloading and joining (FFmpeg compiled to WebAssembly) run inside your browser.
 
-**Is this the same as other projects named StreamGrab?**
+### Is this the same as other projects named StreamGrab?
+
 No. Several unrelated programs use the same name. This one is the Chrome extension by s1lent, with
 the store ID `mfdeanadgjolbgnbaimnbfohfgcldcok`; it needs no desktop app and has no paid version.
 
